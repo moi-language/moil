@@ -123,7 +123,7 @@ class AnalysisSyntax {
                 addNodeChild(index, bg.nd[index])
             } else if kind == syntaxKindId(SyntaxKind.Pattern) {
                 if bg.na[index] == 2 { addNodeChild(index, bg.nb[index]) }
-                if bg.na[index] == 5 { addNodeChild(index, bg.nd[index]) }
+                if bg.na[index] == 5 || bg.na[index] == 3 { addNodeChild(index, bg.nd[index]) }
             } else if kind == syntaxKindId(SyntaxKind.Arm) {
                 addNodeChild(index, bg.na[index])
                 addNodeChild(index, bg.nb[index])
@@ -151,7 +151,7 @@ class AnalysisSyntax {
                 if kind == syntaxKindId(SyntaxKind.Integer) || kind == syntaxKindId(SyntaxKind.Boolean) { end = tokenEndAt(bg, start) }
                 if kind == syntaxKindId(SyntaxKind.Field) { end = bg.nc[index] + bg.nd[index] }
                 if kind == syntaxKindId(SyntaxKind.Pattern) && bg.na[index] >= 3 { end = bg.nb[index] + bg.nc[index] }
-                if kind == syntaxKindId(SyntaxKind.Pattern) && bg.na[index] == 5 { end = resultPatternEnd(bg, index) }
+                if kind == syntaxKindId(SyntaxKind.Pattern) && (bg.na[index] == 5 || bg.na[index] == 3 && bg.nd[index] >= 0) { end = resultPatternEnd(bg, index) }
                 if kind == syntaxKindId(SyntaxKind.Call) { end = closingTokenEnd(bg, bg.nd[index], 17, 18) }
                 if kind == syntaxKindId(SyntaxKind.Index) { end = closingTokenEnd(bg, bg.nd[index], 21, 22) }
                 if kind == syntaxKindId(SyntaxKind.ArrayLiteral) { end = closingTokenEndAtStart(bg, bg.na[index], 21, 22) }

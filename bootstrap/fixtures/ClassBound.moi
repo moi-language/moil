@@ -15,8 +15,9 @@ class Box<T: HasCode> {
     var value: T
 }
 
+func codeOf(value: Encoded): int { return value.code() }
+
 func main(): int {
     let box: Box<Encoded> = Box<Encoded>(Encoded())
-    let value: Encoded = box.value
-    return value.code()
+    return codeOf(box.value)
 }

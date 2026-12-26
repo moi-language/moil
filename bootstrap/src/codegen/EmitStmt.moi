@@ -1,5 +1,9 @@
 package mois.compiler.codegen
 import mois.compiler.core
+import mois.compiler.core.unresolvedType
+import mois.compiler.core.isTypeVariable
+import mois.compiler.core.genericTypeArgCount
+import mois.compiler.core.invalidIndexPhase
 import mois.compiler.core.float64Code
 import mois.compiler.core.unsigned64Code
 import mois.compiler.core.signed64Code
@@ -282,6 +286,9 @@ func constrainNumber(bg: CompilerState, init: int, expected: int, negative: bool
     if init < 0 { return }
     let syntax = bg.nk[init]
     if syntax == syntaxKindId(SyntaxKind.ArrayLiteral) && isArrayType(expected) {
+        // An open parameter such as Cell<T>[] needs the actual literal
+        // element type for inference at the call site.
+        if needsArrayInference(bg, elementType(expected)) == false { bg.nb[init] = expected }
         var entry = bg.nc[init]
         while entry >= 0 {
             constrainNumber(bg, bg.nb[entry], elementType(expected), false)
@@ -349,6 +356,33 @@ func numericBinary(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
     if action == "" { return false }
     supportCall(src, bg, cx, code, "Numeric64", action, 2, unsigned64Code())
     return true
+}
+
+func needsArrayInference(bg: CompilerState, ty: int): bool {
+    if isTypeVariable(ty) { return true }
+    if isArrayType(ty) { return needsArrayInference(bg, elementType(ty)) }
+    var i = 0
+    while i < genericTypeArgCount(bg, ty) {
+        if needsArrayInference(bg, genericTypeArg(bg, ty, i)) { return true }
+        i = i + 1
+    }
+    return false
+}
+
+// The parser stores elements in reverse order. Carry the contextual or
+// inferred type through the walk, checking each value in evaluation order.
+func emitArrayElements(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, head: int, expected: int): int {
+    if head < 0 { return expected }
+    let element = emitArrayElements(src, bg, cx, code, bg.nc[head], expected)
+    if cx.failed != 0 { return unresolvedType() }
+    let item = bg.nb[head]
+    emitExpr(src, bg, cx, code, item)
+    if element == unresolvedType() { return cx.expr_ty }
+    if expected == unresolvedType() && integerWidth(cx.expr_ty) > integerWidth(element) && integerWidth(element) > 0 {
+        return cx.expr_ty
+    }
+    checkArgType(src, bg, cx, element, cx.expr_ty, exprStart(bg, item))
+    return element
 }
 
 func emitExpressionValue(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int): void {
@@ -532,10 +566,13 @@ func emitExpressionValue(src: int[], bg: CompilerState, cx: CompilerContext, cod
     }
     if k == 8 {
         let count = consCount(bg, bg.nc[nd])
-        emitForward(src, bg, cx, code, bg.nc[nd], 0)
+        var expected = unresolvedType()
+        if isArrayType(bg.nb[nd]) { expected = elementType(bg.nb[nd]) }
+        let element = emitArrayElements(src, bg, cx, code, bg.nc[nd], expected)
+        if cx.failed != 0 { return }
         stackOp(code, 39)
         stackArg(code, count)
-        if count > 0 { cx.expr_ty = arrayOf(cx.expr_ty) }
+        if count > 0 { cx.expr_ty = arrayOf(element) }
         else { cx.expr_ty = 0 }
         return
     }
@@ -545,6 +582,10 @@ func emitExpressionValue(src: int[], bg: CompilerState, cx: CompilerContext, cod
            foldReflectionList(src, bg, cx, code, bg.nb[nd], bg.na[index]) { return }
         emitExpr(src, bg, cx, code, bg.nb[nd])
         let recvType = cx.expr_ty
+        if recvType != unresolvedType() && isArrayType(recvType) == false {
+            typeFail(src, cx, invalidIndexPhase(), tokenStart(bg, bg.nd[nd]))
+            return
+        }
         emitExpr(src, bg, cx, code, bg.nc[nd])
         let indexType = cx.expr_ty
         if indexType != 0 && isIntType(indexType) == false {

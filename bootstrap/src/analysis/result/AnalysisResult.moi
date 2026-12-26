@@ -1,5 +1,11 @@
 package mois.compiler.analysis.result
 import mois.compiler.core
+import mois.compiler.core.incompleteMatchPhase
+import mois.compiler.core.matchTypePhase
+import mois.compiler.core.duplicatePatternPhase
+import mois.compiler.core.invalidVariantPhase
+import mois.compiler.core.invalidIndexPhase
+import mois.compiler.core.uninitializedPhase
 import mois.compiler.core.invalidDeferPhase
 import mois.compiler.core.numericRangePhase
 import mois.compiler.core.typeKeyword
@@ -469,6 +475,12 @@ class AnalysisResult {
         if cx.error_phase == 61 { code = 5006 }
         if cx.error_phase == 64 { code = 4046 }
         if cx.error_phase == numericRangePhase() { code = 4047 }
+        if cx.error_phase == uninitializedPhase() { code = 4049 }
+        if cx.error_phase == invalidIndexPhase() { code = 4050 }
+        if cx.error_phase == invalidVariantPhase() { code = 4051 }
+        if cx.error_phase == duplicatePatternPhase() { code = 4052 }
+        if cx.error_phase == matchTypePhase() { code = 4053 }
+        if cx.error_phase == incompleteMatchPhase() { code = 4054 }
         if cx.error_phase == invalidDeferPhase() { code = 4048 }
         if cx.error_phase == 62 { code = 4044 }
         if cx.error_phase == 63 { code = 4045 }
@@ -529,6 +541,12 @@ class AnalysisResult {
 
     private method errorMessage(code: int): string {
         if code == 4041 { return "non-exhaustive match on Result or Option. Handle both cases or add a catch-all" }
+        if code == 4049 { return "local may be read before initialization" }
+        if code == 4050 { return "indexed access requires an array" }
+        if code == 4051 { return "unknown enum variant or incompatible payload pattern" }
+        if code == 4052 { return "duplicate or unreachable match pattern" }
+        if code == 4053 { return "incompatible match arm results or pattern type" }
+        if code == 4054 { return "match does not cover all cases" }
         if code == 4048 { return "defer expects a zero-parameter function name or a single-statement block" }
         if code == 4047 { return "numeric literal outside the destination range" }
         if code == 4046 { return "invalid generated member, unsafe conversion or incompatible field" }

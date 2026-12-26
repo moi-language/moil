@@ -59,6 +59,12 @@ needs a recorded regression probe.
 | `MOISL4038` | Invalid class or property reference, inaccessible member or missing descriptor import | New | Referenced member | `test-reflection-flow.py` |
 | `MOISL4037` | Unsafe capture of an exclusive, pointer or releasable value in a lambda | New | Captured identifier | `test-reflection-flow.py` |
 | `MOISL4048` | Invalid `defer` operand. Use a zero-parameter function name without parentheses or a block containing one statement | Self-hosted | Operand | `test-defer.sh` |
+| `MOISL4049` | A local may be read before initialization | Self-hosted | Local name | `LanguageRejections` |
+| `MOISL4050` | Indexed read or write on a non-array | Self-hosted | Opening bracket | `LanguageRejections` |
+| `MOISL4051` | Invalid or duplicate variant, wrong enum qualifier or incompatible payload pattern | Self-hosted | Variant, qualifier or payload | `LanguageRejections` |
+| `MOISL4052` | Repeated pattern or binding, or arm following a catch-all | Self-hosted | Pattern or binding | `LanguageRejections` |
+| `MOISL4053` | Incompatible arm result, block in a match expression or literal of the wrong type | Self-hosted | Pattern or arm | `LanguageRejections` |
+| `MOISL4054` | Empty match or incomplete boolean match | Self-hosted | Match keyword | `LanguageRejections` |
 | `MOISL4043` | Compiler-only operation used in application code | Self-hosted | Operation token | `test-reflection-flow.py` |
 | `MOISL4013` | Reserved for a missing, duplicated, or parameterized entry. Not emitted | No seed diagnostic | â€” | none |
 | `MOISL4014` | Reserved for a duplicate top-level function. Not emitted: phase 16 prints `MOISL3001` | `MOISL0120` | Duplicate name | none |

@@ -226,7 +226,7 @@ func compileMeasured(src: int[], image: int[], userEnd: int, failure: int[], ana
         emittedCfg: 0, emittedRestricted: 0, emittedStack: 0, legacyDispatch: legacy, emittedDirect: 0, firstDirectStart: -1,
         processorRanges: [], macroBindings: [], macroDefinitions: [], macroEnds: [], macroTargets: [], annotationTokens: [], annotationStarts: [], annotationLengths: [],
         reflectedField: -1, hasFieldLoops: false, reflectedBinding: -1, reflectedType: 0,
-        va_ns: [], va_nl: [], va_en: [],
+        va_ns: [], va_nl: [], va_en: [], variantOffsets: [0], variantTypes: [], dataEnums: [],
         lp_id: [], lp_known: [], lp_pos: [], loopLocals: [],
         brk_at: [], brk_lv: [], cont_at: [], cont_lv: [],
         currentTask: -1, taskAccess: [], taskLaunches: [], pulsarType: 0, pulsarName: 0, warningCodes: [], warningLines: []

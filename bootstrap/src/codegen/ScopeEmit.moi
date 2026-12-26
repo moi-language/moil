@@ -1,5 +1,7 @@
 package mois.compiler.codegen
 import mois.compiler.core
+import mois.compiler.core.invalidVariantPhase
+import mois.compiler.frontend.variantIndex
 import mois.compiler.core.syntaxKindId
 import mois.compiler.core.isTypeVariable
 import mois.compiler.core.genericPhase
@@ -503,6 +505,11 @@ func scopeEmitCall(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
             let rn = bg.nb[recv]
             if findLocal(src, bg, cx, rs, rn) < 0 {
                 let st = findStruct(src, bg, rs, rn)
+                if st >= 0 && bg.st_kind[st] == declaredTypeId(DeclaredType.Enum) {
+                    if launch != 0 || bg.na[callee] != 0 { typeFail(src, cx, invalidVariantPhase(), ns); return 1 }
+                    emitEnumValue(src, bg, cx, code, st, ns, nl, args)
+                    return 1
+                }
                 if st >= 0 && bg.st_kind[st] != 3 {
                     let m = scopeFindMethod(src, bg, st, ns, nl)
                     if m < 0 && launch == 0 && reflectionWord(src,ns,nl,"from") {
@@ -546,6 +553,7 @@ func scopeEmitCall(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
                 let ty = localTypeOf(bg, cx, slot)
                 if ty > 0 && isCallableTypeCode(ty) == false && isArrayType(ty) == false {
                     var st = genericTypeBase(bg, ty)
+                    var dispatchType = ty
                     if isTypeVariable(ty) {
                         var parameter = 0
                         var bound = 0
@@ -557,7 +565,8 @@ func scopeEmitCall(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
                             typeFail(src, cx, 18, ns)
                             return 1
                         }
-                        st = bound - 1
+                        dispatchType = bound
+                        st = genericTypeBase(bg, bound)
                     }
                     var m = scopeFindMethod(src, bg, st, ns, nl)
                     if isTypeVariable(ty) {
@@ -567,7 +576,7 @@ func scopeEmitCall(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
                                 var extra = 0
                                 while extra < bg.tp_extra_param.len() {
                                     if bg.tp_extra_param[extra] == parameter {
-                                        let candidate = bg.tp_extra_bound[extra] - 1
+                                        let candidate = genericTypeBase(bg, bg.tp_extra_bound[extra])
                                         let otherMethod = scopeFindMethod(src, bg, candidate, ns, nl)
                                         if otherMethod >= 0 {
                                             if m >= 0 {
@@ -577,6 +586,7 @@ func scopeEmitCall(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
                                             }
                                             m = otherMethod
                                             st = candidate
+                                            dispatchType = bg.tp_extra_bound[extra]
                                         }
                                     }
                                     extra = extra + 1
@@ -588,7 +598,7 @@ func scopeEmitCall(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
                     if st >= 0 && st < bg.st_kind.len() {
                         let methodId = flowOverload(src, bg, cx, st, ns, nl, args, m)
                         if emitNumericFlow(src, bg, cx, code, nd, launch, ty, st, false) { return 1 }
-                        if methodId >= 0 { return emitInstanceMethod(src, bg, cx, code, nd, launch, ty, st, methodId, false) }
+                        if methodId >= 0 { return emitInstanceMethod(src, bg, cx, code, nd, launch, dispatchType, st, methodId, false) }
                         let factory = flowFactory(src, bg, ty, ns, nl)
                         if factory >= 0 && args < 0 && launch == 0 {
                             emitExpr(src, bg, cx, code, recv)
@@ -681,9 +691,9 @@ func scopeEmitCall(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
         scopeEmitCtor(src, bg, cx, code, st, resultType, args, ns, parenStart)
         return 1
     }
-    if scopeVariantEn(src, bg, ns, nl) >= 0 && consCount(bg, args) == 0 {
-        scopeEmitVariant(src, bg, code, ns, nl)
-        cx.expr_ty = 0
+    let enumOwner = scopeVariantEn(src, bg, ns, nl)
+    if enumOwner >= 0 && consCount(bg, args) == 0 {
+        emitEnumValue(src, bg, cx, code, enumOwner, ns, nl, args)
         return 1
     }
     if cx.owner >= 0 {
@@ -716,6 +726,39 @@ func scopeEmitCall(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
     return 0
 }
 
+// Preserve the unit enum ABI. An enum with data uses an owned object
+// whose first field is the ordinary variant discriminator.
+func emitEnumValue(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, owner: int, start: int, length: int, args: int): void {
+    let variant = variantIndex(src, bg, owner, start, length)
+    if variant < 0 {
+        typeFail(src, cx, invalidVariantPhase(), start)
+        cx.error_end = start + length
+        return
+    }
+    let first = bg.variantOffsets[variant]
+    let count = bg.variantOffsets[variant + 1] - first
+    if consCount(bg, args) != count { arityFail(src, cx, count, consCount(bg, args), start); return }
+    scopeEmitVariant(src, bg, code, start, length)
+    if containsValue(bg.dataEnums, owner) {
+        var i = 0
+        while i < count {
+            let arg = scopeArgAt(bg, args, i)
+            let expected = bg.variantTypes[first + i]
+            contextualConstructor(src, bg, arg, expected)
+            emitExpr(src, bg, cx, code, arg)
+            if checkArgType(src, bg, cx, expected, cx.expr_ty, exprStart(bg, arg)) != 0 { return }
+            i = i + 1
+        }
+        stackOp(code, enumObjectOp())
+        stackArg(code, internSpan(src, bg.st_ns[owner], bg.st_nl[owner], bg))
+        stackArg(code, count + 1)
+    }
+    cx.expr_ty = owner + 1
+}
+
+func enumObjectOp(): int { return 36 }
+func enumFieldOp(): int { return 37 }
+
 func scopeEmitEnumMember(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int): int {
     if bg.nk[nd] != 10 { return 0 }
     let lhs = bg.nb[nd]
@@ -724,8 +767,7 @@ func scopeEmitEnumMember(src: int[], bg: CompilerState, cx: CompilerContext, cod
     let st = findStruct(src, bg, bg.na[lhs], bg.nb[lhs])
     if st < 0 { return 0 }
     if bg.st_kind[st] != 3 { return 0 }
-    scopeEmitVariant(src, bg, code, bg.nc[nd], bg.nd[nd])
-    cx.expr_ty = st + 1
+    emitEnumValue(src, bg, cx, code, st, bg.nc[nd], bg.nd[nd], -1)
     return 1
 }
 

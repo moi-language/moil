@@ -271,12 +271,13 @@ func genericTypeSatisfiesBound(src: int[], bg: CompilerState, bound: int, ty: in
     return implementsContract(src, bg, bound, ty)
 }
 
-func genericArgumentSatisfiesBounds(src: int[], bg: CompilerState, declaration: int, ty: int): bool {
-    let bound = bg.tp_bound[declaration]
+func genericArgumentSatisfiesBounds(src: int[], bg: CompilerState, declaration: int, ty: int, instance: int): bool {
+    let owner = bg.tp_scope[declaration]
+    let bound = substituteGenericType(bg, owner, bg.tp_bound[declaration], instance)
     if bound > 0 && genericTypeSatisfiesBound(src, bg, bound, ty) == false { return false }
     var extra = 0
     while extra < bg.tp_extra_param.len() {
-        if bg.tp_extra_param[extra] == declaration && genericTypeSatisfiesBound(src, bg, bg.tp_extra_bound[extra], ty) == false { return false }
+        if bg.tp_extra_param[extra] == declaration && genericTypeSatisfiesBound(src, bg, substituteGenericType(bg, owner, bg.tp_extra_bound[extra], instance), ty) == false { return false }
         extra = extra + 1
     }
     return true
@@ -289,7 +290,7 @@ func genericInstanceSatisfiesBounds(src: int[], bg: CompilerState, owner: int, i
         if bg.tp_scope[declaration] == owner {
             let argument = genericTypeArg(bg, instance, parameter)
             if parameter == 1 && argument == -4 && owner >= 0 && owner < bg.st_nl.len() && coreResultVariant(src, bg, owner, "Result") { return true }
-            if genericArgumentSatisfiesBounds(src, bg, declaration, argument) == false { return false }
+            if genericArgumentSatisfiesBounds(src, bg, declaration, argument, instance) == false { return false }
             parameter = parameter + 1
         }
         declaration = declaration + 1

@@ -66,6 +66,42 @@ registration and captured objects retain their identity. Each iteration
 registers its own action. Calls such as `defer finish()` are rejected.
 A runtime trap or forced process exit does not guarantee cleanup.
 
+## Match enum variants with typed values
+
+Declare the types in each variant and pass the values in the same order.
+Use a qualified pattern to bind the values for one arm. An underscore
+discards a value.
+
+```moi
+package example
+
+enum Event { Empty, Value(int), Pair(int, string) }
+
+func number(event: Event): int {
+    return match event {
+        Event.Empty -> 0,
+        Event.Value(n) -> n,
+        Event.Pair(n, _) -> n
+    }
+}
+
+func main(): int { return number(Event.Pair(42, "answer")) }
+```
+
+An enum match must cover every variant or include a catch-all. A boolean
+match must cover both values or include a catch-all. Expression arms must
+produce compatible types. In a statement match, arms can contain blocks.
+An uninitialized local must receive a value on every path that reaches its
+first read. An arm that returns leaves the function before that read.
+
+Payload patterns currently accept names and `_` in positional order.
+Nested destructuring, guards and generic enum declarations such as
+`Event<T>` remain outside this syntax. For integers, include a catch-all
+to prevent a runtime trap when no arm matches.
+
+The [language fixture](bootstrap/fixtures/LanguageContracts.moi) also shows
+how a generic bound such as `T: Reader<U>` relates two type parameters.
+
 ## Run tests in the VM
 
 From the checkout root, use a compiler built from this revision.

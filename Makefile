@@ -139,6 +139,16 @@ bootstrap-toolchain-capabilities:
 bootstrap-check: bootstrap-architecture bootstrap-toolchain-capabilities bootstrap-root-project
 	$(MOIL) check --project --no-typecheck $(ROOT_PROJECT)
 
+.PHONY: bootstrap-language-contracts
+bootstrap-language-contracts: bootstrap-build
+	$(MAKE) bootstrap-root-project BUILD_DIR=$(BUILD_DIR)/contracts
+	sed -E -f bootstrap/seed/compat/imports.sed bootstrap/fixtures/LanguageRejections.moi > $(BUILD_DIR)/contracts/root-project/Main.moi
+	$(MOIL) build --project $(BUILD_DIR)/contracts/root-project -o $(BUILD_DIR)/contracts/rejections$(EXE_SUFFIX)
+	@status=0; $(BUILD_DIR)/contracts/rejections$(EXE_SUFFIX) > $(BUILD_DIR)/contracts/diagnostics.txt || status=$$?; \
+		test "$$status" -eq 42 || { echo "Language rejection case $$status failed"; exit 1; }
+	@status=0; $(COMPILER_BUNDLE) run bootstrap/fixtures/LanguageContracts.moi > $(BUILD_DIR)/contracts/actual.txt || status=$$?; \
+		test "$$status" -eq 42 && test "$$(tr -d '\r' < $(BUILD_DIR)/contracts/actual.txt)" = "$$(printf 'pair\ndone')"
+
 bootstrap-analysis-identity:
 	$(MAKE) bootstrap-root-project BUILD_DIR=$(BUILD_DIR)/identity
 	sed -E -f bootstrap/seed/compat/imports.sed bootstrap/fixtures/AnalysisIdentity.moi > $(BUILD_DIR)/identity/root-project/Main.moi
@@ -374,6 +384,10 @@ bootstrap-ir-coverage: bootstrap-build
 	done > $(BUILD_DIR)/ir-coverage.raw
 	LC_ALL=C sort $(BUILD_DIR)/ir-coverage.raw > $(BUILD_DIR)/ir-coverage.txt
 	diff -u bootstrap/fixtures/expected/ir-coverage.txt $(BUILD_DIR)/ir-coverage.txt
+	@# Single-file measurement cannot resolve host modules. Exercise their imports in project mode.
+	@set -e; for fixture in NativeHostIo NativeMemory PulsarProgress VmHostText; do \
+		$(COMPILER_BUNDLE) build bootstrap/fixtures/$$fixture.moi -o $(BUILD_DIR)/$$fixture.imports.mlbc; \
+	done
 	@status=0; $(COMPILER_BUNDLE) --ir-coverage bootstrap/fixtures/InvalidRepeatedBounds.moi > $(BUILD_DIR)/ir-rejected.txt || status=$$?; test "$$status" = 2
 	grep -F 'error[MOISL4016]' $(BUILD_DIR)/ir-rejected.txt
 
@@ -420,7 +434,7 @@ bootstrap-cfg-references: bootstrap-build
 	grep -Fqx 'error[MOISL4007]: argument type does not match parameter at line 10, span 204..205' $$dir/InvalidGenericIndexedReceiver.txt; \
 	grep -Fqx 'error[MOISL4007]: argument type does not match parameter at line 7, span 218..219' $$dir/InvalidCfgContract.txt
 
-bootstrap-diagnostics: bootstrap-build bootstrap-type-applications bootstrap-ir-coverage bootstrap-cfg-straight-line bootstrap-cfg-objects bootstrap-cfg-references
+bootstrap-diagnostics: bootstrap-build bootstrap-language-contracts bootstrap-type-applications bootstrap-ir-coverage bootstrap-cfg-straight-line bootstrap-cfg-objects bootstrap-cfg-references
 	@for invalid in Empty Unclosed Type; do \
 		source=bootstrap/fixtures/InvalidInterpolation$$invalid.moi; \
 		status=0; $(COMPILER_BUNDLE) "$$source" $(BUILD_DIR)/invalid.mlbc > $(BUILD_DIR)/invalid$$invalid.txt || status=$$?; \

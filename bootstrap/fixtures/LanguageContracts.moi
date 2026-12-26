@@ -1,0 +1,52 @@
+package bootstrap.fixture
+
+import moilang.library.io.Console
+
+trait Reader<T> {
+    method read(): T
+}
+
+class Answer {}
+
+impl Reader<int> for Answer {
+    method read(): int { return 40 }
+}
+
+func readIt<T: Reader<int>>(item: T): int { return item.read() }
+
+func readAs<U, T: Reader<U>>(item: T, fallback: U): U { return item.read() }
+
+func firstOrDefault(values: int[], fallback: int[]): int {
+    for item in values {
+        let moved = fallback
+        return item + moved[0]
+    }
+    return fallback[0]
+}
+
+enum Event { Empty, Value(int), Pair(int, string) }
+
+func unpack(event: Event): int {
+    match event {
+        Event.Empty -> { return 0 },
+        Event.Value(value) -> { return value },
+        Event.Pair(value, label) -> {
+            Console.printline(label)
+            return value
+        }
+    }
+}
+
+func main(): int {
+    defer { Console.printline("done") }
+    if firstOrDefault([40], [2]) != 42 { return 1 }
+    if firstOrDefault([], [42]) != 42 { return 1 }
+    if readAs(Answer(), 0) != readAs<int, Answer>(Answer(), 0) { return 1 }
+    let values = [readIt(Answer()), 2]
+    let owned = values
+    var number: int
+    if owned[0] > 0 { number = owned[0] } else { return 1 }
+    let x = unpack(Event.Pair(number, "pair"))
+    let y = unpack(Event.Value(owned[1]))
+    return match x > 0 { true -> x + y, false -> unpack(Event.Empty) }
+}

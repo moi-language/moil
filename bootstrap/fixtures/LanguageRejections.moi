@@ -1,0 +1,67 @@
+package mois.compiler.app
+import mois.compiler.analysis
+import mois.compiler.analysis.result
+import mois.compiler.pipeline
+import mois.compiler.pipeline.compileSource
+import mois.compiler.runtime
+import mois.compiler.runtime.textBytes
+import moilang.library.io.Console
+
+func rejects(program: string, expected: int): bool {
+    let src = textBytes(program)
+    var image: int[] = []
+    var failure: int[] = []
+    let analysis = AnalysisResult()
+    if compileSource(src, image, src.len(), failure, 0, AnalysisResult()) != 1 || image.len() != 0 { return false }
+    let api = AnalysisApi()
+    if api.analyze(src, analysis) != 1 { return false }
+    if analysis.diagnosticCodes.len() == 0 { return false }
+    if analysis.diagnosticCodes[0] != expected {
+        Console.printline(analysis.diagnosticCodes[0])
+        return false
+    }
+    let start = analysis.diagnosticStarts[0]
+    let end = analysis.diagnosticEnds[0]
+    if start < 0 || end <= start || end > src.len() { return false }
+    return true
+}
+
+func main(): int {
+    if rejects("package example\nenum E { A(int), B } func main(): int { let x = E.A return 0 }\n", 4006) == false { return 1 }
+    if rejects("package example\nenum E { A(int), B } func main(): int { let x = E.A(\"bad\") return 0 }\n", 4007) == false { return 2 }
+    if rejects("package example\nenum E { A(int), B } func main(): int { return match E.B { E.A -> 1, E.B -> 2 } }\n", 4051) == false { return 3 }
+    if rejects("package example\nenum E { A(int), B } func main(): int { let x = E.A(1,2) return 0 }\n", 4006) == false { return 4 }
+    if rejects("package example\nenum E { A(int), B } func main(): int { return match E.B { E.B -> 1, E.B -> 2, _ -> 3 } }\n", 4052) == false { return 5 }
+    if rejects("package example\nenum F { B } enum E { A(int), B } func main(): int { return match E.B { F.B -> 1, _ -> 2 } }\n", 4051) == false { return 6 }
+    if rejects("package example\nenum E { A, A } func main(): int { return 42 }\n", 4051) == false { return 7 }
+    if rejects("package example\ntrait Reader<T> { method read(): T }\nclass Answer {}\nimpl Reader<int> for Answer { method read(): int { return 42 } }\nfunc readIt<T: Reader<string>>(item: T): string { return item.read() }\nfunc main(): int { let x = readIt(Answer()) return 0 }\n", 4016) == false { return 8 }
+    if rejects("package example\nfunc main(): int { return match true { true -> 42 } }\n", 4054) == false { return 9 }
+    if rejects("package example\nfunc main(): int { let a = 42 return a[0] }\n", 4050) == false { return 10 }
+    if rejects("package example\nfunc main(): int { var x:int match true {true -> { x = 42 }, false -> {let unused = 0}} return x }\n", 4049) == false { return 11 }
+    if rejects("package example\nenum E { A(int), B } func main(): int { return match E.B { E.A(n) -> \"oops\", E.B -> 42 } }\n", 4053) == false { return 12 }
+    if rejects("package example\nfunc main(): int { var a: int[] = [42] a[0] = \"oops\" return a[0] }\n", 4007) == false { return 13 }
+    if rejects("package example\nfunc main(): int { var n: int if false { n = 42 } return n }\n", 4049) == false { return 14 }
+    if rejects("package example\nfunc main(): int { let a = [42] let b = a defer { let copy = a[0] } return b[0] }\n", 5001) == false { return 15 }
+    if rejects("package example\nfunc main(): int { let n = match 1 { 0 -> \"oops\", _ -> 42 } return n }\n", 4053) == false { return 16 }
+    if rejects("package example\nfunc main(): int { let a: int[] = [\"oops\",42] return a[0] }\n", 4007) == false { return 17 }
+    if rejects("package example\nfunc main(): int { let a = [42,\"oops\"] return 0 }\n", 4007) == false { return 18 }
+    if rejects("package example\nfunc main(): int { return match 1 { _ -> 2, 1 -> 3 } }\n", 4052) == false { return 19 }
+    if rejects("package example\nenum E { Pair(int,int) } func main(): int {return match E.Pair(1,2) { E.Pair(x,x) -> x } }\n", 4052) == false { return 20 }
+    if rejects("package example\nfunc main(): int { var n = 0 n[0] = 42 return n }\n", 4050) == false { return 21 }
+    if rejects("package example\nfunc main(): int { var n: int while false { n = 1 } return n }\n", 4049) == false { return 22 }
+    if rejects("package example\nfunc main(): int { return match true { 1 -> 42, _ -> 0 } }\n", 4053) == false { return 23 }
+    if rejects("package example\nfunc main(): int { var n:int let f: func() -> int = () -> n return f() }\n", 4049) == false { return 24 }
+    if rejects("package example\nclass Item {} class Box<T> { var value: T } func main(): int { let box: Box<Item> = Box<Item>(Item()) let moved = box.value return 0 }\n", 5002) == false { return 25 }
+    if rejects("package example\ntrait Reader<T> { method read(): T }\nclass Answer {}\nimpl Reader<int> for Answer { method read(): int { return 42 } }\nfunc readIt<U, T: Reader<U>>(item: T, fallback: U): U { return item.read() }\nfunc main(): int { return readIt(Answer(), \"bad\") }\n", 4016) == false { return 26 }
+    if rejects("package example\nclass A {var x:int} func main(): int { let a = A(42) let b = a return a.x }\n", 5001) == false { return 27 }
+    if rejects("package example\nfunc main(): int { let a = [42] for i in [1,2] { let b = a let n = b[0] } return 42 }\n", 5001) == false { return 28 }
+    if rejects("package example\nfunc main(): int { let a=[42] let b = match true { true -> a, false -> [1] } return a[0] }\n", 5001) == false { return 29 }
+    if rejects("package example\nfunc main(): int { let a = match true { true -> [42], false -> [1] } let b = a return a[0] }\n", 5001) == false { return 30 }
+    if rejects("package example\nfunc main(): int { let a = [42] let b = a let f: func() -> int = () -> a[0] return f() }\n", 5001) == false { return 31 }
+    if rejects("package example\nfunc main(): int { let a:uint8[]=[1,256] return 42 }\n", 4047) == false { return 32 }
+    if rejects("package example\nfunc main(): int { var a:uint8[]=[1] let y:int=300 a[0]=y return 42 }\n", 4007) == false { return 33 }
+    if rejects("package example\nenum E { A(int), B } func main(): int { return match E.B { E.A(n) -> n } }\n", 4004) == false { return 34 }
+    if rejects("package example\nenum E { A(void) } func main(): int { return 0 }\n", 4051) == false { return 35 }
+    if rejects("package example\nfunc main(): int { var n:int defer { let captured = n } return 42 }\n", 4049) == false { return 36 }
+    return 42
+}

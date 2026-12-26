@@ -4,7 +4,6 @@ class Box<T> { var value: T }
 
 func main(): int {
     let outer = Box<Box<string>>(Box<string>("ok"))
-    let inner = outer.value
-    if inner.value == "ok" { return 42 }
+    if outer.value.value == "ok" { return 42 }
     return 0
 }

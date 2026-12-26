@@ -1,5 +1,6 @@
 package mois.compiler.frontend
 import mois.compiler.core
+import mois.compiler.core.invalidVariantPhase
 import mois.compiler.core.declarationTokenId
 import mois.compiler.core.syntaxKindId
 import mois.compiler.core.routineKeyword
@@ -364,8 +365,7 @@ func scopeParseTypeParameters(src: int[], bg: CompilerState, cx: CompilerContext
                 if atTok(bg, cx, DeclarationToken.Identifier) == false { fail(cx); return }
                 let contract = findStruct(src, bg, bg.ts[cx.pos], bg.tn[cx.pos])
                 if contract < 0 || (bg.st_kind[contract] != 2 && bg.st_kind[contract] != 4) { fail(cx); return }
-                bound = contract + 1
-                bump(cx)
+                bound = parseType(src, bg, cx)
             }
             bg.tp_bound.push(bound)
             while atTok(bg, cx, DeclarationToken.Plus) && cx.failed == 0 {
@@ -374,7 +374,7 @@ func scopeParseTypeParameters(src: int[], bg: CompilerState, cx: CompilerContext
                 if atTok(bg, cx, DeclarationToken.Identifier) == false { fail(cx); return }
                 let extraContract = findStruct(src, bg, bg.ts[cx.pos], bg.tn[cx.pos])
                 if extraContract < 0 || (bg.st_kind[extraContract] != 2 && bg.st_kind[extraContract] != 4) { fail(cx); return }
-                let extraBound = extraContract + 1
+                let extraBound = parseType(src, bg, cx)
                 if extraBound == bound { fail(cx); return }
                 var priorBound = 0
                 while priorBound < bg.tp_extra_param.len() {
@@ -383,7 +383,6 @@ func scopeParseTypeParameters(src: int[], bg: CompilerState, cx: CompilerContext
                 }
                 bg.tp_extra_param.push(bg.tp_ty.len() - 1)
                 bg.tp_extra_bound.push(extraBound)
-                bump(cx)
             }
             if atTok(bg, cx, DeclarationToken.Comma) {
                 bump(cx)
@@ -564,10 +563,34 @@ func scopeParseEnum(src: int[], bg: CompilerState, cx: CompilerContext): void {
                         fail(cx)
                         go = 0
                     } else {
+                        if variantIndex(src, bg, st, bg.ts[cx.pos], bg.tn[cx.pos]) >= 0 {
+                            scopeFailContract(src, cx, bg.ts[cx.pos], bg.tn[cx.pos])
+                            cx.error_phase = invalidVariantPhase()
+                            return
+                        }
                         bg.va_ns.push(bg.ts[cx.pos])
                         bg.va_nl.push(bg.tn[cx.pos])
                         bg.va_en.push(st)
                         bump(cx)
+                        if atTok(bg, cx, DeclarationToken.OpenParen) {
+                            bump(cx)
+                            if containsValue(bg.dataEnums, st) == false { bg.dataEnums.push(st) }
+                            while cx.failed == 0 {
+                                let at = cx.pos
+                                let field = parseType(src, bg, cx)
+                                if cx.failed != 0 { return }
+                                if field == -4 {
+                                    scopeFailContract(src, cx, bg.ts[at], bg.tn[at])
+                                    cx.error_phase = invalidVariantPhase()
+                                    return
+                                }
+                                bg.variantTypes.push(field)
+                                if atTok(bg, cx, DeclarationToken.Comma) == false { break }
+                                bump(cx)
+                            }
+                            expectTok(bg, cx, DeclarationToken.CloseParen)
+                        }
+                        bg.variantOffsets.push(bg.variantTypes.len())
                         acceptTok(bg, cx, DeclarationToken.Comma)
                     }
                 }
@@ -601,6 +624,15 @@ func parseScopeDecl(src: int[], bg: CompilerState, cx: CompilerContext): int {
     return 0
 }
 
+func variantIndex(src: int[], bg: CompilerState, owner: int, start: int, length: int): int {
+    var i = 0
+    while i < bg.va_ns.len() {
+        if bg.va_en[i] == owner && spanEq(src, bg.va_ns[i], bg.va_nl[i], start, length) { return i }
+        i = i + 1
+    }
+    return -1
+}
+
 func scopeVariantEn(src: int[], bg: CompilerState, s: int, n: int): int {
     var i = 0
     while i < bg.va_ns.len() {
@@ -611,7 +643,7 @@ func scopeVariantEn(src: int[], bg: CompilerState, s: int, n: int): int {
 }
 
 func scopeParsePattern(src: int[], bg: CompilerState, cx: CompilerContext): int {
-    if atTok(bg, cx, DeclarationToken.IntegerLiteral) {
+    if atTok(bg, cx, DeclarationToken.IntegerLiteral) || atTok(bg, cx, DeclarationToken.TrueLiteral) || atTok(bg, cx, DeclarationToken.FalseLiteral) {
         let lit = parsePrimary(src, bg, cx)
         return node(bg, 33, 2, lit, -1, -1)
     }
@@ -642,7 +674,21 @@ func scopeParsePattern(src: int[], bg: CompilerState, cx: CompilerContext): int 
         s = bg.ts[cx.pos]
         n = bg.tn[cx.pos]
         bump(cx)
-        return node(bg, 33, 3, s, n, -1)
+        var bindings = -1
+        if atTok(bg, cx, DeclarationToken.OpenParen) {
+            bump(cx)
+            while cx.failed == 0 {
+                let token = cx.pos
+                expectTok(bg, cx, DeclarationToken.Identifier)
+                if cx.failed != 0 { return -1 }
+                let name = node(bg, syntaxKindId(SyntaxKind.Pattern), 4, bg.ts[token], bg.tn[token], -1)
+                bindings = node(bg, syntaxKindId(SyntaxKind.ListEntry), 0, name, bindings, -1)
+                if atTok(bg, cx, DeclarationToken.Comma) == false { break }
+                bump(cx)
+            }
+            expectTok(bg, cx, DeclarationToken.CloseParen)
+        }
+        return node(bg, 33, 3, s, n, bindings)
     }
     if scopeVariantEn(src, bg, s, n) >= 0 {
         return node(bg, 33, 3, s, n, -1)
@@ -661,11 +707,14 @@ func scopeParseArms(src: int[], bg: CompilerState, cx: CompilerContext): int {
             if atTok(bg, cx, DeclarationToken.CloseBrace) || atTok(bg, cx, DeclarationToken.End) {
                 go = 0
             } else {
+                let token = cx.pos
                 let pat = scopeParsePattern(src, bg, cx)
                 expectTok(bg, cx, DeclarationToken.Arrow)
-                let val = parseExpr(src, bg, cx, 1)
+                var val = -1
+                if atTok(bg, cx, DeclarationToken.OpenBrace) { val = parseBlock(src, bg, cx) }
+                else { val = parseExpr(src, bg, cx, 1) }
                 acceptTok(bg, cx, DeclarationToken.Comma)
-                let arm = node(bg, 34, pat, val, -1, -1)
+                let arm = node(bg, 34, pat, val, -1, token)
                 head = node(bg, 13, 0, arm, head, -1)
             }
         }

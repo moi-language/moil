@@ -361,6 +361,13 @@ class TypedCfgFunction {
 // coefficient budget before saturation, even when the exponent is negative.
 func decimalExponentLimit(): int { return 82000 }
 func numericRangePhase(): int { return 66 }
+func unresolvedType(): int { return 0 }
+func uninitializedPhase(): int { return 68 }
+func invalidIndexPhase(): int { return 69 }
+func invalidVariantPhase(): int { return 70 }
+func duplicatePatternPhase(): int { return 71 }
+func matchTypePhase(): int { return 72 }
+func incompleteMatchPhase(): int { return 73 }
 func invalidDeferPhase(): int { return 67 }
 func signed128Code(): int { return -13 }
 func unsigned128Code(): int { return -14 }
@@ -632,6 +639,9 @@ struct CompilerState {
     public var va_ns: int[]
     public var va_nl: int[]
     public var va_en: int[]
+    public var variantOffsets: int[]
+    public var variantTypes: int[]
+    public var dataEnums: int[]
     public var lp_id: int[]
     public var lp_known: int[]
     public var lp_pos: int[]

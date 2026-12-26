@@ -1,5 +1,10 @@
 package mois.compiler.codegen
 import mois.compiler.core
+import mois.compiler.core.incompleteMatchPhase
+import mois.compiler.core.duplicatePatternPhase
+import mois.compiler.core.matchTypePhase
+import mois.compiler.core.invalidVariantPhase
+import mois.compiler.frontend.variantIndex
 import mois.compiler.core.unsigned64Code
 import mois.compiler.core.signed64Code
 import mois.compiler.core.syntaxKindId
@@ -19,7 +24,6 @@ import mois.compiler.core.elementType
 import mois.compiler.core.expectedCallType
 import mois.compiler.core.expectsPayload
 import mois.compiler.core.findStruct
-import mois.compiler.core.genericArgumentSatisfiesBounds
 import mois.compiler.core.genericInstanceSatisfiesBounds
 import mois.compiler.core.genericTypeArg
 import mois.compiler.core.genericTypeArgCount
@@ -155,10 +159,91 @@ func matchFail(src: int[], bg: CompilerState, cx: CompilerContext, phase: int, m
     cx.error_line = sourceLine(src, cx.error_start, cx.user_end)
 }
 
+func sameMatchPattern(src: int[], bg: CompilerState, a: int, b: int): bool {
+    if bg.na[a] != bg.na[b] { return false }
+    if bg.na[a] == 2 {
+        let left = bg.nb[a]
+        let right = bg.nb[b]
+        return bg.nk[left] == bg.nk[right] && bg.na[left] == bg.na[right]
+    }
+    return spanEq(src, bg.nb[a], bg.nc[a], bg.nb[b], bg.nc[b])
+}
+
+func checkVariantPattern(src: int[], bg: CompilerState, cx: CompilerContext, owner: int, arm: int): void {
+    let pat = bg.na[arm]
+    let start = bg.nb[pat]
+    let qualifier = bg.nd[arm]
+    if qualifier >= 0 && bg.ts[qualifier] != start && findStruct(src, bg, bg.ts[qualifier], bg.tn[qualifier]) != owner {
+        typeFail(src, cx, invalidVariantPhase(), bg.ts[qualifier])
+        return
+    }
+    let index = variantIndex(src, bg, owner, start, bg.nc[pat])
+    let names = bg.nd[pat]
+    if index < 0 || consCount(bg, names) != bg.variantOffsets[index + 1] - bg.variantOffsets[index] {
+        typeFail(src, cx, invalidVariantPhase(), start)
+        return
+    }
+    var cursor = names
+    while cursor >= 0 {
+        let name = bg.nb[cursor]
+        var previous = bg.nc[cursor]
+        while previous >= 0 {
+            if (bg.nc[name] != 1 || src[bg.nb[name]] != 95) && sameMatchPattern(src, bg, name, bg.nb[previous]) {
+                typeFail(src, cx, duplicatePatternPhase(), bg.nb[name])
+                return
+            }
+            previous = bg.nc[previous]
+        }
+        cursor = bg.nc[cursor]
+    }
+}
+
+func checkMatchPatterns(src: int[], bg: CompilerState, cx: CompilerContext, subject: int, owner: int, arms: int, token: int): void {
+    var yes = false
+    var no = false
+    var cursor = arms
+    while cursor >= 0 {
+        let arm = bg.nb[cursor]
+        let pat = bg.na[arm]
+        let start = tokenStart(bg, bg.nd[arm])
+        if bg.na[pat] == 3 && subject != 0 {
+            checkVariantPattern(src, bg, cx, owner, arm)
+            if cx.failed != 0 { return }
+        }
+        if bg.na[pat] == 2 {
+            let literal = bg.nb[pat]
+            let boolean = bg.nk[literal] == syntaxKindId(SyntaxKind.Boolean)
+            if subject != 0 && (boolean && isBoolType(subject) == false || boolean == false && isIntType(subject) == false) {
+                typeFail(src, cx, matchTypePhase(), start)
+                return
+            }
+            if boolean {
+                if bg.na[literal] == 1 { yes = true } else { no = true }
+            }
+        }
+        var earlier = bg.nc[cursor]
+        while earlier >= 0 {
+            let previous = bg.na[bg.nb[earlier]]
+            if bg.na[previous] == 1 || bg.na[previous] == 4 || sameMatchPattern(src, bg, previous, pat) {
+                typeFail(src, cx, duplicatePatternPhase(), start)
+                return
+            }
+            earlier = bg.nc[earlier]
+        }
+        cursor = bg.nc[cursor]
+    }
+    if isBoolType(subject) && (yes == false || no == false) && matchArmsCatchAll(src, bg, arms) == 0 {
+        matchFail(src, bg, cx, incompleteMatchPhase(), token)
+    }
+}
+
 func matchCheckExhaustive(src: int[], bg: CompilerState, cx: CompilerContext, subjectType: int, arms: int, matchToken: int): void {
-    if cx.failed != 0 || arms < 0 { return }
+    if cx.failed != 0 { return }
+    if arms < 0 { matchFail(src, bg, cx, incompleteMatchPhase(), matchToken); return }
     var st = -1
     if (subjectType <= 0 || isArrayType(subjectType)) == false { st = genericTypeBase(bg, subjectType) }
+    checkMatchPatterns(src, bg, cx, subjectType, st, arms, matchToken)
+    if cx.failed != 0 { return }
     let optional = st >= 0 && st < bg.st_kind.len() && genericTypeArgCount(bg, subjectType) == 1 && coreResultVariant(src, bg, st, "Option")
     if matchHasResultPattern(bg, arms) && optional == false && matchResultType(src, bg, subjectType) == 0 {
         matchFail(src, bg, cx, 58, matchToken)
@@ -597,25 +682,17 @@ func finishInference(src: int[], bg: CompilerState, cx: CompilerContext, owner: 
             index = index + 1
         }
         if found < 0 { typeFail(src, cx, genericPhase(GenericDiagnostic.CannotInfer), start); return 0 }
-        let inferred = inferredValues[found]
-        var declaration = 0
-        var current = 0
-        while declaration < bg.tp_scope.len() {
-            if bg.tp_scope[declaration] == owner {
-                if current == parameter {
-                    if genericArgumentSatisfiesBounds(src, bg, declaration, inferred) == false {
-                        typeFail(src, cx, 17, start)
-                        return 0
-                    }
-                }
-                current = current + 1
-            }
-            declaration = declaration + 1
-        }
-        values.push(inferred)
+        values.push(inferredValues[found])
         parameter = parameter + 1
     }
-    return internGenericType(bg, owner, values)
+    // A bound may depend on another parameter. Check it after collecting
+    // the entire substitution, just like an explicit type application.
+    let instance = internGenericType(bg, owner, values)
+    if genericInstanceSatisfiesBounds(src, bg, owner, instance) == false {
+        typeFail(src, cx, 17, start)
+        return 0
+    }
+    return instance
 }
 
 // MOISL4008 / MOISL4009: operator and index operand types (MOISL0133 / MOISL0134).

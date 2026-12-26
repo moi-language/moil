@@ -1,5 +1,7 @@
 package mois.compiler.codegen
 import mois.compiler.core
+import mois.compiler.core.unresolvedType
+import mois.compiler.core.invalidIndexPhase
 import mois.compiler.core.float64Code
 import mois.compiler.core.unsigned64Code
 import mois.compiler.core.signed64Code
@@ -600,6 +602,10 @@ func emitAssign(src: int[], bg: CompilerState, cx: CompilerContext, code: StackP
     if bg.nk[lhs] == 9 {
         emitExpr(src, bg, cx, code, bg.nb[lhs])
         let arrayType = cx.expr_ty
+        if arrayType != unresolvedType() && isArrayType(arrayType) == false {
+            typeFail(src, cx, invalidIndexPhase(), tokenStart(bg, bg.nd[lhs]))
+            return
+        }
         emitExpr(src, bg, cx, code, bg.nc[lhs])
         if cx.expr_ty != 0 && isIntType(cx.expr_ty) == false {
             typeFail(src, cx, 12, tokenStart(bg, bg.nd[lhs]))
@@ -609,16 +615,7 @@ func emitAssign(src: int[], bg: CompilerState, cx: CompilerContext, code: StackP
         emitExpr(src, bg, cx, code, rhs)
         let rhs_ty = cx.expr_ty
         if isArrayType(arrayType) {
-            let element = elementType(arrayType)
-            if element != 0 && rhs_ty != 0 && element != rhs_ty &&
-                integerWidth(element) == 0 && incompatibleTypes(src, bg, element, rhs_ty) {
-                typeFail(src, cx, callPhase(CallDiagnostic.ArgumentType), exprStart(bg, rhs))
-                return
-            }
-            if integerWidth(element) > 0 && rhs_ty == 0 && integerLiteralFits(src, exprStart(bg, rhs), element) == false {
-                typeFail(src, cx, callPhase(CallDiagnostic.ArgumentType), exprStart(bg, rhs))
-                return
-            }
+            if checkArgType(src, bg, cx, elementType(arrayType), rhs_ty, exprStart(bg, rhs)) != 0 { return }
         }
         stackOp(code, 41)
         cx.expr_ty = rhs_ty

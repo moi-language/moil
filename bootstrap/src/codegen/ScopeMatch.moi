@@ -1,5 +1,8 @@
 package mois.compiler.codegen
 import mois.compiler.core
+import mois.compiler.core.matchTypePhase
+import mois.compiler.core.invalidVariantPhase
+import mois.compiler.frontend.variantIndex
 import mois.compiler.core.invalidDeferPhase
 import mois.compiler.core.syntaxKindId
 import mois.compiler.core.callableSignatureIndex
@@ -151,7 +154,7 @@ func scopeEmitExpr(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
     return 0
 }
 
-func scopeEmitPattern(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, subj: int, pat: int): void {
+func scopeEmitPattern(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, subj: int, pat: int, subjectType: int): void {
     stackOp(code, 8)
     stackArg(code, subj)
     if pat >= 0 && bg.na[pat] == 5 {
@@ -174,6 +177,10 @@ func scopeEmitPattern(src: int[], bg: CompilerState, cx: CompilerContext, code: 
         return
     }
     if bg.na[pat] == 3 {
+        if containsValue(bg.dataEnums, genericTypeBase(bg, subjectType)) {
+            stackOp(code, enumFieldOp())
+            stackArg(code, 0)
+        }
         let si = internSpan(src, bg.nb[pat], bg.nc[pat], bg)
         stackOp(code, 43)
         stackArg(code, si)
@@ -216,6 +223,11 @@ func scopeEmitResultPayload(src: int[], bg: CompilerState, cx: CompilerContext, 
 }
 
 func scopeEmitArmValue(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, arm: int, as_value: int): void {
+    if bg.nb[arm] >= 0 && bg.nk[bg.nb[arm]] == syntaxKindId(SyntaxKind.Block) {
+        if as_value != 0 { typeFail(src, cx, matchTypePhase(), tokenStart(bg, bg.nd[arm])); return }
+        emitStmt(src, bg, cx, code, bg.nb[arm])
+        return
+    }
     if bg.nb[arm] >= 0 {
         emitExpr(src, bg, cx, code, bg.nb[arm])
         if as_value == 0 { stackOp(code, 6) }
@@ -230,12 +242,31 @@ func scopeEmitArmValue(src: int[], bg: CompilerState, cx: CompilerContext, code:
 func scopeEmitArms(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, arms: int, subj: int, subjectType: int, as_value: int, ends: int[]): void {
     if arms < 0 { return }
     scopeEmitArms(src, bg, cx, code, bg.nc[arms], subj, subjectType, as_value, ends)
+    if cx.failed != 0 { return }
+    let prior = cx.expr_ty
     let arm = bg.nb[arms]
     let pat = bg.na[arm]
-    scopeEmitPattern(src, bg, cx, code, subj, pat)
+    scopeEmitPattern(src, bg, cx, code, subj, pat, subjectType)
     let nxt = emitJump(code, 31)
     let armStart = cx.locals
-    if pat >= 0 && bg.na[pat] == 5 {
+    if pat >= 0 && bg.na[pat] == 3 && bg.nd[pat] >= 0 {
+        let owner = genericTypeBase(bg, subjectType)
+        let variant = variantIndex(src, bg, owner, bg.nb[pat], bg.nc[pat])
+        if variant < 0 { typeFail(src, cx, invalidVariantPhase(), bg.nb[pat]); return }
+        var i = 0
+        while i < consCount(bg, bg.nd[pat]) {
+            let name = scopeArgAt(bg, bg.nd[pat], i)
+            if bg.nc[name] != 1 || src[bg.nb[name]] != 95 {
+                let ty = bg.variantTypes[bg.variantOffsets[variant] + i]
+                let local = addLocalWith(bg, cx, bg.nb[name], bg.nc[name], ty, 0)
+                emitTempLoad(code, subj)
+                stackOp(code, enumFieldOp())
+                stackArg(code, i + 1)
+                emitTempStore(code, local)
+            }
+            i = i + 1
+        }
+    } else if pat >= 0 && bg.na[pat] == 5 {
         scopeEmitResultPayload(src, bg, cx, code, subj, subjectType, pat)
     } else if pat >= 0 && bg.na[pat] == 4 {
         if scopeVariantEn(src, bg, bg.nb[pat], bg.nc[pat]) < 0 {
@@ -248,6 +279,14 @@ func scopeEmitArms(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
         }
     }
     scopeEmitArmValue(src, bg, cx, code, arm, as_value)
+    if cx.failed == 0 && as_value != 0 && bg.nc[arms] >= 0 {
+        let current = cx.expr_ty
+        if incompatibleTypes(src, bg, prior, current) {
+            if incompatibleTypes(src, bg, current, prior) {
+                typeFail(src, cx, matchTypePhase(), exprStart(bg, bg.nb[arm]))
+            }
+        } else if prior != 0 { cx.expr_ty = prior }
+    }
     if matchResultPatternCase(src, bg, pat, "Some") {
         var returned = -1
         if as_value != 0 { returned = releaseSource(src, bg, cx, bg.nb[arm]) }
