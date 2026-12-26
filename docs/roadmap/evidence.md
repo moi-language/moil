@@ -2,6 +2,33 @@
 
 This file started with no technical results. Entries must record observed facts, not goals.
 
+## 2026-12-26 — Array brackets and contextual integer widths (#138, #184, #68)
+
+At `1eb4854`, `bootstrap-language-contracts` passed 71 negative programs
+and the positive fixture. The 61 standalone diagnostic checks, 26 VM
+comparisons, strict IR, OOP, type applications and selected CFG gates passed
+on Windows x86-64. `scripts/test-library-contracts.sh` passed 35 VM projects
+and 111 negative checks. `scripts/test-host-apis.sh` passed, including
+generic bracket reads and writes in primitiveWide. Additional Moi probes
+round-tripped the maximum uint64, uint128 and uint256 through Array<T>.
+
+The genericCollections test covers nested bracket writes, single evaluation
+of indices, typed byte reads, a class field and the maximum uint64 position
+with checked access. Its `--emit-asm x86_64-unknown-linux-gnu` output
+assembled and linked on Linux, exited 42 and reported 4128 peak bytes,
+zero live blocks and zero live bytes with `MOIS_MEMORY_REPORT=1`.
+
+Automatic inclusion of the unsigned arithmetic provider initially pulled
+closure instructions into the compiler image. The explicit compiler
+manifest now governs self-build dependencies. One intermediate comparison
+spanned a signedness edit. With the final sources, `--self-build` followed
+by `run-mlbc` with `MOIL_SELF_BUILD=1` reproduced all 733489 bytes, SHA-256
+`e556fefaa42da525664ce9120b0de6a770d11d51cb40ebda18fe138c4dd49510`.
+
+Existing host and stream block interfaces still exchange int32 arrays.
+This change does not qualify packed runtime storage, larger allocations,
+arbitrary signedness conversions or the complete cross-platform release suite.
+
 ## 2026-12-26 — Integer widths, flow and Result joins (#184, #68, #47, #92, #183)
 
 At `9ba986c` the only remaining bare integer aliases in Moi sources under
