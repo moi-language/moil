@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Resolve release inputs and publish only artifacts from the selected commit."""
 import glob
+import hashlib
+from pathlib import Path
 import json
 import os
 import re
@@ -74,6 +76,36 @@ def tagCommit(prefix, tag):
     raise ValueError('Version tag does not resolve to a commit')
 
 
+def candidateAssets(env, root=Path('.')):
+    plan = resolve(env)
+    version = plan['version']
+    if plan['mode'] == 'artifacts' or env.get('INPUT_MODE') != plan['mode'] or env.get('INPUT_VERSION') != version:
+        raise ValueError('Publication requires a matching release event')
+    if env.get('GITHUB_REF_TYPE') == 'branch' and env.get('GITHUB_REF_NAME') != 'master':
+        raise ValueError('Release dispatch requires master or the matching tag')
+    expected = env.get('TESTED_DIGEST', '')
+    if not re.fullmatch('[0-9a-f]{64}', expected):
+        raise ValueError('Missing consumer digest')
+    archives = [root / 'dist' / f'moi-{version}.yaml', root / 'windows' / f'moil-{version}-x86_64.msi']
+    for host in ('linux-x86_64', 'darwin-x86_64', 'darwin-aarch64', 'windows-x86_64', 'windows-aarch64'):
+        extension = 'zip' if host.startswith('windows-') else 'tar.gz'
+        for package in ('moi', 'moil'):
+            archives.append(root / 'dist' / f'{package}-{version}-{host}.{extension}')
+    assets = []
+    for archive in archives:
+        checksum = archive.with_name(archive.name + '.sha256')
+        if not archive.is_file() or not checksum.is_file() or not archive.stat().st_size:
+            raise ValueError(f'Missing or empty asset: {archive.name}')
+        with archive.open('rb') as stream:
+            digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+        if checksum.read_text().split() not in ([digest, archive.name], [digest, 'dist/' + archive.name]):
+            raise ValueError(f'Invalid checksum for {archive.name}')
+        if archive.name == f'moil-{version}-linux-x86_64.tar.gz' and digest != expected:
+            raise ValueError('Published CLI differs from the one tested by consumers')
+        assets.extend([str(archive), str(checksum)])
+    return assets
+
+
 def publish(env, patterns):
     plan = resolve(env)
     if plan['mode'] == 'artifacts':
@@ -113,7 +145,7 @@ if __name__ == '__main__':
             with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
                 output.write(''.join(f'{key}={value}\n' for key, value in plan.items()))
         elif sys.argv[1] == 'publish':
-            publish(os.environ, sys.argv[2:])
+            publish(os.environ, candidateAssets(os.environ))
         else:
             raise ValueError('Expected resolve or publish')
     except (ValueError, subprocess.CalledProcessError) as error:

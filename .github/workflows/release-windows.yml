@@ -1,14 +1,16 @@
-name: Windows release
+name: Windows MSI build
 
-# Builds the Moislang Compiler MSI (command: moil), tests install and
-# uninstall, and renders the winget manifests (docs/decisions/ADR-0010).
-# - pull_request: artifacts only; workflow_dispatch: explicit publication mode.
-# - tag vX.Y.Z[-pre]: attach the MSI to GitHub; regular releases may also
-#   submit Moislang.Compiler to winget when WINGET_TOKEN exists.
-
+# Standalone PR and manual builds never publish. The CLI release calls
+# this workflow with the same event and commit as the archive builds.
 on:
-  push:
-    tags: ['v*']
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+    secrets:
+      SNL_SOURCE_TOKEN:
+        required: true
   pull_request:
     paths:
       - 'bootstrap/packaging.revision'
@@ -26,12 +28,6 @@ on:
       - '.github/workflows/release-windows.yml'
   workflow_dispatch:
     inputs:
-      mode:
-        description: 'artifacts: build only; release: publish (suffix auto-detects prerelease)'
-        type: choice
-        required: true
-        default: artifacts
-        options: [artifacts, prerelease, release]
       version:
         description: 'Version without v (e.g. 0.1.0-preview.1 or 0.1.0)'
         required: true
@@ -39,7 +35,7 @@ on:
 
 # Only superseded PR builds may be cancelled during packaging.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: windows-msi-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -67,7 +63,7 @@ jobs:
       - id: plan
         env:
           INPUT_VERSION: ${{ inputs.version }}
-          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_MODE: artifacts
         run: python3 scripts/release-workflow.py resolve
 
   msi:
@@ -216,52 +212,3 @@ jobs:
             dist/*.sha256
             dist/winget
           if-no-files-found: error
-
-  release:
-    name: Publish validated release artifacts
-    if: needs.plan.outputs.mode != 'artifacts'
-    needs: [plan, msi]
-    runs-on: ubuntu-24.04
-    concurrency:
-      group: publish-${{ needs.plan.outputs.tag }}
-      cancel-in-progress: false
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: moil-windows-x86_64
-          path: dist
-      - name: Publish at the built commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          INPUT_VERSION: ${{ needs.plan.outputs.version }}
-          INPUT_MODE: ${{ needs.plan.outputs.mode }}
-        run: python3 scripts/release-workflow.py publish 'dist/*.msi' 'dist/*.sha256'
-
-  winget:
-    name: Submit Moislang.Compiler to winget
-    if: needs.plan.outputs.mode == 'release'
-    needs: [plan, msi, release]
-    runs-on: windows-2025
-    steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: moil-windows-x86_64
-          path: dist
-      - name: Submit manifests with wingetcreate
-        shell: pwsh
-        env:
-          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
-          VERSION: ${{ needs.plan.outputs.version }}
-        run: |
-          if ([string]::IsNullOrEmpty($env:WINGET_TOKEN)) {
-            Write-Host "::notice::WINGET_TOKEN is not set; skipping winget submission (manifests are in the artifact)"
-            exit 0
-          }
-          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
-          .\wingetcreate.exe submit --token $env:WINGET_TOKEN `
-            --prtitle "New version: Moislang.Compiler version $env:VERSION" `
-            "dist/winget/manifests/s/Moislang/Compiler/$env:VERSION"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -1,0 +1,43 @@
+name: Validate Moil consumers
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+    outputs:
+      digest:
+        description: Linux CLI verified by both projects
+        value: ${{ jobs.accept.outputs.digest }}
+
+permissions:
+  contents: read
+
+jobs:
+  mpkg:
+    uses: moislang/mpkg/.github/workflows/moil-candidate.yml@1eedf75988e109a035b41a7cb2ed570b020b3f6a
+    with:
+      version: ${{ inputs.version }}
+      revision: 1eedf75988e109a035b41a7cb2ed570b020b3f6a
+
+  packaging:
+    uses: moislang/packaging/.github/workflows/moil-candidate.yml@cd84127c499ed78284055120c374244255f703b4
+    with:
+      version: ${{ inputs.version }}
+      revision: cd84127c499ed78284055120c374244255f703b4
+
+  accept:
+    needs: [mpkg, packaging]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      digest: ${{ steps.compare.outputs.digest }}
+    steps:
+      - id: compare
+        env:
+          RESOLVER: ${{ needs.mpkg.outputs.digest }}
+          SDK: ${{ needs.packaging.outputs.digest }}
+        run: |
+          [[ "$RESOLVER" =~ ^[0-9a-f]{64}$ && "$RESOLVER" == "$SDK" ]]
+          echo "digest=$RESOLVER" >> "$GITHUB_OUTPUT"
+          echo "Both consumers passed for SHA-256 $RESOLVER" >> "$GITHUB_STEP_SUMMARY"

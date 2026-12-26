@@ -43,3 +43,28 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - run: ./scripts/test-install.ps1
         shell: pwsh
+
+  fixture:
+    name: Stage a known CLI for the consumer rehearsal
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: |
+          set -euo pipefail
+          mkdir dist
+          archive=dist/moil-0.1.0-preview.12-linux-x86_64.tar.gz
+          curl -fsSL --proto '=https' --proto-redir '=https' "https://github.com/moislang/moil/releases/download/v0.1.0-preview.12/${archive##*/}" -o "$archive"
+          echo "86234e7d2f877c18b581cc986ebec23620e05ea20f0f646632ffb805d8c55717  $archive" > "$archive.sha256"
+          sha256sum -c "$archive.sha256"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: moil-cli-linux-x86_64
+          path: dist/
+          retention-days: 1
+          if-no-files-found: error
+
+  rehearsal:
+    needs: fixture
+    uses: ./.github/workflows/release-consumers.yml
+    with:
+      version: 0.1.0-preview.12
