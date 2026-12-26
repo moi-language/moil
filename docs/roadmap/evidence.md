@@ -2,6 +2,30 @@
 
 This file started with no technical results. Entries must record observed facts, not goals.
 
+## 2026-12-26 — Evaluation order and ownership on loop exits (#47, #92)
+
+Before `e877da2`, the VM could read zero from a local when a short-circuit
+operator skipped its initializer. Array literals and named fields could also
+read a local before its assignment. The borrow pass now follows the VM's
+evaluation order, including declaration order for named fields and index
+before value for indexed writes. It tracks true and false condition paths,
+loop exits and transfers to the next iteration separately. The analysis is
+conservative about loop trip counts and correlations between conditions.
+
+With the rebuilt Windows x86-64 compiler, `bootstrap-language-contracts`
+passed 45 negative cases and the expanded positive fixture. The latter
+printed `pair` then `done` and exited 42 in the VM and on Linux x86-64.
+The native memory report showed 608 peak bytes and zero live allocations.
+`check` and schema 3 `analyze` agreed on acceptance and first error code
+across 27 focused probes. All 61 standalone Makefile rejection cases kept
+their expected messages and spans. The VM differential suite, OOP, strict
+IR coverage, CFG, type-application and portable host API checks passed
+using the rebuilt bundle. The full cross-platform release suite was not run.
+
+`--self-build` and the subsequent `run-mlbc` self-build produced identical
+725288-byte images. Both had SHA-256
+`5f0195a83b931a2820decd4b12609fb26b9f2146d00477e38ba7825f98f19d14`.
+
 ## 2026-12-26 — Typed variants, flow and bounds (#183, #46, #47, #49, #60, #62, #92, #182)
 
 At `bbdebc1` the Windows x86-64 bootstrap compiler passed
