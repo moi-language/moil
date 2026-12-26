@@ -318,6 +318,7 @@ bootstrap-legacy-dispatch: bootstrap-build
 	done
 
 bootstrap-oop: bootstrap-build bootstrap-legacy-dispatch
+	bash scripts/test-defer.sh $(COMPILER_BUNDLE)
 	$(COMPILER_BUNDLE) bootstrap/fixtures/InterfaceDispatch.moi $(BUILD_DIR)/InterfaceDispatch.mlbc
 	@$(COMPILER_BUNDLE) $(BUILD_DIR)/InterfaceDispatch.mlbc run; test "$$?" -eq 86
 	$(COMPILER_BUNDLE) bootstrap/fixtures/TraitDispatch.moi $(BUILD_DIR)/TraitDispatch.mlbc

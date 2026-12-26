@@ -161,7 +161,7 @@ func emitCallable(src: int[], bg: CompilerState, cx: CompilerContext, code: Stac
     let savedDecl = cx.decl_owner
     let savedClosure = bg.emittingClosure
     bg.emittingClosure = true
-    emitCallableFrame(src, bg, cx, item, bg.loc_slot, bg.loc_ns, bg.loc_nl, bg.loc_ty, bg.loc_mut)
+    emitCallableFrame(src, bg, cx, item, bg.loc_slot, bg.loc_ns, bg.loc_nl, bg.loc_ty, bg.loc_mut, bg.lp_id, bg.lp_known, bg.lp_pos, bg.loopLocals)
     bg.emittingClosure = savedClosure
     cx.locals = savedLocals
     cx.water = savedWater
@@ -263,13 +263,22 @@ func emitCallableBody(src: int[], bg: CompilerState, cx: CompilerContext, item: 
 }
 
 // Isolate nested locals and restore the caller even if emission failed.
-func emitCallableFrame(src: int[], bg: CompilerState, cx: CompilerContext, item: CallableBody, slots: int[], starts: int[], lengths: int[], types: int[], mutations: int[]): void {
+func emitCallableFrame(src: int[], bg: CompilerState, cx: CompilerContext, item: CallableBody, slots: int[], starts: int[], lengths: int[], types: int[], mutations: int[], savedIds: int[], savedKnown: int[], savedPositions: int[], savedLoops: int[]): void {
     bg.loc_slot = emptyArray<int>()
     bg.loc_ns = emptyArray<int>()
     bg.loc_nl = emptyArray<int>()
     bg.loc_ty = emptyArray<int>()
     bg.loc_mut = emptyArray<int>()
+    // Control flow inside a delayed block cannot target the outer loop.
+    bg.lp_id = emptyArray<int>()
+    bg.lp_known = emptyArray<int>()
+    bg.lp_pos = emptyArray<int>()
+    bg.loopLocals = emptyArray<int>()
     emitCallableBody(src, bg, cx, item)
+    bg.lp_id = savedIds
+    bg.lp_known = savedKnown
+    bg.lp_pos = savedPositions
+    bg.loopLocals = savedLoops
     bg.loc_slot = slots
     bg.loc_ns = starts
     bg.loc_nl = lengths

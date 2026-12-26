@@ -6,7 +6,7 @@ import mois.compiler.core.instanceResult
 import mois.compiler.core.isGenericTypeCode
 
 func newStackPlan(): StackPlan {
-    return StackPlan(emptyArray<int>(), emptyArray<int>(), emptyArray<int>(), emptyArray<int>(), emptyArray<int>(), emptyArray<int>(), 0)
+    return StackPlan(emptyArray<int>(), emptyArray<int>(), emptyArray<int>(), emptyArray<int>(), emptyArray<int>(), emptyArray<int>(), 0, emptyArray<int>())
 }
 
 func stackOp(plan: StackPlan, kind: int): void {

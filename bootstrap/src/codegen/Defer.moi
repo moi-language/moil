@@ -1,0 +1,79 @@
+package mois.compiler.codegen
+import mois.compiler.core
+import mois.compiler.runtime
+import mois.compiler.runtime.textBytes
+
+enum DeferOperation { Subtract, NotEqual, Jump, Branch, Return, Invoke }
+
+func deferOpcode(operation: DeferOperation): int {
+    return match operation {
+        DeferOperation.Subtract -> 13, DeferOperation.NotEqual -> 25,
+        DeferOperation.Jump -> 30, DeferOperation.Branch -> 32,
+        DeferOperation.Return -> 35, _ -> 59
+    }
+}
+
+// Function-local registrations use the ordinary callable ABI. Indexing
+// backwards also works on legacy images without array pop.
+func emitDeferredExit(bg: CompilerState, plan: StackPlan, base: int): void {
+    let result = base + 1
+    let cursor = base + 2
+    emitTempStore(plan, result)
+    emitTempLoad(plan, base)
+    stackOp(plan, restOpcode(RestOperation.Length))
+    emitTempStore(plan, cursor)
+    let loopStart = stackPosition(plan)
+    emitTempLoad(plan, cursor)
+    numericWord(plan, 0)
+    stackOp(plan, deferOpcode(DeferOperation.NotEqual))
+    let done = emitJump(plan, restOpcode(RestOperation.ExitIfFalse))
+    emitTempLoad(plan, cursor)
+    numericWord(plan, 1)
+    stackOp(plan, deferOpcode(DeferOperation.Subtract))
+    emitTempStore(plan, cursor)
+    emitTempLoad(plan, base)
+    emitTempLoad(plan, cursor)
+    stackOp(plan, restOpcode(RestOperation.Index))
+    stackOp(plan, deferOpcode(DeferOperation.Invoke))
+    stackArg(plan, internBytes(textBytes("invoke"), bg))
+    stackArg(plan, 1)
+    stackOp(plan, restOpcode(RestOperation.Drop))
+    stackOp(plan, deferOpcode(DeferOperation.Jump))
+    stackArg(plan, loopStart)
+    patchAt(plan, done)
+    emitTempLoad(plan, result)
+    stackOp(plan, deferOpcode(DeferOperation.Return))
+}
+
+// Replace each return with a jump of the same plan length. Back edges to
+// the first statement must skip initialization of the registration stack.
+func lowerDefers(bg: CompilerState, input: StackPlan, plan: StackPlan, base: int): void {
+    emitRestArray(plan)
+    emitTempStore(plan, base)
+    let offset = stackPosition(plan)
+    var i = 0
+    while i < input.deferredSites.len() {
+        input.first[input.deferredSites[i]] = base
+        i = i + 1
+    }
+    i = 0
+    while i < input.kinds.len() {
+        plan.origin = input.origins[i]
+        let op = input.kinds[i]
+        if op == deferOpcode(DeferOperation.Return) {
+            stackOp(plan, deferOpcode(DeferOperation.Jump))
+            stackArg(plan, offset + input.kinds.len())
+        } else {
+            var operand = input.first[i]
+            if op >= deferOpcode(DeferOperation.Jump) && op <= deferOpcode(DeferOperation.Branch) {
+                operand = operand + offset
+            }
+            stackOp(plan, op)
+            plan.results[offset + i] = input.results[i]
+            if input.arities[i] > 0 { stackArg(plan, operand) }
+            if input.arities[i] == 2 { stackArg(plan, input.second[i]) }
+        }
+        i = i + 1
+    }
+    emitDeferredExit(bg, plan, base)
+}

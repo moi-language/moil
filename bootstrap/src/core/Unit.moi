@@ -361,6 +361,7 @@ class TypedCfgFunction {
 // coefficient budget before saturation, even when the exponent is negative.
 func decimalExponentLimit(): int { return 82000 }
 func numericRangePhase(): int { return 66 }
+func invalidDeferPhase(): int { return 67 }
 func signed128Code(): int { return -13 }
 func unsigned128Code(): int { return -14 }
 func float128Code(): int { return -15 }
@@ -927,4 +928,5 @@ class StackPlan {
     public var results: int[]
     public var origins: int[]
     public var origin: int
+    public var deferredSites: int[]
 }

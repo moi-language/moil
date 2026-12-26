@@ -32,7 +32,7 @@ needs a recorded regression probe.
 | `MOISL4003` | Assignment type does not match field | `MOISL0132` | Field name | `invalidFieldAssignment` |
 | `MOISL4004` | Non-exhaustive `match` on an enum | `MOISL0205` | `match` keyword | `invalidMatchExpression`, `invalidMatchStatement` |
 | `MOISL4005` | Assignment to an immutable binding (`let`, parameter, `for` or `match` binding) | `MOISL0047` | Binding name in the assignment | `invalidImmutableLet`, `invalidImmutableParam`, `invalidImmutableFor` |
-| `MOISL4006` | Call argument count differs from the parameter count (function, static or instance method, `defer`/`pulsar` call), or a constructor receives more arguments than the class has fields | `MOISL0131` | Called name | `invalidCallArity`, `invalidMethodArity`, `invalidConstructorArity` |
+| `MOISL4006` | Call argument count differs from the parameter count (function, static or instance method, `pulsar` call or nonzero-arity `defer` function), or a constructor receives more arguments than the class has fields | `MOISL0131` | Called name | `invalidCallArity`, `invalidMethodArity`, `invalidConstructorArity` |
 | `MOISL4007` | Argument type does not match the parameter (function, static or instance method, positional constructor field, or `push` element type) | `MOISL0132` | Opening `(` of the call | `invalidArgType`, `invalidMethodArgType`, `invalidConstructorType`, `invalidPushType` |
 | `MOISL4008` | Binary, comparison or logical operator applied to known incompatible operand types | `MOISL0133` | Operator token | `invalidBinaryType`, `invalidCompareType`, `invalidStringOrder`, `invalidBoolOrder`, `warnMismatch` |
 | `MOISL4009` | Unary operand of a known incompatible type, or a known non-`int` index | `MOISL0134` | Operator or opening `[` | `invalidUnaryNeg`, `invalidUnaryNot`, `invalidIndexType` |
@@ -58,6 +58,7 @@ needs a recorded regression probe.
 | `MOISL4036` | Expected `:` before a class contract | New | Obsolete declaration keyword | `test-reflection-flow.py` |
 | `MOISL4038` | Invalid class or property reference, inaccessible member or missing descriptor import | New | Referenced member | `test-reflection-flow.py` |
 | `MOISL4037` | Unsafe capture of an exclusive, pointer or releasable value in a lambda | New | Captured identifier | `test-reflection-flow.py` |
+| `MOISL4048` | Invalid `defer` operand. Use a zero-parameter function name without parentheses or a block containing one statement | Self-hosted | Operand | `test-defer.sh` |
 | `MOISL4043` | Compiler-only operation used in application code | Self-hosted | Operation token | `test-reflection-flow.py` |
 | `MOISL4013` | Reserved for a missing, duplicated, or parameterized entry. Not emitted | No seed diagnostic | â€” | none |
 | `MOISL4014` | Reserved for a duplicate top-level function. Not emitted: phase 16 prints `MOISL3001` | `MOISL0120` | Duplicate name | none |

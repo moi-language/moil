@@ -12,6 +12,7 @@ bootstrap/src/frontend/Lex.moi|root|native
 bootstrap/src/frontend/Parse.moi|root|native
 bootstrap/src/frontend/ParseDecl.moi|root|native
 bootstrap/src/codegen/StackPlan.moi|root|native
+bootstrap/src/codegen/Defer.moi|root|native
 bootstrap/src/codegen/LegacyDispatch.moi|root|native
 bootstrap/src/codegen/Emit.moi|root|native
 bootstrap/src/codegen/Callable.moi|root|native

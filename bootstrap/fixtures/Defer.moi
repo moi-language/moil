@@ -1,0 +1,43 @@
+package bootstrap.fixture
+
+import moilang.library.io.Console
+
+class Recorder {
+    public var digits: int = 0
+    public method add(n: int) { this.digits = this.digits * 10 + n }
+}
+
+func record(output: Recorder, n: int): int {
+    output.add(n)
+    return 99
+}
+
+func show<T>(value: T) { Console.printline(value) }
+
+func work(output: Recorder, early: bool): int {
+    defer { record(output, 1) }
+    var i = 2
+    while i < 5 {
+        defer { output.add(i) }
+        i = i + 1
+    }
+    if early { return output.digits + 42 }
+    defer { output.add(5) }
+    return 41
+}
+
+func finishLine() { Console.printline("done") }
+
+func finish() {
+    defer finishLine
+    defer { show<int>(42) }
+}
+
+func main(): int {
+    let first = Recorder()
+    if work(first, true) != 42 || first.digits != 4321 { return 1 }
+    let second = Recorder()
+    if work(second, false) != 41 || second.digits != 54321 { return 2 }
+    finish()
+    return 42
+}

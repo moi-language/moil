@@ -1,6 +1,7 @@
 package mois.compiler.frontend
 import mois.compiler.core
 import mois.compiler.core.declarationTokenId
+import mois.compiler.core.syntaxKindId
 import mois.compiler.core.routineKeyword
 import mois.compiler.core.visibilityModifier
 import mois.compiler.core.coreResultVariant
@@ -741,9 +742,16 @@ func parseScopeStmt(src: int[], bg: CompilerState, cx: CompilerContext): int {
     if k == declarationTokenId(DeclarationToken.Match) { return scopeParseMatch(src, bg, cx, 1) }
     if k == declarationTokenId(DeclarationToken.Defer) {
         bump(cx)
-        let e = parseExpr(src, bg, cx, 1)
+        let first = cx.pos
+        var action = -1
+        if atTok(bg, cx, DeclarationToken.OpenBrace) {
+            action = parseBlock(src, bg, cx)
+        } else {
+            action = parseExpr(src, bg, cx, 1)
+        }
+        let end = cx.pos
         acceptTok(bg, cx, DeclarationToken.Semicolon)
-        return node(bg, 31, 0, e, -1, -1)
+        return node(bg, syntaxKindId(SyntaxKind.Defer), first, action, end, -1)
     }
     if k == declarationTokenId(DeclarationToken.Pulsar) {
         bump(cx)

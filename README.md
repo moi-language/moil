@@ -42,6 +42,30 @@ Help and version queries exit with 0. Invalid options exit with 2 and
 compilation failures with 1. Use `./` before filenames starting with a dash.
 `moil run Main.moi --version` passes `--version` to Main and returns its exit status.
 
+## Defer work until a function returns
+
+Use a zero-parameter function name without parentheses or a block containing
+one statement. Each registration runs once, in reverse order, on explicit
+return or fallthrough. The return expression is evaluated first.
+
+```moi
+package example
+import moilang.library.io.Console
+
+func finish() { Console.printline("done") }
+
+func main(): int {
+    defer finish
+    defer { Console.printline("first") }
+    return 42
+}
+```
+
+A block uses ordinary closure captures. Scalar values are captured at
+registration and captured objects retain their identity. Each iteration
+registers its own action. Calls such as `defer finish()` are rejected.
+A runtime trap or forced process exit does not guarantee cleanup.
+
 ## Run tests in the VM
 
 From the checkout root, use a compiler built from this revision.

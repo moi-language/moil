@@ -111,6 +111,15 @@ func lowerLegacy(src: int[], bg: CompilerState, input: StackPlan, plan: StackPla
 }
 
 func finalizePlan(src: int[], bg: CompilerState, locals: int, plan: StackPlan, output: int[]): int {
+    if plan.deferredSites.len() > 0 {
+        let expanded = newStackPlan()
+        lowerDefers(bg, plan, expanded, locals)
+        return finalizeCalls(src, bg, locals + 3, expanded, output)
+    }
+    return finalizeCalls(src, bg, locals, plan, output)
+}
+
+func finalizeCalls(src: int[], bg: CompilerState, locals: int, plan: StackPlan, output: int[]): int {
     let legacy = bg.legacyDispatch
     if !legacy {
         if serializePlan(bg, locals, plan, output) { return locals }

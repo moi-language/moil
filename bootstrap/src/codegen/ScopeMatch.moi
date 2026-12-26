@@ -1,6 +1,12 @@
 package mois.compiler.codegen
 import mois.compiler.core
+import mois.compiler.core.invalidDeferPhase
 import mois.compiler.core.syntaxKindId
+import mois.compiler.core.callableSignatureIndex
+import mois.compiler.core.callableType
+import mois.compiler.core.emptyArray
+import mois.compiler.core.isCallableTypeCode
+import mois.compiler.core.signatureParameters
 import mois.compiler.core.coreResultVariant
 import mois.compiler.frontend
 import mois.compiler.ir
@@ -8,7 +14,6 @@ import mois.compiler.runtime
 import mois.compiler.core.containsValue
 import mois.compiler.core.elementType
 import mois.compiler.core.fail
-import mois.compiler.core.findFunc
 import mois.compiler.core.genericTypeArg
 import mois.compiler.core.genericTypeBase
 import mois.compiler.core.implementsContract
@@ -431,32 +436,38 @@ func scopeEmitFor(src: int[], bg: CompilerState, cx: CompilerContext, code: Stac
     cx.locals = saved
 }
 
-func scopeEmitDefer(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, call: int): void {
-    if call < 0 || bg.nk[call] != 7 {
-        fail(cx)
+func scopeEmitDefer(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int): void {
+    let action = bg.nb[nd]
+    if action < 0 { fail(cx); return }
+    let start = tokenStart(bg, bg.na[nd])
+    // Resolve the hidden array slot only after the local high-water mark
+    // is known. Ordinary closure lowering owns and checks every capture.
+    code.deferredSites.push(stackPosition(code))
+    emitTempLoad(code, 0)
+    if bg.nk[action] == syntaxKindId(SyntaxKind.Block) {
+        let head = bg.nc[action]
+        if head < 0 || bg.nc[head] >= 0 {
+            typeFail(src, cx, invalidDeferPhase(), start)
+            return
+        }
+        let signature = callableType(bg, emptyArray<int>(), 0)
+        let body = CallableBody(signature, action, -1, emptyArray<int>(), bg.na[nd], bg.nc[nd], emptyArray<int>(), emptyArray<int>(), emptyArray<int>(), 0)
+        emitCallable(src, bg, cx, code, body)
+    } else if bg.nk[action] == syntaxKindId(SyntaxKind.Name) && bg.nc[nd] == bg.na[nd] + 1 {
+        emitExpr(src, bg, cx, code, action)
+    } else {
+        typeFail(src, cx, invalidDeferPhase(), start)
         return
     }
-    let callee = bg.nb[call]
-    if callee < 0 || bg.nk[callee] != 4 {
-        fail(cx)
+    if cx.failed != 0 { return }
+    if isCallableTypeCode(cx.expr_ty) == false {
+        typeFail(src, cx, invalidDeferPhase(), start)
         return
     }
-    let fn = findFunc(src, bg, bg.na[callee], bg.nb[callee])
-    if fn < 0 {
-        fail(cx)
-        return
-    }
-    if arityMismatch(src, bg, cx, fn, consCount(bg, bg.nc[call]), 0, bg.na[callee]) != 0 { return }
-    var target = fn
-    if containsValue(bg.restFunctions, fn) {
-        let start = bg.na[callee]
-        let types = emitArgsCheckedForInstance(src, bg, cx, code, bg.nc[call], fn, start, 0, 0, 0, call)
-        if cx.failed != 0 { return }
-        target = irInstanceTarget(bg, cx, fn, 0, types, start)
-    } else { emitForward(src, bg, cx, code, bg.nc[call], 0) }
-    stackOp(code, 53)
-    stackArg(code, target)
-    stackArg(code, bg.fn_ar[fn])
+    let index = callableSignatureIndex(cx.expr_ty)
+    let count = signatureParameters(bg.signatures[index]).len()
+    if count != 0 { arityFail(src, cx, count, 0, start); return }
+    emitRestPush(code)
 }
 
 func scopeEmitPulsar(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, call: int): void {
@@ -487,7 +498,7 @@ func scopeEmitStmt(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
         return 1
     }
     if k == 31 {
-        scopeEmitDefer(src, bg, cx, code, bg.nb[nd])
+        scopeEmitDefer(src, bg, cx, code, nd)
         return 1
     }
     if k == 32 {
