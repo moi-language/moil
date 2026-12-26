@@ -37,7 +37,7 @@ cat > releases.json <<EOF
 EOF
 tr -d '\n' < releases.json > compact
 cp compact releases.json
-sh < "$root/scripts/install.sh"
+sh "$root/install.sh"
 cmp moil "$MOIL_INSTALL_DIR/moil"
 test "$(wc -l < requests)" -eq 3
 
@@ -46,7 +46,13 @@ payload=moil-dist/0.1.0-preview.8
 mkdir -p "$payload/library"
 printf 'project.version = 0.1.0\n' >"$payload/library/moislang.properties"
 printf '{}\n' >"$payload/manifest.json"
-sed 's/@VERSION@/0.1.0-preview.8/' "$root/packaging/moil.sh" > moil
+cat > moil <<'EOF'
+#!/bin/sh
+payload=$(dirname "$0")/moil-dist/0.1.0-preview.8
+export MOIL_LIBRARY_ROOT="$payload/library"
+exec "$payload/moil-core" "$@"
+EOF
+chmod +x moil
 cat > "$payload/moil-core" <<'EOF'
 #!/bin/sh
 test -f "$MOIL_LIBRARY_ROOT/moislang.properties" && test "$1" = 'test path' || exit 1

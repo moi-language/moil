@@ -1,6 +1,6 @@
 # Isolate network and install in a temporary directory without modifying PATH.
 $ErrorActionPreference = 'Stop'
-$installer = Join-Path $PSScriptRoot 'install.ps1'
+$installer = Join-Path $PSScriptRoot '../install.ps1'
 $temporary = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 $originalDirectory = $env:MOIL_INSTALL_DIR
 $originalVersion = $env:MOIL_VERSION
