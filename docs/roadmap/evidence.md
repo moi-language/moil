@@ -2,6 +2,35 @@
 
 This file started with no technical results. Entries must record observed facts, not goals.
 
+## 2026-12-26 — Typed variants, flow and bounds (#183, #46, #47, #49, #60, #62, #92, #182)
+
+At `bbdebc1` the Windows x86-64 bootstrap compiler passed
+`bootstrap-language-contracts` with 36 rejected programs. The Moi harness
+checks the build status, empty output image, analysis code and source range.
+The positive fixture printed `pair` and `done` and exited 42 in VM modes
+`debug`, `balanced`, `speed` and `size`. The same fixture built with
+`--emit-asm x86_64-unknown-linux-gnu` returned 42 in an isolated Linux
+container. The runtime reported zero live blocks and a peak of 608 bytes.
+
+The VM differential loop matched all 26 programs. All 15 generic fixtures
+returned 42 in the VM. The 61 single-file rejection cases compared against
+the Makefile diagnostics retained their messages and spans. The OOP,
+type-application, straight-line, object and reference CFG checks passed,
+as did the portable host API suite and the three schema 3 syntax snapshots.
+These checks reused the compiled bundle. The aggregate diagnostics job
+and the full native architecture matrix were not run.
+
+`bootstrap-ir-strict` passed for the standalone fixtures. Four programs
+requiring runtime imports already failed single-file measurement with
+MOISL3001 before this revision. NativeHostIo, NativeMemory, PulsarProgress
+and VmHostText now have project build checks in the same target. Their
+per-function IR counts remain unmeasured.
+
+With the compiler sources held constant, `--self-build` followed by
+`MOIL_SELF_BUILD=1` and `run-mlbc` produced byte-identical 722679-byte
+stage 1 and stage 2 images. Both had SHA-256
+`441a3308ba1a57141a4acfda6c0c1424f161d4e97c8b165bce5c28e738e7b356`.
+
 ## 2026-12-26 — Contextual multiplication (#68 and #69)
 
 On top of `a88d3ab`, the Windows x86-64 VM returned 42 for primitive64
