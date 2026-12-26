@@ -44,6 +44,16 @@ class MoidoksTests(unittest.TestCase):
     def testLostDocumentation(self):
         self.assertTrue(self.compare(SOURCE.replace("/// Transform the item.", "")))
 
+    def testExistingImplementers(self):
+        for kind in ("interface", "trait"):
+            with self.subTest(kind=kind):
+                contract = f"/// Time source.\n{kind} Clock {{\n    /// Read time.\n    method now(): int;\n}}"
+                extended = contract.replace("}", "    /// Next tick.\n    method next(): int;\n}")
+                self.assertFalse(self.compare(SOURCE + extended))
+                errors = list(regressions(inventory([SOURCE + contract]), inventory([SOURCE + extended])))
+                self.assertEqual(len(errors), 1)
+                self.assertIn("existing implementers", errors[0])
+
     def testAddition(self):
         extra = "    public method get(): T { return item }\n"
         self.assertTrue(self.compare(SOURCE.replace("    /// Internal", extra + "    /// Internal")))

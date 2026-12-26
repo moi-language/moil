@@ -74,10 +74,14 @@ def previous(revision):
 
 
 def regressions(before, after):
+    contracts = {(package, owner) for package, owner, signature in before
+                 if signature.startswith(("interface ", "trait "))}
     for key in sorted(before.keys() | after.keys()):
         label = " ".join(key)
         if key not in after:
             yield f"Removed or changed {label}"
+        elif key not in before and key[:2] in contracts and key[2].startswith(("method ", "public method ")):
+            yield f"New requirement for existing implementers {label}"
         elif not after[key] and (before.get(key) or
                 (key not in before and key[2].startswith(("public ", "method ", "interface ", "trait ", "enum ")))):
             yield f"Missing Moidoks for {label}"

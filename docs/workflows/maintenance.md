@@ -16,6 +16,8 @@ Label experiments explicitly and keep them outside stable exports.
 
 Apply these rules to language semantics, diagnostics promised to tools,
 compiler options, library APIs, packages and serialized schemas. Version an
+incompatible interface or trait separately when adding required methods.
+Existing implementations must continue to satisfy the original contract. Version an
 incompatible schema independently and keep the prior reader for supported
 inputs. During 0.x previews, publish breaking changes only on a new minor
 line with the same migration review. Never break a feature in the next preview

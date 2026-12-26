@@ -5,7 +5,7 @@ This file started with no technical results. Entries must record observed facts,
 ## 2026-12-26 — Moidoks and maintenance (#86, #109)
 
 Windows x64 working tree based on `a212d72`. Python 3.13.1 ran
-`scripts/test-moidoks.py` (9 passed), `scripts/test-release-workflow.py`
+`scripts/test-moidoks.py` (10 passed), `scripts/test-release-workflow.py`
 (11 passed) and `scripts/moidoks.py --base origin/master` (1,693 declarations
 in 295 files, 359 with prose, compatible with preview.12 and the PR base).
 The tests rejected removed methods, changed generic results and missing
