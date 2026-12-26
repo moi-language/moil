@@ -2,6 +2,21 @@
 
 This file started with no technical results. Entries must record observed facts, not goals.
 
+## 2026-12-26 — Installer and SDK previews (#95, #97, #171)
+
+The root shell and PowerShell installers passed isolated fixture tests.
+The pinned mpkg modules reproduced the three checked-in hashes. The
+[compiler checks](https://github.com/moislang/moil/actions/runs/52000087783)
+passed at `a19b703` after naming the field-read and bitwise AND opcodes
+and using syntax variants for the loop checks.
+
+In [the preview 12 matrix](https://github.com/moislang/moil/actions/runs/52000088099)
+Linux x86_64, Windows ARM64 and macOS ARM64 passed SDK packaging and
+smoke tests. The Linux AppImage also ran `mpkg new` and `mpkg run`.
+Windows x64 passed the CLI and YAML tests but lacked Git in MSYS2
+when checking SDK revisions. The separate compiler MSI job succeeded.
+The x64 release job now requests the same Git package as ARM64.
+
 ## 2026-12-26 — Array brackets and contextual integer widths (#138, #184, #68)
 
 At `1eb4854`, `bootstrap-language-contracts` passed 71 negative programs
