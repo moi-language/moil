@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/release-*.yml'
       - 'scripts/release-workflow.py'
+      - 'scripts/release_request.py'
+      - '.github/CODEOWNERS'
       - 'scripts/test-release-workflow.py'
       - 'scripts/*install.*'
       - 'bootstrap/packaging.revision'
@@ -15,6 +17,8 @@ on:
     paths:
       - '.github/workflows/release-*.yml'
       - 'scripts/release-workflow.py'
+      - 'scripts/release_request.py'
+      - '.github/CODEOWNERS'
       - 'scripts/test-release-workflow.py'
       - 'scripts/*install.*'
       - 'bootstrap/packaging.revision'

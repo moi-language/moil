@@ -21,6 +21,10 @@ def resolve(env):
             raise ValueError('Release tags must start with v')
         version = refName[1:]
         mode = 'prerelease' if '-' in version else 'release'
+    elif event == 'push' and refType == 'branch' and refName == 'master':
+        # workflow_call keeps the caller's push event and immutable merge SHA.
+        if env.get('GITHUB_REF') != 'refs/heads/master' or not env.get('GITHUB_SHA'):
+            raise ValueError('Missing PR merge context')
     elif event == 'workflow_dispatch':
         if refType == 'tag' and refName != 'v' + version:
             raise ValueError('Manual version must match the selected tag')
@@ -115,12 +119,15 @@ def publish(env, patterns):
         raise ValueError('No release assets found')
     repo = env['GITHUB_REPOSITORY']
     commit = run('git', 'rev-parse', 'HEAD')
+    if env.get('GITHUB_EVENT_NAME') == 'push' and env.get('GITHUB_REF_TYPE') == 'branch':
+        if commit != env['GITHUB_SHA']:
+            raise ValueError('Release checkout does not match the authorized merge')
     tag = plan['tag']
     prefix = 'repos/' + repo
     target = tagCommit(prefix, tag)
     if target and target != commit:
         raise ValueError('Version tag points to a different commit')
-    if not target and env['GITHUB_EVENT_NAME'] != 'workflow_dispatch':
+    if not target and env['GITHUB_EVENT_NAME'] == 'push' and env['GITHUB_REF_TYPE'] == 'tag':
         raise ValueError('Tag-triggered release requires an existing tag')
     release = api(prefix + '/releases/tags/' + tag)
     prerelease = plan['mode'] == 'prerelease'
@@ -144,6 +151,9 @@ if __name__ == '__main__':
             plan = resolve(os.environ)
             with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
                 output.write(''.join(f'{key}={value}\n' for key, value in plan.items()))
+        elif sys.argv[1] in ('acknowledge', 'merged-request'):
+            import release_request
+            release_request.execute(sys.argv[1], os.environ, resolve)
         elif sys.argv[1] == 'publish':
             publish(os.environ, candidateAssets(os.environ))
         else:

@@ -13,3 +13,5 @@ Explain any deprecation and migration under the [maintenance policy](https://git
 ## Review
 
 Identify dependency, permission, compatibility and release changes. Keep vulnerabilities in private advisories.
+
+For a final release PR, a CODEOWNER can [mark the version in a separate comment](https://github.com/moislang/moil/blob/master/docs/workflows/releases.md#mark-the-final-pull-request) before merge.

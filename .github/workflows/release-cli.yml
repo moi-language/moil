@@ -1,6 +1,19 @@
 name: Moil CLI release
 
 on:
+  workflow_call:
+    inputs:
+      mode:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+    secrets:
+      SNL_SOURCE_TOKEN:
+        required: true
+      WINGET_TOKEN:
+        required: false
   push:
     tags: ['v*']
   workflow_dispatch:
