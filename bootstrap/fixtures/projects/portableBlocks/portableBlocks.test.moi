@@ -54,7 +54,9 @@ func octets(checks: Assertions): void {
     let copy = buffer.snapshot()
     data[2] = zero
     checks.assertEqual(high, buffer.at(2).valueOr(zero))
-    checks.assertTrue(buffer.at(-1).isNone())
+    let outside: uint64 = 18446744073709551615
+    checks.assertTrue(buffer.at(outside).isNone())
+    checks.assertFalse(buffer.set(outside, high))
     checks.assertTrue(buffer.at(3).isNone())
     checks.assertFalse(buffer.set(3, high))
     checks.assertTrue(buffer.set(0, high))

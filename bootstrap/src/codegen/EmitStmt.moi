@@ -589,18 +589,13 @@ func emitExpressionValue(src: int32[], bg: CompilerState, cx: CompilerContext, c
         if index >= 0 && bg.nk[index] == 1 && bg.na[index] >= 0 &&
            foldReflectionList(src, bg, cx, code, bg.nb[nd], bg.na[index]) { return }
         emitExpr(src, bg, cx, code, bg.nb[nd])
-        let recvType = cx.expr_ty
+        let recvType = indexedStorage(src, bg, code, cx.expr_ty)
         if recvType != unresolvedType() && isArrayType(recvType) == false {
             typeFail(src, cx, invalidIndexPhase(), tokenStart(bg, bg.nd[nd]))
             return
         }
-        emitExpr(src, bg, cx, code, bg.nc[nd])
-        let indexType = cx.expr_ty
-        if indexType != 0 && isIntType(indexType) == false {
-            typeFail(src, cx, 12, tokenStart(bg, bg.nd[nd]))
-            cx.error_found = 1
-            return
-        }
+        emitArrayIndex(src, bg, cx, code, bg.nc[nd], tokenStart(bg, bg.nd[nd]))
+        if cx.failed != 0 { return }
         stackOp(code, 40)
         if isArrayType(recvType) {
             cx.expr_ty = elementType(recvType)

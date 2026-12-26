@@ -10,7 +10,7 @@ import moilang.library.math.Float64
 /// A tagged SQL parameter or detached field. REAL uses IEEE 754 binary64 bits.
 public class SqlValue {
     private var tag: SqlKind
-    private var octets: int32[] = []
+    private var octets: uint8[] = []
     private var rawBoolean: bool
     private var rawInt64: int64
     private var rawRealBits: int64
@@ -137,12 +137,12 @@ public class SqlValue {
     public static method binary(data: int32[]): Result<SqlValue, DatabaseError> {
         let value = SqlValue()
         value.tag = SqlKind.Binary
-        var i = 0
+        var i: uint64 = 0
         while i < data.len() {
             if data[i] < 0 || data[i] > 255 {
                 return Failure<DatabaseError>(DatabaseError("binary", 4, "invalid octet"))
             }
-            value.octets.push(data[i])
+            value.octets.push(uint8(data[i]))
             i = i + 1
         }
         return Success<SqlValue>(value)
@@ -151,11 +151,7 @@ public class SqlValue {
     public method asBinary(): Result<int32[], DatabaseError> {
         if tag != SqlKind.Binary { return Failure<DatabaseError>(mismatch()) }
         var data: int32[] = []
-        var i = 0
-        while i < octets.len() {
-            data.push(octets[i])
-            i = i + 1
-        }
+        for byte in octets { data.push(byte) }
         return Success<int32[]>(data)
     }
 }

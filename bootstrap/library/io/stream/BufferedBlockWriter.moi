@@ -9,19 +9,19 @@ import moilang.library.collections.queue.RingBuffer
 /// Explicit flush. A short write leaves the unaccepted suffix queued.
 public class BufferedBlockWriter : ByteWriter, Writer<int32>, Flushable {
     private var target: Writer<int32>
-    private var pending: RingBuffer<int32>
+    private var pending: RingBuffer<uint8>
     private var octet: Octet
 
     public constructor(destination: Writer<int32>, capacity: int32) {
         target = destination
-        pending = RingBuffer<int32>(capacity, 0)
+        pending = RingBuffer<uint8>(capacity, 0)
         octet = Octet()
     }
 
     public method writeByte(value: int32): bool {
         if this.octet.valid(value) == false { return false }
         if this.pending.isFull() && this.flush() == false { return false }
-        return this.pending.offer(value)
+        return this.pending.offer(uint8(value))
     }
 
     public method writeBlock(buffer: int32[], offset: int32, count: int32): int32 {
@@ -39,13 +39,14 @@ public class BufferedBlockWriter : ByteWriter, Writer<int32>, Flushable {
 
     public method flush(): bool {
         if this.pending.isEmpty() { return true }
-        let block = this.pending.snapshot()
+        var block: int32[] = []
+        for byte in this.pending.snapshot() { block.push(byte) }
         var offset = 0
         while offset < block.len() {
             let remaining = block.len() - offset
             let n = this.target.writeBlock(block, offset, remaining)
             if n <= 0 || n > remaining { return false }
-            for i in n { this.pending.dequeue(-1) }
+            for i in n { this.pending.dequeue(0) }
             offset = offset + n
         }
         return true

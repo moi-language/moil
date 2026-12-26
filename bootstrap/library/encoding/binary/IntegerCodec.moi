@@ -5,7 +5,6 @@ import moilang.library.core.Success
 import moilang.library.core.Failure
 import moilang.library.encoding.BinaryError
 import moilang.library.encoding.binary.ByteOrder
-import moilang.library.math.integer.Integers
 
 /// Fixed-width two's-complement fields. Width is measured in bytes.
 /// Unsigned fields use nonnegative values representable by signed int64.
@@ -19,7 +18,7 @@ public class IntegerCodec {
         }
     }
 
-    private method position(index: int32, width: int32): int32 {
+    private method position(index: int32, width: int32): uint64 {
         if little { return index }
         return width - 1 - index
     }
@@ -28,18 +27,15 @@ public class IntegerCodec {
         if width < 1 || width > 8 {
             return Failure<BinaryError>(BinaryError(4, 0, "invalid integer width"))
         }
-        var output: int32[] = []
+        var output: uint8[] = []
         var i = 0
         while i < width { output.push(0); i = i + 1 }
         let radix: int64 = 256
-        let integers = Integers()
         var rest = value
         i = 0
         while i < width {
-            var byte = rest % radix
-            if byte < 0 { byte = byte + radix }
-            // The normalized remainder is in 0..255.
-            output[position(i, width)] = integers.fromInt64(byte).valueOr(-1)
+            let byte: uint8 = uint8(rest)
+            output[position(i, width)] = byte
             rest = (rest - byte) / radix
             i = i + 1
         }
@@ -48,7 +44,7 @@ public class IntegerCodec {
         if rest != extension {
             return Failure<BinaryError>(BinaryError(5, 0, "integer overflow"))
         }
-        return Success<ByteBuffer>(ByteBuffer(output))
+        return Success<ByteBuffer>(ByteBuffer.fromOctets(output))
     }
 
     public method decode(input: ByteBuffer, offset: int32, width: int32, signed: bool): Result<int64, BinaryError> {

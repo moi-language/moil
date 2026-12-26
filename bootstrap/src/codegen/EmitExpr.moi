@@ -4,6 +4,7 @@ import mois.compiler.core.unresolvedType
 import mois.compiler.core.invalidIndexPhase
 import mois.compiler.core.float64Code
 import mois.compiler.core.unsigned64Code
+import mois.compiler.core.unsigned8Code
 import mois.compiler.core.signed64Code
 import mois.compiler.core.wideNumber
 import mois.compiler.core.wideFloat
@@ -18,6 +19,7 @@ import mois.compiler.core.analysisDependentError
 import mois.compiler.core.callPhase
 import mois.compiler.core.analysisErrorType
 import mois.compiler.core.arrayOf
+import mois.compiler.core.arrayStorageSlot
 import mois.compiler.core.callResultType
 import mois.compiler.core.classConstructor
 import mois.compiler.core.containsValue
@@ -65,6 +67,30 @@ func runtimeCallArity(callId: int32): int32 {
     return 1
 }
 
+// The receiver is evaluated once. Both reads and writes use the normal
+// array operations, including their existing bounds and ownership rules.
+func indexedStorage(src: int32[], bg: CompilerState, code: StackPlan, receiver: int32): int32 {
+    if isArrayType(receiver) { return receiver }
+    let slot = arrayStorageSlot(src, bg, receiver)
+    if slot < 0 { return receiver }
+    stackOp(code, 37)
+    stackArg(code, slot)
+    return arrayOf(genericTypeArg(bg, receiver, 0))
+}
+
+func emitArrayIndex(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, index: int32, start: int32): void {
+    if index < 0 { fail(cx); return }
+    let kind = bg.nk[index]
+    if kind == syntaxKindId(SyntaxKind.Integer) || kind == syntaxKindId(SyntaxKind.Unary) {
+        constrainNumber(bg, index, unsigned64Code(), false)
+    }
+    emitExpr(src, bg, cx, code, index)
+    if cx.failed == 0 && cx.expr_ty != unresolvedType() && isIntType(cx.expr_ty) == false {
+        typeFail(src, cx, numericUnaryPhase(), start)
+        cx.error_found = 1
+    }
+}
+
 // The receiver is already on the stack. Re-evaluating a chained call
 // would duplicate its side effects.
 func emitCollectionMethod(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, callee: int32, args: int32): void {
@@ -79,6 +105,7 @@ func emitCollectionMethod(src: int32[], bg: CompilerState, cx: CompilerContext, 
     }
     if argc == 1 && isWord(src, ns, nl, 4, 112, 117, 115, 104, 0, 0, 0, 0, 0, 0, 0, 0) {
         let recvType = cx.expr_ty
+        if isArrayType(recvType) { contextualConstructor(src, bg, consFirst(bg, args), elementType(recvType)) }
         emitExpr(src, bg, cx, code, consFirst(bg, args))
         if isArrayType(recvType) {
             if checkArgType(src, bg, cx, elementType(recvType), cx.expr_ty, exprStart(bg, consFirst(bg, args))) != 0 { return }
@@ -88,7 +115,9 @@ func emitCollectionMethod(src: int32[], bg: CompilerState, cx: CompilerContext, 
         return
     }
     if argc == 1 && isWord(src, ns, nl, 3, 103, 101, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0) {
-        emitExpr(src, bg, cx, code, consFirst(bg, args))
+        let index = consFirst(bg, args)
+        emitArrayIndex(src, bg, cx, code, index, exprStart(bg, index))
+        if cx.failed != 0 { return }
         stackOp(code, 40)
         cx.expr_ty = 0
         if isArrayType(receiverType) { cx.expr_ty = elementType(receiverType) }
@@ -118,6 +147,20 @@ func emitCall(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackP
     if ck == 4 {
         ns = bg.na[callee]
         nl = bg.nb[callee]
+        // Literal conversions must fit. Explicit conversion of a scalar
+        // expression extracts the low octet, evaluating the source once.
+        if sourceWord(src, ns, nl, "uint8") {
+            if consCount(bg, args) != 1 { typeFail(src, cx, argumentMismatchPhase(), ns); return }
+            let operand = consFirst(bg, args)
+            constrainNumber(bg, operand, unsigned8Code(), false)
+            emitExpr(src, bg, cx, code, operand)
+            if cx.failed != 0 { return }
+            if isIntType(cx.expr_ty) == false { typeFail(src, cx, argumentMismatchPhase(), ns); return }
+            numericWord(code, 255)
+            stackOp(code, 19)
+            cx.expr_ty = unsigned8Code()
+            return
+        }
         let conversion = wideConversion(src, ns, nl)
         if wideNumber(conversion) {
             if consCount(bg, args) != 1 { typeFail(src, cx, argumentMismatchPhase(), ns); return }
@@ -601,16 +644,13 @@ func emitAssign(src: int32[], bg: CompilerState, cx: CompilerContext, code: Stac
     }
     if bg.nk[lhs] == 9 {
         emitExpr(src, bg, cx, code, bg.nb[lhs])
-        let arrayType = cx.expr_ty
+        let arrayType = indexedStorage(src, bg, code, cx.expr_ty)
         if arrayType != unresolvedType() && isArrayType(arrayType) == false {
             typeFail(src, cx, invalidIndexPhase(), tokenStart(bg, bg.nd[lhs]))
             return
         }
-        emitExpr(src, bg, cx, code, bg.nc[lhs])
-        if cx.expr_ty != 0 && isIntType(cx.expr_ty) == false {
-            typeFail(src, cx, 12, tokenStart(bg, bg.nd[lhs]))
-            return
-        }
+        emitArrayIndex(src, bg, cx, code, bg.nc[lhs], tokenStart(bg, bg.nd[lhs]))
+        if cx.failed != 0 { return }
         if isArrayType(arrayType) { contextualConstructor(src, bg, rhs, elementType(arrayType)) }
         emitExpr(src, bg, cx, code, rhs)
         let rhs_ty = cx.expr_ty

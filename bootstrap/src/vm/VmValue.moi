@@ -177,12 +177,12 @@ func arrayLen(array: VmArray): int32 {
     return array.values.len()
 }
 
-func arrayTag(array: VmArray, index: int32): int32 {
+func arrayTag(array: VmArray, index: uint64): int32 {
     if array.mixed == 0 { return 1 }
     return array.tags[index]
 }
 
-func arrayValue(array: VmArray, index: int32): int32 {
+func arrayValue(array: VmArray, index: uint64): int32 {
     return array.values[index]
 }
 

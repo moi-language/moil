@@ -6,11 +6,11 @@ import moilang.library.io.Console
 
 // Only application images are linked. Keep the seed, Wasm role tables
 // and legacy images in their original declaration order.
-func linkIndex(bytes: int32[], offset: int32): int32 {
+func linkIndex(bytes: int32[], offset: uint64): int32 {
     return bytes[offset] + 256 * bytes[offset + 1] + 65536 * bytes[offset + 2] + 16777216 * bytes[offset + 3]
 }
 
-func linkPatch(bytes: int32[], offset: int32, index: int32): void {
+func linkPatch(bytes: int32[], offset: uint64, index: int32): void {
     var i = 0
     while i < 4 {
         bytes[offset + i] = (index >> (8 * i)) & 255

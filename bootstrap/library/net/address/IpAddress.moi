@@ -6,26 +6,26 @@ import moilang.library.binary.ByteBuffer
 // This representation avoids requiring class inheritance for the common type.
 public class IpAddress {
     var family: int32
-    var octets: int32[]
+    var octets: uint8[]
 
     public method initializeV4(first: int32, second: int32, third: int32, fourth: int32): bool {
         if invalid(first) || invalid(second) || invalid(third) || invalid(fourth) { return false }
         family = 4
-        octets = [first, second, third, fourth]
+        octets = [uint8(first), uint8(second), uint8(third), uint8(fourth)]
         return true
     }
 
     public method initializeV6(bytes: ByteBuffer): bool {
         if bufferCount(bytes) != 16 || bufferValid(bytes) == false { return false }
         family = 6
-        octets = bytes.values()
+        octets = bytes.octets()
         return true
     }
 
     public method addressFamily(): int32 { return family }
     public method byteCount(): int32 { return octets.len() }
-    public method byteAt(index: int32): int32 {
-        if index < 0 || index >= octets.len() { return -1 }
+    public method byteAt(index: uint64): int32 {
+        if index >= octets.len() { return -1 }
         return octets[index]
     }
 

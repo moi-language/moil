@@ -4,19 +4,19 @@ import moilang.library.binary.Octet
 /// Immutable copy of unsigned octets. Invalid input produces an invalid,
 /// empty buffer. Check isValid() to distinguish it from an empty payload.
 public class ByteBuffer {
-    private var storage: int32[] = []
+    private var storage: uint8[] = []
     private var valid: bool = false
 
     public constructor(values: int32[]) {
         let octet = Octet()
-        var index = 0
+        var index: uint64 = 0
         while index < values.len() {
             if octet.valid(values[index]) == false { return }
             index = index + 1
         }
         index = 0
         while index < values.len() {
-            storage.push(values[index])
+            storage.push(uint8(values[index]))
             index = index + 1
         }
         valid = true
@@ -25,14 +25,27 @@ public class ByteBuffer {
     public method isValid(): bool { return valid }
     public method count(): int32 { return storage.len() }
 
-    public method at(index: int32): int32 {
-        if index < 0 || index >= storage.len() { return -1 }
+    public static method fromOctets(bytes: uint8[]): ByteBuffer {
+        let result = ByteBuffer([])
+        for byte in bytes { result.storage.push(byte) }
+        return result
+    }
+
+    public method octets(): uint8[] {
+        var copy: uint8[] = []
+        for byte in storage { copy.push(byte) }
+        return copy
+    }
+
+    public method at(index: uint64): int32 {
+        if index >= storage.len() { return -1 }
         return storage[index]
     }
 
+    /// Widen only at the boundary with host APIs that consume int32[].
     public method values(): int32[] {
         var result: int32[] = []
-        var index = 0
+        var index: uint64 = 0
         while index < storage.len() {
             result.push(storage[index])
             index = index + 1

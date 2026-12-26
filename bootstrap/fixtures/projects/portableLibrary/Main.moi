@@ -30,6 +30,11 @@ func bufferCopies(checks: Assertions): void {
     if checks.assertEqual(4, copy.len()) { copy[3] = 4 }
     checks.assertEqual(0, buffer.at(0))
     checks.assertEqual(255, buffer.at(3))
+    let octets = buffer.octets()
+    let byte: uint8 = octets[3]
+    checks.assertEqual<uint8>(255, byte)
+    octets[3] = 0
+    checks.assertEqual(255, buffer.at(3))
     checks.assertEqual(-1, buffer.at(4))
     let negative = ByteBuffer([-1])
     let large = ByteBuffer([1, 256])
@@ -57,6 +62,10 @@ func parseAddresses(checks: Assertions): void {
     checks.assertFalse(ip.initializeV6(buffer))
     checks.assertFalse(address.initialize(buffer))
     let v4 = Ipv4Address(0, 0, 0, 0, 0)
+    checks.assertEqual<int64>(-1, v4.packed())
+    checks.assertTrue(v4.initialize(255, 255, 255, 255))
+    checks.assertEqual<int64>(4294967295, v4.packed())
+    checks.assertFalse(v4.initialize(256, 0, 0, 0))
     checks.assertTrue(v4.parseAscii(ByteBuffer([49, 46, 50, 46, 51, 46, 52])))
 }
 

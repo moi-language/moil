@@ -25,21 +25,21 @@ public class Array<T> : Iterable<T> {
     }
 
     /// Returns the element at index or missing when out of bounds.
-    public method at(index: int32, missing: T): T {
-        if index < 0 || index >= data.len() { return missing }
+    public method at(index: uint64, missing: T): T {
+        if index >= data.len() { return missing }
         return data[index]
     }
 
     /// Replaces an existing element and returns whether index was valid.
-    public method put(index: int32, value: T): bool {
-        if index < 0 || index >= data.len() { return false }
+    public method put(index: uint64, value: T): bool {
+        if index >= data.len() { return false }
         data[index] = value
         return true
     }
 
     /// Inserts before index. The end position is valid.
-    public method insert(index: int32, value: T): bool {
-        if index < 0 || index > data.len() { return false }
+    public method insert(index: uint64, value: T): bool {
+        if index > data.len() { return false }
         data.push(value)
         var i = data.len() - 1
         while i > index {
@@ -51,8 +51,8 @@ public class Array<T> : Iterable<T> {
     }
 
     /// Removes and returns the element or returns missing for an invalid index.
-    public method remove(index: int32, missing: T): T {
-        if index < 0 || index >= data.len() { return missing }
+    public method remove(index: uint64, missing: T): T {
+        if index >= data.len() { return missing }
         let old = data[index]
         var i = index
         while i + 1 < data.len() {
@@ -68,8 +68,8 @@ public class Array<T> : Iterable<T> {
         return data.pop()
     }
 
-    public method swap(first: int32, second: int32): bool {
-        if first < 0 || second < 0 || first >= data.len() || second >= data.len() { return false }
+    public method swap(first: uint64, second: uint64): bool {
+        if first >= data.len() || second >= data.len() { return false }
         let saved = data[first]
         data[first] = data[second]
         data[second] = saved

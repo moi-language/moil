@@ -1,9 +1,12 @@
 # The predecessor resolves functions through their package import.
 # Its int is the source language's int32 alias. Adapt type positions
 # before the generic helpers below, leaving quoted spellings unchanged.
-/int32/ {
+# The seed only has one integer slot. Lower explicit low-octet casts
+# before rewriting declaration types, keeping quoted program text intact.
+s/^(([^"]*"([^"\\]|\\.)*")*[^"]*[^[:alnum:]_"])uint8\(([^()]*)\)/\1((\4) \& 255)/
+/(int32|uint8|uint64)/ {
     :integerWidth
-    s/^(([^"]*"([^"\\]|\\.)*")*[^"]*[:<(,>[:space:]])int32([^[:alnum:]_]|$)/\1int\4/
+    s/^(([^"]*"([^"\\]|\\.)*")*[^"]*[:<(,>[:space:]])(int32|uint8|uint64)([^[:alnum:]_]|$)/\1int\5/
     t integerWidth
 }
 /^import mois\.compiler\.(analysis\.result|backend\.native)$/b

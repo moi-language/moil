@@ -5,18 +5,18 @@ import moilang.library.binary.ByteBuffer
 // IPv4 address value represented as four unsigned octets. Socket operations
 // are intentionally outside this type and await a supported network runtime.
 public class Ipv4Address {
-    var first: int32
-    var second: int32
-    var third: int32
-    var fourth: int32
+    var first: uint8
+    var second: uint8
+    var third: uint8
+    var fourth: uint8
     var initialized: int32
 
     public method initialize(octet1: int32, octet2: int32, octet3: int32, octet4: int32): bool {
         if invalid(octet1) || invalid(octet2) || invalid(octet3) || invalid(octet4) { return false }
-        first = octet1
-        second = octet2
-        third = octet3
-        fourth = octet4
+        first = uint8(octet1)
+        second = uint8(octet2)
+        third = uint8(octet3)
+        fourth = uint8(octet4)
         initialized = 1
         return true
     }
@@ -31,7 +31,7 @@ public class Ipv4Address {
         var parts = 0
         var value = 0
         var digits = 0
-        var index = 0
+        var index: uint64 = 0
         while index < byteBufferCount(bytes) {
             let current = byteBufferAt(bytes, index)
             if current >= 48 && current <= 57 {
@@ -58,7 +58,7 @@ public class Ipv4Address {
 
     private method byteBufferValid(value: ByteBuffer): bool { return value.isValid() }
     private method byteBufferCount(value: ByteBuffer): int32 { return value.count() }
-    private method byteBufferAt(value: ByteBuffer, index: int32): int32 { return value.at(index) }
+    private method byteBufferAt(value: ByteBuffer, index: uint64): int32 { return value.at(index) }
 
     public method isValid(): bool {
         if initialized == 0 { return false }
@@ -69,7 +69,7 @@ public class Ipv4Address {
         return true
     }
 
-    public method octet(index: int32, missing: int32): int32 {
+    public method octet(index: uint64, missing: int32): int32 {
         if initialized == 0 { return missing }
         if index == 0 { return first }
         if index == 1 { return second }
@@ -78,8 +78,9 @@ public class Ipv4Address {
         return missing
     }
 
-    public method packed(): int32 {
-        if isValid() { return first * 16777216 + second * 65536 + third * 256 + fourth }
+    /// The full unsigned IPv4 range and the -1 sentinel require 33 signed bits.
+    public method packed(): int64 {
+        if isValid() { return int64(first) * 16777216 + second * 65536 + third * 256 + fourth }
         return -1
     }
 

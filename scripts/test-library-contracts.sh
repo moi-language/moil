@@ -200,6 +200,10 @@ CASES
 fi
 dir="$work/genericCollections"
 if [ -d "$dir" ]; then
+    reject 4047 3 "$array" 'func main(): int32 { let a = Array<uint8>() a.append(1) a[0] = 256 return 0 }'
+    reject 4007 3 "$array" 'func main(): int32 { let a = Array<string>() a.append("ok") a[0] = 1 return 0 }'
+    reject 4009 3 "$array" 'func main(): int32 { let a = Array<int32>() return a[false] }'
+    reject 5002 3 "$array" 'func main(): int32 { let a = Array<Array<int32>>() let taken = a[0] return 0 }'
     reject 3001 3 'import moilang.library.collections.map.Map' \
         'func write(source: Map<int, int>): void { source.put(1, 2) }' "$main"
     reject 3001 3 'import moilang.library.collections.list.List' \

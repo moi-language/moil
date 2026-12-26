@@ -183,6 +183,16 @@ as `let n: int8 = 2182718217` produce MOISL4047. A destination is required
 for integers above UINT64_MAX. Use explicit conversions for changes of
 representation. These checks do not prove bounds on arbitrary expressions.
 
+Choose a width for each value's range. Validated octets, constant-pool bytes,
+opcodes and operand counts use `uint8`. Byte input awaiting validation and
+interfaces carrying negative error codes retain a signed type. A packed IPv4
+address with a `-1` error value uses `int64` to cover the entire IPv4 range.
+For scalar integers, `uint8(expression)` extracts the low eight bits. A direct
+integer literal must fit in 0..255. An explicit conversion does not validate
+untrusted input. Check the range before converting. Mixed arithmetic retains
+the signed type when it is wider than the unsigned operand, subject to the
+existing minimum arithmetic width of 32 bits.
+
 ```moi
 let limit: uint128 = 340282366920938463463374607431768211455
 let carry: uint256 = 1
@@ -414,6 +424,25 @@ Generic methods may be called on indexed receivers. In
 method returns `T`. The test combines this with inferred constructors,
 nested `Cell<Cell<int>>` and a method with its own type parameter.
 A mismatched argument in `InvalidGenericIndexedReceiver` fails with MOISL4007.
+
+Both `T[]` and the standard library's `Array<T>` support bracket reads and
+writes. The position has a `uint64` literal context. Existing integer variables
+up to 64 bits are also accepted. The element type is always determined by
+the collection. A negative literal index fails with MOISL4047.
+
+```moi
+let bytes = Array<uint8>()
+bytes.append(0)
+let index: uint64 = 0
+bytes[index] = 255
+let byte: uint8 = bytes[index]
+```
+
+Brackets use the underlying array bounds behavior. For uncertain positions
+use `array.at(index, missing)` or `array.put(index, value)` to handle failure
+explicitly. A 64-bit position does not increase the runtime allocation limit.
+The compiler recognizes the library package and its declared `data: T[]`
+field. Unrelated classes with a matching name do not acquire indexing.
 
 For a standalone source targeting the predecessor runner, compile a separate
 image with the current compiler.

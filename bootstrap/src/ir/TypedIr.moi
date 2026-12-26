@@ -769,6 +769,9 @@ func cfgLowerExpr(src: int32[], bg: CompilerState, env: CfgBuildEnv, block: int3
         return -27
     }
     if kind == syntaxKindId(SyntaxKind.Index) {
+        // Let contextual index checking diagnose negative literals before
+        // the signed integer fast path can lower the unary expression.
+        if bg.nc[nd] >= 0 && bg.nk[bg.nc[nd]] == syntaxKindId(SyntaxKind.Unary) { env.failed = 1; return 0 }
         let arrayType = cfgLowerExpr(src, bg, env, block, bg.nb[nd])
         let indexType = cfgLowerExpr(src, bg, env, block, bg.nc[nd])
         if arrayType != -27 || indexType != -7 { env.failed = 1; return 0 }
@@ -873,6 +876,7 @@ func cfgLowerStmt(src: int32[], bg: CompilerState, env: CfgBuildEnv, block: int3
             return -1
         }
         if bg.nk[lhs] == 9 {
+            if bg.nc[lhs] >= 0 && bg.nk[bg.nc[lhs]] == syntaxKindId(SyntaxKind.Unary) { env.failed = 1; return -1 }
             let arrayType = cfgLowerExpr(src, bg, env, block, bg.nb[lhs])
             let indexType = cfgLowerExpr(src, bg, env, block, bg.nc[lhs])
             let valueType = cfgLowerExpr(src, bg, env, block, bg.nc[expr])

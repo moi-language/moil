@@ -387,6 +387,7 @@ func wideWidth(value: int32): int32 {
     return 128
 }
 func float64Code(): int32 { return -8 }
+func unsigned8Code(): int32 { return -9 }
 func unsigned64Code(): int32 { return -12 }
 func signed64Code(): int32 { return -1 }
 func stringCode(): int32 { return -3 }
@@ -584,7 +585,7 @@ struct CompilerState {
     public var spreadArguments: int32[]
     public var poolBuckets: int32[]
     public var poolLinks: int32[]
-    public var pool_b: int32[]
+    public var pool_b: uint8[]
     public var pool_s: int32[]
     public var pool_n: int32[]
     public var allc: int32[]
@@ -935,10 +936,10 @@ func signatureResult(item: CallableSignature): int32 { return item.result }
 
 // One instruction per index. Branches refer to instruction IDs, never bytes.
 class StackPlan {
-    public var kinds: int32[]
+    public var kinds: uint8[]
     public var first: int32[]
     public var second: int32[]
-    public var arities: int32[]
+    public var arities: uint8[]
     public var results: int32[]
     public var origins: int32[]
     public var origin: int32

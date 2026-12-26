@@ -1,5 +1,14 @@
 package wide
 import moilang.library.math.integer.WideProducts
+import moilang.library.collections.array.Array
+
+func indexedValue<T>(initial: T, replacement: T): T {
+    let values = Array<T>()
+    values.append(initial)
+    let index: uint64 = 0
+    values[index] = replacement
+    return values[index]
+}
 
 func twice(x: int128): int128 { return x + x }
 func identity<T>(value: T): T { return value }
@@ -60,5 +69,12 @@ func main(): int {
     let c: int32 = 2147483647
     let normal: int64 = c * c
     if normal != 4611686014132420609 { return 25 }
+    if indexedValue<uint64>(0, mask) != mask { return 26 }
+    if indexedValue<uint128>(divisor, max) != max { return 27 }
+    if indexedValue<uint256>(products[0], big) != big { return 28 }
+    if indexedValue<int128>(x, signed) != signed { return 29 }
+    let delta: int64 = -213
+    let sum: int64 = delta + byte
+    if sum != 42 { return 30 }
     return 42
 }

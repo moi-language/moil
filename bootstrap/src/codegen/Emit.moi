@@ -6,7 +6,7 @@ import mois.compiler.core.fail
 import mois.compiler.core.isWord
 import mois.compiler.core.spanEq
 
-func poolEq(bg: CompilerState, idx: int32, bytes: int32[]): bool {
+func poolEq(bg: CompilerState, idx: uint64, bytes: int32[]): bool {
     if bg.pool_n[idx] != bytes.len() { return false }
     let s = bg.pool_s[idx]
     var j = 0
@@ -36,7 +36,7 @@ func internBytes(bytes: int32[], bg: CompilerState): int32 {
     let s = bg.pool_b.len()
     var j = 0
     while j < bytes.len() {
-        bg.pool_b.push(bytes[j])
+        bg.pool_b.push(uint8(bytes[j]))
         j = j + 1
     }
     bg.pool_s.push(s)

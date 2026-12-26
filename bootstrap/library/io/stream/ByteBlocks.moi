@@ -5,14 +5,19 @@ import moilang.library.collections.queue.RingBuffer
 
 /// Validate only the prefix that fits. Never consume the failing octet.
 public class ByteBlocks {
-    public static method offer(target: RingBuffer<int32>, octet: Octet, buffer: int32[], offset: int32, count: int32): int32 {
+    public static method offer(target: RingBuffer<uint8>, octet: Octet, buffer: int32[], offset: int32, count: int32): int32 {
         if !BlockBounds.valid(buffer.len(), offset, count) { return -2 }
         if count == 0 { return 0 }
         if !octet.valid(buffer[offset]) { return -2 }
         let space = target.remaining()
         if space == 0 { return 0 }
-        var n = 1
-        while n < count && n < space && octet.valid(buffer[offset + n]) { n = n + 1 }
-        return target.offerBlock(buffer, offset, n)
+        var n: int32 = 0
+        while n < count && n < space {
+            let value = buffer[offset + n]
+            if n > 0 && !octet.valid(value) { return n }
+            target.offer(uint8(value))
+            n = n + 1
+        }
+        return n
     }
 }

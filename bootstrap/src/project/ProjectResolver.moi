@@ -149,8 +149,11 @@ class ProjectResolver {
             position = position + 1
         }
         if report.failed() { return }
+        // Self-build has an explicit module manifest. Its uint64 positions
+        // use scalar indexing only. Automatically importing Numeric64 also
+        // pulls in closures that the seed image reader cannot load.
         var mode = 0
-        while mode < 2 {
+        while text.manifestPath == "" && mode < 2 {
             let wide = mode == 1
             mode = mode + 1
             if header.needsNumericSupport(source, wide) == false { continue }

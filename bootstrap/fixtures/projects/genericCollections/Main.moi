@@ -42,6 +42,11 @@ func descendingCases(checks: Assertions): void {
     checks.assertEqual(0, descending.upperBound(empty, 2))
 }
 
+func nextIndex(calls: int32[]): uint64 {
+    calls[0] = calls[0] + 1
+    return 0
+}
+
 func nestedArrays(checks: Assertions): void {
     let values = Array<int>()
     values.append(42)
@@ -51,6 +56,22 @@ func nestedArrays(checks: Assertions): void {
     let nested = Array<Array<int>>()
     nested.append(values)
     checks.assertEqual(42, nested.at(0, Array<int>()).at(0, 0))
+    let calls = [0]
+    nested[0][nextIndex(calls)] = 21
+    checks.assertEqual(21, nested[nextIndex(calls)][0])
+    checks.assertEqual(2, calls[0])
+    let bytes = Array<uint8>()
+    bytes.append(0)
+    let index: uint64 = 0
+    bytes[index] = 255
+    let first: uint8 = bytes[index]
+    checks.assertEqual<uint8>(255, first)
+    let last: uint64 = 18446744073709551615
+    checks.assertEqual(42, values.at(last, 42))
+    checks.assertFalse(values.put(last, 0))
+    let rows = Array<Row>()
+    rows.append(Row(42, "answer"))
+    checks.assertEqual(42, rows[index].key)
 }
 
 func stackAndQueue(checks: Assertions): void {

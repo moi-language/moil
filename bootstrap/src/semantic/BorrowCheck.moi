@@ -1,5 +1,6 @@
 package mois.compiler.semantic
 import mois.compiler.core
+import mois.compiler.core.arrayStorageSlot
 import mois.compiler.core.signatureParameters
 import mois.compiler.core.callableSignatureIndex
 import mois.compiler.core.genericTypeArg
@@ -668,7 +669,8 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
         if cx.failed != 0 { return 0 }
         borrowExpr(src, bg, cx, frame, bg.nc[nd], 0)
         if cx.failed != 0 { return 0 }
-        let elem = elementType(recv)
+        var elem = elementType(recv)
+        if arrayStorageSlot(src, bg, recv) >= 0 { elem = genericTypeArg(bg, recv, 0) }
         if consume != 0 && isMovableType(bg, elem) {
             borrowFail(src, cx, 21, tokenStart(bg, bg.nd[nd]))
             return 0

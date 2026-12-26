@@ -5,8 +5,6 @@ import mois.compiler.core.duplicatePatternPhase
 import mois.compiler.core.matchTypePhase
 import mois.compiler.core.invalidVariantPhase
 import mois.compiler.frontend.variantIndex
-import mois.compiler.core.unsigned64Code
-import mois.compiler.core.signed64Code
 import mois.compiler.core.syntaxKindId
 import mois.compiler.core.coreResultVariant
 import mois.compiler.core.isTypeVariable
@@ -344,10 +342,14 @@ func incompatibleTypes(src: int32[], bg: CompilerState, want: int32, got: int32)
         if signature < 0 || want <= 0 || want > bg.st_kind.len() { return true }
         return callbackMatches(src, bg, want - 1, bg.signatures[signature]) == false
     }
-    if want == signed64Code() && got == unsigned64Code() { return true }
     let wantedWidth = integerWidth(want)
     let actualWidth = integerWidth(got)
-    if wantedWidth > 0 && actualWidth > 0 { return wantedWidth < actualWidth }
+    if wantedWidth > 0 && actualWidth > 0 {
+        // Equal storage width does not make signed and unsigned ranges
+        // interchangeable. Literal operands already have their destination.
+        if wantedWidth == actualWidth { return want != got }
+        return wantedWidth < actualWidth
+    }
     if typesClash(want, got) {
         if implementsContract(src, bg, want, got) { return false }
         return true
@@ -800,7 +802,10 @@ func promotedIntegerType(left: int32, right: int32): int32 {
     let rightWidth = integerWidth(right)
     var width = leftWidth
     if rightWidth > width { width = rightWidth }
-    let unsigned = isUnsignedIntegerType(left) || isUnsignedIntegerType(right)
+    // A wider signed operand represents every value of a narrower
+    // unsigned operand. In particular int64 - uint8 stays signed.
+    let unsigned = (isUnsignedIntegerType(left) && leftWidth == width) ||
+        (isUnsignedIntegerType(right) && rightWidth == width)
     if width <= 32 {
         if unsigned { return -11 }
         return -7
