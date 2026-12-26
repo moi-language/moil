@@ -124,7 +124,7 @@ func scopeEmitExpr(src: int32[], bg: CompilerState, cx: CompilerContext, code: S
             if fi >= 0 {
                 stackOp(code, 8)
                 stackArg(code, cx.receiverSlot)
-                stackOp(code, 37)
+                stackOp(code, fieldReadOp())
                 stackArg(code, fi)
                 cx.expr_ty = irActiveType(bg, scopeFieldTy(src, bg, cx.owner, bg.na[nd], bg.nb[nd]))
                 return 1
@@ -180,7 +180,7 @@ func scopeEmitPattern(src: int32[], bg: CompilerState, cx: CompilerContext, code
     }
     if bg.na[pat] == 3 {
         if containsValue(bg.dataEnums, genericTypeBase(bg, subjectType)) {
-            stackOp(code, enumFieldOp())
+            stackOp(code, fieldReadOp())
             stackArg(code, 0)
         }
         let si = internSpan(src, bg.nb[pat], bg.nc[pat], bg)
@@ -285,7 +285,7 @@ func scopeEmitArms(src: int32[], bg: CompilerState, cx: CompilerContext, code: S
                 let ty = bg.variantTypes[bg.variantOffsets[variant] + i]
                 let local = addLocalWith(bg, cx, bg.nb[name], bg.nc[name], ty, 0)
                 emitTempLoad(code, subj)
-                stackOp(code, enumFieldOp())
+                stackOp(code, fieldReadOp())
                 stackArg(code, i + 1)
                 emitTempStore(code, local)
             }

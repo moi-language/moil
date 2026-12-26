@@ -250,13 +250,15 @@ func emitOr(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPla
     cx.expr_ty = -2
 }
 
+func bitAndOp(): int32 { return 19 }
+
 func binOp(op: int32): int32 {
     if op == 34 { return 12 }
     if op == 35 { return 13 }
     if op == 36 { return 14 }
     if op == 37 { return 15 }
     if op == 38 { return 16 }
-    if op == 39 { return 19 }
+    if op == 39 { return bitAndOp() }
     if op == 40 { return 20 }
     if op == 41 { return 21 }
     if op == 45 { return 22 }

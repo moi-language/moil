@@ -757,7 +757,7 @@ func emitEnumValue(src: int32[], bg: CompilerState, cx: CompilerContext, code: S
 }
 
 func enumObjectOp(): int32 { return 36 }
-func enumFieldOp(): int32 { return 37 }
+func fieldReadOp(): int32 { return 37 }
 
 func scopeEmitEnumMember(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32): int32 {
     if bg.nk[nd] != 10 { return 0 }

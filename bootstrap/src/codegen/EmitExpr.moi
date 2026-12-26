@@ -73,7 +73,7 @@ func indexedStorage(src: int32[], bg: CompilerState, code: StackPlan, receiver: 
     if isArrayType(receiver) { return receiver }
     let slot = arrayStorageSlot(src, bg, receiver)
     if slot < 0 { return receiver }
-    stackOp(code, 37)
+    stackOp(code, fieldReadOp())
     stackArg(code, slot)
     return arrayOf(genericTypeArg(bg, receiver, 0))
 }
@@ -157,7 +157,7 @@ func emitCall(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackP
             if cx.failed != 0 { return }
             if isIntType(cx.expr_ty) == false { typeFail(src, cx, argumentMismatchPhase(), ns); return }
             numericWord(code, 255)
-            stackOp(code, 19)
+            stackOp(code, bitAndOp())
             cx.expr_ty = unsigned8Code()
             return
         }
@@ -701,7 +701,7 @@ func emitMember(src: int32[], bg: CompilerState, cx: CompilerContext, code: Stac
         fail(cx)
         return
     }
-    stackOp(code, 37)
+    stackOp(code, fieldReadOp())
     stackArg(code, fi)
     cx.expr_ty = substituteGenericType(bg, st, fieldTypeAt(src, bg, st, bg.nc[nd], bg.nd[nd]), ty)
 }

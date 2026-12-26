@@ -992,23 +992,24 @@ func borrowStmt(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
         return
     }
     // A static loop can repeat. Check loop-carried moves like a while loop.
-    if k == 25 || k == 60 {
+    let isWhile = k == syntaxKindId(SyntaxKind.While)
+    if isWhile || k == syntaxKindId(SyntaxKind.MetaFor) {
         var conditionType = 0
         let facts = newConditionFacts()
-        if k == 25 { conditionType = borrowCondition(src, bg, cx, frame, bg.nb[nd], facts) }
+        if isWhile { conditionType = borrowCondition(src, bg, cx, frame, bg.nb[nd], facts) }
         if cx.failed != 0 { return }
         if conditionType != 0 && isBoolType(conditionType) == false {
             borrowFail(src, cx, 13, exprStart(bg, bg.nb[nd]))
             cx.error_end = cx.error_start + 1
             return
         }
-        if k == 25 { borrowRestore(frame, trueStates(facts), frame.n) }
-        let literal = k == 25 && bg.nk[bg.nb[nd]] == syntaxKindId(SyntaxKind.Boolean)
+        if isWhile { borrowRestore(frame, trueStates(facts), frame.n) }
+        let literal = isWhile && bg.nk[bg.nb[nd]] == syntaxKindId(SyntaxKind.Boolean)
         let forever = literal && bg.na[bg.nb[nd]] != 0
         var trips = -1
         if literal && forever == false { trips = 0 }
         borrowLoop(src, bg, cx, frame, bg.nc[nd], trips, forever)
-        if k == 25 && forever == false { borrowJoinInto(frame, falseStates(facts), borrowSnapshot(frame), frame.n) }
+        if isWhile && forever == false { borrowJoinInto(frame, falseStates(facts), borrowSnapshot(frame), frame.n) }
         return
     }
     if k == 26 {
