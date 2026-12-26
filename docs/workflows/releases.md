@@ -1,5 +1,8 @@
 # Manual releases
 
+Before publishing, apply the [compatibility, deprecation and recovery policy](maintenance.md)
+and verify the previous release's consumers on each supported platform.
+
 In GitHub **Actions**, select **Moil CLI release** (CLI archives) or
 **Windows release** (x64 MSI), then **Run workflow**. Select the branch or
 tag to build, enter a version **without `v`**, and choose a mode:

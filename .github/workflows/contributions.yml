@@ -35,7 +35,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Exercise project contracts
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
+          python3 scripts/test-moidoks.py
+          python3 scripts/moidoks.py --base "$BASE_SHA"
           make bootstrap-architecture
           python3 scripts/test-release-workflow.py

@@ -17,6 +17,7 @@ on:
       - 'scripts/library_intrinsics.py'
       - 'scripts/stage_cli.py'
       - 'scripts/test-distribution.py'
+      - 'scripts/fixtures/installed.moi'
       - 'scripts/moil.ps1'
       - 'scripts/release-workflow.py'
       - 'scripts/test-release-workflow.py'
@@ -55,8 +56,14 @@ jobs:
       msiVersion: ${{ steps.plan.outputs.msiVersion }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - name: Test release controls
-        run: python3 scripts/test-release-workflow.py
+        run: |
+          python3 scripts/test-release-workflow.py
+          python3 scripts/test-moidoks.py
+          python3 scripts/moidoks.py
       - id: plan
         env:
           INPUT_VERSION: ${{ inputs.version }}

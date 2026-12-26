@@ -10,20 +10,27 @@ import moilang.library.time.Milliseconds
 /// Signed elapsed milliseconds. Whole seconds truncate toward zero.
 public class Duration : Comparable<Duration>, Equatable<Duration> {
     private var ticks: int64
+    /// Store a signed interval in milliseconds, including negative intervals.
     public constructor(milliseconds: int64) { ticks = milliseconds }
+    /// Return the exact signed interval without rounding.
     public method milliseconds(): int64 { return ticks }
+    /// Discard fractional seconds toward zero. For example, -1500 ms gives -1.
     public method wholeSeconds(): int64 { return ticks / 1000 }
+    /// Compare the exact millisecond counts.
     public method equals(other: Duration): bool { return ticks == other.milliseconds() }
+    /// Return -1 for a shorter interval, 0 for equality and 1 for a longer one.
     public method compareTo(other: Duration): int32 {
         if ticks < other.milliseconds() { return -1 }
         if ticks > other.milliseconds() { return 1 }
         return 0
     }
+    /// Return a new sum or a TimeError if the signed millisecond count overflows.
     public method plus(other: Duration): Result<Duration, TimeError> {
         let delta = other.milliseconds()
         if !Milliseconds().canAdd(ticks, delta) { return Failure(TimeError()) }
         return Success<Duration>(Duration(ticks + delta))
     }
+    /// Return a new difference or a TimeError if subtraction would overflow.
     public method minus(other: Duration): Result<Duration, TimeError> {
         let delta = other.milliseconds()
         if !Milliseconds().canSubtract(ticks, delta) { return Failure(TimeError()) }

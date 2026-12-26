@@ -15,20 +15,7 @@ from stage_cli import inventory, LIBRARY
 from library_intrinsics import intrinsicInventory
 
 
-CONSUMER = r'''package example
-import moilang.library.core.Option
-import moilang.library.core.Some
-import moilang.library.collections.map.HashMap
-import moilang.library.serialization.json.Json
-
-func main(): int {
-    let answer: Option<int> = Some(42)
-    let values = HashMap<int, int>((key: int) -> key)
-    values.put(1, answer.valueOr(0))
-    if !Json.parse("{\"answer\":42}").isSuccess() { return 1 }
-    return values.get(1, 0)
-}
-'''
+CONSUMER = (Path(__file__).resolve().parent / "fixtures/installed.moi").read_text(encoding="utf-8")
 
 
 def verify(directory, version, platform):

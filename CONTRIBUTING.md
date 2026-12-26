@@ -9,8 +9,14 @@ Open an issue before implementation. Fork the repository, branch from the latest
 
 ```sh
 make bootstrap-architecture
+python3 scripts/test-moidoks.py
+python3 scripts/moidoks.py --base origin/master
 python3 scripts/test-release-workflow.py
 ```
+
+Follow the [feature maintenance policy](docs/workflows/maintenance.md).
+Keep existing consumer tests and document new library declarations with
+[Moidoks](docs/workflows/maintenance.md#moidoks). Fetch release tags before checking compatibility.
 
 A maintainer reviews the diff, including workflow edits, dependency sources, checksums and generated files. Check the latest revision and resolve discussions before squash merging through GitHub with a verified signature. Never run untrusted contributions with release credentials. Review bot suggestions independently. Never grant bots merge authority.
 
