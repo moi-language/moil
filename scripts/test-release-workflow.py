@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline regression tests: never contact GitHub or publish releases."""
+import base64
 import hashlib
 import tempfile
 import importlib.util
@@ -10,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 sys.dont_write_bytecode = True
+import release_request
 spec = importlib.util.spec_from_file_location('releaseWorkflow', Path(__file__).with_name('release-workflow.py'))
 workflow = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(workflow)
@@ -21,6 +23,101 @@ def environment(version='1.2.3', mode='release', **changes):
                INPUT_VERSION=version, INPUT_MODE=mode, GITHUB_RUN_NUMBER='42')
     env.update(changes)
     return env
+
+
+class RequestTests(unittest.TestCase):
+    def setUp(self):
+        self.owner = dict(login='Maintainer', type='User', id=7)
+        self.allowed = release_request.owners('# policy\n* @old\n* @maintainer @org/team\n/docs @writer')
+        self.assertEqual(self.allowed, {'maintainer'})
+        self.pr = dict(number=42, state='open', head=dict(sha='abc'), base=dict(ref='master', repo=dict(id=9)),
+                       merged_at='2026-12-26T12:00:00Z', merge_commit_sha='merge')
+        self.event = dict(after='merge', before='previous', ref='refs/heads/master',
+                          repository=dict(id=9), forced=False, deleted=False)
+        self.comments = []
+        self.canWrite = True
+        self.policy = '* @maintainer'
+
+    def api(self, path, pages=False, body=None):
+        if path == 'collaborators/maintainer/permission':
+            return dict(user=dict(id=7, permissions=dict(push=self.canWrite)))
+        if path == 'pulls/42':
+            return self.pr
+        if path == 'commits/merge/pulls' and pages:
+            return [self.pr]
+        if path == 'contents/.github/CODEOWNERS?ref=previous':
+            return dict(content=base64.b64encode(self.policy.encode()).decode())
+        if path == 'issues/42/comments':
+            if pages:
+                return self.comments
+            self.add(body, dict(login='github-actions[bot]', type='Bot'))
+            return
+        self.fail(path)
+
+    def add(self, body, user=None):
+        comment = dict(body=body, user=user or self.owner, id=len(self.comments)+1,
+                       created_at='2026-12-26T11:00:00Z', updated_at='2026-12-26T11:00:00Z')
+        self.comments.append(comment)
+        return comment
+
+    def post(self, body, user=None):
+        event = dict(comment=self.add(body, user), issue=dict(number=42))
+        release_request.acknowledge(event, self.allowed, self.api, workflow.resolve)
+
+    def result(self):
+        return release_request.merged(self.event, self.allowed, self.api, workflow.resolve)
+
+    def testCommands(self):
+        for invalid in ('/release 1.2.3-beta', '/prerelease 1.2.3', '/release v1.2.3',
+                        '/release 1.2.3\nmode=release', '/release $(id)', '/prerelease 1.2.3-rc.01'):
+            self.assertIsNone(release_request.command(invalid, workflow.resolve))
+        self.assertIsNone(self.result())
+        self.post('/release 1.2.3')
+        self.assertEqual(self.result(), ('release', '1.2.3'))
+        self.post('/prerelease 1.2.4-rc.1')
+        self.assertEqual(self.result(), ('prerelease', '1.2.4-rc.1'))
+        self.post('/release cancel')
+        self.assertIsNone(self.result())
+        self.comments.pop(-2)
+        self.assertIsNone(self.result())
+
+    def testUnauthorized(self):
+        self.post('/release 1.2.3', dict(login='writer', type='User', id=4))
+        self.post('/release 1.2.3', dict(login='maintainer', type='User', id=42))
+        self.assertEqual(len(self.comments), 2)
+        self.post('/release 1.2.3')
+        self.canWrite = False
+        self.assertIsNone(self.result())
+        self.canWrite = True
+        self.policy = '* @someoneElse'
+        self.assertIsNone(self.result())
+
+    def testStaleAndForged(self):
+        self.post('/release 1.2.3')
+        original, bot = self.comments
+        self.pr['head']['sha'] = 'new'
+        self.assertIsNone(self.result())
+        self.pr['head']['sha'] = 'abc'
+        bot['user']['login'] = 'another-bot'
+        self.assertIsNone(self.result())
+        bot['user']['login'] = 'github-actions[bot]'
+        original['updated_at'] = '2026-12-26T11:15:00Z'
+        self.assertIsNone(self.result())
+        original['updated_at'] = original['created_at']
+        self.add('/release cancel')
+        self.assertIsNone(self.result())
+
+    def testOnlyExactMerge(self):
+        self.post('/prerelease 1.0.0-preview.1')
+        for change in (dict(merged_at=None), dict(merge_commit_sha='wrong'),
+                       dict(base=dict(ref='other')), dict(base=dict(ref='master', repo=dict(id=1)))):
+            with patch.dict(self.pr, change):
+                self.assertIsNone(self.result())
+        for change in (dict(deleted=True), dict(forced=True), dict(ref='refs/heads/other')):
+            with patch.dict(self.event, change):
+                self.assertIsNone(self.result())
+        self.comments[1]['created_at'] = self.comments[1]['updated_at'] = '2026-12-26T12:05:00Z'
+        self.assertIsNone(self.result())
 
 
 class ReleaseTests(unittest.TestCase):
@@ -101,6 +198,17 @@ class ReleaseTests(unittest.TestCase):
              patch.object(workflow.glob, 'glob', return_value=['dist/archive.zip']):
             workflow.publish(env, ['dist/*'])
         return calls
+
+    def testAuthorizedMergePublication(self):
+        for version, mode in [('1.2.3', 'release'), ('1.2.3-rc.1', 'prerelease')]:
+            env = environment(version, mode, GITHUB_EVENT_NAME='push',
+                              GITHUB_REF='refs/heads/master', GITHUB_SHA='commit123')
+            calls = self.publishWith(env, [None, None, {'object': {'type': 'commit', 'sha': 'commit123'}}])
+            create = next(c for c in calls if c[:3] == ('gh', 'release', 'create'))
+            self.assertEqual(create[create.index('--target') + 1], 'commit123')
+            self.assertEqual('--prerelease' in create, mode == 'prerelease')
+            with self.assertRaisesRegex(ValueError, 'authorized merge'):
+                self.publishWith(dict(env, GITHUB_SHA='other'), [])
 
     def testCreateAtExactCommit(self):
         for version, mode in [('1.2.3', 'release'), ('1.2.3-rc.1', 'prerelease')]:

@@ -3,6 +3,35 @@
 Before publishing, apply the [compatibility, deprecation and recovery policy](maintenance.md)
 and verify the previous release's consumers on each supported platform.
 
+## Mark the final pull request
+
+An individual listed on the last global `*` rule in
+[CODEOWNERS](../../.github/CODEOWNERS) with repository write access can
+comment on an open PR targeting `master`. Send one command as a new
+top-level comment, without a leading `v` in the version.
+
+| Comment | Effect on merge |
+| --- | --- |
+| `/prerelease 1.2.3-rc.1` | Publish a preview with the supplied suffix |
+| `/release 1.2.3` | Publish a stable version without a suffix |
+| `/release cancel` | Clear the request before merge |
+
+Wait for the Actions bot to confirm the version and head SHA before merging.
+A new commit requires a fresh command. To change the request, post a new
+comment instead of editing or deleting one. The last authorized command wins.
+A path-specific owner or team entry alone does not authorize a release.
+
+The comment job uses the default branch and never runs contributor code.
+After merge, the `master` push checks the original comment, bot receipt,
+PR head and merge SHA, write access and global ownership before and after
+the merge. A normal merge without a valid request skips the candidate.
+Closing without merge cannot start a release. If a push event is suppressed
+or the confirmation was missing, inspect the run before using the manual
+fallback. The candidate uses the exact merged commit and follows all
+[consumer and packaging checks](#publish-cli-archives-and-msi-together).
+
+## Manual fallback
+
 In GitHub **Actions**, select **Moil CLI release** and **Run workflow**.
 Choose the protected `master` branch or the matching tag for publication.
 Enter a version **without `v`** and choose a mode:
@@ -96,7 +125,7 @@ See [#95](https://github.com/moislang/moil/issues/95) and
 
 ## Publish CLI archives and MSI together
 
-A push of a `v*` tag or one manual CLI request starts the release graph.
+A confirmed final PR merge, a `v*` tag push or a manual CLI request starts the release graph.
 The five CLI and SDK builds run alongside the Windows MSI workflow.
 The standalone **Windows MSI build** only produces test artifacts.
 
