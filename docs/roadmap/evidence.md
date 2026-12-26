@@ -2,6 +2,24 @@
 
 This file started with no technical results. Entries must record observed facts, not goals.
 
+## 2026-12-26 — Moidoks and maintenance (#86, #109)
+
+Windows x64 working tree based on `a212d72`. Python 3.13.1 ran
+`scripts/test-moidoks.py` (9 passed), `scripts/test-release-workflow.py`
+(11 passed) and `scripts/moidoks.py --base origin/master` (1,693 declarations
+in 295 files, 359 with prose, compatible with preview.12 and the PR base).
+The tests rejected removed methods, changed generic results and missing
+documentation. Actionlint 1.7.12 accepted the four changed workflows.
+`make SHELL=sh SHA256=sha256sum bootstrap-architecture` passed with Git
+shell tools and UTF-8 Python. `scripts/check-library-architecture.py`
+passed across 27 domains.
+
+`python scripts/test-distribution.py build/moidoks86 0.0.0-dev windows-x86_64`
+passed with the working library and a previously built local compiler and
+launcher. The installed example returned 42 and the missing-library check
+returned 1. Packaging sources were absent locally. A fresh release build,
+other hosts, complete consumer coverage and stable qualification remain open.
+
 ## 2026-12-26 — Installer and SDK previews (#95, #97, #171)
 
 The root shell and PowerShell installers passed isolated fixture tests.

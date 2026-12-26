@@ -8,8 +8,10 @@ public class Option<T> {
     private var cleanup: func(T) -> void
     private var owns: bool = false
 
+    /// Create an empty option. No cleanup handler is registered.
     public constructor() {}
 
+    /// Wrap one value without taking responsibility for its cleanup.
     public static method of<U>(value: U): Option<U> {
         let option = Option<U>()
         option.values.push(value)
@@ -28,10 +30,13 @@ public class Option<T> {
         owns = true
     }
 
+    /// Return true while the option contains a value, including zero or false.
     public method isSome(): bool { return values.len() == 1 }
+
+    /// Return true for an empty option, including after take() or release().
     public method isNone(): bool { return values.len() == 0 }
 
-    /// This does not transfer the cleanup obligation.
+    /// Read the value or return fallback if empty. Cleanup stays with the option.
     public method valueOr(fallback: T): T {
         if isNone() { return fallback }
         return values[0]
@@ -66,6 +71,7 @@ public class Option<T> {
     /// Requires isSome(). Transfer the value and leave this option empty.
     public method take(): T { return values.pop() }
 
+    /// Empty the option and run registered cleanup once. Repeated calls do nothing.
     public method release(): void {
         if isNone() { return }
         if owns {

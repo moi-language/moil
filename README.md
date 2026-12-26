@@ -10,6 +10,9 @@ includes Windows PowerShell and POSIX shell examples.
 For standalone Moil, extract the entire CLI archive. Keep the launcher beside its versioned
 `moil-dist` directory so it can find the [standard library](docs/workflows/releases.md#using-the-bundled-library).
 [Moil](https://github.com/moislang/moil) owns the compiler and library.
+Browse the [Moidoks standard library reference](docs/stdlib.md) for package
+signatures, class and method documentation, and a runnable import example.
+
 [Packaging](https://github.com/moislang/packaging) owns SDK assembly and
 installer assets. [mpkg](https://github.com/moislang/mpkg) is the package
 manager. [Registry](https://github.com/moislang/registry) serves packages
