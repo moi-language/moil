@@ -58,7 +58,7 @@ jobs:
             runner: windows-2025
             shell: msys2 {0}
             msystem: MINGW64
-            packages: make diffutils python mingw-w64-x86_64-gcc zip unzip
+            packages: git make diffutils python mingw-w64-x86_64-gcc zip unzip
           - platform: windows-aarch64
             runner: windows-11-arm
             shell: msys2 {0}
