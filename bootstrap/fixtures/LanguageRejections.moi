@@ -63,5 +63,15 @@ func main(): int {
     if rejects("package example\nenum E { A(int), B } func main(): int { return match E.B { E.A(n) -> n } }\n", 4004) == false { return 34 }
     if rejects("package example\nenum E { A(void) } func main(): int { return 0 }\n", 4051) == false { return 35 }
     if rejects("package example\nfunc main(): int { var n:int defer { let captured = n } return 42 }\n", 4049) == false { return 36 }
+    // Reserve 42 for success. Check skipped operands and loop exits.
+    if rejects("package example\nfunc main(): int {var n:int let ok=false && (n=42)==42 return n}\n", 4049) == false { return 51 }
+    if rejects("package example\nfunc main():int {var x:int let b=true || (x=42)==42 return x}\n", 4049) == false { return 52 }
+    if rejects("package example\nfunc main():int {var x:int let a=[x,(x=42)] return a[0]}\n", 4049) == false { return 53 }
+    if rejects("package example\nfunc main():int { let a=[42] for i in [1,2] { if i==1 {let b=a break} } return a[0] }\n", 5001) == false { return 54 }
+    if rejects("package example\nfunc main():int { let a=[42] for i in [1,2] { let b=a continue } return 42 }\n", 5001) == false { return 55 }
+    if rejects("package example\nclass S {var x:int var y:int} func main():int {var a:int let s=S {x:a, y:(a=42)} return s.x}\n", 4049) == false { return 56 }
+    if rejects("package example\nfunc main():int {var i:int let a=[0] a[i]=(i=0) return 42}\n", 4049) == false { return 57 }
+    if rejects("package example\nfunc unsafe(flag: bool): int { var n: int let b = flag && (n = 42) == 42 return n } func main(): int { return unsafe(false) }\n", 4049) == false { return 58 }
+    if rejects("package example\nfunc main(): int { var n: int for i in [0,1] { if i == 0 { break } else { n = 42 } } return n }\n", 4049) == false { return 59 }
     return 42
 }

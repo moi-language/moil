@@ -26,6 +26,42 @@ func firstOrDefault(values: int[], fallback: int[]): int {
 
 enum Event { Empty, Value(int), Pair(int, string) }
 
+class Fields { var first: int var second: int }
+
+func orderedReads(): int {
+    var n: int
+    let values = [(n = 42), n]
+    var field: int
+    let pair = Fields { second: field, first: (field = values[1]) }
+    var index: int
+    values[(index = 0)] = pair.second + index
+    return values[0]
+}
+
+func conditionalReads(flag: bool): int {
+    var x: int
+    if flag && (x = 42) == 42 { return x }
+    var y: int
+    if !(flag || (y = 42) == 0) { return y }
+    return 0
+}
+
+func loopPaths(flag: bool): int {
+    let source = [42]
+    var n: int
+    while flag && (n = 42) == 42 {
+        let moved = source
+        if moved[0] != n { return 0 }
+        break
+    }
+    for item in [0, 1, 2] {
+        var value: int
+        if item == 0 { continue } else { value = item }
+        if value > 1 { break }
+    }
+    return 42
+}
+
 func unpack(event: Event): int {
     match event {
         Event.Empty -> { return 0 },
@@ -39,6 +75,9 @@ func unpack(event: Event): int {
 
 func main(): int {
     defer { Console.printline("done") }
+    if orderedReads() != 42 { return 1 }
+    if conditionalReads(true) != 42 || conditionalReads(false) != 42 { return 1 }
+    if loopPaths(true) != 42 || loopPaths(false) != 42 { return 1 }
     if firstOrDefault([40], [2]) != 42 { return 1 }
     if firstOrDefault([], [42]) != 42 { return 1 }
     if readAs(Answer(), 0) != readAs<int, Answer>(Answer(), 0) { return 1 }

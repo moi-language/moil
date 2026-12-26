@@ -13,6 +13,8 @@ import mois.compiler.codegen.matchArmsCatchAll
 import mois.compiler.core.unresolvedType
 import mois.compiler.core.uninitializedPhase
 import mois.compiler.core.syntaxKindId
+import mois.compiler.core.declarationTokenId
+import mois.compiler.core.emptyArray
 import mois.compiler.frontend
 // Transitional dependency: expression type helpers still live in codegen.
 // This pass runs before emission, but phase isolation requires moving those
@@ -21,6 +23,8 @@ import mois.compiler.codegen
 import mois.compiler.codegen.binaryExprType
 import mois.compiler.codegen.exprStart
 import mois.compiler.codegen.fieldTypeAt
+import mois.compiler.codegen.fieldValue
+import mois.compiler.core.booleanCode
 import mois.compiler.codegen.scopeFindMethod
 import mois.compiler.codegen.sourceLine
 import mois.compiler.core.analysisDependentError
@@ -57,7 +61,15 @@ class PointerLoan {
     public var exclusive: bool
 }
 
+class LoopEdges {
+    public var exits: int[]
+    public var repeats: int[]
+}
+
 struct BorrowLocals {
+    public var loops: LoopEdges[]
+    public var activeLoop: int
+    public var stopped: bool
     public var loans: PointerLoan[]
     public var initializer: int
     public var binding: int
@@ -191,6 +203,7 @@ func borrowSnapshot(frame: BorrowLocals): int[] {
 }
 
 func borrowRestore(frame: BorrowLocals, saved: int[], n: int): void {
+    frame.stopped = false
     var sts: int[] = []
     var i = 0
     while i < n {
@@ -237,23 +250,11 @@ func fieldDotStart(src: int[], ns: int): int {
 }
 
 func arrayLiteralType(src: int[], bg: CompilerState, cx: CompilerContext, frame: BorrowLocals, head: int): int {
-    var cur = head
-    var elem = 0
-    var seen = 0
-    while cur >= 0 {
-        let ty = borrowExpr(src, bg, cx, frame, bg.nb[cur], 0)
-        if cx.failed != 0 { return 0 }
-        if seen == 0 {
-            elem = ty
-            seen = 1
-        } else {
-            if ty != 0 && elem != 0 && ty != elem { elem = 0 }
-            if elem == 0 && ty != 0 { elem = ty }
-        }
-        cur = bg.nc[cur]
-    }
-    if seen == 0 { return 0 }
-    return arrayOf(elem)
+    if head < 0 || cx.failed != 0 { return unresolvedType() }
+    let previous = arrayLiteralType(src, bg, cx, frame, bg.nc[head])
+    let ty = borrowExpr(src, bg, cx, frame, bg.nb[head], 0)
+    if previous != unresolvedType() { return previous }
+    return arrayOf(ty)
 }
 
 func loanFailure(src: int[], bg: CompilerState, cx: CompilerContext, name: int): void {
@@ -370,9 +371,69 @@ func borrowLambda(src: int[], bg: CompilerState, cx: CompilerContext, frame: Bor
         borrowPush(frame, bg.ts[token], bg.tn[token], ty)
         i = i + 1
     }
+    let outerLoop = frame.activeLoop
+    frame.activeLoop = -1
     borrowStmt(src, bg, cx, frame, item.body)
+    frame.activeLoop = outerLoop
     borrowRestore(frame, saved, n)
     return item.signature
+}
+
+// Track the path that skips the right operand separately. Inside an if,
+// the true edge of && and the false edge of || both evaluated the RHS.
+class ConditionFacts {
+    public var yes: int[]
+    public var no: int[]
+}
+
+func newConditionFacts(): ConditionFacts { return ConditionFacts(emptyArray<int>(), emptyArray<int>()) }
+func trueStates(facts: ConditionFacts): int[] { return facts.yes }
+func falseStates(facts: ConditionFacts): int[] { return facts.no }
+
+func shortCircuit(bg: CompilerState, nd: int): bool {
+    return nd >= 0 && bg.nk[nd] == syntaxKindId(SyntaxKind.Binary) &&
+        (bg.na[nd] == declarationTokenId(DeclarationToken.LogicalAnd) || bg.na[nd] == declarationTokenId(DeclarationToken.LogicalOr))
+}
+
+func borrowCondition(src: int[], bg: CompilerState, cx: CompilerContext, frame: BorrowLocals, nd: int, facts: ConditionFacts): int {
+    if nd >= 0 && bg.nk[nd] == syntaxKindId(SyntaxKind.Unary) && bg.na[nd] == declarationTokenId(DeclarationToken.Bang) {
+        let inner = newConditionFacts()
+        borrowCondition(src, bg, cx, frame, bg.nb[nd], inner)
+        facts.yes = falseStates(inner)
+        facts.no = trueStates(inner)
+        return booleanCode()
+    }
+    if shortCircuit(bg, nd) == false {
+        let ty = borrowExpr(src, bg, cx, frame, nd, 0)
+        facts.yes = borrowSnapshot(frame)
+        facts.no = borrowSnapshot(frame)
+        return ty
+    }
+    let lhs = bg.nb[nd]
+    let both = bg.na[nd] == declarationTokenId(DeclarationToken.LogicalAnd)
+    let left = borrowCondition(src, bg, cx, frame, lhs, facts)
+    if cx.failed != 0 { return unresolvedType() }
+    if both { borrowRestore(frame, facts.yes, frame.n) }
+    else { borrowRestore(frame, facts.no, frame.n) }
+    let rhs: ConditionFacts = newConditionFacts()
+    let right = borrowCondition(src, bg, cx, frame, bg.nc[nd], rhs)
+    if cx.failed != 0 { return unresolvedType() }
+    if bg.nk[lhs] == syntaxKindId(SyntaxKind.Boolean) {
+        if (bg.na[lhs] != 0) == both {
+            facts.yes = trueStates(rhs)
+            facts.no = falseStates(rhs)
+        }
+    } else if both {
+        borrowJoinInto(frame, facts.no, falseStates(rhs), frame.n)
+        facts.no = borrowSnapshot(frame)
+        facts.yes = trueStates(rhs)
+    } else {
+        borrowJoinInto(frame, facts.yes, trueStates(rhs), frame.n)
+        facts.yes = borrowSnapshot(frame)
+        facts.no = falseStates(rhs)
+    }
+    borrowJoinInto(frame, facts.yes, facts.no, frame.n)
+    return binaryExprType(bg.na[nd], left, right)
 }
 
 func borrowExpr(src: int[], bg: CompilerState, cx: CompilerContext, frame: BorrowLocals, nd: int, consume: int): int {
@@ -424,6 +485,7 @@ func borrowExpr(src: int[], bg: CompilerState, cx: CompilerContext, frame: Borro
         return operand
     }
     if k == 6 {
+        if shortCircuit(bg, nd) { return borrowCondition(src, bg, cx, frame, nd, newConditionFacts()) }
         let left = borrowExpr(src, bg, cx, frame, bg.nb[nd], 0)
         if cx.failed != 0 { return 0 }
         let right = borrowExpr(src, bg, cx, frame, bg.nc[nd], 0)
@@ -505,18 +567,16 @@ func borrowExpr(src: int[], bg: CompilerState, cx: CompilerContext, frame: Borro
         return fieldTy
     }
     if k == 11 {
-        var cur = bg.nc[nd]
-        while cur >= 0 {
-            let field = bg.nb[cur]
-            if field >= 0 && bg.nk[field] == 14 {
-                borrowExpr(src, bg, cx, frame, bg.nc[field], 0)
-            } else {
-                borrowExpr(src, bg, cx, frame, field, 0)
-            }
-            if cx.failed != 0 { return 0 }
-            cur = bg.nc[cur]
-        }
         let st = findStruct(src, bg, bg.na[nd], bg.nb[nd])
+        // emitStruct evaluates named values in declaration order.
+        var i = 0
+        while i < bg.fd_st.len() && cx.failed == 0 {
+            if bg.fd_st[i] == st {
+                let value = fieldValue(src, bg, bg.nc[nd], bg.fd_ns[i], bg.fd_nl[i])
+                borrowExpr(src, bg, cx, frame, value, 0)
+            }
+            i = i + 1
+        }
         if st >= 0 { return st + 1 }
         return 0
     }
@@ -554,6 +614,11 @@ func borrowAssign(src: int[], bg: CompilerState, cx: CompilerContext, frame: Bor
     }
     // Field and array element assignment copies/retains the RHS binding. Only
     // moving a value into another local changes that local's ownership state.
+    if bg.nk[lhs] == syntaxKindId(SyntaxKind.Index) {
+        borrowExpr(src, bg, cx, frame, lhs, 0)
+        borrowExpr(src, bg, cx, frame, rhs, 0)
+        return
+    }
     borrowExpr(src, bg, cx, frame, rhs, 0)
     if cx.failed != 0 { return }
     if bg.nk[lhs] == 5 && bg.na[lhs] == 36 {
@@ -605,6 +670,7 @@ func borrowMatch(src: int[], bg: CompilerState, cx: CompilerContext, frame: Borr
     let n = frame.n
     var joined = borrowSnapshot(frame)
     var continuing = exhaustive == false
+    var allReturn = exhaustive
     var pending: int[] = []
     var cursor = arms
     while cursor >= 0 { pending.push(bg.nb[cursor]); cursor = bg.nc[cursor] }
@@ -622,31 +688,51 @@ func borrowMatch(src: int[], bg: CompilerState, cx: CompilerContext, frame: Borr
         }
         if cx.failed != 0 { return unresolvedType() }
         frame.n = n
-        if definitelyReturnsStmt(bg, body) == false {
+        let returns = definitelyReturnsStmt(bg, body)
+        if returns == false { allReturn = false }
+        if returns == false && frame.stopped == false {
             if continuing { borrowJoinInto(frame, joined, borrowSnapshot(frame), n) }
             joined = borrowSnapshot(frame)
             continuing = true
         }
     }
     borrowRestore(frame, joined, n)
-    if continuing == false && arms >= 0 { bg.na[nd] = 1 }
+    if allReturn && arms >= 0 { bg.na[nd] = 1 }
+    frame.stopped = continuing == false
     return result
 }
 
-// Include the zero-iteration path and recheck uses on the back edge.
-// A body that always returns cannot carry moves into another iteration.
+// Break affects the state after the loop, continue affects its next
+// iteration. Both edges retain only bindings visible at the loop header.
+func recordLoopEdge(frame: BorrowLocals, edges: LoopEdges, repeat: bool): void {
+    let current = borrowSnapshot(frame)
+    if repeat {
+        borrowJoinInto(frame, edges.repeats, current, edges.repeats.len())
+        edges.repeats = borrowSnapshot(frame)
+    } else {
+        borrowJoinInto(frame, edges.exits, current, edges.exits.len())
+        edges.exits = borrowSnapshot(frame)
+    }
+    borrowRestore(frame, current, current.len())
+    frame.stopped = true
+}
+
 func borrowLoop(src: int[], bg: CompilerState, cx: CompilerContext, frame: BorrowLocals, body: int): void {
     let n = frame.n
     let entry = borrowSnapshot(frame)
+    let outer = frame.activeLoop
+    let edges = LoopEdges(borrowSnapshot(frame), borrowSnapshot(frame))
+    frame.activeLoop = frame.loops.len()
+    frame.loops.push(edges)
     borrowStmt(src, bg, cx, frame, body)
-    if cx.failed != 0 { return }
-    if definitelyReturnsStmt(bg, body) { borrowRestore(frame, entry, n); return }
-    borrowJoinInto(frame, entry, borrowSnapshot(frame), n)
-    let joined = borrowSnapshot(frame)
-    if borrowSameStates(entry, joined, n) == false {
+    if cx.failed == 0 && frame.stopped == false { recordLoopEdge(frame, edges, true) }
+    if cx.failed == 0 && borrowSameStates(entry, edges.repeats, n) == false {
+        borrowRestore(frame, edges.repeats, n)
         borrowStmt(src, bg, cx, frame, body)
-        borrowRestore(frame, joined, n)
     }
+    frame.activeLoop = outer
+    frame.stopped = false
+    borrowJoinInto(frame, edges.repeats, edges.exits, n)
 }
 
 func borrowWalkCons(src: int[], bg: CompilerState, cx: CompilerContext, frame: BorrowLocals, head: int, asStmt: int): void {
@@ -655,7 +741,7 @@ func borrowWalkCons(src: int[], bg: CompilerState, cx: CompilerContext, frame: B
     // Cons lists are prepended, so the first source item is at the end of
     // the chain. Recurse first, like emitForward, to walk in source order.
     borrowWalkCons(src, bg, cx, frame, bg.nc[head], asStmt)
-    if cx.failed != 0 { return }
+    if cx.failed != 0 || frame.stopped { return }
     if asStmt != 0 {
         let item = bg.nb[head]
         let savedCount = frame.n
@@ -680,6 +766,10 @@ func borrowStmt(src: int[], bg: CompilerState, cx: CompilerContext, frame: Borro
     if cx.failed != 0 { return }
     if nd < 0 { return }
     let k = bg.nk[nd]
+    if frame.activeLoop >= 0 && (k == syntaxKindId(SyntaxKind.Break) || k == syntaxKindId(SyntaxKind.Continue)) {
+        recordLoopEdge(frame, frame.loops[frame.activeLoop], k == syntaxKindId(SyntaxKind.Continue))
+        return
+    }
     if k == 20 {
         borrowExpr(src, bg, cx, frame, bg.nb[nd], 0)
         return
@@ -711,10 +801,12 @@ func borrowStmt(src: int[], bg: CompilerState, cx: CompilerContext, frame: Borro
         if bg.nb[nd] >= 0 {
             borrowExpr(src, bg, cx, frame, bg.nb[nd], 0)
         }
+        frame.stopped = true
         return
     }
     if k == 24 {
-        let conditionType = borrowExpr(src, bg, cx, frame, bg.nb[nd], 0)
+        let facts: ConditionFacts = newConditionFacts()
+        let conditionType = borrowCondition(src, bg, cx, frame, bg.nb[nd], facts)
         if cx.failed != 0 { return }
         if conditionType != 0 && isBoolType(conditionType) == false {
             borrowFail(src, cx, 13, exprStart(bg, bg.nb[nd]))
@@ -722,30 +814,36 @@ func borrowStmt(src: int[], bg: CompilerState, cx: CompilerContext, frame: Borro
             return
         }
         let n = frame.n
-        let entry = borrowSnapshot(frame)
+        borrowRestore(frame, trueStates(facts), n)
         borrowStmt(src, bg, cx, frame, bg.nc[nd])
         if cx.failed != 0 { return }
+        let thenStops = frame.stopped
         let afterThen = borrowSnapshot(frame)
-        borrowRestore(frame, entry, n)
+        borrowRestore(frame, falseStates(facts), n)
         borrowStmt(src, bg, cx, frame, bg.nd[nd])
         if cx.failed != 0 { return }
+        let elseStops = frame.stopped
         let afterElse = borrowSnapshot(frame)
-        if definitelyReturnsStmt(bg, bg.nc[nd]) { borrowRestore(frame, afterElse, n) }
-        else if definitelyReturnsStmt(bg, bg.nd[nd]) { borrowRestore(frame, afterThen, n) }
+        if thenStops { borrowRestore(frame, afterElse, n) }
+        else if elseStops { borrowRestore(frame, afterThen, n) }
         else { borrowJoinInto(frame, afterThen, afterElse, n) }
+        frame.stopped = thenStops && elseStops
         return
     }
     // A static loop can repeat. Check loop-carried moves like a while loop.
     if k == 25 || k == 60 {
         var conditionType = 0
-        if k == 25 { conditionType = borrowExpr(src, bg, cx, frame, bg.nb[nd], 0) }
+        let facts = newConditionFacts()
+        if k == 25 { conditionType = borrowCondition(src, bg, cx, frame, bg.nb[nd], facts) }
         if cx.failed != 0 { return }
         if conditionType != 0 && isBoolType(conditionType) == false {
             borrowFail(src, cx, 13, exprStart(bg, bg.nb[nd]))
             cx.error_end = cx.error_start + 1
             return
         }
+        if k == 25 { borrowRestore(frame, trueStates(facts), frame.n) }
         borrowLoop(src, bg, cx, frame, bg.nc[nd])
+        if k == 25 { borrowJoinInto(frame, falseStates(facts), borrowSnapshot(frame), frame.n) }
         return
     }
     if k == 26 {
@@ -771,7 +869,10 @@ func borrowStmt(src: int[], bg: CompilerState, cx: CompilerContext, frame: Borro
         // Capture reads happen now. The delayed body cannot initialize a
         // local or move it out of the registering frame.
         let entry = borrowSnapshot(frame)
+        let outer = frame.activeLoop
+        frame.activeLoop = -1
         borrowStmt(src, bg, cx, frame, bg.nb[nd])
+        frame.activeLoop = outer
         borrowRestore(frame, entry, entry.len())
         return
     }
@@ -782,7 +883,7 @@ func borrowStmt(src: int[], bg: CompilerState, cx: CompilerContext, frame: Borro
 }
 
 func borrowCheckFunc(src: int[], bg: CompilerState, cx: CompilerContext, fi: int): void {
-    var frame = BorrowLocals { loans: [], initializer: -1, binding: -1, ns: [], nl: [], ty: [], st: [], n: 0 }
+    var frame = BorrowLocals { loops: [], activeLoop: -1, stopped: false, loans: [], initializer: -1, binding: -1, ns: [], nl: [], ty: [], st: [], n: 0 }
     if bg.fn_own[fi] >= 0 && bg.fn_static[fi] == 0 {
         borrowPush(frame, 0, 0, bg.fn_own[fi] + 1)
     }
