@@ -3,9 +3,9 @@
 Before publishing, apply the [compatibility, deprecation and recovery policy](maintenance.md)
 and verify the previous release's consumers on each supported platform.
 
-In GitHub **Actions**, select **Moil CLI release** (CLI archives) or
-**Windows release** (x64 MSI), then **Run workflow**. Select the branch or
-tag to build, enter a version **without `v`**, and choose a mode:
+In GitHub **Actions**, select **Moil CLI release** and **Run workflow**.
+Choose the protected `master` branch or the matching tag for publication.
+Enter a version **without `v`** and choose a mode:
 
 | Mode | Example version | Result |
 | --- | --- | --- |
@@ -96,23 +96,36 @@ See [#95](https://github.com/moislang/moil/issues/95) and
 
 ## Publish CLI archives and MSI together
 
-Run both workflows with the **same selected revision, version and mode**.
-For the first run, select the intended branch. Once it publishes, select the
-new `v<version>` tag for the second workflow, so branch movement cannot change
-the source revision. The CLI workflow packages five host archives; the Windows
-workflow attaches the MSI to the same release.
+A push of a `v*` tag or one manual CLI request starts the release graph.
+The five CLI and SDK builds run alongside the Windows MSI workflow.
+The standalone **Windows MSI build** only produces test artifacts.
+
+After the CLI matrix passes, the catalog job and two consumer suites can run
+in parallel. GitHub invokes the workflows owned by
+[mpkg](https://github.com/moislang/mpkg/blob/main/.github/workflows/moil-candidate.yml)
+and [packaging](https://github.com/moislang/packaging/blob/main/.github/workflows/moil-candidate.yml)
+through `workflow_call`. They run under the Moil run ID with read-only
+permissions, no release secrets and the same Linux x86_64 archive. Each
+checks its checksum and executable version and exercises source and bytecode.
+When updating a consumer, change both the workflow SHA and its test revision
+in `release-consumers.yml` to the same reviewed commit.
+
+The consumer gate rejects missing or different digests. After every required
+job succeeds, a final `workflow_call` invokes `release-publish.yml` for
+publication modes only. It checks the tested digest and all twelve files
+and their checksums before creating or updating a release. No rebuild occurs.
+Failed or cancelled prerequisites block this call. Rerun failed jobs on the
+same revision, or start a fresh run if the artifacts have expired.
 
 Missing tags are created at the exact checked-out commit, not the branch's
 later head. An existing lightweight or annotated tag must resolve to that
 commit. A conflicting tag, draft release or different prerelease classification
 fails instead of silently republishing another revision or changing channels.
-The publication jobs share a per-version concurrency group. Rerunning a failed
+Publication is serialized per version. Rerunning a failed
 upload on the same revision replaces same-named assets and retains other assets.
 
-Tags created using `GITHUB_TOKEN` do not trigger the other release workflow:
-dispatch both explicitly. Each workflow publishes its own assets independently;
-completion of one does not mean the other has passed. If asset upload fails
-after release creation, the release may be incomplete until the successful rerun.
+If asset upload fails after release creation, the release may be incomplete
+until the successful rerun. No second dispatch is needed for the MSI.
 
 Only regular Windows releases can submit winget manifests, and only when
 `WINGET_TOKEN` is configured. Prereleases and artifact-only runs never submit
@@ -131,4 +144,8 @@ changes to the release scripts or workflows. Both packaging workflows also run
 it before building. Real release publication is intentionally not part of these
 offline tests.
 
-Implementation and validation tracking: [issue #152](https://github.com/moislang/moil/issues/152).
+Release controls also replays the two consumer calls against a public,
+checksum-pinned preview without permission to publish. Use the CLI
+`artifacts` mode to test a newly built version on all release hosts.
+
+Implementation and validation tracking: [issue #191](https://github.com/moislang/moil/issues/191) and [issue #152](https://github.com/moislang/moil/issues/152).

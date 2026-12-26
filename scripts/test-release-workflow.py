@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Offline regression tests: never contact GitHub or publish releases."""
+import hashlib
+import tempfile
 import importlib.util
 from pathlib import Path
 import subprocess
@@ -22,6 +24,42 @@ def environment(version='1.2.3', mode='release', **changes):
 
 
 class ReleaseTests(unittest.TestCase):
+    def testCandidateAssets(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'dist').mkdir()
+            (root / 'windows').mkdir()
+            digest = hashlib.sha256(b'candidate').hexdigest()
+            env = environment(TESTED_DIGEST=digest)
+            linux = root / 'dist/moil-1.2.3-linux-x86_64.tar.gz'
+            msi = root / 'windows/moil-1.2.3-x86_64.msi'
+            for name in ('moi-1.2.3.yaml', 'moil-1.2.3-x86_64.msi', *[
+                f'{prefix}-1.2.3-{host}' for prefix in ('moi', 'moil') for host in (
+                    'linux-x86_64.tar.gz', 'windows-x86_64.zip', 'windows-aarch64.zip',
+                    'darwin-x86_64.tar.gz', 'darwin-aarch64.tar.gz')]):
+                path = root / ('windows' if name.endswith('.msi') else 'dist') / name
+                path.write_bytes(b'candidate')
+                label = 'dist/' + name if path == linux else name
+                Path(str(path) + '.sha256').write_text(f'{digest}  {label}\n')
+            (root / 'dist/unexpected').write_bytes(b'not a release asset')
+            assets = workflow.candidateAssets(env, root)
+            self.assertEqual(len(set(assets)), 24)
+            self.assertIn(str(msi), assets)
+            self.assertNotIn(str(root / 'dist/unexpected'), assets)
+            tagged = dict(env, GITHUB_EVENT_NAME='push', GITHUB_REF_TYPE='tag', GITHUB_REF_NAME='v1.2.3')
+            self.assertEqual(workflow.candidateAssets(tagged, root), assets)
+            for change in (dict(TESTED_DIGEST=''), dict(TESTED_DIGEST='0' * 64),
+                           dict(INPUT_MODE='artifacts'), dict(GITHUB_REF_NAME='feature'),
+                           dict(tagged, INPUT_VERSION='1.2.4'), dict(GITHUB_EVENT_NAME='pull_request')):
+                with self.subTest(change=change), self.assertRaises(ValueError):
+                    workflow.candidateAssets({**env, **change}, root)
+            msi.write_bytes(b'altered')
+            with self.assertRaisesRegex(ValueError, 'Invalid checksum'):
+                workflow.candidateAssets(env, root)
+            msi.unlink()
+            with self.assertRaisesRegex(ValueError, 'Missing'):
+                workflow.candidateAssets(env, root)
+
     def testManualModes(self):
         for version, mode in [('1.2.3', 'release'), ('1.2.3-rc.2', 'prerelease'),
                               ('1.2.3', 'artifacts'), ('1.2.3-rc.2', 'artifacts')]:
