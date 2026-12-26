@@ -2,6 +2,31 @@
 
 This file started with no technical results. Entries must record observed facts, not goals.
 
+## 2026-12-26 — Integer widths, flow and Result joins (#184, #68, #47, #92, #183)
+
+At `9ba986c` the only remaining bare integer aliases in Moi sources under
+`bootstrap/src` and `bootstrap/library` were comments and two spelling checks.
+The migration preserves the 32-bit alias and existing runtime storage.
+The three pinned package checks passed. The Windows x86-64 seed project
+compiled with the compatibility spelling confined to the staged sources.
+
+The language harness rejected 61 invalid programs and checked their analysis
+diagnostics. All 61 standalone rejection checks retained their expected
+output. The positive contract printed `pair` then `done` and exited 42 in the
+VM and on Linux x86-64, with 608 peak bytes and zero live native allocations.
+All 57 standalone checks, 15 generic runs, 26 VM comparisons, strict IR,
+OOP, type applications, selected CFG gates and portable host API checks passed.
+The VM library suite passed 35 projects and 107 rejection checks, including
+binary encoding, time, both Result arm orders and stream ownership.
+Stream tests use explicitly typed interface views. Direct concrete arguments
+to some generic stream constructors still hit MOISL3001 in exploratory tests.
+
+Two early comparisons spanned source edits. With sources held fixed,
+`--self-build` and the next `run-mlbc` self-build produced byte-identical
+731359-byte images with SHA-256
+`92450d5e1be6bb2649bbd5713f526d8afe1b6b42dff2ed81dcd532a3ec9fbbfa`.
+The complete cross-platform release suite was not run.
+
 ## 2026-12-26 — Evaluation order and ownership on loop exits (#47, #92)
 
 Before `e877da2`, the VM could read zero from a local when a short-circuit
