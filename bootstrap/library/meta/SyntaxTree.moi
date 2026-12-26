@@ -4,15 +4,15 @@ package moilang.library.meta
 /// payload and a half-open UTF-8 byte span. Node indexes stay stable.
 public class SyntaxTree<T> {
     private var payloads: T[] = []
-    private var parents: int[] = []
-    private var starts: int[] = []
-    private var ends: int[] = []
+    private var parents: int32[] = []
+    private var starts: int32[] = []
+    private var ends: int32[] = []
 
-    public method count(): int { return payloads.len() }
+    public method count(): int32 { return payloads.len() }
 
     /// The root has parent -1. A child must fit inside an existing parent.
     /// Returns -1 on rejection without modifying the tree.
-    public method add(parent: int, start: int, end: int, payload: T): int {
+    public method add(parent: int32, start: int32, end: int32, payload: T): int32 {
         let index = payloads.len()
         if start < 0 || end < start { return -1 }
         if index == 0 {
@@ -28,22 +28,22 @@ public class SyntaxTree<T> {
         return index
     }
 
-    public method payloadOr(index: int, fallback: T): T {
+    public method payloadOr(index: int32, fallback: T): T {
         if index < 0 || index >= payloads.len() { return fallback }
         return payloads[index]
     }
 
-    public method parentOf(index: int): int {
+    public method parentOf(index: int32): int32 {
         if index < 0 || index >= parents.len() { return -1 }
         return parents[index]
     }
 
-    public method startOf(index: int): int {
+    public method startOf(index: int32): int32 {
         if index < 0 || index >= starts.len() { return -1 }
         return starts[index]
     }
 
-    public method endOf(index: int): int {
+    public method endOf(index: int32): int32 {
         if index < 0 || index >= ends.len() { return -1 }
         return ends[index]
     }

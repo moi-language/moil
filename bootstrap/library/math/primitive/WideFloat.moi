@@ -4,33 +4,33 @@ import moilang.library.math.primitive.WideMagnitude
 // Binary128 and binary256 share the arithmetic. The internal encoding stores
 // the explicit leading bit, unbiased exponent and sign separately.
 class WideFloat {
-    private static method bound(p: int): int {
+    private static method bound(p: int32): int32 {
         if p == 113 { return 16383 }
         return 262143
     }
 
-    private static method make(a: int[], e: int, sign: int, p: int): int[] {
+    private static method make(a: int32[], e: int32, sign: int32, p: int32): int32[] {
         var out = WideMagnitude.cut(a, p)
         out.push(e)
         out.push(sign)
         return out
     }
 
-    private static method special(sign: int, nan: bool, p: int): int[] {
+    private static method special(sign: int32, nan: bool, p: int32): int32[] {
         var payload = 0
         if nan { payload = 1 }
         return WideFloat.make([payload], WideFloat.bound(p) + 1, sign, p)
     }
 
-    private static method power(a: int[]): int { return a[a.len() - 2] }
-    private static method sign(a: int[]): int { return a[a.len() - 1] }
+    private static method power(a: int32[]): int32 { return a[a.len() - 2] }
+    private static method sign(a: int32[]): int32 { return a[a.len() - 1] }
 
-    public static method negative(a: int[], p: int): int[] {
+    public static method negative(a: int32[], p: int32): int32[] {
         return WideFloat.make(a, WideFloat.power(a), 1 - WideFloat.sign(a), p)
     }
 
     // Round magnitude * 2^scale once, including gradual underflow.
-    private static method pack(a: int[], scale: int, sign: int, p: int): int[] {
+    private static method pack(a: int32[], scale: int32, sign: int32, p: int32): int32[] {
         let bound = WideFloat.bound(p)
         let size = WideMagnitude.bits(a)
         if size == 0 { return WideFloat.make([0], 1 - bound, sign, p) }
@@ -52,9 +52,9 @@ class WideFloat {
         return WideFloat.make(rounded, e, sign, p)
     }
 
-    private static method ratio(a: int[], b: int[], scale: int, sign: int, p: int): int[] {
+    private static method ratio(a: int32[], b: int32[], scale: int32, sign: int32, p: int32): int32[] {
         let extra = p + 3 + WideMagnitude.bits(b) - WideMagnitude.bits(a)
-        var rem: int[] = []
+        var rem: int32[] = []
         var top = WideMagnitude.cut(a, a.len() * 16)
         var bottom = WideMagnitude.cut(b, b.len() * 16)
         if extra >= 0 { top = WideMagnitude.shift(a, extra) }
@@ -65,7 +65,7 @@ class WideFloat {
     }
 
     // Decode the original binary64 word without a decimal round trip.
-    public static method fromBinary64(words: int[], p: int): int[] {
+    public static method fromBinary64(words: int32[], p: int32): int32[] {
         let sign = words[3] >> 15
         let exponent = (words[3] >> 4) & 2047
         var digits = WideMagnitude.cut(words, 52)
@@ -75,7 +75,7 @@ class WideFloat {
         return WideFloat.pack(digits, exponent - 1075, sign, p)
     }
 
-    public static method promote(a: int[], source: int, target: int): int[] {
+    public static method promote(a: int32[], source: int32, target: int32): int32[] {
         let digits = WideMagnitude.cut(a, source)
         if WideFloat.power(a) > WideFloat.bound(source) {
             return WideFloat.special(WideFloat.sign(a), WideMagnitude.size(digits) != 0, target)
@@ -83,13 +83,13 @@ class WideFloat {
         return WideFloat.pack(digits, WideFloat.power(a) - source + 1, WideFloat.sign(a), target)
     }
 
-    public static method literal(a: int[], scale: int, p: int): int[] {
+    public static method literal(a: int32[], scale: int32, p: int32): int32[] {
         if scale == 0 || WideMagnitude.size(a) == 0 { return WideFloat.pack(a, 0, 0, p) }
         // Factor 10^scale into a binary exponent and a power of five.
         var count = scale
         if count < 0 { count = 0 - count }
-        var result: int[] = [1]
-        var base: int[] = [5]
+        var result: int32[] = [1]
+        var base: int32[] = [5]
         var adjust = 0
         var baseScale = 0
         while count > 0 {
@@ -112,7 +112,7 @@ class WideFloat {
         return WideFloat.pack(WideMagnitude.product(a, result), scale + adjust, 0, p)
     }
 
-    public static method compare(a: int[], b: int[], p: int): int {
+    public static method compare(a: int32[], b: int32[], p: int32): int32 {
         let x = WideMagnitude.cut(a, p)
         let y = WideMagnitude.cut(b, p)
         let ea = WideFloat.power(a)
@@ -128,7 +128,7 @@ class WideFloat {
         return direction * WideMagnitude.compare(x, y)
     }
 
-    public static method calculate(a: int[], b: int[], operation: int, p: int): int[] {
+    public static method calculate(a: int32[], b: int32[], operation: int32, p: int32): int32[] {
         let x = WideMagnitude.cut(a, p)
         let y = WideMagnitude.cut(b, p)
         let ea = WideFloat.power(a)

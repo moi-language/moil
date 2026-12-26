@@ -5,9 +5,9 @@ import moilang.library.serialization.json.JsonDocument
 /// kind "" and exists() false. JSON null exists and has kind "null".
 public class JsonValue {
     private var document: JsonDocument
-    private var position: int
+    private var position: int32
 
-    public constructor(source: JsonDocument, index: int) {
+    public constructor(source: JsonDocument, index: int32) {
         document = source
         position = index
     }
@@ -44,7 +44,7 @@ public class JsonValue {
         return JsonValue(document, -1)
     }
 
-    public method at(index: int): JsonValue {
+    public method at(index: int32): JsonValue {
         if index >= 0 && kind() == "array" {
             var i = position + 1
             let stop = this.document.after(position) - 1

@@ -4,14 +4,14 @@ import moilang.library.math.DecimalMagnitude
 // Non-negative arbitrary-precision base-10 decimal. The coefficient is an
 // unbounded little-endian digit array and value = coefficient * 10^-scale.
 public class UnsignedDecimal {
-    var digits: int[]
-    var scaleValue: int
+    var digits: int32[]
+    var scaleValue: int32
     var initialized: bool
 
-    public method initialize(coefficient: int[], decimalScale: int): bool {
+    public method initialize(coefficient: int32[], decimalScale: int32): bool {
         initialized = false
         if coefficient.len() == 0 { return false }
-        var copied: int[] = []
+        var copied: int32[] = []
         var index = 0
         while index < coefficient.len() {
             if coefficient[index] < 0 || coefficient[index] > 9 { return false }
@@ -25,8 +25,8 @@ public class UnsignedDecimal {
     }
 
     public method isValid(): bool { return initialized }
-    public method scale(): int { return scaleValue }
-    public method signum(): int {
+    public method scale(): int32 { return scaleValue }
+    public method signum(): int32 {
         if initialized == false { return -1 }
         var index = 0
         while index < digits.len() {
@@ -35,7 +35,7 @@ public class UnsignedDecimal {
         }
         return 0
     }
-    public method precision(): int {
+    public method precision(): int32 {
         if initialized == false { return 0 }
         var length = digits.len()
         while length > 1 && digits[length - 1] == 0 { length = length - 1 }
@@ -70,13 +70,13 @@ public class UnsignedDecimal {
 
     // Divides at the requested scale and discards fractional digits.
     // A zero divisor or invalid input yields an invalid value.
-    public method divideToScale(other: UnsignedDecimal, resultScale: int): UnsignedDecimal {
+    public method divideToScale(other: UnsignedDecimal, resultScale: int32): UnsignedDecimal {
         let magnitude = DecimalMagnitude()
         if initialized == false || other.isValid() == false || other.signum() == 0 { return invalidValue() }
         return UnsignedDecimal(magnitude.quotientAtScale(digits, other.scale() + resultScale - scaleValue, other.digits), resultScale, true)
     }
 
-    public method compare(other: UnsignedDecimal): int {
+    public method compare(other: UnsignedDecimal): int32 {
         let magnitude = DecimalMagnitude()
         if initialized == false || other.isValid() == false { return -2 }
         let commonScale = magnitude.maximum(scaleValue, other.scale())
@@ -84,7 +84,7 @@ public class UnsignedDecimal {
     }
 
     private method invalidValue(): UnsignedDecimal {
-        var empty: int[] = []
+        var empty: int32[] = []
         return UnsignedDecimal(empty, 0, false)
     }
 }

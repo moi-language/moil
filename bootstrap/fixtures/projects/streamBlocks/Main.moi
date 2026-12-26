@@ -85,6 +85,16 @@ func invalidBytes(checks: Assertions): void {
     checks.assertEqual(4, target.readByte())
 }
 
+func byteWriter(stream: MemoryStream): Writer<int32> {
+    let writer: Writer<int32> = stream
+    return writer
+}
+
+func stringWriter(stream: SingleItem): Writer<string> {
+    let writer: Writer<string> = stream
+    return writer
+}
+
 func byteTransfers(checks: Assertions): void {
     // Serialization also has Reader and Writer contracts.
     checks.assertEqual("42", Json.toString(42).valueOr(""))
@@ -125,8 +135,8 @@ func byteTransfers(checks: Assertions): void {
     checks.assertEqual(3, stream.writeBlock([6, 7, 8], 0, 3))
     checks.assertEqual(-2, stream.readBlock(data, 1, 4))
     let input: Reader<int> = reader
-    let target: Writer<int> = output
-    let transfer = StreamCopy<int>(input, target, data)
+    let target = byteWriter(output)
+    let transfer = StreamCopy<int32>(input, target, data)
     checks.assertEqual(0, transfer.copy())
     checks.assertEqual(2, transfer.pending())
     checks.assertEqual(6, output.readByte())
@@ -148,7 +158,7 @@ func stringTransfers(checks: Assertions): void {
     words.item = "ok"
     sink.item = "busy"
     let strings: Reader<string> = words
-    let destination: Writer<string> = sink
+    let destination = stringWriter(sink)
     let copier = StreamCopy<string>(strings, destination, [""])
     checks.assertEqual(-2, copier.copy())
     checks.assertEqual(1, copier.pending())

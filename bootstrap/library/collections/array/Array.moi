@@ -12,7 +12,7 @@ public class Array<T> : Iterable<T> {
 
     public constructor() {}
 
-    public method count(): int { return data.len() }
+    public method count(): int32 { return data.len() }
     public method isEmpty(): bool { return data.len() == 0 }
 
     /// Adds one element at the end.
@@ -25,20 +25,20 @@ public class Array<T> : Iterable<T> {
     }
 
     /// Returns the element at index or missing when out of bounds.
-    public method at(index: int, missing: T): T {
+    public method at(index: int32, missing: T): T {
         if index < 0 || index >= data.len() { return missing }
         return data[index]
     }
 
     /// Replaces an existing element and returns whether index was valid.
-    public method put(index: int, value: T): bool {
+    public method put(index: int32, value: T): bool {
         if index < 0 || index >= data.len() { return false }
         data[index] = value
         return true
     }
 
     /// Inserts before index. The end position is valid.
-    public method insert(index: int, value: T): bool {
+    public method insert(index: int32, value: T): bool {
         if index < 0 || index > data.len() { return false }
         data.push(value)
         var i = data.len() - 1
@@ -51,7 +51,7 @@ public class Array<T> : Iterable<T> {
     }
 
     /// Removes and returns the element or returns missing for an invalid index.
-    public method remove(index: int, missing: T): T {
+    public method remove(index: int32, missing: T): T {
         if index < 0 || index >= data.len() { return missing }
         let old = data[index]
         var i = index
@@ -68,7 +68,7 @@ public class Array<T> : Iterable<T> {
         return data.pop()
     }
 
-    public method swap(first: int, second: int): bool {
+    public method swap(first: int32, second: int32): bool {
         if first < 0 || second < 0 || first >= data.len() || second >= data.len() { return false }
         let saved = data[first]
         data[first] = data[second]
@@ -85,9 +85,9 @@ public class Array<T> : Iterable<T> {
     public method mutableIterator(): MutableIterator<T> { return ArrayIterator<T>(data) }
 
     /// Copies elements from first up to but excluding end.
-    public method slice(first: int, end: int): T[] {
+    public method slice(first: int32, end: int32): T[] {
         return Slice.copy(data, first, end)
     }
 
-    public method section(first: int, end: int): Slice<T> { return Slice<T>(data, first, end) }
+    public method section(first: int32, end: int32): Slice<T> { return Slice<T>(data, first, end) }
 }

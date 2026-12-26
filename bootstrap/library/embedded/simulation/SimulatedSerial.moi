@@ -3,20 +3,20 @@ import moilang.library.embedded.hal.SerialWriter
 import moilang.library.binary.Octet
 
 public class SimulatedSerial : SerialWriter {
-    private var output: int[] = []
+    private var output: int32[] = []
     private var ready: bool = true
 
     public constructor() {}
     public method setReady(enabled: bool): void { ready = enabled }
-    public method writeByte(value: int): bool {
+    public method writeByte(value: int32): bool {
         let octet = Octet()
         if ready == false || octet.valid(value) == false { return false }
         output.push(value)
         return true
     }
 
-    public method count(): int { return output.len() }
-    public method at(index: int): int {
+    public method count(): int32 { return output.len() }
+    public method at(index: int32): int32 {
         if index < 0 || index >= output.len() { return -1 }
         return output[index]
     }

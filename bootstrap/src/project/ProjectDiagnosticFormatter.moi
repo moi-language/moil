@@ -2,7 +2,7 @@ package mois.compiler.project
 
 import moilang.library.io.Console
 
-func projectDiagnosticMessage(code: int): string {
+func projectDiagnosticMessage(code: int32): string {
     if code == 4033 { return "builtin imports are no longer supported. Use moilang.library.* instead" }
     if code == 4028 { return "mois.compiler is internal; use a public moilang.library package" }
     if code == 6001 { return "malformed property line" }
@@ -30,7 +30,7 @@ func projectDiagnosticMessage(code: int): string {
 
 public func describeProjectDiagnostic(report: ProjectReport, text: ProjectText): void {
     let code = report.diagnosticCode()
-    var importName: int[] = []
+    var importName: int32[] = []
     let path = report.diagnosticPath()
     if (code == 6009 || code == 6010) && report.diagnosticLine() > 0 && path.len() > 0 {
         let source = text.readFile(path)
@@ -82,7 +82,7 @@ public func describeProjectDiagnostic(report: ProjectReport, text: ProjectText):
 }
 
 // Positions use one-based UTF-8 byte columns, matching the stored spans.
-func showProjectLocation(path: int[], line: int, offset: int, text: ProjectText): void {
+func showProjectLocation(path: int32[], line: int32, offset: int32, text: ProjectText): void {
     let source = text.readFile(path)
     var start = 0
     var current = 1

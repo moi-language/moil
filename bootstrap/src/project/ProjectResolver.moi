@@ -14,7 +14,7 @@ import mois.compiler.runtime.bytesText
 // Files are emitted depth-first, imports in byte order, so the
 // dependencies of a file come before it.
 class ProjectResolver {
-    private method sourceImport(name: int[], text: ProjectText): bool {
+    private method sourceImport(name: int32[], text: ProjectText): bool {
         // Only the bootstrap manifest supplies host calls without library sources.
         if text.manifestPath != "" && text.same(name, text.bytesOf("moilang.library.runtime.Runtime")) { return false }
         return text.negate(text.same(name, text.bytesOf("moilang.library.reflection.Reflection")) || text.same(name, text.bytesOf("moilang.library.io.Console")))
@@ -22,7 +22,7 @@ class ProjectResolver {
 
     // A manifest or locked source wins. For a validated source import,
     // discover each standard domain once, including newly installed domains.
-    private method addLibraryRoot(model: Project, name: int[], text: ProjectText): void {
+    private method addLibraryRoot(model: Project, name: int32[], text: ProjectText): void {
         let library = text.bytesOf("moilang.library")
         if text.negate(text.underPackage(name, library)) || name.len() == library.len() { return }
         if model.longestRoot(name, text) >= 0 { return }
@@ -43,14 +43,14 @@ class ProjectResolver {
 
     // Package imports are filtered during symbol lookup. Check named imports
     // here too, so an unused import cannot silently name an internal class.
-    private method hiddenImport(model: Project, file: int, name: int[], external: bool, text: ProjectText): bool {
+    private method hiddenImport(model: Project, file: int32, name: int32[], external: bool, text: ProjectText): bool {
         let target = model.filePackage(file)
         if text.same(target.bytes(), name) { return false }
         let path = model.filePath(file)
         let source = text.readFile(path.bytes())
-        var starts: int[] = []
-        var counts: int[] = []
-        var lines: int[] = []
+        var starts: int32[] = []
+        var counts: int32[] = []
+        var lines: int32[] = []
         let header = SourceHeader(-1, 0, 0, 0, starts, counts, lines, 0, 0)
         header.scan(source)
         let types = header.topLevelTypes(source)
@@ -65,18 +65,18 @@ class ProjectResolver {
         return false
     }
 
-    public method visit(model: Project, file: int, entryFile: int, text: ProjectText, report: ProjectReport): void {
+    public method visit(model: Project, file: int32, entryFile: int32, text: ProjectText, report: ProjectReport): void {
         if report.failed() { return }
         if text.negate(model.markVisited(file)) { return }
         let projectPath = model.filePath(file)
         let path = projectPath.bytes()
         let source = text.readFile(path)
-        var starts: int[] = []
-        var counts: int[] = []
-        var lines: int[] = []
+        var starts: int32[] = []
+        var counts: int32[] = []
+        var lines: int32[] = []
         let header = SourceHeader(-1, 0, 0, 0, starts, counts, lines, 0, 0)
         header.scan(source)
-        var declared: int[] = []
+        var declared: int32[] = []
         if header.packageStart >= 0 { declared = text.slice(source, header.packageStart, header.packageCount) }
         let filePackage = model.filePackage(file)
         let declaredPackage = filePackage.bytes()
@@ -92,8 +92,8 @@ class ProjectResolver {
             report.fail(6013, path, header.mainLine, header.mainStart, header.mainStart + 4)
             return
         }
-        var importStarts: int[] = []
-        var importCounts: int[] = []
+        var importStarts: int32[] = []
+        var importCounts: int32[] = []
         var which = 0
         while which < header.importCount() {
             importStarts.push(header.importStart(which))
@@ -170,19 +170,19 @@ class ProjectResolver {
     // Files that one import brings, added to the model.
     // One exit only: the root (`moil` v0.3.0) treats a conditional
     // `return files` as a move for the code after it.
-    private method resolveImport(model: Project, name: int[], importer: int[], line: int, start: int, text: ProjectText, report: ProjectReport): int[] {
-        var files: int[] = []
+    private method resolveImport(model: Project, name: int32[], importer: int32[], line: int32, start: int32, text: ProjectText, report: ProjectReport): int32[] {
+        var files: int32[] = []
         let spanEnd = start + name.len()
         if text.underPackage(name, text.bytesOf("builtin")) {
             report.fail(4033, importer, line, start, spanEnd)
-            var retired: int[] = []
+            var retired: int32[] = []
             return retired
         }
         // Only the compiler driver sets manifestPath for selfBuild. A project
         // root, library.paths or MOIS_MODULE_MANIFEST cannot grant access.
         if text.manifestPath == "" && text.underPackage(name, text.bytesOf("mois.compiler")) {
             report.fail(4028, importer, line, start, spanEnd)
-            var denied: int[] = []
+            var denied: int32[] = []
             return denied
         }
         let root = model.longestRoot(name, text)
@@ -207,7 +207,7 @@ class ProjectResolver {
             if typeFile >= 0 {
                 files.push(typeFile)
             } else {
-                var all: int[] = []
+                var all: int32[] = []
                 var status = packageImport(model, root, name, files, text, all)
                 let base = model.rootPackage(root)
                 if files.len() == 0 && name.len() > base.bytes().len() {
@@ -223,7 +223,7 @@ class ProjectResolver {
             }
         }
         if report.failed() {
-            var none: int[] = []
+            var none: int32[] = []
             files = none
         }
         return files
@@ -231,7 +231,7 @@ class ProjectResolver {
 
     // `root.a.B` as the file `<root folder>/a/B.moi`: its file index, or -1
     // when that file does not exist.
-    private method typeImport(model: Project, root: int, name: int[], text: ProjectText): int {
+    private method typeImport(model: Project, root: int32, name: int32[], text: ProjectText): int32 {
         let rootPackageValue = model.rootPackage(root)
         let rootFolderValue = model.rootDirectory(root)
         let rootPackage = rootPackageValue.bytes()
@@ -240,7 +240,7 @@ class ProjectResolver {
         if relative.len() == 0 { return -1 }
         let segments = text.segmentCount(relative)
         let last = text.segment(relative, segments - 1)
-        var parent: int[] = []
+        var parent: int32[] = []
         if segments > 1 { parent = text.slice(relative, 0, relative.len() - last.len() - 1) }
         var folder = text.slice(rootFolder, 0, rootFolder.len())
         if parent.len() > 0 { folder = text.joinPath(rootFolder, text.folderPath(parent)) }
@@ -253,7 +253,7 @@ class ProjectResolver {
     // `root.a.b` as the folder `<root folder>/a/b`: appends the index of
     // each of its `.moi` files to `files`. Returns the listing status: 0,
     // 1 when the folder cannot be read, 2 when the host cannot list folders.
-    private method packageImport(model: Project, root: int, name: int[], files: int[], text: ProjectText, functionName: int[]): int {
+    private method packageImport(model: Project, root: int32, name: int32[], files: int32[], text: ProjectText, functionName: int32[]): int32 {
         let rootFolderValue = model.rootDirectory(root)
         let rootPackageValue = model.rootPackage(root)
         let rootFolder = rootFolderValue.bytes()
@@ -272,9 +272,9 @@ class ProjectResolver {
                 if functionName.len() == 0 {
                     files.push(model.addFile(ProjectPath(file), PackageName(name), text))
                 } else {
-                    var starts: int[] = []
-                    var counts: int[] = []
-                    var lines: int[] = []
+                    var starts: int32[] = []
+                    var counts: int32[] = []
+                    var lines: int32[] = []
                     let header = SourceHeader(-1, 0, 0, 0, starts, counts, lines, 0, 0)
                     if header.topLevelFunction(text.readFile(file), functionName, true) > 0 {
                         files.push(model.addFile(ProjectPath(file), PackageName(name), text))
@@ -288,8 +288,8 @@ class ProjectResolver {
     }
 
     // A manifest-backed build keeps the reached files in explicit seed order.
-    private method emissionOrder(model: Project, text: ProjectText): int[] {
-        var order: int[] = []
+    private method emissionOrder(model: Project, text: ProjectText): int32[] {
+        var order: int32[] = []
         let manifestPath = text.moduleManifest()
         if manifestPath != "" {
             let manifest = readBytes(manifestPath)
@@ -330,25 +330,25 @@ class ProjectResolver {
     }
 
     // Deterministic order for both source inspection and compilation.
-    public method sourceOrder(model: Project, text: ProjectText): int[] {
+    public method sourceOrder(model: Project, text: ProjectText): int32[] {
         return emissionOrder(model, text)
     }
 
-    public method sourceUnit(model: Project, text: ProjectText, order: int[], position: int): ProjectSourceUnit {
+    public method sourceUnit(model: Project, text: ProjectText, order: int32[], position: int32): ProjectSourceUnit {
         let fileIndex = order[position]
         let projectPath = model.filePath(fileIndex)
         let path = projectPath.bytes()
         let packageName = model.filePackage(fileIndex)
         let packageBytes = packageName.bytes()
         let source = text.readFile(path)
-        var starts: int[] = []
-        var counts: int[] = []
-        var lines: int[] = []
+        var starts: int32[] = []
+        var counts: int32[] = []
+        var lines: int32[] = []
         let header = SourceHeader(-1, 0, 0, 0, starts, counts, lines, 0, 0)
         header.scan(source)
-        var importStarts: int[] = []
-        var importCounts: int[] = []
-        var importLines: int[] = []
+        var importStarts: int32[] = []
+        var importCounts: int32[] = []
+        var importLines: int32[] = []
         var imported = 0
         while imported < header.importCount() {
             importStarts.push(header.importStart(imported))
@@ -362,16 +362,16 @@ class ProjectResolver {
     // Preserve each import's source span and its resolved file targets without
     // assembling a synthetic source buffer. Package imports can name several
     // files; type imports name one. The closure is expected to be visited first.
-    public method sourceBindings(model: Project, text: ProjectText, order: int[], position: int, report: ProjectReport): ProjectSourceBindings {
+    public method sourceBindings(model: Project, text: ProjectText, order: int32[], position: int32, report: ProjectReport): ProjectSourceBindings {
         let unit = sourceUnit(model, text, order, position)
-        var targetStarts: int[] = []
-        var targetCounts: int[] = []
-        var targetFiles: int[] = []
+        var targetStarts: int32[] = []
+        var targetCounts: int32[] = []
+        var targetFiles: int32[] = []
         var importIndex = 0
         while importIndex < unit.importCount() {
             let importEntry = unit.importAt(importIndex)
             targetStarts.push(targetFiles.len())
-            var files: int[] = []
+            var files: int32[] = []
             if report.passing() && sourceImport(importEntry.name, text) {
                 files = resolveImport(model, importEntry.name, unit.path, importEntry.line, importEntry.start, text, report)
             }
@@ -388,18 +388,18 @@ class ProjectResolver {
 
     // Read each file once for this phase. Scope and lexer use the same
     // snapshot, including the original package and import declarations.
-    public method compilerScope(model: Project, text: ProjectText, storage: int[]): CompilerScope {
+    public method compilerScope(model: Project, text: ProjectText, storage: int32[]): CompilerScope {
         model.order = emissionOrder(model, text)
         var files: CompilerFile[] = []
-        var bytes: int[] = []
-        var moduleStarts: int[] = []
-        var packageStarts: int[] = []
-        var packageCounts: int[] = []
-        var importFiles: int[] = []
-        var importStarts: int[] = []
-        var importCounts: int[] = []
-        var projectIds: int[] = []
-        var hostModules: int[] = []
+        var bytes: int32[] = []
+        var moduleStarts: int32[] = []
+        var packageStarts: int32[] = []
+        var packageCounts: int32[] = []
+        var importFiles: int32[] = []
+        var importStarts: int32[] = []
+        var importCounts: int32[] = []
+        var projectIds: int32[] = []
+        var hostModules: int32[] = []
         let scope = CompilerScope(files, projectIds, bytes, moduleStarts, packageStarts, packageCounts, importFiles, importStarts, importCounts, text.manifestPath != "", hostModules, 0, 0)
         var line = 1
         var position = 0
@@ -427,9 +427,9 @@ class ProjectResolver {
                 }
             }
             model.recordUnit(storage.len(), line)
-            var starts: int[] = []
-            var counts: int[] = []
-            var lines: int[] = []
+            var starts: int32[] = []
+            var counts: int32[] = []
+            var lines: int32[] = []
             let header = SourceHeader(-1, 0, 0, 0, starts, counts, lines, 0, 0)
             header.scan(source)
             scope.files.push(CompilerFile(file, path, source, header.headerEnd, storage.len(), line, 0, 0))

@@ -3,8 +3,8 @@ import moilang.library.core.Error
 import moilang.library.concurrency.pulsar.PulsarErrorKind
 
 public class PulsarError : Error {
-    private var kind: int
-    public constructor(value: int) { kind = value }
+    private var kind: int32
+    public constructor(value: int32) { kind = value }
 
     public method reason(): PulsarErrorKind {
         return match kind {
@@ -15,7 +15,7 @@ public class PulsarError : Error {
         }
     }
 
-    public method code(): int { return kind }
+    public method code(): int32 { return kind }
     public method message(): string {
         return match reason() {
             PulsarErrorKind.Running -> "Pulsar is still running",

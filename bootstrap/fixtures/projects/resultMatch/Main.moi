@@ -47,7 +47,16 @@ func successCases(checks: Assertions): void {
     checks.assertTrue(Success<void>().isSuccess())
 }
 
+func reversed(value: int32): Result<int32, HexError> {
+    return match load(value) {
+        Failure(error) -> Failure<HexError>(error),
+        Success(number) -> Success<int32>(number)
+    }
+}
+
 func valueCases(checks: Assertions): void {
+    checks.assertEqual(42, reversed(42).valueOr(0))
+    checks.assertFalse(reversed(-1).isSuccess())
     checks.assertEqual(42, propagated(42).valueOr(0))
     checks.assertFailureCode(1, propagated(-1))
     let failureCode = match load(-1) {

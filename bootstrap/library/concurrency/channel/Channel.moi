@@ -5,7 +5,7 @@ import moilang.library.concurrency.channel.Receiver
 
 public class Channel<T> {
     private var state: ChannelState<T>
-    public constructor(capacity: int) { state = ChannelState<T>(capacity) }
+    public constructor(capacity: int32) { state = ChannelState<T>(capacity) }
     public method sender(): Sender<T> { return Sender<T>(state) }
     public method receiver(): Receiver<T> { return Receiver<T>(state) }
     public method close(): void { this.state.close() }

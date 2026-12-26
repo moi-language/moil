@@ -3,18 +3,18 @@ package moilang.library.math.primitive
 // Immutable little-endian base-65536 magnitudes. Every operation that
 // changes a value writes fresh storage, including truncation and shifts.
 class WideMagnitude {
-    public static method size(a: int[]): int {
+    public static method size(a: int32[]): int32 {
         var n = a.len()
         while n > 0 && a[n - 1] == 0 { n = n - 1 }
         return n
     }
 
-    public static method at(a: int[], i: int): int {
+    public static method at(a: int32[], i: int32): int32 {
         if i < 0 || i >= a.len() { return 0 }
         return a[i]
     }
 
-    public static method bits(a: int[]): int {
+    public static method bits(a: int32[]): int32 {
         let n = WideMagnitude.size(a)
         if n == 0 { return 0 }
         var v = a[n - 1]
@@ -23,7 +23,7 @@ class WideMagnitude {
         return count
     }
 
-    public static method compare(a: int[], b: int[]): int {
+    public static method compare(a: int32[], b: int32[]): int32 {
         var i = WideMagnitude.size(a)
         let n = WideMagnitude.size(b)
         if i != n { if i < n { return -1 } return 1 }
@@ -35,8 +35,8 @@ class WideMagnitude {
         return 0
     }
 
-    public static method cut(a: int[], width: int): int[] {
-        var out: int[] = []
+    public static method cut(a: int32[], width: int32): int32[] {
+        var out: int32[] = []
         var i = 0
         while i * 16 < width {
             let v = WideMagnitude.at(a, i)
@@ -47,8 +47,8 @@ class WideMagnitude {
         return out
     }
 
-    public static method shift(a: int[], count: int): int[] {
-        var out: int[] = []
+    public static method shift(a: int32[], count: int32): int32[] {
+        var out: int32[] = []
         let n = WideMagnitude.size(a)
         if n == 0 || count <= 0 - n * 16 { return out }
         var offset = count / 16
@@ -64,8 +64,8 @@ class WideMagnitude {
         return out
     }
 
-    public static method add(a: int[], b: int[]): int[] {
-        var out: int[] = []
+    public static method add(a: int32[], b: int32[]): int32[] {
+        var out: int32[] = []
         var carry = 0
         var i = 0
         while i < a.len() || i < b.len() || carry > 0 {
@@ -78,8 +78,8 @@ class WideMagnitude {
     }
 
     // The caller supplies the output width, including for modular subtraction.
-    public static method subtract(a: int[], b: int[], limbs: int): int[] {
-        var out: int[] = []
+    public static method subtract(a: int32[], b: int32[], limbs: int32): int32[] {
+        var out: int32[] = []
         var borrow = 0
         var i = 0
         while i < limbs {
@@ -92,10 +92,10 @@ class WideMagnitude {
         return out
     }
 
-    public static method product(a: int[], b: int[]): int[] {
+    public static method product(a: int32[], b: int32[]): int32[] {
         let n = WideMagnitude.size(a)
         let m = WideMagnitude.size(b)
-        var out: int[] = []
+        var out: int32[] = []
         while out.len() < n + m { out.push(0) }
         var i = 0
         while i < n {
@@ -114,8 +114,8 @@ class WideMagnitude {
     }
 
     // Return quotient and residual separately through a caller-owned buffer.
-    public static method divide(a: int[], b: int[], residual: int[]): int[] {
-        var out: int[] = []
+    public static method divide(a: int32[], b: int32[], residual: int32[]): int32[] {
+        var out: int32[] = []
         var rem = WideMagnitude.cut(a, a.len() * 16)
         if WideMagnitude.size(b) == 0 {
             out.push(1 / WideMagnitude.size(b))
@@ -136,11 +136,11 @@ class WideMagnitude {
         return out
     }
 
-    public static method bit(a: int[], index: int): bool {
+    public static method bit(a: int32[], index: int32): bool {
         return (WideMagnitude.at(a, index / 16) & (1 << (index % 16))) != 0
     }
 
-    public static method discarded(a: int[], count: int): bool {
+    public static method discarded(a: int32[], count: int32): bool {
         var i = 0
         while i < a.len() && i * 16 < count {
             let left = count - i * 16
@@ -152,7 +152,7 @@ class WideMagnitude {
         return false
     }
 
-    public static method stickyShift(a: int[], count: int): int[] {
+    public static method stickyShift(a: int32[], count: int32): int32[] {
         var out = WideMagnitude.shift(a, 0 - count)
         if WideMagnitude.discarded(a, count) {
             if out.len() == 0 { out.push(1) } else { out[0] = out[0] | 1 }

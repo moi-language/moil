@@ -8,22 +8,22 @@ import moilang.library.testing.property.PropertyErrorKind
 /// Supply a deterministic generator to reproduce a failure by index.
 /// Values are consumed immediately. No sample is retained by the runner.
 public class Property<T> {
-    private var generate: func(int) -> T
+    private var generate: func(int32) -> T
     private var holds: func(T) -> bool
 
-    public constructor(generator: func(int) -> T, predicate: func(T) -> bool) {
+    public constructor(generator: func(int32) -> T, predicate: func(T) -> bool) {
         generate = generator
         holds = predicate
     }
 
-    private method evaluate(index: int): bool {
+    private method evaluate(index: int32): bool {
         let sample = generate
         let check = holds
         return check(sample(index))
     }
 
     /// Run cases [0, count) in order, stopping at the first counterexample.
-    public method check(count: int): Result<int, PropertyError> {
+    public method check(count: int32): Result<int32, PropertyError> {
         if count <= 0 { return Failure(PropertyError(PropertyErrorKind.InvalidCount, count)) }
         var index = 0
         while index < count {
@@ -34,7 +34,7 @@ public class Property<T> {
     }
 
     /// Replay exactly one case. Success reports the number evaluated.
-    public method replay(index: int): Result<int, PropertyError> {
+    public method replay(index: int32): Result<int32, PropertyError> {
         if index < 0 { return Failure(PropertyError(PropertyErrorKind.InvalidIndex, index)) }
         if !evaluate(index) { return Failure(PropertyError(PropertyErrorKind.Counterexample, index)) }
         return Success(1)

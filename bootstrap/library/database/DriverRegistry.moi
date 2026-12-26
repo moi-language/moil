@@ -11,7 +11,7 @@ public class DriverRegistry {
     private var names: string[] = []
     private var drivers: DatabaseDriver[] = []
 
-    private method find(name: string): int {
+    private method find(name: string): int32 {
         var i = 0
         while i < names.len() {
             if names[i] == name { return i }

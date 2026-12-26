@@ -2,10 +2,10 @@ package mois.compiler.project
 
 // Immutable value view of a filesystem path at the Project boundary.
 class ProjectPath {
-    private var value: int[]
+    private var value: int32[]
 
-    public method bytes(): int[] {
-        var result: int[] = []
+    public method bytes(): int32[] {
+        var result: int32[] = []
         var index = 0
         while index < value.len() {
             result.push(value[index])
@@ -14,7 +14,7 @@ class ProjectPath {
         return result
     }
 
-    public method length(): int {
+    public method length(): int32 {
         return value.len()
     }
 }

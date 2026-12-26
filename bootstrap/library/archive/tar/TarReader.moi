@@ -11,12 +11,12 @@ import moilang.library.core.Failure
 
 /// Bounded, all-or-error in-memory reader for uncompressed ustar.
 public class TarReader {
-    private var inputLimit: int
-    private var entryLimit: int
-    private var payloadLimit: int
+    private var inputLimit: int32
+    private var entryLimit: int32
+    private var payloadLimit: int32
 
     // POSIX typeflag: NUL and ASCII '0' both identify regular files.
-    private method memberKind(flag: int): TarMemberKind {
+    private method memberKind(flag: int32): TarMemberKind {
         return match flag {
             0 -> TarMemberKind.RegularFile,
             48 -> TarMemberKind.RegularFile,
@@ -25,17 +25,17 @@ public class TarReader {
         }
     }
 
-    public constructor(maxInputBytes: int, maxEntries: int, maxPayloadBytes: int) {
+    public constructor(maxInputBytes: int32, maxEntries: int32, maxPayloadBytes: int32) {
         inputLimit = maxInputBytes
         entryLimit = maxEntries
         payloadLimit = maxPayloadBytes
     }
 
-    private method fail(code: int, offset: int, detail: string): Result<TarEntry[], TarError> {
+    private method fail(code: int32, offset: int32, detail: string): Result<TarEntry[], TarError> {
         return Failure<TarError>(TarError(code, offset, detail))
     }
 
-    private method zeros(input: ByteBuffer, first: int, end: int): bool {
+    private method zeros(input: ByteBuffer, first: int32, end: int32): bool {
         var i = first
         while i < end {
             if input.at(i) != 0 { return false }
@@ -78,7 +78,7 @@ public class TarReader {
             let end = data + size
             let padding = (512 - size % 512) % 512
             if zeros(input, end, end + padding) == false { return fail(3, end, "invalid block padding") }
-            var bytes: int[] = []
+            var bytes: int32[] = []
             var i = data
             while i < end { bytes.push(input.at(i)); i = i + 1 }
             members.push(TarEntry(bytesText(name), directory, ByteBuffer(bytes)))

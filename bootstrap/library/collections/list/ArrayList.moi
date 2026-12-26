@@ -9,18 +9,18 @@ public class ArrayList<T> : List<T>, MutableList<T> {
     private var data: Array<T>
 
     public constructor() { data = Array<T>() }
-    public method count(): int { return this.data.count() }
+    public method count(): int32 { return this.data.count() }
     public method isEmpty(): bool { return this.data.isEmpty() }
     /// Appends one element to the list.
     public method add(value: T): void { this.data.append(value) }
     public method append(value: T): void { this.data.append(value) }
     /// Reads a zero-based index, returning missing for an invalid index.
-    public method get(index: int, missing: T): T { return this.data.at(index, missing) }
-    public method at(index: int, missing: T): T { return this.data.at(index, missing) }
-    public method put(index: int, value: T): bool { return this.data.put(index, value) }
+    public method get(index: int32, missing: T): T { return this.data.at(index, missing) }
+    public method at(index: int32, missing: T): T { return this.data.at(index, missing) }
+    public method put(index: int32, value: T): bool { return this.data.put(index, value) }
     /// Inserts before index or appends when index equals count.
-    public method insert(index: int, value: T): bool { return this.data.insert(index, value) }
-    public method remove(index: int, missing: T): T { return this.data.remove(index, missing) }
+    public method insert(index: int32, value: T): bool { return this.data.insert(index, value) }
+    public method remove(index: int32, missing: T): T { return this.data.remove(index, missing) }
     /// Copies elements in list order.
     public method snapshot(): T[] { return this.data.slice(0, this.data.count()) }
 }

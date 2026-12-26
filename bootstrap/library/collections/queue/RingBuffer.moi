@@ -6,22 +6,22 @@ import moilang.library.collections.array.BlockBounds
 public class RingBuffer<T> {
     private var slots: T[] = []
     private var vacant: T
-    private var head: int = 0
-    private var size: int = 0
+    private var head: int32 = 0
+    private var size: int32 = 0
 
-    public constructor(limit: int, emptyValue: T) {
+    public constructor(limit: int32, emptyValue: T) {
         while slots.len() < limit { slots.push(emptyValue) }
         vacant = emptyValue
     }
 
-    public method capacity(): int { return slots.len() }
-    public method count(): int { return size }
-    public method remaining(): int { return slots.len() - size }
+    public method capacity(): int32 { return slots.len() }
+    public method count(): int32 { return size }
+    public method remaining(): int32 { return slots.len() - size }
     public method isEmpty(): bool { return size == 0 }
     public method isFull(): bool { return size == slots.len() }
 
     /// Translate a valid logical offset without overflowing head + offset.
-    private method slotAt(offset: int): int {
+    private method slotAt(offset: int32): int32 {
         let beforeWrap = slots.len() - head
         if offset >= beforeWrap { return offset - beforeWrap }
         return head + offset
@@ -45,7 +45,7 @@ public class RingBuffer<T> {
 
     /// Copy the longest prefix that fits. Invalid bounds return -1 and
     /// leave the queue unchanged. A full queue accepts zero elements.
-    public method offerBlock(values: T[], offset: int, count: int): int {
+    public method offerBlock(values: T[], offset: int32, count: int32): int32 {
         if !BlockBounds.valid(values.len(), offset, count) { return -1 }
         let space = slots.len() - size
         var n = count
@@ -65,7 +65,7 @@ public class RingBuffer<T> {
 
     /// Write up to count elements in FIFO order, clearing the slots as
     /// they are consumed. Invalid bounds return -1 before any mutation.
-    public method dequeueBlock(buffer: T[], offset: int, count: int): int {
+    public method dequeueBlock(buffer: T[], offset: int32, count: int32): int32 {
         if !BlockBounds.valid(buffer.len(), offset, count) { return -1 }
         var n = count
         if n > size { n = size }

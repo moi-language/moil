@@ -13,8 +13,8 @@ public class StreamCopy<T> {
     private var source: Reader<T>
     private var target: Writer<T>
     private var buffer: T[]
-    private var next: int = 0
-    private var end: int = 0
+    private var next: int32 = 0
+    private var end: int32 = 0
 
     public constructor(input: Reader<T>, output: Writer<T>, scratch: T[]) {
         source = input
@@ -22,17 +22,17 @@ public class StreamCopy<T> {
         buffer = scratch
     }
 
-    public method pending(): int { return end - next }
+    public method pending(): int32 { return end - next }
 
     /// Success carries the written count, 0 for backpressure or -1 for EOF.
     /// Short writes and destination failures retain the unaccepted suffix.
-    public method pumpResult(): Result<int, StreamError> {
+    public method pumpResult(): Result<int32, StreamError> {
         if buffer.len() == 0 || (next < end && end > buffer.len()) {
             return Failure<StreamError>(StreamError(StreamErrorKind.InvalidBuffer))
         }
         if next == end {
             let n = this.source.readBlock(buffer, 0, buffer.len())
-            if n == -1 { return Success<int>(-1) }
+            if n == -1 { return Success<int32>(-1) }
             if n <= 0 || n > buffer.len() {
                 return Failure<StreamError>(StreamError(StreamErrorKind.ReadFailure))
             }
@@ -44,17 +44,17 @@ public class StreamCopy<T> {
             return Failure<StreamError>(StreamError(StreamErrorKind.WriteFailure))
         }
         next = next + written
-        return Success<int>(written)
+        return Success<int32>(written)
     }
 
     /// Preserve the original integer API. Use pumpResult to inspect failures.
-    public method pump(): int {
+    public method pump(): int32 {
         return this.pumpResult().valueOr(-2)
     }
 
     /// Stop at EOF (-1), backpressure (0) or failure (-2). Resume on the
     /// same instance after draining the destination or resolving an error.
-    public method copy(): int {
+    public method copy(): int32 {
         var status = this.pump()
         while status > 0 { status = this.pump() }
         return status

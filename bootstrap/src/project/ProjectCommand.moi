@@ -27,19 +27,19 @@ import mois.compiler.vm.validateImage
 // is the program entry; no `--main` exists. Resolution, closure and source loading
 // are Mois code in the `mois.compiler.project` package.
 class ProjectCommand {
-    public method selfBuild(): int {
+    public method selfBuild(): int32 {
         let text = ProjectText("bootstrap/compiler-modules.list")
         let entry = text.bytesOf("bootstrap/src/app/Main.moi")
         let root = text.bytesOf("mois.compiler")
         let output = text.bytesOf(Runtime.environment("SNL_OUTPUT"))
-        var image: int[] = []
-        var wasmRoles: int[] = []
+        var image: int32[] = []
+        var wasmRoles: int32[] = []
         return execute(6, entry, root, output, 0, text, AssemblyRequest(0, "", image, wasmRoles), 0, 0)
     }
 
     // Exit status of a project command, or -1 when argument 0 does not name
     // one.
-    public method dispatch(resolver: NativeTargetResolver, argc: int, assembly: AssemblyRequest): int {
+    public method dispatch(resolver: NativeTargetResolver, argc: int32, assembly: AssemblyRequest): int32 {
         if argc < 1 { return -1 }
         let verb = textBytes(Runtime.argument(0))
         var command = resolver.optionKind(verb)
@@ -52,8 +52,8 @@ class ProjectCommand {
         }
         let text = ProjectText("")
         let entry = text.bytesOf(Runtime.argument(1))
-        var rootFlag: int[] = []
-        var output: int[] = []
+        var rootFlag: int32[] = []
+        var output: int32[] = []
         var index = 2
         var profile = 1
         var reporting = 0
@@ -107,41 +107,41 @@ class ProjectCommand {
 
     // Like check, retaining the image for the test VM. In JSON mode the
     // caller reports failures within the document instead of printing prose.
-    public method compileTest(entry: int[], text: ProjectText, image: int[], json: bool): int {
-        var root: int[] = []
-        var output: int[] = []
-        var roles: int[] = []
+    public method compileTest(entry: int32[], text: ProjectText, image: int32[], json: bool): int32 {
+        var root: int32[] = []
+        var output: int32[] = []
+        var roles: int32[] = []
         var reporting = 0
         if json { reporting = 8 }
         return execute(8,entry,root,output,0,text,AssemblyRequest(0,"",image,roles),1,reporting)
     }
 
-    private method execute(command: int, entry: int[], rootFlag: int[], output: int[], argumentBase: int, text: ProjectText, assembly: AssemblyRequest, profile: int, reporting: int): int {
-        var reportPath: int[] = []
+    private method execute(command: int32, entry: int32[], rootFlag: int32[], output: int32[], argumentBase: int32, text: ProjectText, assembly: AssemblyRequest, profile: int32, reporting: int32): int32 {
+        var reportPath: int32[] = []
         let report = ProjectReport(0, 0, 0, 0, reportPath)
-        var pool: int[] = []
-        var rootPackageStart: int[] = []
-        var rootPackageCount: int[] = []
-        var rootDirStart: int[] = []
-        var rootDirCount: int[] = []
-        var rootLibrary: int[] = []
-        var filePathStart: int[] = []
-        var filePathCount: int[] = []
-        var filePackageStart: int[] = []
-        var filePackageCount: int[] = []
-        var visited: int[] = []
-        var order: int[] = []
-        var unitStart: int[] = []
-        var unitLine: int[] = []
+        var pool: int32[] = []
+        var rootPackageStart: int32[] = []
+        var rootPackageCount: int32[] = []
+        var rootDirStart: int32[] = []
+        var rootDirCount: int32[] = []
+        var rootLibrary: int32[] = []
+        var filePathStart: int32[] = []
+        var filePathCount: int32[] = []
+        var filePackageStart: int32[] = []
+        var filePackageCount: int32[] = []
+        var visited: int32[] = []
+        var order: int32[] = []
+        var unitStart: int32[] = []
+        var unitLine: int32[] = []
         let model = Project(pool, rootPackageStart, rootPackageCount, rootDirStart, rootDirCount, rootLibrary,
             filePathStart, filePathCount, filePackageStart, filePackageCount, visited, order, unitStart, unitLine)
-        var directory: int[] = []
-        var rootPackage: int[] = []
-        var sourceDir: int[] = []
-        var libraryPaths: int[] = []
-        var projectName: int[] = []
-        var projectVersion: int[] = []
-        var seen: int[] = []
+        var directory: int32[] = []
+        var rootPackage: int32[] = []
+        var sourceDir: int32[] = []
+        var libraryPaths: int32[] = []
+        var projectName: int32[] = []
+        var projectVersion: int32[] = []
+        var seen: int32[] = []
         let props = ProjectProperties(0, directory, rootPackage, sourceDir, libraryPaths, projectName, projectVersion, seen)
         let loader = ProjectLoader()
         let entryFile = loader.load(model, props, entry, rootFlag, command == 7, text, report)
@@ -179,14 +179,14 @@ class ProjectCommand {
             if (reporting & 8) == 0 { describeProjectDiagnostic(report, text) }
             return 1
         }
-        var storage: int[] = []
+        var storage: int32[] = []
         let scope = closure.compilerScope(model, text, storage)
         if scope.compilerBuild == false && assembly.targetKind >= 0 { scope.optimization = profile }
         scope.reporting = reporting
         let userEnd = storage.len()
         if assembly.targetKind > 0 {
             let files = runtimeFiles()
-            var runtime: int[] = []
+            var runtime: int32[] = []
             if appendNativeRuntime(runtime, files, false) == false { return 1 }
             // Preserve file-local imports and the user/runtime boundary.
             // The runtime is a separate source unit with its own package.
@@ -195,7 +195,7 @@ class ProjectCommand {
             scope.files.push(CompilerFile(-1, textBytes("<runtime>"), runtime, 0, userEnd, 1, 0, 0))
             text.appendBytes(storage, runtime)
         }
-        var failure: int[] = []
+        var failure: int32[] = []
         let analysis = AnalysisResult()
         if compileForTarget(storage, assembly.image, userEnd, failure, 0, analysis, scope, assembly.targetKind < 0, assembly.wasmRoles) != 0 {
             if (reporting & 8) == 0 { printLocation(model, failure, text) }
@@ -228,7 +228,7 @@ class ProjectCommand {
     }
 
     // Maps the line of a compile error in the spelling store back to its file.
-    private method printLocation(model: Project, failure: int[], text: ProjectText): void {
+    private method printLocation(model: Project, failure: int32[], text: ProjectText): void {
         if failure.len() == 0 || model.orderCount() == 0 { return }
         let line = failure[0]
         var position = model.unitPosition(line)

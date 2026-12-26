@@ -6,11 +6,11 @@ import moilang.library.binary.Octet
 
 /// One unsigned sample per byte. Backpressure never consumes a pending byte.
 public class Telemetry {
-    private var pending: RingBuffer<int>
+    private var pending: RingBuffer<int32>
     private var octet: Octet
 
-    public constructor(capacity: int) {
-        pending = RingBuffer<int>(capacity, 0)
+    public constructor(capacity: int32) {
+        pending = RingBuffer<int32>(capacity, 0)
         octet = Octet()
     }
 

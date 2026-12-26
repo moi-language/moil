@@ -10,7 +10,7 @@ public class ClockError : Error {
 
     public method reason(): ClockErrorKind { return kind }
 
-    public method code(): int {
+    public method code(): int32 {
         return match kind {
             ClockErrorKind.Unavailable -> 1,
             ClockErrorKind.ReadFailure -> 2,

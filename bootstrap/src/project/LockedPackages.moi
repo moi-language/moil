@@ -12,7 +12,7 @@ class LockedPackages {
         if Runtime.fileExists(path) { return bytesText(readBytes(path)) }
         return ""
     }
-    public method loadLocked(model: Project, directory: int[], text: ProjectText, report: ProjectReport): void {
+    public method loadLocked(model: Project, directory: int32[], text: ProjectText, report: ProjectReport): void {
         if directory.len() == 0 { return }
         let manifest = text.joinPath(directory,textBytes("mod.deps"))
         if text.negate(text.fileExists(manifest)) { return }

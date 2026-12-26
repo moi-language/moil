@@ -24,9 +24,9 @@ import mois.compiler.runtime.textBytes
 
 // Bind variables already inferred from earlier arguments without forcing a
 // result type for a mapper whose return is still being inferred.
-func partialSignature(bg: CompilerState, owner: int, ty: int, keys: int[], values: int[]): int {
+func partialSignature(bg: CompilerState, owner: int32, ty: int32, keys: int32[], values: int32[]): int32 {
     if keys.len() == 0 { return ty }
-    var args: int[] = []
+    var args: int32[] = []
     var i = 0
     while i < bg.tp_scope.len() {
         if bg.tp_scope[i] == owner {
@@ -43,16 +43,16 @@ func partialSignature(bg: CompilerState, owner: int, ty: int, keys: int[], value
     return substituteGenericType(bg, owner, ty, internGenericType(bg, owner, args))
 }
 
-func namedCallable(bg: CompilerState, fn: int): CallableBody {
-    var parameters: int[] = []
+func namedCallable(bg: CompilerState, fn: int32): CallableBody {
+    var parameters: int32[] = []
     while parameters.len() < bg.fn_ar[fn] { parameters.push(paramTypeAt(bg, fn, parameters.len())) }
     var result = callResultType(bg, fn)
     if result == 0 { result = -4 }
-    return CallableBody(callableType(bg, parameters, result), -1, fn, emptyArray<int>(), 0, 0, emptyArray<int>(), emptyArray<int>(), emptyArray<int>(), 0)
+    return CallableBody(callableType(bg, parameters, result), -1, fn, emptyArray<int32>(), 0, 0, emptyArray<int32>(), emptyArray<int32>(), emptyArray<int32>(), 0)
 }
 
-func closureName(id: int): string {
-    var bytes: int[] = [36, 108, 97, 109, 98, 100, 97]
+func closureName(id: int32): string {
+    var bytes: int32[] = [36, 108, 97, 109, 98, 100, 97]
     var divisor = 1
     while id / divisor >= 10 { divisor = divisor * 10 }
     while divisor > 0 {
@@ -72,7 +72,7 @@ func callableMethod(sig: CallableSignature): string {
     return "invoke"
 }
 
-func callbackMatches(src: int[], bg: CompilerState, st: int, sig: CallableSignature): bool {
+func callbackMatches(src: int32[], bg: CompilerState, st: int32, sig: CallableSignature): bool {
     if bg.st_kind[st] != 4 && bg.st_kind[st] != 2 { return false }
     var found = false
     var i = 0
@@ -92,7 +92,7 @@ func callbackMatches(src: int[], bg: CompilerState, st: int, sig: CallableSignat
     return found
 }
 
-func captureAllowed(src: int[], bg: CompilerState, ty: int): bool {
+func captureAllowed(src: int32[], bg: CompilerState, ty: int32): bool {
     if ty == 0 || ty == -4 || ty == analysisErrorType() { return false }
     if isArrayType(ty) { return captureAllowed(src, bg, elementType(ty)) }
     if pointerReceiver(src, bg, ty) || releaseMethod(src, bg, ty) >= 0 { return false }
@@ -104,8 +104,8 @@ func captureAllowed(src: int[], bg: CompilerState, ty: int): bool {
     return true
 }
 
-func emitCallable(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, def: CallableBody): void {
-    let item = CallableBody(def.signature, def.body, def.named, def.names, def.first, def.end, emptyArray<int>(), emptyArray<int>(), emptyArray<int>(), 0)
+func emitCallable(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, def: CallableBody): void {
+    let item = CallableBody(def.signature, def.body, def.named, def.names, def.first, def.end, emptyArray<int32>(), emptyArray<int32>(), emptyArray<int32>(), 0)
     let signature = callableSignatureIndex(item.signature)
     var p = 0
     while p < signatureParameters(bg.signatures[signature]).len() {
@@ -115,7 +115,7 @@ func emitCallable(src: int[], bg: CompilerState, cx: CompilerContext, code: Stac
         }
         p = p + 1
     }
-    var slots: int[] = []
+    var slots: int32[] = []
     var i = item.first
     while i < item.end {
         if bg.tk[i] == 1 && bg.tk[i - 1] != 26 {
@@ -179,7 +179,7 @@ func emitCallable(src: int[], bg: CompilerState, cx: CompilerContext, code: Stac
     cx.expr_ty = item.signature
 }
 
-func emitInvocation(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, slot: int, args: int, start: int): void {
+func emitInvocation(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, slot: int32, args: int32, start: int32): void {
     let index = callableSignatureIndex(localTypeOf(bg, cx, slot))
     let count = consCount(bg, args)
     if count != signatureParameters(bg.signatures[index]).len() {
@@ -202,7 +202,7 @@ func emitInvocation(src: int[], bg: CompilerState, cx: CompilerContext, code: St
     cx.expr_ty = signatureResult(bg.signatures[index])
 }
 
-func emitCallableBody(src: int[], bg: CompilerState, cx: CompilerContext, item: CallableBody): void {
+func emitCallableBody(src: int32[], bg: CompilerState, cx: CompilerContext, item: CallableBody): void {
     cx.locals = 0
     cx.water = 0
     cx.loc_base = bg.loc_slot.len()
@@ -263,17 +263,17 @@ func emitCallableBody(src: int[], bg: CompilerState, cx: CompilerContext, item: 
 }
 
 // Isolate nested locals and restore the caller even if emission failed.
-func emitCallableFrame(src: int[], bg: CompilerState, cx: CompilerContext, item: CallableBody, slots: int[], starts: int[], lengths: int[], types: int[], mutations: int[], savedIds: int[], savedKnown: int[], savedPositions: int[], savedLoops: int[]): void {
-    bg.loc_slot = emptyArray<int>()
-    bg.loc_ns = emptyArray<int>()
-    bg.loc_nl = emptyArray<int>()
-    bg.loc_ty = emptyArray<int>()
-    bg.loc_mut = emptyArray<int>()
+func emitCallableFrame(src: int32[], bg: CompilerState, cx: CompilerContext, item: CallableBody, slots: int32[], starts: int32[], lengths: int32[], types: int32[], mutations: int32[], savedIds: int32[], savedKnown: int32[], savedPositions: int32[], savedLoops: int32[]): void {
+    bg.loc_slot = emptyArray<int32>()
+    bg.loc_ns = emptyArray<int32>()
+    bg.loc_nl = emptyArray<int32>()
+    bg.loc_ty = emptyArray<int32>()
+    bg.loc_mut = emptyArray<int32>()
     // Control flow inside a delayed block cannot target the outer loop.
-    bg.lp_id = emptyArray<int>()
-    bg.lp_known = emptyArray<int>()
-    bg.lp_pos = emptyArray<int>()
-    bg.loopLocals = emptyArray<int>()
+    bg.lp_id = emptyArray<int32>()
+    bg.lp_known = emptyArray<int32>()
+    bg.lp_pos = emptyArray<int32>()
+    bg.loopLocals = emptyArray<int32>()
     emitCallableBody(src, bg, cx, item)
     bg.lp_id = savedIds
     bg.lp_known = savedKnown

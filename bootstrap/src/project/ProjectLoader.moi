@@ -10,8 +10,8 @@ package mois.compiler.project
 class ProjectLoader {
     // Entry file index, -2 for a project folder without an entry, or -1
     // after a diagnostic.
-    public method load(model: Project, props: ProjectProperties, entry: int[], rootFlag: int[], indexOnly: bool, text: ProjectText, report: ProjectReport): int {
-        var none: int[] = []
+    public method load(model: Project, props: ProjectProperties, entry: int32[], rootFlag: int32[], indexOnly: bool, text: ProjectText, report: ProjectReport): int32 {
+        var none: int32[] = []
         if rootFlag.len() > 0 && text.negate(text.isQualifiedName(rootFlag)) {
             report.fail(6014, none, 0, 0, 0)
             return -1
@@ -41,8 +41,8 @@ class ProjectLoader {
         return loadQualified(model, props, path, rootFlag, text, report)
     }
 
-    private method loadQualified(model: Project, props: ProjectProperties, name: int[], rootFlag: int[], text: ProjectText, report: ProjectReport): int {
-        var none: int[] = []
+    private method loadQualified(model: Project, props: ProjectProperties, name: int32[], rootFlag: int32[], text: ProjectText, report: ProjectReport): int32 {
+        var none: int32[] = []
         if text.negate(text.isQualifiedName(name)) {
             report.fail(6004, name, 0, 0, 0)
             return -1
@@ -68,15 +68,15 @@ class ProjectLoader {
         return loadEntryFile(model, props, file, rootFlag, text, report)
     }
 
-    private method loadEntryFile(model: Project, props: ProjectProperties, path: int[], rootFlag: int[], text: ProjectText, report: ProjectReport): int {
+    private method loadEntryFile(model: Project, props: ProjectProperties, path: int32[], rootFlag: int32[], text: ProjectText, report: ProjectReport): int32 {
         if text.negate(text.fileExists(path)) {
             report.fail(6004, path, 0, 0, 0)
             return -1
         }
         let source = text.readFile(path)
-        var starts: int[] = []
-        var counts: int[] = []
-        var lines: int[] = []
+        var starts: int32[] = []
+        var counts: int32[] = []
+        var lines: int32[] = []
         let header = SourceHeader(-1, 0, 0, 0, starts, counts, lines, 0, 0)
         header.scan(source)
         if header.packageStart < 0 {
@@ -117,7 +117,7 @@ class ProjectLoader {
 
     // Nearest moislang.properties from the entry folder upward, at most 32
     // folders; absent properties are allowed for a single-root application.
-    private method findProperties(props: ProjectProperties, start: int[], text: ProjectText, report: ProjectReport): void {
+    private method findProperties(props: ProjectProperties, start: int32[], text: ProjectText, report: ProjectReport): void {
         var folder = text.slice(start, 0, start.len())
         var level = 0
         while level < 32 {
@@ -134,7 +134,7 @@ class ProjectLoader {
     }
 
     // --root-package, else root.package, else the declared package.
-    private method chooseRoot(props: ProjectProperties, rootFlag: int[], declared: int[], text: ProjectText, report: ProjectReport): int[] {
+    private method chooseRoot(props: ProjectProperties, rootFlag: int32[], declared: int32[], text: ProjectText, report: ProjectReport): int32[] {
         let configured = props.rootPackage.len() > 0
         if rootFlag.len() > 0 {
             if configured && text.negate(text.same(rootFlag, props.rootPackage)) {
@@ -148,7 +148,7 @@ class ProjectLoader {
 
     // Library roots from library.paths, depth-first, at most 16 levels. A
     // root package seen before is the same library reached again.
-    private method loadLibraries(model: Project, props: ProjectProperties, text: ProjectText, report: ProjectReport, depth: int): void {
+    private method loadLibraries(model: Project, props: ProjectProperties, text: ProjectText, report: ProjectReport, depth: int32): void {
         if depth == 0 && props.isFound() {
             let packages = LockedPackages()
             packages.loadLocked(model, props.directory, text, report)
@@ -157,13 +157,13 @@ class ProjectLoader {
         var which = 0
         while which < props.libraryCount() && report.passing() {
             let folder = props.libraryFolder(which, text)
-            var directory: int[] = []
-            var rootPackage: int[] = []
-            var sourceDir: int[] = []
-            var libraryPaths: int[] = []
-            var projectName: int[] = []
-            var projectVersion: int[] = []
-            var seen: int[] = []
+            var directory: int32[] = []
+            var rootPackage: int32[] = []
+            var sourceDir: int32[] = []
+            var libraryPaths: int32[] = []
+            var projectName: int32[] = []
+            var projectVersion: int32[] = []
+            var seen: int32[] = []
             let library = ProjectProperties(0, directory, rootPackage, sourceDir, libraryPaths, projectName, projectVersion, seen)
             library.load(folder, text, report)
             if report.failed() { return }

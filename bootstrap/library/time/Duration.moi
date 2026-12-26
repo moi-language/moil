@@ -14,7 +14,7 @@ public class Duration : Comparable<Duration>, Equatable<Duration> {
     public method milliseconds(): int64 { return ticks }
     public method wholeSeconds(): int64 { return ticks / 1000 }
     public method equals(other: Duration): bool { return ticks == other.milliseconds() }
-    public method compareTo(other: Duration): int {
+    public method compareTo(other: Duration): int32 {
         if ticks < other.milliseconds() { return -1 }
         if ticks > other.milliseconds() { return 1 }
         return 0

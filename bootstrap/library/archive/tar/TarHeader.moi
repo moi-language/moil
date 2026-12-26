@@ -4,9 +4,9 @@ import moilang.library.binary.ByteBuffer
 /// Fixed-width fields in a complete 512-byte POSIX ustar header.
 public class TarHeader {
     private var source: ByteBuffer
-    private var base: int
+    private var base: int32
 
-    public constructor(input: ByteBuffer, start: int) {
+    public constructor(input: ByteBuffer, start: int32) {
         source = input
         base = start
     }
@@ -22,7 +22,7 @@ public class TarHeader {
     }
 
     // Reject base-256 extensions, embedded terminators and int overflow.
-    private method octal(field: int, width: int): int {
+    private method octal(field: int32, width: int32): int32 {
         var i = base + field
         let end = i + width
         while i < end && this.source.at(i) == 32 { i = i + 1 }
@@ -44,8 +44,8 @@ public class TarHeader {
         return value
     }
 
-    public method size(): int { return octal(124, 12) }
-    public method typeFlag(): int { return this.source.at(base + 156) }
+    public method size(): int32 { return octal(124, 12) }
+    public method typeFlag(): int32 { return this.source.at(base + 156) }
 
     public method checksumValid(): bool {
         let expected = octal(148, 8)
@@ -62,7 +62,7 @@ public class TarHeader {
 
     /// A nonempty prefix joins the name with a slash. Require zero
     /// padding so an embedded NUL cannot hide another name.
-    private method appendField(output: int[], field: int, width: int): bool {
+    private method appendField(output: int32[], field: int32, width: int32): bool {
         var i = base + field
         let end = i + width
         while i < end && this.source.at(i) != 0 {
@@ -76,8 +76,8 @@ public class TarHeader {
         return true
     }
 
-    public method nameBytes(): int[] {
-        var name: int[] = []
+    public method nameBytes(): int32[] {
+        var name: int32[] = []
         if appendField(name, 345, 155) == false { return [] }
         if name.len() > 0 { name.push(47) }
         if this.source.at(base) == 0 || appendField(name, 0, 100) == false { return [] }

@@ -5,21 +5,21 @@ import moilang.library.io.Console
 // Export identity is a qualified name, independent of traversal order and
 // source offset. The file path and kind are provenance, not the lookup key.
 class ProjectExports {
-    public var pool: int[]
-    public var qualifiedStart: int[]
-    public var qualifiedCount: int[]
-    public var pathStart: int[]
-    public var pathCount: int[]
-    public var kinds: int[]
+    public var pool: int32[]
+    public var qualifiedStart: int32[]
+    public var qualifiedCount: int32[]
+    public var pathStart: int32[]
+    public var pathCount: int32[]
+    public var kinds: int32[]
 
-    public method store(value: int[]): int {
+    public method store(value: int32[]): int32 {
         let start = pool.len()
         var index = 0
         while index < value.len() { pool.push(value[index]); index = index + 1 }
         return start
     }
 
-    public method find(qualified: int[], text: ProjectText): int {
+    public method find(qualified: int32[], text: ProjectText): int32 {
         var index = 0
         while index < qualifiedStart.len() {
             if text.compareRange(pool, qualifiedStart[index], qualifiedCount[index], qualified, 0, qualified.len()) == 0 { return index }
@@ -29,7 +29,7 @@ class ProjectExports {
     }
 
     // Returns false for a duplicate qualified declaration.
-    public method add(packageName: int[], name: int[], path: int[], kind: int, text: ProjectText): bool {
+    public method add(packageName: int32[], name: int32[], path: int32[], kind: int32, text: ProjectText): bool {
         let qualified = text.dottedJoin(packageName, name)
         if find(qualified, text) >= 0 { return false }
         qualifiedStart.push(store(qualified))
@@ -40,17 +40,17 @@ class ProjectExports {
         return true
     }
 
-    public method count(): int { return kinds.len() }
+    public method count(): int32 { return kinds.len() }
 
-    public method qualified(index: int): int[] {
-        var result: int[] = []
+    public method qualified(index: int32): int32[] {
+        var result: int32[] = []
         var at = 0
         while at < qualifiedCount[index] { result.push(pool[qualifiedStart[index] + at]); at = at + 1 }
         return result
     }
 
-    public method filePath(index: int): int[] {
-        var result: int[] = []
+    public method filePath(index: int32): int32[] {
+        var result: int32[] = []
         var at = 0
         while at < pathCount[index] { result.push(pool[pathStart[index] + at]); at = at + 1 }
         return result
@@ -58,12 +58,12 @@ class ProjectExports {
 }
 
 func emptyProjectExports(): ProjectExports {
-    var pool: int[] = []
-    var qualifiedStart: int[] = []
-    var qualifiedCount: int[] = []
-    var pathStart: int[] = []
-    var pathCount: int[] = []
-    var kinds: int[] = []
+    var pool: int32[] = []
+    var qualifiedStart: int32[] = []
+    var qualifiedCount: int32[] = []
+    var pathStart: int32[] = []
+    var pathCount: int32[] = []
+    var kinds: int32[] = []
     return ProjectExports(pool, qualifiedStart, qualifiedCount, pathStart, pathCount, kinds)
 }
 
@@ -105,7 +105,7 @@ class ProjectIndexer {
         }
     }
 
-    private method walk(name: int[], folder: int[], valid: bool, text: ProjectText, report: ProjectReport, exports: ProjectExports): void {
+    private method walk(name: int32[], folder: int32[], valid: bool, text: ProjectText, report: ProjectReport, exports: ProjectExports): void {
         let entries = text.listing(folder)
         if entries[0] == 2 {
             report.fail(6010, folder, 0, 0, 0)
@@ -150,11 +150,11 @@ class ProjectIndexer {
         }
     }
 
-    private method checkFile(name: int[], path: int[], text: ProjectText, report: ProjectReport): void {
+    private method checkFile(name: int32[], path: int32[], text: ProjectText, report: ProjectReport): void {
         let source = text.readFile(path)
-        var starts: int[] = []
-        var counts: int[] = []
-        var lines: int[] = []
+        var starts: int32[] = []
+        var counts: int32[] = []
+        var lines: int32[] = []
         let header = SourceHeader(-1, 0, 0, 0, starts, counts, lines, 0, 0)
         header.scan(source)
         if header.packageStart < 0 {
@@ -197,11 +197,11 @@ class ProjectIndexer {
         }
     }
 
-    private method collectFileExports(name: int[], path: int[], text: ProjectText, report: ProjectReport, exports: ProjectExports): void {
+    private method collectFileExports(name: int32[], path: int32[], text: ProjectText, report: ProjectReport, exports: ProjectExports): void {
         let source = text.readFile(path)
-        var starts: int[] = []
-        var counts: int[] = []
-        var lines: int[] = []
+        var starts: int32[] = []
+        var counts: int32[] = []
+        var lines: int32[] = []
         let header = SourceHeader(-1, 0, 0, 0, starts, counts, lines, 0, 0)
         header.scan(source)
         let declarations = header.topLevelTypes(source)

@@ -46,9 +46,9 @@ func directCalls(checks: Assertions): void {
 
 func dispatch(checks: Assertions): void {
     let concrete = Numbers()
-    let sequence: Sequence<int> = concrete
-    checks.assertEqual(4, sequence.combine(4))
     checks.assertEqual(42, concrete.combine(4, 2))
+    let sequence: Sequence<int32> = concrete
+    checks.assertEqual(4, sequence.combine(4))
     checks.assertEqual(1234, sequence.combine(1, 2, 3, 4))
     let group = Group(1, 2, 3)
     checks.assertEqual(3, group.items[2])

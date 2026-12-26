@@ -3,8 +3,8 @@ package moilang.library.math.primitive
 // Decimal rendering of a magnitude times a binary power. Keep decimal
 // digits little-endian until rounding, including for subnormal values.
 class NumericText {
-    public static method limbs(value: int64): int[] {
-        var words: int[] = []
+    public static method limbs(value: int64): int32[] {
+        var words: int32[] = []
         var i = 0
         while i < 64 {
             var word = 0
@@ -19,7 +19,7 @@ class NumericText {
         return words
     }
 
-    private static method accumulate(digits: int[], multiplier: int, extra: int): void {
+    private static method accumulate(digits: int32[], multiplier: int32, extra: int32): void {
         var carry = extra
         var i = 0
         while i < digits.len() {
@@ -34,9 +34,9 @@ class NumericText {
         }
     }
 
-    public static method render(words: int[], binary: int, negative: bool, precision: int): string {
+    public static method render(words: int32[], binary: int32, negative: bool, precision: int32): string {
         let labels = ["0","1","2","3","4","5","6","7","8","9"]
-        var digits: int[] = [0]
+        var digits: int32[] = [0]
         var i = words.len()
         while i > 0 {
             i = i - 1

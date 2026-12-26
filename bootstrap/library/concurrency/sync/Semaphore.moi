@@ -4,7 +4,7 @@ import moilang.library.concurrency.sync.Permit
 
 public class Semaphore {
     private var pool: PermitPool
-    public constructor(count: int) { pool = PermitPool(count) }
+    public constructor(count: int32) { pool = PermitPool(count) }
     public method acquire(): Permit { return Permit(pool, true) }
     public method tryAcquire(): Permit { return Permit(pool, false) }
 }

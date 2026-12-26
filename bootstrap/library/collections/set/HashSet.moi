@@ -5,9 +5,9 @@ import moilang.library.collections.map.HashMap
 public class HashSet<T> {
     private var entries: HashMap<T, bool>
 
-    public constructor(hasher: func(T) -> int) { entries = HashMap<T, bool>(hasher) }
+    public constructor(hasher: func(T) -> int32) { entries = HashMap<T, bool>(hasher) }
 
-    public method count(): int { return this.entries.count() }
+    public method count(): int32 { return this.entries.count() }
     public method isEmpty(): bool { return this.entries.isEmpty() }
     public method contains(key: T): bool { return this.entries.contains(key) }
     public method add(key: T): bool { return this.entries.put(key, true) }

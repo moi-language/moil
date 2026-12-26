@@ -18,22 +18,22 @@ import mois.compiler.runtime.textBytes
 import mois.compiler.runtime.wallClock
 
 // Frame limit equal to SN_VM_FRAMES_MAX of the reference runtime.
-func vmFrameLimit(): int {
+func vmFrameLimit(): int32 {
     return 256
 }
 
-func vmSigned32(value: int): int {
+func vmSigned32(value: int32): int32 {
     if value >= 32768 * 65536 { return value - 65536 * 65536 }
     return value
 }
 
-func vmConstInt(data: int[], at: int): int {
+func vmConstInt(data: int32[], at: int32): int32 {
     let low = codeU32(data, at)
     let high = vmSigned32(codeU32(data, at + 4))
     return high * 65536 * 65536 + low
 }
 
-func vmEnterLocals(vm: VmState, callee: int, argumentCount: int): void {
+func vmEnterLocals(vm: VmState, callee: int32, argumentCount: int32): void {
     var slot = argumentCount
     while slot < vm.functionLocals[callee] {
         vmPush(vm, 0, 0)
@@ -41,7 +41,7 @@ func vmEnterLocals(vm: VmState, callee: int, argumentCount: int): void {
     }
 }
 
-func vmSaveFrame(vm: VmState, functionIndex: int, base: int, floor: int, resume: int): void {
+func vmSaveFrame(vm: VmState, functionIndex: int32, base: int32, floor: int32, resume: int32): void {
     if vm.frames.len() == vm.depth - 1 {
         vm.frames.push(VmFrameRecord { functionIndex: functionIndex, base: base, floor: floor, resume: resume })
     } else {
@@ -68,7 +68,7 @@ func vmNamedArgument(vm: VmState, key: string): string {
             if bytes.len() < 2 || bytes[0] != 45 || bytes[1] != 45 { return next }
         }
         if j == name.len() && start + j < arg.len() && arg[start + j] == 61 {
-            var value: int[] = []
+            var value: int32[] = []
             var cursor = start + j + 1
             while cursor < arg.len() {
                 value.push(arg[cursor])
@@ -82,12 +82,12 @@ func vmNamedArgument(vm: VmState, key: string): string {
 }
 
 // Keep the structured report on stdout even when a case writes raw bytes.
-func vmStandardOutput(vm: VmState, input: string): int[] {
+func vmStandardOutput(vm: VmState, input: string): int32[] {
     if vm.session.json { return stderrWrite(input) }
     return stdoutWrite(input)
 }
 
-func vmRuntimeCall(vm: VmState, callId: int): void {
+func vmRuntimeCall(vm: VmState, callId: int32): void {
     if callId == 34 || callId == 35 {
         vmPop(vm)
         if callId == 34 { vmPush(vm, 1, -38) }
@@ -165,7 +165,7 @@ func vmRuntimeCall(vm: VmState, callId: int): void {
         // byte spans, including embedded zeroes and concatenated suffixes.
         let start = vmStringStart(vm, argumentValue)
         let length = vmStringLength(vm, argumentValue)
-        var copy: int[] = []
+        var copy: int32[] = []
         var index = 0
         while index < length {
             copy.push(vm.stringBytes[start + index])
@@ -204,7 +204,7 @@ func vmRuntimeCall(vm: VmState, callId: int): void {
         return
     }
     if callId == 14 && argumentTag == 3 {
-        var unavailable: int[] = []
+        var unavailable: int32[] = []
         vmPush(vm, 3, vmNewStringFrom(vm, "", unavailable, 0, 0))
         return
     }
@@ -215,9 +215,9 @@ func vmRuntimeCall(vm: VmState, callId: int): void {
     vmFail(vm, 2, 57)
 }
 
-func vmHostBytes(vm: VmState, array: VmArray): int[] {
+func vmHostBytes(vm: VmState, array: VmArray): int32[] {
     if array.mixed == 0 { return array.values }
-    var bytes: int[] = []
+    var bytes: int32[] = []
     var index = 0
     while index < arrayLen(array) && vm.failed == 0 {
         if arrayTag(array, index) != 1 {
@@ -254,8 +254,8 @@ func arrayRemoveLast(array: VmArray): VmCell {
     let length = array.values.len()
     let lastIndex = length - 1
     let result = VmCell { tag: arrayTag(array, lastIndex), value: arrayValue(array, lastIndex) }
-    var values: int[] = []
-    var tags: int[] = []
+    var values: int32[] = []
+    var tags: int32[] = []
     var index = 0
     while index < lastIndex {
         values.push(array.values[index])
@@ -267,7 +267,7 @@ func arrayRemoveLast(array: VmArray): VmCell {
     return result
 }
 
-func vmArrayOp(vm: VmState, opcode: int): void {
+func vmArrayOp(vm: VmState, opcode: int32): void {
     if opcode == 58 {
         let targetTag = vmTopTag(vm)
         let targetHandle = vmPop(vm)

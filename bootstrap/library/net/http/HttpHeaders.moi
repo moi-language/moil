@@ -6,7 +6,7 @@ public class HttpHeaders {
     private var fieldValues: string[] = []
     private var keys: string[] = []
 
-    public method count(): int { return fieldNames.len() }
+    public method count(): int32 { return fieldNames.len() }
 
     private method key(name: string): string {
         var bytes = textBytes(name)
@@ -50,12 +50,12 @@ public class HttpHeaders {
         return entries
     }
 
-    public method nameAt(index: int): string {
+    public method nameAt(index: int32): string {
         if index < 0 || index >= fieldNames.len() { return "" }
         return fieldNames[index]
     }
 
-    public method valueAt(index: int): string {
+    public method valueAt(index: int32): string {
         if index < 0 || index >= fieldValues.len() { return "" }
         return fieldValues[index]
     }

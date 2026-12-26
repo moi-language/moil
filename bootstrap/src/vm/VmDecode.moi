@@ -4,7 +4,7 @@ package mois.compiler.vm
 // instructionOperand and instructionSecondOperand, and jumps point to the
 // index of the target instruction. The execution loop neither decodes bytes
 // nor computes widths.
-func vmDecodeOperand(data: int[], operandAt: int, format: ImageOperand): int {
+func vmDecodeOperand(data: int32[], operandAt: int32, format: ImageOperand): int32 {
     return match format {
         ImageOperand.Empty -> 0,
         ImageOperand.Stop -> 0,
@@ -14,9 +14,9 @@ func vmDecodeOperand(data: int[], operandAt: int, format: ImageOperand): int {
     }
 }
 
-func vmDecodeFunction(layout: ImageLayout, vm: VmState, codeStart: int, codeLength: int): void {
+func vmDecodeFunction(layout: ImageLayout, vm: VmState, codeStart: int32, codeLength: int32): void {
     let firstInstruction = vm.instructionOpcode.len()
-    var instructionAt: int[] = []
+    var instructionAt: int32[] = []
     var offset = 0
     var instructionCount = 0
     while offset < codeLength {

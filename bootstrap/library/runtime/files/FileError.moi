@@ -6,10 +6,10 @@ import moilang.library.runtime.files.FileErrorKind
 /// Stable library codes. Offset is a zero-based byte index or -1.
 public class FileError {
     public var path: string
-    public var offset: int
-    private var kind: int
+    public var offset: int32
+    private var kind: int32
 
-    public constructor(name: string, position: int, reason: int) {
+    public constructor(name: string, position: int32, reason: int32) {
         path = name
         offset = position
         kind = reason
@@ -40,7 +40,7 @@ public class FileError {
 }
 
 impl Error for FileError {
-    public method code(): int { return kind }
+    public method code(): int32 { return kind }
     public method message(): string {
         return match reason() {
             FileErrorKind.InvalidPath -> "invalid file path",

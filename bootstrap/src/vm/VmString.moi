@@ -7,13 +7,13 @@ import mois.compiler.runtime.textBytes
 // in vm.stringBytes. stringSpans[handle] uses tag = start and value = length;
 // tag -1 means the bytes are not known yet (a host string). Host string `==`
 // compares identity in moil v0.3.0, so guest equality compares bytes.
-func vmNewString(vm: VmState, text: string): int {
+func vmNewString(vm: VmState, text: string): int32 {
     vm.strings.push(text)
     vm.stringSpans.push(VmCell { tag: -1, value: 0 })
     return vm.strings.len() - 1
 }
 
-func vmNewStringFrom(vm: VmState, text: string, source: int[], start: int, length: int): int {
+func vmNewStringFrom(vm: VmState, text: string, source: int32[], start: int32, length: int32): int32 {
     vm.strings.push(text)
     vm.stringSpans.push(VmCell { tag: vm.stringBytes.len(), value: length })
     var index = 0
@@ -24,7 +24,7 @@ func vmNewStringFrom(vm: VmState, text: string, source: int[], start: int, lengt
     return vm.strings.len() - 1
 }
 
-func vmStringStart(vm: VmState, handle: int): int {
+func vmStringStart(vm: VmState, handle: int32): int32 {
     let known = cellTag(vm.stringSpans[handle])
     if known >= 0 { return known }
     let bytes = textBytes(vm.strings[handle])
@@ -38,12 +38,12 @@ func vmStringStart(vm: VmState, handle: int): int {
     return start
 }
 
-func vmStringLength(vm: VmState, handle: int): int {
+func vmStringLength(vm: VmState, handle: int32): int32 {
     vmStringStart(vm, handle)
     return cellValue(vm.stringSpans[handle])
 }
 
-func vmStringsEqual(vm: VmState, leftHandle: int, rightHandle: int): bool {
+func vmStringsEqual(vm: VmState, leftHandle: int32, rightHandle: int32): bool {
     if leftHandle == rightHandle { return true }
     let length = vmStringLength(vm, leftHandle)
     if length != vmStringLength(vm, rightHandle) { return false }
@@ -57,7 +57,7 @@ func vmStringsEqual(vm: VmState, leftHandle: int, rightHandle: int): bool {
     return true
 }
 
-func vmConcatStrings(vm: VmState, leftHandle: int, rightHandle: int): int {
+func vmConcatStrings(vm: VmState, leftHandle: int32, rightHandle: int32): int32 {
     let leftLength = vmStringLength(vm, leftHandle)
     let rightLength = vmStringLength(vm, rightHandle)
     let leftStart = vmStringStart(vm, leftHandle)

@@ -5,14 +5,14 @@ import moilang.library.meta.members.FieldInfo
 public class TypeInfo<T> {
     private var label: string
     private var category: string
-    private var width: int
+    private var width: int32
     private var arguments: string[]
     private var properties: FieldInfo[]
     private var operations: string[]
     private var markers: string[]
     private var contracts: string[]
 
-    public constructor(name: string, kind: string, size: int, params: string[], fields: FieldInfo[], methods: string[], macros: string[], bases: string[]) {
+    public constructor(name: string, kind: string, size: int32, params: string[], fields: FieldInfo[], methods: string[], macros: string[], bases: string[]) {
         label = name
         category = kind
         width = size
@@ -25,7 +25,7 @@ public class TypeInfo<T> {
 
     public method name(): string { return label }
     public method kind(): string { return category }
-    public method size(): int { return width }
+    public method size(): int32 { return width }
     public method genericArguments(): string[] { return arguments }
     public method fields(): FieldInfo[] { return properties }
     public method methods(): string[] { return operations }

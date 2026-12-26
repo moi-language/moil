@@ -5,7 +5,7 @@ public class Stack<T> {
 
     public constructor() {}
 
-    public method count(): int { return data.len() }
+    public method count(): int32 { return data.len() }
     public method isEmpty(): bool { return data.len() == 0 }
 
     public method push(value: T): void { data.push(value) }

@@ -2,9 +2,9 @@ package moilang.library.collections.list
 
 /// Read-only ordered sequence. Snapshots preserve order and copy references.
 interface List<T> {
-    method count(): int;
+    method count(): int32;
     method isEmpty(): bool;
-    method get(index: int, missing: T): T;
-    method at(index: int, missing: T): T;
+    method get(index: int32, missing: T): T;
+    method at(index: int32, missing: T): T;
     method snapshot(): T[];
 }

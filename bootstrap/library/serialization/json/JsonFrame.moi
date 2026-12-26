@@ -3,12 +3,12 @@ import moilang.library.serialization.json.JsonFrameKind
 
 // Reusable writer scope. configure resets all state between siblings.
 public class JsonFrame {
-    var kind: int
-    var itemCount: int
-    var waitingForValue: int
-    var parent: int
+    var kind: int32
+    var itemCount: int32
+    var waitingForValue: int32
+    var parent: int32
 
-    public method configure(frameKind: int, parentIndex: int): void {
+    public method configure(frameKind: int32, parentIndex: int32): void {
         kind = frameKind
         itemCount = 0
         waitingForValue = 0
@@ -23,7 +23,7 @@ public class JsonFrame {
         }
     }
 
-    private method valueSeparator(): int {
+    private method valueSeparator(): int32 {
         return match scope() {
             JsonFrameKind.Object -> objectSeparator(),
             JsonFrameKind.Array -> separator(),
@@ -31,17 +31,17 @@ public class JsonFrame {
         }
     }
 
-    private method objectSeparator(): int {
+    private method objectSeparator(): int32 {
         if waitingForValue == 0 { return -1 }
         return 0
     }
 
-    private method separator(): int {
+    private method separator(): int32 {
         if itemCount > 0 { return 1 }
         return 0
     }
 
-    public method prepareValue(): int {
+    public method prepareValue(): int32 {
         let comma = valueSeparator()
         if comma < 0 { return -1 }
         itemCount = itemCount + 1
@@ -49,7 +49,7 @@ public class JsonFrame {
         return comma
     }
 
-    public method prepareKey(): int {
+    public method prepareKey(): int32 {
         let object = match scope() { JsonFrameKind.Object -> true, _ -> false }
         if object == false || waitingForValue != 0 { return -1 }
         waitingForValue = 1
@@ -60,7 +60,7 @@ public class JsonFrame {
         return waitingForValue == 0
     }
 
-    public method frameKind(): int { return kind }
+    public method frameKind(): int32 { return kind }
 
-    public method parentIndex(): int { return parent }
+    public method parentIndex(): int32 { return parent }
 }

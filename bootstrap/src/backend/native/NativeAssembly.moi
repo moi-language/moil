@@ -16,13 +16,13 @@ import mois.compiler.backend
 // (`moil build` v0.3.0) cannot lower a method call whose receiver is a field.
 class NativeAssembly {
     public var lines: string[]
-    public var labelSerial: int
+    public var labelSerial: int32
     // role -> function index, copied from NativeRoles after resolve
-    public var roleFunction: int[]
+    public var roleFunction: int32[]
     // Constant-space dispatch entries reference the generated function code.
     public var dispatchData: string[]
     public var symbolPrefix: string
-    public var targetKind: int
+    public var targetKind: int32
 
     public method useRoles(roles: NativeRoles): void {
         var role = 0
@@ -49,7 +49,7 @@ class NativeAssembly {
         return "Lmois_" + decimal(labelSerial)
     }
 
-    private method digit(value: int): string {
+    private method digit(value: int32): string {
         if value == 0 { return "0" }
         if value == 1 { return "1" }
         if value == 2 { return "2" }
@@ -63,13 +63,13 @@ class NativeAssembly {
     }
 
     // Decimal text of a non-negative integer.
-    public method decimal(value: int): string {
+    public method decimal(value: int32): string {
         if value < 10 { return digit(value) }
         return decimal(value / 10) + digit(value % 10)
     }
 
     // Joins lines by halving: O(n log n) copies instead of O(n^2).
-    private method joinRange(start: int, end: int): string {
+    private method joinRange(start: int32, end: int32): string {
         if end - start == 1 { return lines[start] + "\n" }
         let middle = start + (end - start) / 2
         return joinRange(start, middle) + joinRange(middle, end)
@@ -83,7 +83,7 @@ class NativeAssembly {
         return body + ".section .rodata\n" + joinDispatchRange(0, dispatchData.len())
     }
 
-    private method joinDispatchRange(start: int, end: int): string {
+    private method joinDispatchRange(start: int32, end: int32): string {
         if end - start == 1 { return dispatchData[start] + "\n" }
         let middle = start + (end - start) / 2
         return joinDispatchRange(start, middle) + joinDispatchRange(middle, end)
@@ -98,29 +98,29 @@ class NativeAssembly {
     }
 
     // Runtime methods that generated code calls (NativeRoles order).
-    public method roleExit(): int { return 12 }
-    public method roleBinary(): int { return 14 }
-    public method roleFail(): int { return 15 }
-    public method roleDisplay(): int { return 16 }
-    public method roleArrayFromStack(): int { return 17 }
-    public method roleObjectFromStack(): int { return 18 }
-    public method rolePushValue(): int { return 19 }
-    public method roleReadBytes(): int { return 20 }
-    public method roleWriteBytes(): int { return 21 }
-    public method roleHostCall(): int { return 22 }
-    public method roleWriteText(): int { return 23 }
-    public method roleArgumentCount(): int { return 24 }
-    public method roleDestroy(): int { return 25 }
-    public method roleStoreField(): int { return 26 }
-    public method roleReleaseSlots(): int { return 27 }
-    public method roleStoreIndex(): int { return 29 }
-    public method roleFinish(): int { return 28 }
+    public method roleExit(): int32 { return 12 }
+    public method roleBinary(): int32 { return 14 }
+    public method roleFail(): int32 { return 15 }
+    public method roleDisplay(): int32 { return 16 }
+    public method roleArrayFromStack(): int32 { return 17 }
+    public method roleObjectFromStack(): int32 { return 18 }
+    public method rolePushValue(): int32 { return 19 }
+    public method roleReadBytes(): int32 { return 20 }
+    public method roleWriteBytes(): int32 { return 21 }
+    public method roleHostCall(): int32 { return 22 }
+    public method roleWriteText(): int32 { return 23 }
+    public method roleArgumentCount(): int32 { return 24 }
+    public method roleDestroy(): int32 { return 25 }
+    public method roleStoreField(): int32 { return 26 }
+    public method roleReleaseSlots(): int32 { return 27 }
+    public method roleStoreIndex(): int32 { return 29 }
+    public method roleFinish(): int32 { return 28 }
 
-    public method codeLabel(functionIndex: int, offset: int): string {
+    public method codeLabel(functionIndex: int32, offset: int32): string {
         return "Lsn" + decimal(functionIndex) + "_" + decimal(offset)
     }
 
-    public method symbol(functionIndex: int): string {
+    public method symbol(functionIndex: int32): string {
         return symbolPrefix + "mois_fn_" + decimal(functionIndex)
     }
 
@@ -147,13 +147,13 @@ class NativeAssembly {
 
     // Calls a runtime role whose arguments are already pushed, then drops
     // them.
-    public method callRole(role: int, argumentCount: int): void {
+    public method callRole(role: int32, argumentCount: int32): void {
         line("bl " + symbol(roleFunction[role]))
         if argumentCount > 0 { line("add sp, sp, #" + decimal(16 * argumentCount)) }
     }
 
     // Runtime.fail(code, detail); it does not return.
-    public method callFail(code: int, detail: int): void {
+    public method callFail(code: int32, detail: int32): void {
         beginArguments()
         loadConstant("x9", code)
         pushInteger("x9")
@@ -163,7 +163,7 @@ class NativeAssembly {
     }
 
     // Materializes a 64-bit integer with movz/movk (two's complement).
-    public method loadConstant(register: string, value: int): void {
+    public method loadConstant(register: string, value: int32): void {
         line("movz " + register + ", #" + decimal(value & 65535))
         var part = 1
         while part < 4 {
@@ -177,7 +177,7 @@ class NativeAssembly {
 
     // target = source + value, or source - value when subtract is true;
     // values that do not fit the 12-bit immediate go through x11.
-    public method offset(target: string, source: string, value: int, subtract: bool): void {
+    public method offset(target: string, source: string, value: int32, subtract: bool): void {
         var operation = "add "
         if subtract { operation = "sub " }
         if value < 4096 {
@@ -189,7 +189,7 @@ class NativeAssembly {
     }
 
     // x10 = address of local slot.
-    public method localAddress(slot: int): void {
+    public method localAddress(slot: int32): void {
         offset("x10", "x29", 16 * (slot + 1), true)
     }
 

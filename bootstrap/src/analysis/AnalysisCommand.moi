@@ -9,7 +9,7 @@ import mois.compiler.runtime.bytesText
 // CLI adapter for external editor processes. The in-process AnalysisApi stays
 // data-only; this adapter owns JSON serialization and process exit status.
 class AnalysisCommand {
-    public method run(path: string, schemaVersion: int): int {
+    public method run(path: string, schemaVersion: int32): int32 {
         let source = readSource(path)
         let result = AnalysisResult()
         let api = AnalysisApi()
@@ -18,7 +18,7 @@ class AnalysisCommand {
         return result.status
     }
 
-    private method printJson(result: AnalysisResult, schemaVersion: int): void {
+    private method printJson(result: AnalysisResult, schemaVersion: int32): void {
         Console.print("{\"schemaVersion\":")
         Console.print(schemaVersion)
         Console.print(",\"status\":")
@@ -183,7 +183,7 @@ class AnalysisCommand {
 
     // Dense, document-local IDs keep internal type codes out of the public API.
     // Zero denotes an unavailable type, including incomplete expressions.
-    private method snapshotId(types: int[], value: int): int {
+    private method snapshotId(types: int32[], value: int32): int32 {
         if value == 0 { return 0 }
         var i = 0
         while i < types.len() {
@@ -194,7 +194,7 @@ class AnalysisCommand {
         return types.len()
     }
 
-    private method printTypedSpan(start: int, end: int, id: int): void {
+    private method printTypedSpan(start: int32, end: int32, id: int32): void {
         Console.print("{\"start\":")
         Console.print(start)
         Console.print(",\"end\":")
@@ -205,7 +205,7 @@ class AnalysisCommand {
     }
 
     private method printTypeSnapshot(graph: AnalysisTypes): void {
-        var types: int[] = []
+        var types: int32[] = []
         Console.print("],\"typedLocals\":[")
         var i = 0
         while i < graph.localTypes.len() {

@@ -9,19 +9,19 @@ import mois.compiler.runtime.bytesText
 import mois.compiler.runtime.writeImageFile
 
 class WasmBuild {
-    private method save(path: string, out: int[], text: ProjectText): int {
+    private method save(path: string, out: int32[], text: ProjectText): int32 {
         writeImageFile(path,out)
         if Runtime.fileExists(path) && text.same(readBytes(path),out) { return 0 }
         Console.printline("cannot write " + path)
         return 1
     }
 
-    public method write(request: AssemblyRequest): int {
+    public method write(request: AssemblyRequest): int32 {
         let text = ProjectText("")
-        var offsets: int[] = []
+        var offsets: int32[] = []
         let image = NativeImage(request.image,offsets,0)
         let backend = WasmBackend(request.wasmRoles,0,0)
-        var wasm: int[] = []
+        var wasm: int32[] = []
         if backend.emit(image,WasmWriter(),wasm) {
             return save(request.destination,wasm,text)
         }

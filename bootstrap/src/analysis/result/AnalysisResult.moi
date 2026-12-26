@@ -19,7 +19,7 @@ import mois.compiler.core.declarationTokenId
 
 enum DeclarationSymbol { Field, Variant, Other }
 
-func declarationSymbolId(value: DeclarationSymbol): int {
+func declarationSymbolId(value: DeclarationSymbol): int32 {
     return match value {
         DeclarationSymbol.Field -> 3,
         DeclarationSymbol.Variant -> 9,
@@ -28,64 +28,64 @@ func declarationSymbolId(value: DeclarationSymbol): int {
 }
 
 // The seed cannot dispatch a method through a nested class field.
-func snapshotTypeAt(graph: AnalysisTypes, offset: int): int { return graph.typeAt(offset) }
-func snapshotTypeText(graph: AnalysisTypes, id: int): int[] { return graph.typeTextBytes(id) }
+func snapshotTypeAt(graph: AnalysisTypes, offset: int32): int32 { return graph.typeAt(offset) }
+func snapshotTypeText(graph: AnalysisTypes, id: int32): int32[] { return graph.typeTextBytes(id) }
 
 // Versioned, data-only result returned by the public frontend analysis API.
 // Token kinds follow CompilerState's documented token table in Unit.moi.
 class AnalysisResult {
-    public var status: int
-    public var maxDiagnostics: int
-    public var tokenKinds: int[]
-    public var tokenStarts: int[]
-    public var tokenLengths: int[]
-    public var tokenLines: int[]
+    public var status: int32
+    public var maxDiagnostics: int32
+    public var tokenKinds: int32[]
+    public var tokenStarts: int32[]
+    public var tokenLengths: int32[]
+    public var tokenLines: int32[]
     // 1 function, 2 struct, 3 field, 4 method. Owners are symbol indexes or -1.
-    public var symbolKinds: int[]
+    public var symbolKinds: int32[]
     // Identity is (caller-supplied file path, kind, start, length),
     // independent of symbol table order.
     public var symbolPaths: string[]
-    public var symbolStarts: int[]
-    public var symbolLengths: int[]
-    public var symbolOwners: int[]
-    public var symbolArities: int[]
+    public var symbolStarts: int32[]
+    public var symbolLengths: int32[]
+    public var symbolOwners: int32[]
+    public var symbolArities: int32[]
     public var syntax: AnalysisSyntax
     public var names: AnalysisNames
     public var types: AnalysisTypes
     // Canonical identity is (symbolPaths[i], identity bytes at offset/length).
     // Bytes encode kind, owner name, symbol name and arity; declaration order
     // and source offsets do not enter this identity.
-    public var symbolIdentityBytes: int[]
-    public var symbolIdentityStarts: int[]
-    public var symbolIdentityLengths: int[]
-    public var diagnosticCodes: int[]
+    public var symbolIdentityBytes: int32[]
+    public var symbolIdentityStarts: int32[]
+    public var symbolIdentityLengths: int32[]
+    public var diagnosticCodes: int32[]
     public var diagnosticMessages: string[]
     // 1 error, 2 warning. Offsets are zero-based byte offsets into the source.
-    public var diagnosticSeverities: int[]
-    public var diagnosticStarts: int[]
-    public var diagnosticEnds: int[]
-    public var diagnosticLines: int[]
-    public var relatedDiagnosticIndexes: int[]
+    public var diagnosticSeverities: int32[]
+    public var diagnosticStarts: int32[]
+    public var diagnosticEnds: int32[]
+    public var diagnosticLines: int32[]
+    public var relatedDiagnosticIndexes: int32[]
     public var relatedMessages: string[]
-    public var relatedStarts: int[]
-    public var relatedEnds: int[]
+    public var relatedStarts: int32[]
+    public var relatedEnds: int32[]
 
-    public method typeAt(offset: int): int { return snapshotTypeAt(types, offset) }
-    public method typeTextBytes(id: int): int[] { return snapshotTypeText(types, id) }
+    public method typeAt(offset: int32): int32 { return snapshotTypeAt(types, offset) }
+    public method typeTextBytes(id: int32): int32[] { return snapshotTypeText(types, id) }
 
     public method reset(): void {
         status = 0
         maxDiagnostics = 100
-        tokenKinds = emptyArray<int>()
-        tokenStarts = emptyArray<int>()
-        tokenLengths = emptyArray<int>()
-        tokenLines = emptyArray<int>()
-        symbolKinds = emptyArray<int>()
+        tokenKinds = emptyArray<int32>()
+        tokenStarts = emptyArray<int32>()
+        tokenLengths = emptyArray<int32>()
+        tokenLines = emptyArray<int32>()
+        symbolKinds = emptyArray<int32>()
         symbolPaths = emptyArray<string>()
-        symbolStarts = emptyArray<int>()
-        symbolLengths = emptyArray<int>()
-        symbolOwners = emptyArray<int>()
-        symbolArities = emptyArray<int>()
+        symbolStarts = emptyArray<int32>()
+        symbolLengths = emptyArray<int32>()
+        symbolOwners = emptyArray<int32>()
+        symbolArities = emptyArray<int32>()
         let tree = AnalysisSyntax()
         tree.reset()
         syntax = tree
@@ -95,19 +95,19 @@ class AnalysisResult {
         let typeGraph = AnalysisTypes()
         typeGraph.reset()
         types = typeGraph
-        symbolIdentityBytes = emptyArray<int>()
-        symbolIdentityStarts = emptyArray<int>()
-        symbolIdentityLengths = emptyArray<int>()
-        diagnosticCodes = emptyArray<int>()
+        symbolIdentityBytes = emptyArray<int32>()
+        symbolIdentityStarts = emptyArray<int32>()
+        symbolIdentityLengths = emptyArray<int32>()
+        diagnosticCodes = emptyArray<int32>()
         diagnosticMessages = emptyArray<string>()
-        diagnosticSeverities = emptyArray<int>()
-        diagnosticStarts = emptyArray<int>()
-        diagnosticEnds = emptyArray<int>()
-        diagnosticLines = emptyArray<int>()
-        relatedDiagnosticIndexes = emptyArray<int>()
+        diagnosticSeverities = emptyArray<int32>()
+        diagnosticStarts = emptyArray<int32>()
+        diagnosticEnds = emptyArray<int32>()
+        diagnosticLines = emptyArray<int32>()
+        relatedDiagnosticIndexes = emptyArray<int32>()
         relatedMessages = emptyArray<string>()
-        relatedStarts = emptyArray<int>()
-        relatedEnds = emptyArray<int>()
+        relatedStarts = emptyArray<int32>()
+        relatedEnds = emptyArray<int32>()
     }
 
     public method setSymbolPath(path: string): void {
@@ -119,7 +119,7 @@ class AnalysisResult {
         }
     }
 
-    public method capture(source: int[], bg: CompilerState, cx: CompilerContext, lexerCursor: LexerCursor, failure: int): void {
+    public method capture(source: int32[], bg: CompilerState, cx: CompilerContext, lexerCursor: LexerCursor, failure: int32): void {
         let requestedLimit = maxDiagnostics
         reset()
         maxDiagnostics = requestedLimit
@@ -269,7 +269,7 @@ class AnalysisResult {
     }
 
 
-    private method declarationStart(bg: CompilerState, nameStart: int, symbolId: int): int {
+    private method declarationStart(bg: CompilerState, nameStart: int32, symbolId: int32): int32 {
         let kind = symbolId
         var index = 0
         while index < bg.ts.len() && bg.ts[index] < nameStart { index = index + 1 }
@@ -287,7 +287,7 @@ class AnalysisResult {
         return nameStart
     }
 
-    private method declarationModifierStart(bg: CompilerState, keywordToken: int): int {
+    private method declarationModifierStart(bg: CompilerState, keywordToken: int32): int32 {
         var startToken = keywordToken
         while startToken > 0 {
             let kind = bg.tk[startToken - 1]
@@ -298,7 +298,7 @@ class AnalysisResult {
         return bg.ts[startToken]
     }
 
-    private method declarationEnd(bg: CompilerState, nameStart: int, symbolId: int): int {
+    private method declarationEnd(bg: CompilerState, nameStart: int32, symbolId: int32): int32 {
         let kind = symbolId
         var index = 0
         while index < bg.ts.len() && bg.ts[index] < nameStart { index = index + 1 }
@@ -323,7 +323,7 @@ class AnalysisResult {
         return nameStart
     }
 
-    private method attachedDocStart(bg: CompilerState, lexerCursor: LexerCursor, declarationStart: int): int {
+    private method attachedDocStart(bg: CompilerState, lexerCursor: LexerCursor, declarationStart: int32): int32 {
         var line = 0
         var index = 0
         while index < bg.ts.len() {
@@ -371,7 +371,7 @@ class AnalysisResult {
         }
     }
 
-    private method addSymbolIdentity(source: int[], kind: int, ownerStart: int, ownerLength: int, nameStart: int, nameLength: int, arity: int): void {
+    private method addSymbolIdentity(source: int32[], kind: int32, ownerStart: int32, ownerLength: int32, nameStart: int32, nameLength: int32, arity: int32): void {
         let start = symbolIdentityBytes.len()
         symbolIdentityBytes.push(kind)
         var index = 0
@@ -395,19 +395,19 @@ class AnalysisResult {
         symbolIdentityLengths.push(symbolIdentityBytes.len() - start)
     }
 
-    private method lineStart(bg: CompilerState, line: int): int {
+    private method lineStart(bg: CompilerState, line: int32): int32 {
         let index = firstTokenOnLine(line)
         if index >= 0 { return bg.ts[index] }
         return 0
     }
 
-    private method lineEnd(bg: CompilerState, line: int): int {
+    private method lineEnd(bg: CompilerState, line: int32): int32 {
         let index = firstTokenOnLine(line)
         if index >= 0 { return bg.ts[index] + bg.tn[index] }
         return 0
     }
 
-    private method firstTokenOnLine(line: int): int {
+    private method firstTokenOnLine(line: int32): int32 {
         var low = 0
         var high = tokenLines.len()
         while low < high {
@@ -419,7 +419,7 @@ class AnalysisResult {
         return -1
     }
 
-    private method addFailure(source: int[], bg: CompilerState, cx: CompilerContext): void {
+    private method addFailure(source: int32[], bg: CompilerState, cx: CompilerContext): void {
         if diagnosticCodes.len() >= maxDiagnostics { return }
         var code = 3001
         if cx.error_phase == 1 { code = 1001 }
@@ -539,7 +539,7 @@ class AnalysisResult {
         diagnosticLines.push(line)
     }
 
-    private method errorMessage(code: int): string {
+    private method errorMessage(code: int32): string {
         if code == 4041 { return "non-exhaustive match on Result or Option. Handle both cases or add a catch-all" }
         if code == 4049 { return "local may be read before initialization" }
         if code == 4050 { return "indexed access requires an array" }

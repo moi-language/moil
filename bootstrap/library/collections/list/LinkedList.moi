@@ -6,16 +6,16 @@ import moilang.library.collections.list.MutableList
 /// @example let cars = LinkedList<Car>()
 public class LinkedList<T> : List<T>, MutableList<T> {
     private var data: T[] = []
-    private var prev: int[] = []
-    private var next: int[] = []
-    private var head: int = -1
-    private var tail: int = -1
+    private var prev: int32[] = []
+    private var next: int32[] = []
+    private var head: int32 = -1
+    private var tail: int32 = -1
 
     public constructor() {}
-    public method count(): int { return data.len() }
+    public method count(): int32 { return data.len() }
     public method isEmpty(): bool { return head < 0 }
 
-    private method node(index: int): int {
+    private method node(index: int32): int32 {
         if index < 0 || index >= data.len() { return -1 }
         var i = 0
         var p = head
@@ -29,7 +29,7 @@ public class LinkedList<T> : List<T>, MutableList<T> {
         return p
     }
 
-    public method indexOf(value: T): int {
+    public method indexOf(value: T): int32 {
         var p = head
         var i = 0
         while p >= 0 {
@@ -41,26 +41,26 @@ public class LinkedList<T> : List<T>, MutableList<T> {
     }
 
     /// Reads a zero-based index, returning missing for an invalid index.
-    public method get(index: int, missing: T): T {
+    public method get(index: int32, missing: T): T {
         let p = this.node(index)
         if p < 0 { return missing }
         return data[p]
     }
-    public method at(index: int, missing: T): T { return this.get(index, missing) }
-    public method put(index: int, value: T): bool {
+    public method at(index: int32, missing: T): T { return this.get(index, missing) }
+    public method put(index: int32, value: T): bool {
         let p = this.node(index)
         if p < 0 { return false }
         data[p] = value
         return true
     }
 
-    private method link(left: int, right: int): void {
+    private method link(left: int32, right: int32): void {
         if left < 0 { head = right } else { next[left] = right }
         if right < 0 { tail = left } else { prev[right] = left }
     }
 
     /// Inserts before index or appends when index equals count.
-    public method insert(index: int, value: T): bool {
+    public method insert(index: int32, value: T): bool {
         if index < 0 || index > data.len() { return false }
         let right = this.node(index)
         var left = tail
@@ -79,7 +79,7 @@ public class LinkedList<T> : List<T>, MutableList<T> {
     public method append(value: T): void { this.add(value) }
 
     // Move the last physical node into the gap without changing logical order.
-    private method unlink(p: int): void {
+    private method unlink(p: int32): void {
         this.link(prev[p], next[p])
         let last = data.len() - 1
         if p != last {
@@ -92,14 +92,14 @@ public class LinkedList<T> : List<T>, MutableList<T> {
         next.pop()
     }
 
-    public method discard(index: int): bool {
+    public method discard(index: int32): bool {
         let p = this.node(index)
         if p < 0 { return false }
         this.unlink(p)
         return true
     }
 
-    public method remove(index: int, missing: T): T {
+    public method remove(index: int32, missing: T): T {
         let p = this.node(index)
         if p < 0 { return missing }
         let value = data[p]

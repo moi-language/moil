@@ -3,11 +3,11 @@ import moilang.library.core.Error
 import moilang.library.time.CalendarReason
 
 public class CalendarError : Error {
-    private var kind: int
-    public constructor(reason: int) { kind = reason }
+    private var kind: int32
+    public constructor(reason: int32) { kind = reason }
 
     // The legacy code is independent of the declaration order.
-    private static method codeFor(value: CalendarReason): int {
+    private static method codeFor(value: CalendarReason): int32 {
         return match value {
             CalendarReason.InvalidDate -> 1,
             CalendarReason.OutOfRange -> 2,
@@ -20,7 +20,7 @@ public class CalendarError : Error {
         return CalendarError(CalendarError.codeFor(value))
     }
 
-    public method code(): int { return kind }
+    public method code(): int32 { return kind }
     public method message(): string {
         if kind == CalendarError.codeFor(CalendarReason.InvalidDate) { return "invalid Gregorian date" }
         if kind == CalendarError.codeFor(CalendarReason.OutOfRange) { return "date outside years 1 through 9999" }

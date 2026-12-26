@@ -19,7 +19,7 @@ public class MemoryTable<K, T> {
 
     public method find(key: K, missing: T): T { return this.rows.get(key, missing) }
     public method remove(key: K): bool { return this.rows.remove(key) }
-    public method count(): int { return this.rows.count() }
+    public method count(): int32 { return this.rows.count() }
 
     public method select(predicate: func(T) -> bool): T[] {
         let snapshot = this.rows.valueSnapshot()

@@ -19,18 +19,18 @@ import mois.compiler.runtime.textBytes
 
 // Specialize a field codec using the normal instance cache. Recursive
 // references resolve to the same function instead of expanding the schema.
-func codecChild(bg: CompilerState, cx: CompilerContext, code: StackPlan, ty: int, start: int): void {
+func codecChild(bg: CompilerState, cx: CompilerContext, code: StackPlan, ty: int32, start: int32): void {
     let fn = instanceFunctionIndex(bg.irInstances[bg.activeInstance])
     let key = internGenericType(bg, 0 - fn - 1, [ty])
     specializedCall(bg,cx,code,fn,bg.fn_ar[fn],0,0,key,start)
 }
 
-func codecOp(code: StackPlan, op: int, arg: int): void {
+func codecOp(code: StackPlan, op: int32, arg: int32): void {
     stackOp(code,op)
     stackArg(code,arg)
 }
 
-func codecCall(bg: CompilerState, code: StackPlan, name: string, argc: int): void {
+func codecCall(bg: CompilerState, code: StackPlan, name: string, argc: int32): void {
     codecOp(code,59,internBytes(textBytes(name),bg))
     stackArg(code,argc)
 }
@@ -41,16 +41,16 @@ func codecStep(bg: CompilerState, code: StackPlan, name: string): void {
     stackOp(code,6)
 }
 
-func codecFieldKey(src: int[], bg: CompilerState, f: int, read: bool): int {
+func codecFieldKey(src: int32[], bg: CompilerState, f: int32, read: bool): int32 {
     let index = macroAt(src,bg,bg.fd_ns[f],"Field")
     let start = fieldArgument(src,bg,index,read)
     if start < 0 { return internSpan(src,bg.fd_ns[f],bg.fd_nl[f],bg) }
-    var data: int[] = []
+    var data: int32[] = []
     decodeString(src,start,macroLiteral(src,start,bg.macroEnds[index],1) - start,data)
     return internBytes(data,bg)
 }
 
-func codecIncluded(src: int[], bg: CompilerState, f: int, read: bool): bool {
+func codecIncluded(src: int32[], bg: CompilerState, f: int32, read: bool): bool {
     let name = bg.fd_ns[f]
     if containsValue(bg.privateFields,f) && macroAt(src,bg,name,"Include") < 0 { return false }
     if macroAt(src,bg,name,"Ignore") >= 0 { return false }
@@ -58,14 +58,14 @@ func codecIncluded(src: int[], bg: CompilerState, f: int, read: bool): bool {
     return macroAt(src,bg,name,"IgnoreEncode") < 0
 }
 
-func codecFallback(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, f: int, ty: int): void {
+func codecFallback(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, f: int32, ty: int32): void {
     if bg.fd_init[f] >= 0 { emitExpr(src,bg,cx,code,bg.fd_init[f]) }
     else if isArrayType(ty) { codecOp(code,39,0) }
     else if ty > 0 { stackOp(code,5) }
     else { emitDefault(bg,code,ty) }
 }
 
-func codecArray(bg: CompilerState, cx: CompilerContext, code: StackPlan, ty: int, read: bool, start: int): void {
+func codecArray(bg: CompilerState, cx: CompilerContext, code: StackPlan, ty: int32, read: bool, start: int32): void {
     let slot = addLocalWith(bg,cx,0,0,ty,1)
     if read {
         codecStep(bg,code,"openList")
@@ -110,7 +110,7 @@ func codecArray(bg: CompilerState, cx: CompilerContext, code: StackPlan, ty: int
     else { codecStep(bg,code,"endArray"); stackOp(code,5) }
 }
 
-func codecConstruct(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, ty: int, fields: int[], slots: int[]): void {
+func codecConstruct(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, ty: int32, fields: int32[], slots: int32[]): void {
     let owner = genericTypeBase(bg,ty)
     let ctor = classConstructor(bg,owner)
     codecOp(code,8,0)
@@ -126,7 +126,7 @@ func codecConstruct(src: int[], bg: CompilerState, cx: CompilerContext, code: St
     stackArg(code,slots.len())
     if ctor >= 0 { stackOp(code,7) }
     if ctor >= 0 {
-        var used: int[] = []
+        var used: int32[] = []
         var param = 0
         while param < bg.par_fn.len() {
             if bg.par_fn[param] == ctor {
@@ -158,7 +158,7 @@ func codecConstruct(src: int[], bg: CompilerState, cx: CompilerContext, code: St
     patchAt(code,finish)
 }
 
-func codecObject(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, ty: int, read: bool, start: int): void {
+func codecObject(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, ty: int32, read: bool, start: int32): void {
     let owner = genericTypeBase(bg,ty)
     if owner < 0 || owner >= bg.st_ns.len() { typeFail(src,cx,63,start); return }
     let name = bg.st_ns[owner]
@@ -166,9 +166,9 @@ func codecObject(src: int[], bg: CompilerState, cx: CompilerContext, code: Stack
     if read { direction = "Decode" }
     if macroAt(src,bg,name,"Codec") < 0 && macroAt(src,bg,name,direction) < 0 { typeFail(src,cx,63,name); return }
     if bg.st_kind[owner] == 3 { codecEnum(src,bg,cx,code,owner,read); return }
-    var keys: int[] = []
-    var slots: int[] = []
-    var fields: int[] = []
+    var keys: int32[] = []
+    var slots: int32[] = []
+    var fields: int32[] = []
     if read { codecStep(bg,code,"openRecord") }
     else { codecBegin(bg,code,"beginObject") }
     var f = 0
@@ -226,7 +226,7 @@ func codecObject(src: int[], bg: CompilerState, cx: CompilerContext, code: Stack
     }
 }
 
-func emitCodecIntrinsic(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, args: int, start: int, length: int): void {
+func emitCodecIntrinsic(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, args: int32, start: int32, length: int32): void {
     if sourceWord(src,start,length,"codecWire") {
         codecWireCall(src,bg,cx,code,start)
         cx.expr_ty = -7
@@ -275,7 +275,7 @@ func codecBegin(bg: CompilerState, code: StackPlan, name: string): void {
     patchAt(code,valid)
 }
 
-func codecWireCall(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, start: int): void {
+func codecWireCall(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, start: int32): void {
     if bg.activeInstance < 0 { codecOp(code,1,-22); return }
     let ty = instanceParameters(bg.irInstances[bg.activeInstance])[1]
     var name = "sendJson"
@@ -299,7 +299,7 @@ func codecWireCall(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
     typeFail(src,cx,63,start)
 }
 
-func codecField(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, ty: int, field: int, read: bool): void {
+func codecField(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, ty: int32, field: int32, read: bool): void {
     let use = macroAt(src,bg,field,"Use")
     if use < 0 { codecChild(bg,cx,code,ty,field); return }
     let start = macroArgument(src,bg,use)
@@ -318,7 +318,7 @@ func codecField(src: int[], bg: CompilerState, cx: CompilerContext, code: StackP
     specializedCall(bg,cx,code,methodId,bg.fn_ar[methodId],0,owner + 1,0,start)
 }
 
-func codecEnum(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, owner: int, read: bool): void {
+func codecEnum(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, owner: int32, read: bool): void {
     var slot = 1
     if read {
         slot = addLocalWith(bg,cx,0,0,-3,0)
@@ -327,7 +327,7 @@ func codecEnum(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPl
         codecOp(code,9,slot)
         stackOp(code,6)
     }
-    var exits: int[] = []
+    var exits: int32[] = []
     var i = 0
     while i < bg.va_en.len() {
         if bg.va_en[i] == owner {
@@ -357,7 +357,7 @@ func codecEnum(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPl
 
 // Use each collection's public snapshot and mutation contracts. No storage
 // layout assumptions are required for the collection or its elements.
-func codecCollection(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, ty: int, read: bool, map: bool, start: int): void {
+func codecCollection(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, ty: int32, read: bool, map: bool, start: int32): void {
     let owner = genericTypeBase(bg,ty)
     var element = genericTypeArg(bg,ty,0)
     var begin = "beginArray"

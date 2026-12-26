@@ -26,7 +26,7 @@ public class CheckedFiles {
         return invalidPath(path) < 0 && registryIO("R" + path) == "1"
     }
 
-    private method invalidPath(path: string): int {
+    private method invalidPath(path: string): int32 {
         let name = textBytes(path)
         if name.len() == 0 { return 0 }
         var i = 0
@@ -60,7 +60,7 @@ public class CheckedFiles {
         var i = 1
         while i < entries.len() {
             i = i + 1
-            var bytes: int[] = []
+            var bytes: int32[] = []
             while i < entries.len() && entries[i] != 0 {
                 bytes.push(entries[i])
                 i = i + 1
@@ -74,13 +74,13 @@ public class CheckedFiles {
         return Success<string[]>(names)
     }
 
-    public method readBytes(path: string): Result<int[], FileError> {
+    public method readBytes(path: string): Result<int32[], FileError> {
         let bad = invalidPath(path)
         if bad >= 0 { return Failure<FileError>(FileError(path,bad,1)) }
         var data = readChecked(path)
         let status = data.pop()
         if status != 0 { return Failure<FileError>(FileError(path,-1,status)) }
-        return Success<int[]>(data)
+        return Success<int32[]>(data)
     }
 
     public method readText(path: string): Result<string, FileError> {
@@ -97,7 +97,7 @@ public class CheckedFiles {
         let content = this.readText(path)!
         let bytes = textBytes(content)
         var lines: string[] = []
-        var line: int[] = []
+        var line: int32[] = []
         var i = 0
         while i < bytes.len() {
             if bytes[i] == 10 {
@@ -112,20 +112,20 @@ public class CheckedFiles {
     }
 
     /// Whole-file copy. Read failure leaves the destination untouched.
-    public method copyFile(source: string, destination: string): Result<int, FileError> {
+    public method copyFile(source: string, destination: string): Result<int32, FileError> {
         let bytes = this.readBytes(source)!
         return this.writeBytes(destination, bytes)
     }
 
-    private method write(path: string, data: string, count: int): Result<int, FileError> {
+    private method write(path: string, data: string, count: int32): Result<int32, FileError> {
         let bad = invalidPath(path)
         if bad >= 0 { return Failure<FileError>(FileError(path,bad,1)) }
         // Host strings are length-delimited, including embedded zero bytes.
-        if Runtime.writeText(path,data) { return Success<int>(count) }
+        if Runtime.writeText(path,data) { return Success<int32>(count) }
         return Failure<FileError>(FileError(path,-1,8))
     }
 
-    public method writeBytes(path: string, data: int[]): Result<int, FileError> {
+    public method writeBytes(path: string, data: int32[]): Result<int32, FileError> {
         let octet = Octet()
         var i = 0
         while i < data.len() {
@@ -135,7 +135,7 @@ public class CheckedFiles {
         return write(path,bytesText(data),data.len())
     }
 
-    public method writeText(path: string, value: string): Result<int, FileError> {
+    public method writeText(path: string, value: string): Result<int32, FileError> {
         let bytes = textBytes(value)
         let utf8 = Utf8()
         let bad = utf8.errorOffset(bytes)

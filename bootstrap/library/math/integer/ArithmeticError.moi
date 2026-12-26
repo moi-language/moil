@@ -3,11 +3,11 @@ import moilang.library.core.Error
 import moilang.library.math.integer.ArithmeticReason
 
 public class ArithmeticError {
-    private var kind: int
-    public constructor(errorCode: int) { kind = errorCode }
+    private var kind: int32
+    public constructor(errorCode: int32) { kind = errorCode }
 
     // The legacy code is independent of the declaration order.
-    private static method codeFor(value: ArithmeticReason): int {
+    private static method codeFor(value: ArithmeticReason): int32 {
         return match value {
             ArithmeticReason.Overflow -> 1,
             ArithmeticReason.DivisionByZero -> 2,
@@ -22,7 +22,7 @@ public class ArithmeticError {
 }
 
 impl Error for ArithmeticError {
-    public method code(): int { return kind }
+    public method code(): int32 { return kind }
     public method message(): string {
         if kind == ArithmeticError.codeFor(ArithmeticReason.Overflow) { return "signed 32-bit integer overflow" }
         if kind == ArithmeticError.codeFor(ArithmeticReason.DivisionByZero) { return "division by zero" }

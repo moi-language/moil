@@ -4,13 +4,13 @@ import moilang.library.core.Error
 
 // Stable network error categories shared by DNS, sockets and HTTP.
 public class NetworkError {
-    var valueCode: int
+    var valueCode: int32
     var detail: string
 
-    public method errorCode(): int { return valueCode }
+    public method errorCode(): int32 { return valueCode }
     public method message(): string { return detail }
 }
 
 impl Error for NetworkError {
-    public method code(): int { return valueCode }
+    public method code(): int32 { return valueCode }
 }

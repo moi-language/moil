@@ -3,7 +3,7 @@ package moilang.library.collections.map
 /// Read-only access. Key and value snapshots correspond until mutation.
 /// Encounter order is specific to each implementation.
 interface Map<K, V> {
-    method count(): int;
+    method count(): int32;
     method isEmpty(): bool;
     method contains(key: K): bool;
     method get(key: K, missing: V): V;

@@ -5,35 +5,35 @@ import mois.compiler.core.emptyArray
 // Source-local name graph. Targets use the declaration symbol index for a
 // global, or globalCount + local index for a local or parameter.
 class AnalysisNames {
-    public var sourceBytes: int[]
-    public var scopeStarts: int[]
-    public var scopeEnds: int[]
-    public var scopeParents: int[]
-    public var localKinds: int[]
-    public var localStarts: int[]
-    public var localLengths: int[]
-    public var localScopes: int[]
-    public var useStarts: int[]
-    public var useLengths: int[]
-    public var useKinds: int[]
-    public var useTargets: int[]
+    public var sourceBytes: int32[]
+    public var scopeStarts: int32[]
+    public var scopeEnds: int32[]
+    public var scopeParents: int32[]
+    public var localKinds: int32[]
+    public var localStarts: int32[]
+    public var localLengths: int32[]
+    public var localScopes: int32[]
+    public var useStarts: int32[]
+    public var useLengths: int32[]
+    public var useKinds: int32[]
+    public var useTargets: int32[]
 
     public method reset(): void {
-        sourceBytes = emptyArray<int>()
-        scopeStarts = emptyArray<int>()
-        scopeEnds = emptyArray<int>()
-        scopeParents = emptyArray<int>()
-        localKinds = emptyArray<int>()
-        localStarts = emptyArray<int>()
-        localLengths = emptyArray<int>()
-        localScopes = emptyArray<int>()
-        useStarts = emptyArray<int>()
-        useLengths = emptyArray<int>()
-        useKinds = emptyArray<int>()
-        useTargets = emptyArray<int>()
+        sourceBytes = emptyArray<int32>()
+        scopeStarts = emptyArray<int32>()
+        scopeEnds = emptyArray<int32>()
+        scopeParents = emptyArray<int32>()
+        localKinds = emptyArray<int32>()
+        localStarts = emptyArray<int32>()
+        localLengths = emptyArray<int32>()
+        localScopes = emptyArray<int32>()
+        useStarts = emptyArray<int32>()
+        useLengths = emptyArray<int32>()
+        useKinds = emptyArray<int32>()
+        useTargets = emptyArray<int32>()
     }
 
-    private method sameName(firstStart: int, firstLength: int, secondStart: int, secondLength: int): bool {
+    private method sameName(firstStart: int32, firstLength: int32, secondStart: int32, secondLength: int32): bool {
         if firstLength != secondLength || firstStart < 0 || secondStart < 0 { return false }
         if firstStart + firstLength > sourceBytes.len() || secondStart + secondLength > sourceBytes.len() { return false }
         var index = 0
@@ -44,7 +44,7 @@ class AnalysisNames {
         return true
     }
 
-    private method scopeAt(offset: int): int {
+    private method scopeAt(offset: int32): int32 {
         var best = 0
         var index = 1
         while index < scopeStarts.len() {
@@ -57,7 +57,7 @@ class AnalysisNames {
         return best
     }
 
-    private method isAncestor(ancestor: int, descendant: int): bool {
+    private method isAncestor(ancestor: int32, descendant: int32): bool {
         var current = descendant
         while current >= 0 {
             if current == ancestor { return true }
@@ -69,8 +69,8 @@ class AnalysisNames {
     // Returns declaration targets visible at a byte offset. Local bindings
     // appear nearest first; a nearer binding hides an outer binding of the
     // same name. Remaining declaration symbols keep their existing order.
-    public method visibleAt(offset: int, globalKinds: int[], globalStarts: int[], globalLengths: int[]): int[] {
-        var visible: int[] = []
+    public method visibleAt(offset: int32, globalKinds: int32[], globalStarts: int32[], globalLengths: int32[]): int32[] {
+        var visible: int32[] = []
         if offset >= 0 && offset <= sourceBytes.len() {
             var scopeOffset = offset
             if scopeOffset == sourceBytes.len() && scopeOffset > 0 { scopeOffset = scopeOffset - 1 }
@@ -158,7 +158,7 @@ class AnalysisNames {
 
     // A loop variable belongs only to the body. Its source expression may
     // still refer to an outer declaration with the very same spelling.
-    private method loopScope(bg: CompilerState, body: int): int {
+    private method loopScope(bg: CompilerState, body: int32): int32 {
         if body < 0 || body >= bg.nk.len() || bg.nk[body] != 26 { return -1 }
         let opening = bg.nd[body]
         if opening < 0 || opening >= bg.tk.len() || bg.tk[opening] != 19 { return -1 }
@@ -186,9 +186,9 @@ class AnalysisNames {
         }
     }
 
-    private method captureScopes(bg: CompilerState, sourceLength: int): void {
+    private method captureScopes(bg: CompilerState, sourceLength: int32): void {
         // Only incomplete blocks need an explicit end from the parser.
-        var recoveryEnds: int[] = []
+        var recoveryEnds: int32[] = []
         var block = 0
         while block < bg.nk.len() {
             if bg.nk[block] == 26 && bg.na[block] > 0 && bg.nd[block] >= 0 {
@@ -242,7 +242,7 @@ class AnalysisNames {
         }
     }
 
-    private method captureUses(bg: CompilerState, globalKinds: int[], globalStarts: int[], globalLengths: int[]): void {
+    private method captureUses(bg: CompilerState, globalKinds: int32[], globalStarts: int32[], globalLengths: int32[]): void {
         var index = 0
         while index < bg.nk.len() {
             if bg.nk[index] == 4 {
@@ -285,8 +285,8 @@ class AnalysisNames {
         }
     }
 
-    public method capture(source: int[], bg: CompilerState, syntax: AnalysisSyntax,
-                          globalKinds: int[], globalStarts: int[], globalLengths: int[]): void {
+    public method capture(source: int32[], bg: CompilerState, syntax: AnalysisSyntax,
+                          globalKinds: int32[], globalStarts: int32[], globalLengths: int32[]): void {
         reset()
         var index = 0
         while index < source.len() { sourceBytes.push(source[index]); index = index + 1 }

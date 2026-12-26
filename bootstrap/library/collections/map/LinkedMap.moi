@@ -14,7 +14,7 @@ public class LinkedMap<K, V> : MutableMap<K, V>, Map<K, V> {
         values = LinkedList<V>()
     }
 
-    public method count(): int { return this.keys.count() }
+    public method count(): int32 { return this.keys.count() }
     public method isEmpty(): bool { return this.keys.isEmpty() }
     public method contains(key: K): bool { return this.keys.indexOf(key) >= 0 }
     /// Returns the value for key or missing when absent.

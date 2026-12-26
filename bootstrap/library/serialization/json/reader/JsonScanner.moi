@@ -5,16 +5,16 @@ import moilang.library.text.utf16.Utf16
 /// Cursor for validated UTF-8 bytes. A failed scan leaves the cursor at
 /// the offending byte, or at the end for incomplete input.
 public class JsonScanner {
-    private var data: int[]
-    private var index: int = 0
+    private var data: int32[]
+    private var index: int32 = 0
 
-    public constructor(input: int[]) { data = input }
-    public method position(): int { return index }
-    public method peek(): int {
+    public constructor(input: int32[]) { data = input }
+    public method position(): int32 { return index }
+    public method peek(): int32 {
         if index >= data.len() { return -1 }
         return data[index]
     }
-    public method take(byte: int): bool {
+    public method take(byte: int32): bool {
         if index >= data.len() || data[index] != byte { return false }
         index = index + 1
         return true
@@ -26,7 +26,7 @@ public class JsonScanner {
             index = index + 1
         }
     }
-    public method literal(word: int[]): bool {
+    public method literal(word: int32[]): bool {
         var i = 0
         while i < word.len() {
             if take(word[i]) == false { return false }
@@ -54,7 +54,7 @@ public class JsonScanner {
         return true
     }
 
-    private method hexUnit(): int {
+    private method hexUnit(): int32 {
         let hex = HexDigit()
         var unitValue = 0
         var i = 0

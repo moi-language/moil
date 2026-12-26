@@ -2,7 +2,7 @@ package mois.compiler.project
 
 enum RootSource { Application, Library, Locked, Standard }
 
-func rootSourceId(source: RootSource): int {
+func rootSourceId(source: RootSource): int32 {
     return match source {
         RootSource.Application -> 0,
         RootSource.Library -> 1,
@@ -16,26 +16,26 @@ func rootSourceId(source: RootSource): int {
 // the line map of the joined unit. Every name and path lives in one byte pool
 // as a (start, count) pair.
 class Project {
-    public var pool: int[]
-    public var rootPackageStart: int[]
-    public var rootPackageCount: int[]
-    public var rootDirStart: int[]
-    public var rootDirCount: int[]
+    public var pool: int32[]
+    public var rootPackageStart: int32[]
+    public var rootPackageCount: int32[]
+    public var rootDirStart: int32[]
+    public var rootDirCount: int32[]
     // 0 for the application, 1 for a library directory, 2 for a locked source, 3 for an installed standard domain.
-    public var rootLibrary: int[]
-    public var filePathStart: int[]
-    public var filePathCount: int[]
+    public var rootLibrary: int32[]
+    public var filePathStart: int32[]
+    public var filePathCount: int32[]
     // package that the folder of the file implies
-    public var filePackageStart: int[]
-    public var filePackageCount: int[]
-    public var visited: int[]
+    public var filePackageStart: int32[]
+    public var filePackageCount: int32[]
+    public var visited: int32[]
     // file indexes, dependencies first
-    public var order: int[]
+    public var order: int32[]
     // per order position: first byte and first line in the joined unit
-    public var unitStart: int[]
-    public var unitLine: int[]
+    public var unitStart: int32[]
+    public var unitLine: int32[]
 
-    public method store(bytes: int[]): int {
+    public method store(bytes: int32[]): int32 {
         let start = pool.len()
         var index = 0
         while index < bytes.len() {
@@ -45,8 +45,8 @@ class Project {
         return start
     }
 
-    public method bytesAt(start: int, count: int): int[] {
-        var out: int[] = []
+    public method bytesAt(start: int32, count: int32): int32[] {
+        var out: int32[] = []
         var index = 0
         while index < count {
             out.push(pool[start + index])
@@ -55,7 +55,7 @@ class Project {
         return out
     }
 
-    public method addRoot(name: PackageName, directory: ProjectPath, library: int): void {
+    public method addRoot(name: PackageName, directory: ProjectPath, library: int32): void {
         let packageBytes = name.bytes()
         let directoryBytes = directory.bytes()
         rootPackageStart.push(store(packageBytes))
@@ -65,34 +65,34 @@ class Project {
         rootLibrary.push(library)
     }
 
-    public method rootCount(): int {
+    public method rootCount(): int32 {
         return rootPackageStart.len()
     }
 
-    public method rootPackage(root: int): PackageName {
+    public method rootPackage(root: int32): PackageName {
         return PackageName(bytesAt(rootPackageStart[root], rootPackageCount[root]))
     }
 
-    public method rootDirectory(root: int): ProjectPath {
+    public method rootDirectory(root: int32): ProjectPath {
         return ProjectPath(bytesAt(rootDirStart[root], rootDirCount[root]))
     }
 
-    public method isLibrary(root: int): bool {
+    public method isLibrary(root: int32): bool {
         return rootLibrary[root] != rootSourceId(RootSource.Application)
     }
 
     // Installed domains are folders of one library. Other roots represent
     // distinct projects even if their package names share a prefix.
-    public method projectId(root: int): int {
+    public method projectId(root: int32): int32 {
         if root >= 0 && rootLibrary[root] == rootSourceId(RootSource.Standard) { return -2 }
         return root
     }
 
-    public method isLockedSource(root: int): bool {
+    public method isLockedSource(root: int32): bool {
         return rootLibrary[root] == rootSourceId(RootSource.Locked)
     }
 
-    public method findRoot(name: PackageName, text: ProjectText): int {
+    public method findRoot(name: PackageName, text: ProjectText): int32 {
         let packageBytes = name.bytes()
         var root = 0
         while root < rootPackageStart.len() {
@@ -104,7 +104,7 @@ class Project {
 
     // Root whose package is the longest prefix of `name` on a segment
     // boundary, or -1.
-    public method longestRoot(name: int[], text: ProjectText): int {
+    public method longestRoot(name: int32[], text: ProjectText): int32 {
         var best = -1
         var bestCount = -1
         var root = 0
@@ -122,7 +122,7 @@ class Project {
     }
 
     // Index of the file with this path; adds it when it is new.
-    public method addFile(path: ProjectPath, folderPackage: PackageName, text: ProjectText): int {
+    public method addFile(path: ProjectPath, folderPackage: PackageName, text: ProjectText): int32 {
         let pathBytes = path.bytes()
         let packageBytes = folderPackage.bytes()
         var file = 0
@@ -137,20 +137,20 @@ class Project {
         return filePathStart.len() - 1
     }
 
-    public method fileCount(): int {
+    public method fileCount(): int32 {
         return filePathStart.len()
     }
 
-    public method filePath(file: int): ProjectPath {
+    public method filePath(file: int32): ProjectPath {
         return ProjectPath(bytesAt(filePathStart[file], filePathCount[file]))
     }
 
-    public method filePackage(file: int): PackageName {
+    public method filePackage(file: int32): PackageName {
         return PackageName(bytesAt(filePackageStart[file], filePackageCount[file]))
     }
 
     // False when the file was already visited.
-    public method markVisited(file: int): bool {
+    public method markVisited(file: int32): bool {
         var index = 0
         while index < visited.len() {
             if visited[index] == file { return false }
@@ -160,25 +160,25 @@ class Project {
         return true
     }
 
-    public method appendOrder(file: int): void {
+    public method appendOrder(file: int32): void {
         order.push(file)
     }
 
-    public method orderCount(): int {
+    public method orderCount(): int32 {
         return order.len()
     }
 
-    public method orderFile(position: int): int {
+    public method orderFile(position: int32): int32 {
         return order[position]
     }
 
-    public method recordUnit(start: int, line: int): void {
+    public method recordUnit(start: int32, line: int32): void {
         unitStart.push(start)
         unitLine.push(line)
     }
 
     // Order position of the file that holds unit line `line`.
-    public method unitPosition(line: int): int {
+    public method unitPosition(line: int32): int32 {
         var found = 0
         var position = 0
         while position < unitLine.len() {
@@ -188,13 +188,13 @@ class Project {
         return found
     }
 
-    public method unitFirstLine(position: int): int {
+    public method unitFirstLine(position: int32): int32 {
         return unitLine[position]
     }
 
     // Spelling store offsets are temporary; the path plus this file-local
     // offset remains the same when import traversal changes order.
-    public method unitPositionAtByte(offset: int): int {
+    public method unitPositionAtByte(offset: int32): int32 {
         var found = 0
         var position = 0
         while position < unitStart.len() {
@@ -204,7 +204,7 @@ class Project {
         return found
     }
 
-    public method unitFirstByte(position: int): int {
+    public method unitFirstByte(position: int32): int32 {
         return unitStart[position]
     }
 }

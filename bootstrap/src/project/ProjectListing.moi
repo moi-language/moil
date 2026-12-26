@@ -2,7 +2,7 @@ package mois.compiler.project
 
 enum ListingEntry { Unspecified, File, Directory, Unknown }
 
-func listingEntryId(value: ListingEntry): int {
+func listingEntryId(value: ListingEntry): int32 {
     return match value {
         ListingEntry.Unspecified -> 0,
         ListingEntry.File -> 1,
@@ -17,15 +17,15 @@ func listingEntryId(value: ListingEntry): int {
 class ProjectListing {
     // Permutation that sorts the ranges (starts[i], counts[i]) of `bytes`.
     // Built by insertion into fresh arrays: the root cannot lower `a[i] = v`.
-    public method sortedOrder(bytes: int[], starts: int[], counts: int[], text: ProjectText): int[] {
-        var order: int[] = []
+    public method sortedOrder(bytes: int32[], starts: int32[], counts: int32[], text: ProjectText): int32[] {
+        var order: int32[] = []
         var item = 0
         while item < starts.len() {
             var position = 0
             while position < order.len() && text.compareRange(bytes, starts[order[position]], counts[order[position]], bytes, starts[item], counts[item]) <= 0 {
                 position = position + 1
             }
-            var next: int[] = []
+            var next: int32[] = []
             var index = 0
             while index < order.len() {
                 if index == position { next.push(item) }
@@ -42,9 +42,9 @@ class ProjectListing {
     // Sorted `.moi` file names (directories false) or folder names
     // (directories true) of `folder`, whose listing is `listing` with
     // status 0. Kind 0 (unknown to the file system) is probed.
-    public method names(listing: int[], folder: int[], directories: bool, text: ProjectText): int[] {
-        var starts: int[] = []
-        var counts: int[] = []
+    public method names(listing: int32[], folder: int32[], directories: bool, text: ProjectText): int32[] {
+        var starts: int32[] = []
+        var counts: int32[] = []
         var index = 1
         while index < listing.len() {
             let kind = listing[index]
@@ -64,14 +64,14 @@ class ProjectListing {
             }
             index = end + 1
         }
-        var order: int[] = []
+        var order: int32[] = []
         if listing[0] == 3 {
             var item = 0
             while item < starts.len() { order.push(item); item = item + 1 }
         } else {
             order = sortedOrder(listing, starts, counts, text)
         }
-        var out: int[] = []
+        var out: int32[] = []
         var position = 0
         while position < order.len() {
             var at = 0
@@ -85,12 +85,12 @@ class ProjectListing {
         return out
     }
 
-    private method isFolder(path: int[], text: ProjectText): bool {
+    private method isFolder(path: int32[], text: ProjectText): bool {
         let listing = text.listing(path)
         return listing[0] == 0
     }
 
-    public method nameCount(flat: int[]): int {
+    public method nameCount(flat: int32[]): int32 {
         var count = 0
         var index = 0
         while index < flat.len() {
@@ -100,9 +100,9 @@ class ProjectListing {
         return count
     }
 
-    public method nameAt(flat: int[], which: int): int[] {
+    public method nameAt(flat: int32[], which: int32): int32[] {
         var current = 0
-        var out: int[] = []
+        var out: int32[] = []
         var index = 0
         while index < flat.len() {
             if flat[index] == 0 {

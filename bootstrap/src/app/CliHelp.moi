@@ -10,11 +10,11 @@ enum CliQuery { Version, Targets, Help, Other }
 
 // The seed compares strings by identity. Match command words by content.
 class CliHelp {
-    public method isHelpFlag(word: int[], text: ProjectText): bool {
+    public method isHelpFlag(word: int32[], text: ProjectText): bool {
         return text.same(word,textBytes("--help")) || text.same(word,textBytes("-h"))
     }
 
-    private method query(word: int[], text: ProjectText): CliQuery {
+    private method query(word: int32[], text: ProjectText): CliQuery {
         if text.same(word,textBytes("help")) { return CliQuery.Help }
         if text.negate(text.startsWith(word,[45])) { return CliQuery.Other }
         if text.same(word,textBytes("--version")) || text.same(word,textBytes("-v")) || text.same(word,textBytes("-V")) {
@@ -25,13 +25,13 @@ class CliHelp {
         return CliQuery.Other
     }
 
-    private method version(argc: int): int {
+    private method version(argc: int32): int32 {
         if argc != 1 { return usageError() }
         Console.printline("moil " + cliVersion())
         return 0
     }
 
-    private method targets(argc: int): int {
+    private method targets(argc: int32): int32 {
         if argc != 1 { return usageError() }
         Console.printline("aarch64-apple-darwin")
         Console.printline("aarch64-unknown-linux-gnu")
@@ -39,12 +39,12 @@ class CliHelp {
         return 0
     }
 
-    public method usageError(): int {
+    public method usageError(): int32 {
         Console.printline("Invalid command or option. Run 'moil --help' for usage.")
         return 2
     }
 
-    public method topic(name: int[], text: ProjectText): int {
+    public method topic(name: int32[], text: ProjectText): int32 {
         if text.same(name,textBytes("build")) {
             Console.printline("usage: moil build <entry> [--root-package <name>] [-o <path>]")
             Console.printline("  Default: write .mlbc bytecode beside the entry.")
@@ -86,14 +86,14 @@ class CliHelp {
         return 0
     }
 
-    private method help(argc: int, text: ProjectText): int {
+    private method help(argc: int32, text: ProjectText): int32 {
         if argc == 1 { printUsage(); return 0 }
         if argc == 2 { return topic(textBytes(Runtime.argument(1)),text) }
         return usageError()
     }
 
     // -1 delegates to the ordinary command or legacy file/image path.
-    public method dispatch(first: int[], argc: int, text: ProjectText): int {
+    public method dispatch(first: int32[], argc: int32, text: ProjectText): int32 {
         return match query(first,text) {
             CliQuery.Version -> version(argc),
             CliQuery.Targets -> targets(argc),

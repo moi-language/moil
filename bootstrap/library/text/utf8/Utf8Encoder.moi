@@ -3,7 +3,7 @@ import moilang.library.text.unicode.UnicodeScalar
 
 /// Append one scalar to a stream. Invalid input leaves the output unchanged.
 public class Utf8Encoder {
-    public method append(output: int[], value: int): bool {
+    public method append(output: int32[], value: int32): bool {
         if UnicodeScalar.isValid(value) == false { return false }
         if value < 128 { output.push(value); return true }
         if value < 2048 { output.push(192 + value / 64) }

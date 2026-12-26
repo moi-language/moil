@@ -1,4 +1,11 @@
 # The predecessor resolves functions through their package import.
+# Its int is the source language's int32 alias. Adapt type positions
+# before the generic helpers below, leaving quoted spellings unchanged.
+/int32/ {
+    :integerWidth
+    s/^(([^"]*"([^"\\]|\\.)*")*[^"]*[:<(,>[:space:]])int32([^[:alnum:]_]|$)/\1int\4/
+    t integerWidth
+}
 /^import mois\.compiler\.(analysis\.result|backend\.native)$/b
 /^import mois\.compiler\.[[:alnum:]_]+\./d
 

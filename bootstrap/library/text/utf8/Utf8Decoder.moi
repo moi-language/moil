@@ -2,16 +2,16 @@ package moilang.library.text.utf8
 
 /// Incremental UTF-8 state for one stream. Never buffers input.
 public class Utf8Decoder {
-    private var remaining: int = 0
-    private var point: int = 0
-    private var lower: int = 128
-    private var upper: int = 191
-    private var offset: int = 0
+    private var remaining: int32 = 0
+    private var point: int32 = 0
+    private var lower: int32 = 128
+    private var upper: int32 = 191
+    private var offset: int32 = 0
     private var failed: bool = false
 
     /// Return a Unicode scalar, -1 for an incomplete scalar, or -2 for
     /// malformed input. A failure persists until reset.
-    public method feed(byte: int): int {
+    public method feed(byte: int32): int32 {
         if failed { return -2 }
         if remaining == 0 {
             if byte < 0 || (byte >= 128 && byte < 194) || byte > 244 {
@@ -41,7 +41,7 @@ public class Utf8Decoder {
     }
 
     /// At EOF report the first offending or missing byte, or -1 on success.
-    public method errorOffset(): int {
+    public method errorOffset(): int32 {
         if failed || remaining != 0 { return offset }
         return -1
     }

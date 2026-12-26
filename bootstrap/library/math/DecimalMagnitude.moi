@@ -3,11 +3,11 @@ package moilang.library.math
 // Unsigned base-ten operations on little-endian coefficients. The decimal
 // types own sign, validity, scale selection and underflow policy.
 public class DecimalMagnitude {
-    public method quotientAtScale(digits: int[], shift: int, denominator: int[]): int[] {
-        var empty: int[] = []
+    public method quotientAtScale(digits: int32[], shift: int32, denominator: int32[]): int32[] {
+        var empty: int32[] = []
         if compareMagnitude(denominator, [0]) == 0 { return empty }
-        var dividend: int[] = []
-        var divisor: int[] = []
+        var dividend: int32[] = []
+        var divisor: int32[] = []
         if shift >= 0 {
             dividend = scaledDigits(digits, shift)
             divisor = trimMagnitude(denominator)
@@ -18,13 +18,13 @@ public class DecimalMagnitude {
         return divideMagnitude(dividend, divisor)
     }
 
-    public method maximum(left: int, right: int): int {
+    public method maximum(left: int32, right: int32): int32 {
         if left > right { return left }
         return right
     }
 
-    public method scaledDigits(value: int[], zeros: int): int[] {
-        var result: int[] = []
+    public method scaledDigits(value: int32[], zeros: int32): int32[] {
+        var result: int32[] = []
         var count = 0
         while count < zeros { result.push(0); count = count + 1 }
         var index = 0
@@ -32,8 +32,8 @@ public class DecimalMagnitude {
         return result
     }
 
-    public method addMagnitude(left: int[], right: int[]): int[] {
-        var result: int[] = []
+    public method addMagnitude(left: int32[], right: int32[]): int32[] {
+        var result: int32[] = []
         var carry = 0
         var index = 0
         var count = left.len()
@@ -50,8 +50,8 @@ public class DecimalMagnitude {
         return result
     }
 
-    public method subtractMagnitude(left: int[], right: int[]): int[] {
-        var result: int[] = []
+    public method subtractMagnitude(left: int32[], right: int32[]): int32[] {
+        var result: int32[] = []
         var borrow = 0
         var index = 0
         while index < left.len() {
@@ -65,8 +65,8 @@ public class DecimalMagnitude {
         return trimMagnitude(result)
     }
 
-    public method multiplyMagnitude(left: int[], right: int[]): int[] {
-        var result: int[] = []
+    public method multiplyMagnitude(left: int32[], right: int32[]): int32[] {
+        var result: int32[] = []
         var index = 0
         while index < left.len() + right.len() { result.push(0); index = index + 1 }
         var i = 0
@@ -92,11 +92,11 @@ public class DecimalMagnitude {
         return trimMagnitude(result)
     }
 
-    private method divideMagnitude(dividend: int[], divisor: int[]): int[] {
-        var quotient: int[] = []
+    private method divideMagnitude(dividend: int32[], divisor: int32[]): int32[] {
+        var quotient: int32[] = []
         var index = 0
         while index < dividend.len() { quotient.push(0); index = index + 1 }
-        var remainder: int[] = [0]
+        var remainder: int32[] = [0]
         index = dividend.len() - 1
         while index >= 0 {
             remainder = scaledDigits(remainder, 1)
@@ -112,7 +112,7 @@ public class DecimalMagnitude {
         return trimMagnitude(quotient)
     }
 
-    public method compareMagnitude(left: int[], right: int[]): int {
+    public method compareMagnitude(left: int32[], right: int32[]): int32 {
         let a = trimMagnitude(left)
         let b = trimMagnitude(right)
         if a.len() < b.len() { return -1 }
@@ -126,10 +126,10 @@ public class DecimalMagnitude {
         return 0
     }
 
-    private method trimMagnitude(value: int[]): int[] {
+    private method trimMagnitude(value: int32[]): int32[] {
         var length = value.len()
         while length > 1 && value[length - 1] == 0 { length = length - 1 }
-        var result: int[] = []
+        var result: int32[] = []
         var index = 0
         while index < length { result.push(value[index]); index = index + 1 }
         if result.len() == 0 { result.push(0) }

@@ -31,7 +31,7 @@ import mois.compiler.core.recordAnalysisError
 import mois.compiler.core.spanEq
 import mois.compiler.core.tokenStart
 
-func kindOf(bg: CompilerState, cx: CompilerContext): int {
+func kindOf(bg: CompilerState, cx: CompilerContext): int32 {
     if cx.pos < 0 { return 0 }
     if cx.pos >= bg.tk.len() { return 0 }
     return bg.tk[cx.pos]
@@ -64,7 +64,7 @@ func expectTok(bg: CompilerState, cx: CompilerContext, expected: DeclarationToke
     fail(cx)
 }
 
-func analysisDeclarationStart(src: int[], bg: CompilerState, cx: CompilerContext): bool {
+func analysisDeclarationStart(src: int32[], bg: CompilerState, cx: CompilerContext): bool {
     let k = kindOf(bg, cx)
     if k == declarationTokenId(DeclarationToken.Pulsar) { return scopeModPulsar(bg, cx) }
     if k == declarationTokenId(DeclarationToken.Identifier) && isWord(src, bg.ts[cx.pos], bg.tn[cx.pos], 4, 105, 109, 112, 108, 0, 0, 0, 0, 0, 0, 0, 0) { return true }
@@ -72,7 +72,7 @@ func analysisDeclarationStart(src: int[], bg: CompilerState, cx: CompilerContext
            visibilityModifier(k) || k == declarationTokenId(DeclarationToken.Static)
 }
 
-func analysisStatementStart(k: int): bool {
+func analysisStatementStart(k: int32): bool {
     return k == declarationTokenId(DeclarationToken.Let) || k == declarationTokenId(DeclarationToken.Var) || k == declarationTokenId(DeclarationToken.Return) ||
            k == declarationTokenId(DeclarationToken.If) || k == declarationTokenId(DeclarationToken.While) || k == declarationTokenId(DeclarationToken.OpenBrace) ||
            k == declarationTokenId(DeclarationToken.Break) || k == declarationTokenId(DeclarationToken.Continue) || k == declarationTokenId(DeclarationToken.Match) ||
@@ -81,7 +81,7 @@ func analysisStatementStart(k: int): bool {
 
 // Stop at a boundary at the same brace depth. The caller resumes the shared
 // parser; no separate editor grammar is involved.
-func recoverAnalysis(src: int[], bg: CompilerState, cx: CompilerContext, statement: int, origin: int): void {
+func recoverAnalysis(src: int32[], bg: CompilerState, cx: CompilerContext, statement: int32, origin: int32): void {
     recordAnalysisError(cx)
     cx.failed = 0
     cx.error_expected = 0
@@ -110,14 +110,14 @@ func acceptTok(bg: CompilerState, cx: CompilerContext, expected: DeclarationToke
     }
 }
 
-func peekKind(bg: CompilerState, cx: CompilerContext, dist: int): int {
+func peekKind(bg: CompilerState, cx: CompilerContext, dist: int32): int32 {
     let p = cx.pos + dist
     if p < 0 { return 0 }
     if p >= bg.tk.len() { return 0 }
     return bg.tk[p]
 }
 
-func infixBp(k: int): int {
+func infixBp(k: int32): int32 {
     if k == 27 { return 1 }
     if k == 44 { return 2 }
     if k == 43 { return 3 }
@@ -146,7 +146,7 @@ func atEllipsis(bg: CompilerState, cx: CompilerContext): bool {
     return bg.ts[cx.pos + 2] == bg.ts[cx.pos] + 2
 }
 
-func parseArgs(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func parseArgs(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     if cx.failed != 0 { return -1 }
     expectTok(bg, cx, DeclarationToken.OpenParen)
     var head = -1
@@ -182,7 +182,7 @@ func parseArgs(src: int[], bg: CompilerState, cx: CompilerContext): int {
     return head
 }
 
-func parseArray(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func parseArray(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     if cx.failed != 0 { return -1 }
     let start = tokenStart(bg, cx.pos)
     bump(cx)
@@ -212,7 +212,7 @@ func parseArray(src: int[], bg: CompilerState, cx: CompilerContext): int {
     return node(bg, 8, start, -1, head, -1)
 }
 
-func parseStructLit(src: int[], bg: CompilerState, cx: CompilerContext, lhs: int): int {
+func parseStructLit(src: int32[], bg: CompilerState, cx: CompilerContext, lhs: int32): int32 {
     if cx.failed != 0 { return -1 }
     if lhs < 0 { fail(cx); return -1 }
     let ns = bg.na[lhs]
@@ -256,7 +256,7 @@ func parseStructLit(src: int[], bg: CompilerState, cx: CompilerContext, lhs: int
     return node(bg, 11, ns, nl, head, bg.nc[lhs])
 }
 
-func atStructLit(bg: CompilerState, cx: CompilerContext, lhs: int): bool {
+func atStructLit(bg: CompilerState, cx: CompilerContext, lhs: int32): bool {
     if cx.no_struct != 0 { return false }
     if lhs < 0 { return false }
     if bg.nk[lhs] != 4 && bg.nk[lhs] != 18 { return false }
@@ -269,7 +269,7 @@ func atStructLit(bg: CompilerState, cx: CompilerContext, lhs: int): bool {
 
 // A head (66) or middle (67) ends in two delimiter bytes. Exclude
 // the brace so decodeString can strip one delimiter at either end.
-func parseInterpolation(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func parseInterpolation(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     var result = -1
     while cx.failed == 0 {
         let token = cx.pos
@@ -290,7 +290,7 @@ func parseInterpolation(src: int[], bg: CompilerState, cx: CompilerContext): int
     return -1
 }
 
-func parsePrimary(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func parsePrimary(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     if atTok(bg, cx, DeclarationToken.Identifier) && cx.pos + 1 < bg.tk.len() && bg.tk[cx.pos + 1] == declarationTokenId(DeclarationToken.Arrow) {
         return parseLambda(src, bg, cx)
     }
@@ -362,7 +362,7 @@ func parsePrimary(src: int[], bg: CompilerState, cx: CompilerContext): int {
 // Only treat angles as a call suffix when a complete type list precedes
 // '('. Keep comparisons and shifts intact. Function and method owners
 // are resolved after all declarations are available, including later files.
-func typeArgumentsAhead(src: int[], bg: CompilerState, cx: CompilerContext, callee: int): bool {
+func typeArgumentsAhead(src: int32[], bg: CompilerState, cx: CompilerContext, callee: int32): bool {
     if peekKind(bg, cx, 1) != declarationTokenId(DeclarationToken.Identifier) { return false }
     let s = bg.ts[cx.pos + 1]
     let n = bg.tn[cx.pos + 1]
@@ -389,9 +389,9 @@ func typeArgumentsAhead(src: int[], bg: CompilerState, cx: CompilerContext, call
     return false
 }
 
-func parseTypeArguments(src: int[], bg: CompilerState, cx: CompilerContext, base: int): int {
+func parseTypeArguments(src: int32[], bg: CompilerState, cx: CompilerContext, base: int32): int32 {
     bump(cx)
-    var arguments: int[] = []
+    var arguments: int32[] = []
     var reading = 1
     while reading == 1 && cx.failed == 0 {
         arguments.push(parseType(src, bg, cx))
@@ -402,7 +402,7 @@ func parseTypeArguments(src: int[], bg: CompilerState, cx: CompilerContext, base
     return internGenericType(bg, base, arguments)
 }
 
-func parsePostfix(src: int[], bg: CompilerState, cx: CompilerContext, lhs: int): int {
+func parsePostfix(src: int32[], bg: CompilerState, cx: CompilerContext, lhs: int32): int32 {
     var cur = lhs
     var go = 1
     while go == 1 {
@@ -476,7 +476,7 @@ func parsePostfix(src: int[], bg: CompilerState, cx: CompilerContext, lhs: int):
     return cur
 }
 
-func parseExpr(src: int[], bg: CompilerState, cx: CompilerContext, min_bp: int): int {
+func parseExpr(src: int32[], bg: CompilerState, cx: CompilerContext, min_bp: int32): int32 {
     if cx.failed != 0 { return -1 }
     var lhs = parsePostfix(src, bg, cx, parsePrimary(src, bg, cx))
     var go = 1
@@ -513,7 +513,7 @@ func parseExpr(src: int[], bg: CompilerState, cx: CompilerContext, min_bp: int):
 }
 
 // Diagnose imported function collisions before either IR or bytecode emission.
-func checkAmbiguousCalls(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func checkAmbiguousCalls(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     var nodeIndex = 0
     while nodeIndex < bg.nk.len() {
         if bg.nk[nodeIndex] == 7 {
@@ -539,7 +539,7 @@ func checkAmbiguousCalls(src: int[], bg: CompilerState, cx: CompilerContext): in
     return 0
 }
 
-func wideConversion(src: int[], s: int, n: int): int {
+func wideConversion(src: int32[], s: int32, n: int32): int32 {
     if n < 6 || n > 8 || (src[s + n - 1] != 56 && src[s + n - 1] != 54) { return 0 }
     if sourceWord(src, s, n, "int128") { return signed128Code() }
     if sourceWord(src, s, n, "uint128") { return unsigned128Code() }
@@ -550,7 +550,7 @@ func wideConversion(src: int[], s: int, n: int): int {
     return 0
 }
 
-func typeCode(src: int[], bg: CompilerState, s: int, n: int): int {
+func typeCode(src: int32[], bg: CompilerState, s: int32, n: int32): int32 {
     let wide = wideConversion(src, s, n)
     if wideNumber(wide) { return wide }
     if isWord(src, s, n, 7, 102, 108, 111, 97, 116, 54, 52, 0, 0, 0, 0, 0) { return float64Code() }
@@ -576,7 +576,7 @@ func typeCode(src: int[], bg: CompilerState, s: int, n: int): int {
     return 0
 }
 
-func typeParameterCode(src: int[], bg: CompilerState, scope: int, s: int, n: int): int {
+func typeParameterCode(src: int32[], bg: CompilerState, scope: int32, s: int32, n: int32): int32 {
     var index = 0
     while index < bg.tp_scope.len() {
         if bg.tp_scope[index] == scope && spanEq(src, bg.tp_ns[index], bg.tp_nl[index], s, n) {
@@ -587,7 +587,7 @@ func typeParameterCode(src: int[], bg: CompilerState, scope: int, s: int, n: int
     return 0
 }
 
-func parseType(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func parseType(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     if atTok(bg, cx, DeclarationToken.Function) { return parseCallableType(src, bg, cx) }
     if cx.failed != 0 { return 0 }
     if atTok(bg, cx, DeclarationToken.Ampersand) { bump(cx) }
@@ -644,10 +644,10 @@ func parseType(src: int[], bg: CompilerState, cx: CompilerContext): int {
     return scopeTypeSuffix(src, bg, cx, code)
 }
 
-func parseCallableType(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func parseCallableType(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     bump(cx)
     expectTok(bg, cx, DeclarationToken.OpenParen)
-    var parameters: int[] = []
+    var parameters: int32[] = []
     while cx.failed == 0 && atTok(bg, cx, DeclarationToken.CloseParen) == false {
         parameters.push(parseType(src, bg, cx))
         if atTok(bg, cx, DeclarationToken.Comma) == false { break }
@@ -658,7 +658,7 @@ func parseCallableType(src: int[], bg: CompilerState, cx: CompilerContext): int 
     return callableType(bg, parameters, parseType(src, bg, cx))
 }
 
-func lambdaAhead(bg: CompilerState, start: int): bool {
+func lambdaAhead(bg: CompilerState, start: int32): bool {
     var i = start + 1
     while i + 1 < bg.tk.len() {
         let k = bg.tk[i]
@@ -672,10 +672,10 @@ func lambdaAhead(bg: CompilerState, start: int): bool {
     return false
 }
 
-func parseLambda(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func parseLambda(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     let start = bg.ts[cx.pos]
-    var names: int[] = []
-    var parameters: int[] = []
+    var names: int32[] = []
+    var parameters: int32[] = []
     if atTok(bg, cx, DeclarationToken.Identifier) {
         names.push(cx.pos)
         parameters.push(0)
@@ -712,11 +712,11 @@ func parseLambda(src: int[], bg: CompilerState, cx: CompilerContext): int {
         i = i + 1
     }
     let signature = callableType(bg, parameters, 0)
-    bg.lambdas.push(CallableBody(signature, body, -1, names, first, cx.pos, emptyArray<int>(), emptyArray<int>(), emptyArray<int>(), 0))
+    bg.lambdas.push(CallableBody(signature, body, -1, names, first, cx.pos, emptyArray<int32>(), emptyArray<int32>(), emptyArray<int32>(), 0))
     return node(bg, 61, start, bg.lambdas.len() - 1, -1, -1)
 }
 
-func constrainLambda(src: int[], bg: CompilerState, names: int[], types: int[], lhs: int, rhs: int): void {
+func constrainLambda(src: int32[], bg: CompilerState, names: int32[], types: int32[], lhs: int32, rhs: int32): void {
     if lhs < 0 || rhs < 0 || bg.nk[lhs] != 4 { return }
     var ty = 0
     if bg.nk[rhs] == 1 { ty = -7 }
@@ -730,7 +730,7 @@ func constrainLambda(src: int[], bg: CompilerState, names: int[], types: int[], 
     }
 }
 
-func pointerReceiver(src: int[], bg: CompilerState, ty: int): bool {
+func pointerReceiver(src: int32[], bg: CompilerState, ty: int32): bool {
     let owner = genericTypeBase(bg, ty)
     if owner < 0 || owner >= bg.st_kind.len() { return false }
     var index = 0

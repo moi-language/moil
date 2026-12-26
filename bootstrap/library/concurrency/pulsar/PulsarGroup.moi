@@ -7,15 +7,15 @@ import moilang.library.core.Failure
 public class PulsarGroup<T> {
     private var tasks: Pulsar<T>[] = []
     private var pending: bool[] = []
-    private var remaining: int = 0
+    private var remaining: int32 = 0
     public constructor() {}
     public method add(task: Pulsar<T>): void {
         tasks.push(task)
         pending.push(true)
         remaining = remaining + 1
     }
-    public method count(): int { return tasks.len() }
-    public method pendingCount(): int { return remaining }
+    public method count(): int32 { return tasks.len() }
+    public method pendingCount(): int32 { return remaining }
     public method cancelAll(): void {
         var i = 0
         while i < tasks.len() {

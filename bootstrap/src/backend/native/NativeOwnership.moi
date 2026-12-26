@@ -13,12 +13,12 @@ import mois.compiler.backend
 // Methods that emit code take the NativeAssembly as a parameter.
 class NativeOwnership {
     public var slots: NativeSlot[]
-    public var depth: int
-    public var counting: int
-    public var reachable: int
-    public var jumpTargets: int[]
-    public var targetOffsets: int[]
-    public var targetDepths: int[]
+    public var depth: int32
+    public var counting: int32
+    public var reachable: int32
+    public var jumpTargets: int32[]
+    public var targetOffsets: int32[]
+    public var targetDepths: int32[]
 
     // Starts the model for one function body.
     public method begin(instrumented: bool): void {
@@ -33,7 +33,7 @@ class NativeOwnership {
     // writes them in instrumented functions, so runtime methods keep them
     // intact. Runtime methods never hold a value across a call and use
     // scratch registers instead.
-    public method stash(register: int): string {
+    public method stash(register: int32): string {
         if counting != 0 {
             if register == 19 { return "x19" }
             if register == 20 { return "x20" }
@@ -50,7 +50,7 @@ class NativeOwnership {
         return "x8"
     }
 
-    public method pushSlot(origin: int): void {
+    public method pushSlot(origin: int32): void {
         if depth == slots.len() {
             slots.push(NativeSlot(origin))
         } else {
@@ -61,27 +61,27 @@ class NativeOwnership {
 
     // The seed cannot call a method on an array element, so slots are read
     // and written through methods that take the slot as a typed parameter.
-    private method setOrigin(slot: NativeSlot, value: int): void {
+    private method setOrigin(slot: NativeSlot, value: int32): void {
         slot.origin = value
     }
 
-    private method originOf(slot: NativeSlot): int {
+    private method originOf(slot: NativeSlot): int32 {
         return slot.origin
     }
 
-    public method popSlot(): int {
+    public method popSlot(): int32 {
         if depth == 0 { return -1 }
         depth = depth - 1
         return originOf(slots[depth])
     }
 
-    public method origin(fromTop: int): int {
+    public method origin(fromTop: int32): int32 {
         let index = depth - 1 - fromTop
         if index < 0 { return -1 }
         return originOf(slots[index])
     }
 
-    public method own(fromTop: int): void {
+    public method own(fromTop: int32): void {
         let index = depth - 1 - fromTop
         if index >= 0 { setOrigin(slots[index], -1) }
     }
@@ -121,12 +121,12 @@ class NativeOwnership {
         output.label(skip)
     }
 
-    public method releaseIfOwned(output: NativeAssembly, origin: int, payload: string, tag: string): void {
+    public method releaseIfOwned(output: NativeAssembly, origin: int32, payload: string, tag: string): void {
         if origin < 0 { release(output, payload, tag) }
     }
 
     // Turns the borrow at fromTop into an owner.
-    public method upgrade(output: NativeAssembly, fromTop: int): void {
+    public method upgrade(output: NativeAssembly, fromTop: int32): void {
         if origin(fromTop) < 0 { return }
         own(fromTop)
         if counting == 0 { return }
@@ -135,7 +135,7 @@ class NativeOwnership {
         retain(output, "x0", "x1")
     }
 
-    public method upgradeRange(output: NativeAssembly, first: int, count: int): void {
+    public method upgradeRange(output: NativeAssembly, first: int32, count: int32): void {
         var fromTop = first
         while fromTop < first + count {
             upgrade(output, fromTop)
@@ -148,7 +148,7 @@ class NativeOwnership {
     }
 
     // Before local `slot` is overwritten, borrows of it must own their value.
-    public method upgradeOrigin(output: NativeAssembly, slot: int): void {
+    public method upgradeOrigin(output: NativeAssembly, slot: int32): void {
         var fromTop = 0
         while fromTop < depth {
             if origin(fromTop) == slot { upgrade(output, fromTop) }
@@ -168,10 +168,10 @@ class NativeOwnership {
     }
 
     // Jump targets of the current function, as code offsets.
-    public method collectTargets(image: NativeImage, codeStart: int, codeLength: int): void {
-        var targets: int[] = []
-        var offsets: int[] = []
-        var depths: int[] = []
+    public method collectTargets(image: NativeImage, codeStart: int32, codeLength: int32): void {
+        var targets: int32[] = []
+        var offsets: int32[] = []
+        var depths: int32[] = []
         jumpTargets = targets
         targetOffsets = offsets
         targetDepths = depths
@@ -186,7 +186,7 @@ class NativeOwnership {
         }
     }
 
-    private method isTarget(offset: int): bool {
+    private method isTarget(offset: int32): bool {
         var index = 0
         while index < jumpTargets.len() {
             if jumpTargets[index] == offset { return true }
@@ -196,12 +196,12 @@ class NativeOwnership {
     }
 
     // Records the stack depth that a jump carries to its target.
-    public method recordJump(target: int): void {
+    public method recordJump(target: int32): void {
         targetOffsets.push(target)
         targetDepths.push(depth)
     }
 
-    private method recordedDepth(target: int): int {
+    private method recordedDepth(target: int32): int32 {
         var index = 0
         while index < targetOffsets.len() {
             if targetOffsets[index] == target { return targetDepths[index] }
@@ -213,7 +213,7 @@ class NativeOwnership {
     // At a jump target every slot is an owner on every incoming edge, so the
     // model agrees on all paths. Code after an unconditional transfer that
     // is not a target is unreachable; it starts with an empty stack.
-    public method enter(output: NativeAssembly, offset: int): void {
+    public method enter(output: NativeAssembly, offset: int32): void {
         if isTarget(offset) {
             if reachable != 0 {
                 upgradeAll(output)

@@ -17,7 +17,7 @@ public class SystemClock : WallClock {
         return SystemClock.decode(wallClock(""))
     }
 
-    private static method failure(status: int): ClockError {
+    private static method failure(status: int32): ClockError {
         return match status {
             1 -> ClockError(ClockErrorKind.Unavailable),
             3 -> ClockError(ClockErrorKind.InvalidOffset),
@@ -29,7 +29,7 @@ public class SystemClock : WallClock {
 
     /// Decode [UTC epoch day, UTC second of day, millisecond, minutes east, 0]
     /// or a single failure status. An unknown status is a failed read.
-    public static method decode(raw: int[]): Result<ClockReading, ClockError> {
+    public static method decode(raw: int32[]): Result<ClockReading, ClockError> {
         if raw.len() == 1 { return Failure(SystemClock.failure(raw[0])) }
         if raw.len() != 5 { return Failure(ClockError(ClockErrorKind.ReadFailure)) }
         if raw[4] != 0 || raw[1] < 0 || raw[1] >= 86400 || raw[2] < 0 || raw[2] >= 1000 {

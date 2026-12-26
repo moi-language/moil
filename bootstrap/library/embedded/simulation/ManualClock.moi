@@ -2,10 +2,10 @@ package moilang.library.embedded.simulation
 import moilang.library.time.MonotonicClock
 
 public class ManualClock : MonotonicClock {
-    private var now: int = 0
+    private var now: int32 = 0
     public constructor() {}
-    public method milliseconds(): int { return now }
-    public method advanceTo(timestamp: int): bool {
+    public method milliseconds(): int32 { return now }
+    public method advanceTo(timestamp: int32): bool {
         if timestamp < now { return false }
         now = timestamp
         return true

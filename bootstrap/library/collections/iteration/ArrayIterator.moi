@@ -5,8 +5,8 @@ import moilang.library.collections.iteration.MutableIterator
 /// Traverses the supplied storage. Structural changes invalidate a live traversal.
 public class ArrayIterator<T> : Iterator<T>, MutableIterator<T> {
     private var items: T[]
-    private var limit: int
-    private var index: int = -1
+    private var limit: int32
+    private var index: int32 = -1
 
     public constructor(values: T[]) {
         limit = values.len()

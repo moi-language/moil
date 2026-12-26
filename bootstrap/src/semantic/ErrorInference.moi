@@ -16,7 +16,7 @@ import mois.compiler.core.isWord
 import mois.compiler.core.spanEq
 import mois.compiler.core.tokenStart
 
-func errorEffectHas(bg: CompilerState, functionIndex: int, errorType: int): bool {
+func errorEffectHas(bg: CompilerState, functionIndex: int32, errorType: int32): bool {
     var index = 0
     while index < bg.errorEffectFunction.len() {
         if bg.errorEffectFunction[index] == functionIndex && bg.errorEffectType[index] == errorType { return true }
@@ -25,19 +25,19 @@ func errorEffectHas(bg: CompilerState, functionIndex: int, errorType: int): bool
     return false
 }
 
-func errorEffectAdd(bg: CompilerState, functionIndex: int, errorType: int): bool {
+func errorEffectAdd(bg: CompilerState, functionIndex: int32, errorType: int32): bool {
     if functionIndex < 0 || errorType == 0 || errorEffectHas(bg, functionIndex, errorType) { return false }
     bg.errorEffectFunction.push(functionIndex)
     bg.errorEffectType.push(errorType)
     return true
 }
 
-func errorTypeCanPropagate(src: int[], bg: CompilerState, expectedType: int, actualType: int): bool {
+func errorTypeCanPropagate(src: int32[], bg: CompilerState, expectedType: int32, actualType: int32): bool {
     if expectedType == actualType { return true }
     return implementsContract(src, bg, expectedType, actualType)
 }
 
-func errorEffectFunctionAt(bg: CompilerState, sourceOffset: int): int {
+func errorEffectFunctionAt(bg: CompilerState, sourceOffset: int32): int32 {
     var owner = -1
     var ownerStart = -1
     var index = 0
@@ -51,7 +51,7 @@ func errorEffectFunctionAt(bg: CompilerState, sourceOffset: int): int {
     return owner
 }
 
-func errorEffectReceiverType(src: int[], bg: CompilerState, functionIndex: int, receiver: int): int {
+func errorEffectReceiverType(src: int32[], bg: CompilerState, functionIndex: int32, receiver: int32): int32 {
     if receiver < 0 { return 0 }
     if bg.nk[receiver] == 4 {
         if functionIndex >= 0 && isWord(src, bg.na[receiver], bg.nb[receiver], 4, 116, 104, 105, 115, 0, 0, 0, 0, 0, 0, 0, 0) {
@@ -71,7 +71,7 @@ func errorEffectReceiverType(src: int[], bg: CompilerState, functionIndex: int, 
     return 0
 }
 
-func errorEffectCallTarget(src: int[], bg: CompilerState, functionIndex: int, call: int): int {
+func errorEffectCallTarget(src: int32[], bg: CompilerState, functionIndex: int32, call: int32): int32 {
     if call < 0 || bg.nk[call] != 7 { return -1 }
     let callee = bg.nb[call]
     if callee < 0 { return -1 }
@@ -85,7 +85,7 @@ func errorEffectCallTarget(src: int[], bg: CompilerState, functionIndex: int, ca
     return -1
 }
 
-func errorEffectAddEdge(bg: CompilerState, caller: int, callee: int): void {
+func errorEffectAddEdge(bg: CompilerState, caller: int32, callee: int32): void {
     if caller < 0 || callee < 0 { return }
     var index = 0
     while index < bg.errorCallFrom.len() {
@@ -96,7 +96,7 @@ func errorEffectAddEdge(bg: CompilerState, caller: int, callee: int): void {
     bg.errorCallTo.push(callee)
 }
 
-func errorEffectAddCallTargets(src: int[], bg: CompilerState, caller: int, target: int): void {
+func errorEffectAddCallTargets(src: int32[], bg: CompilerState, caller: int32, target: int32): void {
     if target < 0 || target >= bg.fn_own.len() { return }
     let owner = bg.fn_own[target]
     if owner < 0 || owner >= bg.st_kind.len() || (bg.st_kind[owner] != 2 && bg.st_kind[owner] != 4) {
@@ -127,11 +127,11 @@ func errorEffectAddCallTargets(src: int[], bg: CompilerState, caller: int, targe
 // Collect the effects exposed by Result-returning functions and explicit
 // postfix propagation. Call edges are then closed transitively, including
 // mutually recursive methods.
-func inferFunctionErrorEffects(src: int[], bg: CompilerState, cx: CompilerContext): int {
-    bg.errorEffectFunction = emptyArray<int>()
-    bg.errorEffectType = emptyArray<int>()
-    bg.errorCallFrom = emptyArray<int>()
-    bg.errorCallTo = emptyArray<int>()
+func inferFunctionErrorEffects(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
+    bg.errorEffectFunction = emptyArray<int32>()
+    bg.errorEffectType = emptyArray<int32>()
+    bg.errorCallFrom = emptyArray<int32>()
+    bg.errorCallTo = emptyArray<int32>()
     var functionIndex = 0
     while functionIndex < bg.fn_return_ty.len() {
         let declaredError = errorResultType(src, bg, bg.fn_return_ty[functionIndex])

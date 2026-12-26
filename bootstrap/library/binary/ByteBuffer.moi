@@ -4,10 +4,10 @@ import moilang.library.binary.Octet
 /// Immutable copy of unsigned octets. Invalid input produces an invalid,
 /// empty buffer. Check isValid() to distinguish it from an empty payload.
 public class ByteBuffer {
-    private var storage: int[] = []
+    private var storage: int32[] = []
     private var valid: bool = false
 
-    public constructor(values: int[]) {
+    public constructor(values: int32[]) {
         let octet = Octet()
         var index = 0
         while index < values.len() {
@@ -23,15 +23,15 @@ public class ByteBuffer {
     }
 
     public method isValid(): bool { return valid }
-    public method count(): int { return storage.len() }
+    public method count(): int32 { return storage.len() }
 
-    public method at(index: int): int {
+    public method at(index: int32): int32 {
         if index < 0 || index >= storage.len() { return -1 }
         return storage[index]
     }
 
-    public method values(): int[] {
-        var result: int[] = []
+    public method values(): int32[] {
+        var result: int32[] = []
         var index = 0
         while index < storage.len() {
             result.push(storage[index])

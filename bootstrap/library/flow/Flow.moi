@@ -56,12 +56,12 @@ public class Flow<T> {
     public static method fromTreeKeys<K, V>(source: Tree<K, V>): Flow<K> { return Flow.owned(source.orderedKeys()) }
 
     // Zero-argument numeric operations on Flow<int> use the same traversal as other types.
-    private static method sumIntegers(source: Flow<int>): int {
+    private static method sumIntegers(source: Flow<int32>): int32 {
         return source.reduce(0, (total, item) -> total + item)
     }
 
-    private static method sortIntegers(source: Flow<int>): Flow<int> {
-        return source.sorted((a: int, b: int) -> a < b)
+    private static method sortIntegers(source: Flow<int32>): Flow<int32> {
+        return source.sorted((a: int32, b: int32) -> a < b)
     }
 
     /// Materializes a stable sorted snapshot with the supplied ordering.
@@ -101,7 +101,7 @@ public class Flow<T> {
     }
 
     /// Takes at most n elements, or a prefix selected by limit(predicate).
-    public method limit(n: int): Flow<T> {
+    public method limit(n: int32): Flow<T> {
         let source = visit
         return Flow<T>((sink) -> {
             if n <= 0 { return }
@@ -114,7 +114,7 @@ public class Flow<T> {
         })
     }
 
-    public method skip(n: int): Flow<T> {
+    public method skip(n: int32): Flow<T> {
         let source = visit
         return Flow<T>((sink) -> {
             let left = [n]
@@ -180,14 +180,14 @@ public class Flow<T> {
     }
 
     /// Counts all elements or those selected by count(predicate).
-    public method count(): int {
+    public method count(): int32 {
         let result = [0]
         let source = visit
         source((item) -> { result[0] = result[0] + 1; return true })
         return result[0]
     }
 
-    public method countIf(predicate: func(T) -> bool): int {
+    public method countIf(predicate: func(T) -> bool): int32 {
         return filter(predicate).count()
     }
 
@@ -224,7 +224,7 @@ public class Flow<T> {
 
     /// Submits up to 16 isolated chunks. Returns the number submitted.
     /// Ordered stages finish before workers start. External effects may interleave.
-    public method parallelForEach(workers: int, consumer: func(T) -> void): int {
+    public method parallelForEach(workers: int32, consumer: func(T) -> void): int32 {
         if workers <= 0 { return 0 }
         let values = toArray()
         let tasks = FlowPartitions.count(values.len(), workers, false)

@@ -13,12 +13,12 @@ func runtimePath(path: string): string {
     return root + "/" + path
 }
 
-public func runtimeManifest(): int[] {
+public func runtimeManifest(): int32[] {
     return readBytes(runtimePath("bootstrap/runtime-modules.list"))
 }
 
-func manifestPath(data: int[], start: int, count: int): string {
-    var bytes: int[] = []
+func manifestPath(data: int32[], start: int32, count: int32): string {
+    var bytes: int32[] = []
     var index = 0
     while index < count {
         bytes.push(data[start + index])
@@ -55,7 +55,7 @@ func startBuildProgress(files: string[]): void {
     Console.print("Progress [                    ] 0%")
 }
 
-func updateBuildProgress(completed: int, total: int, file: string): void {
+func updateBuildProgress(completed: int32, total: int32, file: string): void {
     let percent = completed * 100 / total
     let filled = percent / 5
     Console.print("\r")
@@ -72,21 +72,21 @@ func updateBuildProgress(completed: int, total: int, file: string): void {
     if completed == total { Console.printline("") }
 }
 
-func isPackageLine(data: int[], start: int, end: int): bool {
+func isPackageLine(data: int32[], start: int32, end: int32): bool {
     if end - start < 8 { return false }
     if data[start] != 112 || data[start + 1] != 97 || data[start + 2] != 99 || data[start + 3] != 107 { return false }
     if data[start + 4] != 97 || data[start + 5] != 103 || data[start + 6] != 101 || data[start + 7] != 32 { return false }
     return true
 }
 
-func isImportLine(data: int[], start: int, end: int): bool {
+func isImportLine(data: int32[], start: int32, end: int32): bool {
     if end - start < 7 { return false }
     if data[start] != 105 || data[start + 1] != 109 || data[start + 2] != 112 { return false }
     if data[start + 3] != 111 || data[start + 4] != 114 || data[start + 5] != 116 || data[start + 6] != 32 { return false }
     return true
 }
 
-func appendFile(output: int[], path: string): bool {
+func appendFile(output: int32[], path: string): bool {
     let part = readBytes(path)
     if part.len() == 0 { Console.printline("missing or empty runtime file: " + path); return false }
     var i = 0
@@ -113,7 +113,7 @@ func appendFile(output: int[], path: string): bool {
 }
 
 // Runtime sources are still appended for native program compilation.
-public func appendNativeRuntime(source: int[], files: string[], progress: bool): bool {
+public func appendNativeRuntime(source: int32[], files: string[], progress: bool): bool {
     if files.len() == 0 { Console.printline("missing native runtime manifest"); return false }
     source.push(10)
     if progress { startBuildProgress(files) }

@@ -73,5 +73,21 @@ func main(): int {
     if rejects("package example\nfunc main():int {var i:int let a=[0] a[i]=(i=0) return 42}\n", 4049) == false { return 57 }
     if rejects("package example\nfunc unsafe(flag: bool): int { var n: int let b = flag && (n = 42) == 42 return n } func main(): int { return unsafe(false) }\n", 4049) == false { return 58 }
     if rejects("package example\nfunc main(): int { var n: int for i in [0,1] { if i == 0 { break } else { n = 42 } } return n }\n", 4049) == false { return 59 }
+    if rejects("package example\nfunc main():int32 {var b=false var n:int32 if b {n=42} b=true if b {return n} return 0}\n", 4049) == false { return 60 }
+    if rejects("package example\nfunc main():int32 {var n:int32 for i in 0 { n=42 } return n}\n", 4049) == false { return 61 }
+    if rejects("package example\nfunc main():int32 {let a=[42] for i in 2 {let b=a} return 42}\n", 5001) == false { return 62 }
+    if rejects("package example\nfunc main():int32 {let a=[42] for i in 1 {let b=a} return a[0]}\n", 5001) == false { return 63 }
+    if rejects("package example\nfunc main():int32 {let f:func(bool)->int32 = (b)->{if b {return 42}} return f(false)}\n", 4019) == false { return 64 }
+    if rejects("package example\nclass X {public method make():int32[] {return [42]}} func main():int32 {let x=X() let a=x.make() let b=a return a[0]}\n", 5001) == false { return 65 }
+    if rejects("package example\nclass X {public static method make():int32[] {return [42]}} func main():int32 {let a=X.make() let b=a return a[0]}\n", 5001) == false { return 66 }
+    if rejects("package example\nfunc identity<T>(v:T):T {return v} func main():int32 {let a=identity([42]) let b=a return a[0]}\n", 5001) == false { return 67 }
+    if rejects("package example\nfunc identity<T>(v:T):T {return v} func main():int32 {let a=identity<int32[]>([42]) let b=a return a[0]}\n", 5001) == false { return 68 }
+    if rejects("package example\nfunc main():int32 {let f:func()->int32[] = ()->[42] let a=f() let b=a return a[0]}\n", 5001) == false { return 69 }
+    if rejects("package example\nclass X { public var items:int32[] } func main():int32 {let x=X([42]) let f:func(X)->int32 = (v)->{let a=v.items return a[0]} return f(x)}\n", 5002) == false { return 70 }
+    if rejects("package example\nclass X {public var n:int32} func main():int32 {var a:X let ref=a::n return 42}\n", 4049) == false { return 71 }
+    if rejects("package example\nclass X {public var n:int32} func main():int32 {let a=X(42) let b=a let ref=a::n return 42}\n", 5001) == false { return 72 }
+    if rejects("package example\nfunc main():int32 {let n:int8=128 return 42}\n", 4047) == false { return 73 }
+    if rejects("package example\nfunc main():int32 {let n:uint16=65536 return 42}\n", 4047) == false { return 74 }
+    if rejects("package example\nfunc main():int32 {var a:int32[] let b=(a=[42]) let c=b return b[0]}\n", 5001) == false { return 75 }
     return 42
 }

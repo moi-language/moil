@@ -10,34 +10,34 @@ import moilang.library.runtime.Runtime
 // native compiler sources (Makefile NATIVE_COMPILER_SOURCES) leave this file
 // out, so the native compiler lowers `read_dir` to RUNTIME_CALL 9 and lists
 // folders through the host.
-public func read_dir(path: string): int[] {
+public func read_dir(path: string): int32[] {
     return [2]
 }
 
 // The transitional executor cannot distinguish read errors from EOF.
-public func readChecked(path: string): int[] {
+public func readChecked(path: string): int32[] {
     return [5]
 }
 
-public func fileStat(path: string): int[] {
+public func fileStat(path: string): int32[] {
     return [5]
 }
 
 // The predecessor cannot distinguish absence, EOF or failed output.
-public func envChecked(value: string): int[] { return [5] }
-public func stdinChecked(value: string): int[] { return [5] }
-public func stdoutWrite(value: string): int[] { return [5] }
-public func stderrWrite(value: string): int[] { return [5] }
-public func envChange(value: string): int[] { return [5] }
-public func runProgram(value: string): int[] { return [5] }
+public func envChecked(value: string): int32[] { return [5] }
+public func stdinChecked(value: string): int32[] { return [5] }
+public func stdoutWrite(value: string): int32[] { return [5] }
+public func stderrWrite(value: string): int32[] { return [5] }
+public func envChange(value: string): int32[] { return [5] }
+public func runProgram(value: string): int32[] { return [5] }
 
 // The Windows seed bundle binds this hook to the system clock. An older
 // seed or a host without dynamic timezone conversion cannot supply it.
-func moisSeedWin32CivilClock(fields: int[]): bool { return false }
+func moisSeedWin32CivilClock(fields: int32[]): bool { return false }
 
 // The host supplies [UTC day, UTC milliseconds of day, local day, local
 // milliseconds of day], with days counted from the FILETIME epoch.
-func seedCivilClockFields(fields: int[]): int[] {
+func seedCivilClockFields(fields: int32[]): int32[] {
     if fields.len() != 4 { return [2] }
     let dayDelta = fields[2] - fields[0]
     let utc = fields[1]
@@ -51,8 +51,8 @@ func seedCivilClockFields(fields: int[]): int[] {
     return [fields[0] - unixEpochDay, utc / 1000, utc % 1000, delta / 60000, 0]
 }
 
-public func wallClock(request: string): int[] {
-    var fields: int[] = []
+public func wallClock(request: string): int32[] {
+    var fields: int32[] = []
     if moisSeedWin32CivilClock(fields) == false { return [5] }
     return seedCivilClockFields(fields)
 }
@@ -67,21 +67,21 @@ func seedTextPath(): string {
     return directory + "/moil-seed-text.bin"
 }
 
-public func textBytes(value: string): int[] {
+public func textBytes(value: string): int32[] {
     let path = seedTextPath()
     if Runtime.writeText(path, value) { return readBytes(path) }
-    var empty: int[] = []
+    var empty: int32[] = []
     return empty
 }
 
-public func bytesText(bytes: int[]): string {
+public func bytesText(bytes: int32[]): string {
     let path = seedTextPath()
     write_bytes(path, bytes)
     return Runtime.readText(path)
 }
 
 // No worker completion channel in the transitional executor.
-public func taskError(failure: int): bool {
+public func taskError(failure: int32): bool {
     return false
 }
 

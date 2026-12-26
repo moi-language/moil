@@ -73,8 +73,36 @@ func unpack(event: Event): int {
     }
 }
 
-func main(): int {
+func correlated(flag: bool): int32 {
+    var answer: int32
+    if flag { answer = 42 }
+    if !flag { answer = 21 + 21 }
+    let data = [answer]
+    if flag { let moved = data return moved[0] }
+    return data[0]
+}
+
+func literalLoops(): int32 {
+    var result: int32
+    for i in 3 { result = 40 + i }
+    let data = [result]
+    for i in 0 { let unused = data }
+    for i in [0] { let moved = data return moved[i] }
+}
+
+func preciseLiterals(): int32 {
+    let a: int8 = -128 let b: uint8 = 255
+    let c: int16 = -32768 let d: uint16 = 65535
+    let e: int32 = -2147483648 let f: uint32 = 4294967295
+    if a != -128 || b != 255 || c != -32768 || d != 65535 { return 0 }
+    if e != -2147483648 || f != 4294967295 { return 0 }
+    return 42
+}
+
+func main(): int32 {
     defer { Console.printline("done") }
+    if correlated(true) != 42 || correlated(false) != 42 { return 1 }
+    if literalLoops() != 42 || preciseLiterals() != 42 { return 1 }
     if orderedReads() != 42 { return 1 }
     if conditionalReads(true) != 42 || conditionalReads(false) != 42 { return 1 }
     if loopPaths(true) != 42 || loopPaths(false) != 42 { return 1 }

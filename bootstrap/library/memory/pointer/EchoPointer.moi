@@ -9,12 +9,12 @@ import moilang.library.memory.pointer.OrbitPointer
 // Local observers only. A concurrent promotion requires a different control block.
 public class EchoPointer<T> {
     private var slot: T[]
-    private var counts: int[]
+    private var counts: int32[]
     private var active: bool
 
     public method isAlive(): bool { return active && slot.len() == 1 }
     public method isExpired(): bool { return !active || slot.len() == 0 }
-    public method ownerCount(): int { return counts[0] }
+    public method ownerCount(): int32 { return counts[0] }
 
     public method acquire(): Option<OrbitPointer<T>> {
         if !isAlive() { return Option<OrbitPointer<T>>() }

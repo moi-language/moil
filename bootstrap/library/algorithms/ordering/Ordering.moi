@@ -8,14 +8,14 @@ public class Ordering<T> : Comparator<T> {
 
     public constructor(less: func(T, T) -> bool) { precedes = less }
 
-    public method compare(left: T, right: T): int {
+    public method compare(left: T, right: T): int32 {
         let less = precedes
         if less(left, right) { return -1 }
         if less(right, left) { return 1 }
         return 0
     }
 
-    private method bound(values: T[], target: T, upper: bool): int {
+    private method bound(values: T[], target: T, upper: bool): int32 {
         let less = precedes
         var low = 0
         var high = values.len()
@@ -30,11 +30,11 @@ public class Ordering<T> : Comparator<T> {
         return low
     }
 
-    public method lowerBound(values: T[], target: T): int {
+    public method lowerBound(values: T[], target: T): int32 {
         return this.bound(values, target, false)
     }
 
-    public method upperBound(values: T[], target: T): int {
+    public method upperBound(values: T[], target: T): int32 {
         return this.bound(values, target, true)
     }
 
@@ -49,7 +49,7 @@ public class Ordering<T> : Comparator<T> {
     }
 
     /// First equivalent element in a sorted array.
-    public method indexOf(values: T[], target: T): int {
+    public method indexOf(values: T[], target: T): int32 {
         let i = this.lowerBound(values, target)
         let less = precedes
         if i < values.len() && less(target, values[i]) == false { return i }

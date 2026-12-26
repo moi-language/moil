@@ -8,16 +8,16 @@ import moilang.library.logging.structured.JsonLogEncoder
 public class JsonLogSink<T> : LogSink {
     private var target: LogSink
     private var encoder: JsonLogEncoder<T>
-    private var rejected: int = 0
+    private var rejected: int32 = 0
 
     public constructor(destination: LogSink, codec: JsonLogEncoder<T>) {
         target = destination
         encoder = codec
     }
 
-    public method failureCount(): int { return rejected }
+    public method failureCount(): int32 { return rejected }
 
-    public method writeEvent(level: int, message: string): void {
+    public method writeEvent(level: int32, message: string): void {
         let encoded = this.encoder.encode(level, message)
         if encoded.isSuccess() == false { rejected = rejected + 1; return }
         this.target.writeEvent(level, encoded.valueOr(""))

@@ -2,5 +2,5 @@ package moilang.library.time
 
 /// Nonnegative, nondecreasing milliseconds within one clock lifetime.
 interface MonotonicClock {
-    method milliseconds(): int;
+    method milliseconds(): int32;
 }

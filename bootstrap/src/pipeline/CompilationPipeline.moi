@@ -40,14 +40,14 @@ import mois.compiler.core.containsValue
 import mois.compiler.core.scopeModuleAt
 import mois.compiler.core.sourceWord
 
-func writeImage(src: int[], bg: CompilerState, cx: CompilerContext, image: int[]): void {
+func writeImage(src: int32[], bg: CompilerState, cx: CompilerContext, image: int32[]): void {
     image.push(77)
     image.push(76)
     image.push(66)
     image.push(67)
     pushU32(image, 1)
-    var functions: int[] = []
-    var constants: int[] = []
+    var functions: int32[] = []
+    var constants: int32[] = []
     let functionCount = linkApplication(src,bg,cx,functions,constants)
     pushU32(image, functions[cx.main_idx])
     pushU32(image, countLinked(constants))
@@ -102,14 +102,14 @@ func writeImage(src: int[], bg: CompilerState, cx: CompilerContext, image: int[]
 }
 // Line of the first compile error in `src` (SPEC-0003 maps it back to a
 // project file): the token line for parse errors, else the recorded line.
-func failureLine(bg: CompilerState, cx: CompilerContext): int {
+func failureLine(bg: CompilerState, cx: CompilerContext): int32 {
     if cx.error_phase == 2 && cx.error_token >= 0 && cx.error_token < bg.tl.len() { return bg.tl[cx.error_token] }
     return cx.error_line
 }
 
 // The project adapter uses the byte offset to recover a file-local span.
 // Keep the line as the first entry for existing callers.
-func failureOffset(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func failureOffset(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     if cx.error_phase == 1 {
         if cx.error_start >= 0 { return cx.error_start }
         var offset = 0
@@ -128,7 +128,7 @@ func failureOffset(src: int[], bg: CompilerState, cx: CompilerContext): int {
     return cx.error_start
 }
 
-func recordFailure(src: int[], bg: CompilerState, cx: CompilerContext, failure: int[]): void {
+func recordFailure(src: int32[], bg: CompilerState, cx: CompilerContext, failure: int32[]): void {
     failure.push(failureLine(bg, cx))
     let start = failureOffset(src, bg, cx)
     failure.push(start)
@@ -155,53 +155,53 @@ func recordFailure(src: int[], bg: CompilerState, cx: CompilerContext, failure: 
 }
 
 class EmissionCoverage {
-    public var cfg: int
-    public var restricted: int
-    public var direct: int
-    public var firstDirectStart: int
-    public var stack: int
+    public var cfg: int32
+    public var restricted: int32
+    public var direct: int32
+    public var firstDirectStart: int32
+    public var stack: int32
 }
 
 func emptyCompilerScope(compilerBuild: bool): CompilerScope {
-    var bytes: int[] = []
-    var moduleStarts: int[] = []
-    var packageStarts: int[] = []
-    var packageCounts: int[] = []
-    var importFiles: int[] = []
-    var importStarts: int[] = []
-    var importCounts: int[] = []
+    var bytes: int32[] = []
+    var moduleStarts: int32[] = []
+    var packageStarts: int32[] = []
+    var packageCounts: int32[] = []
+    var importFiles: int32[] = []
+    var importStarts: int32[] = []
+    var importCounts: int32[] = []
     var files: CompilerFile[] = []
-    var projectIds: int[] = []
-    var hostModules: int[] = []
+    var projectIds: int32[] = []
+    var hostModules: int32[] = []
     return CompilerScope(files, projectIds, bytes, moduleStarts, packageStarts, packageCounts, importFiles, importStarts, importCounts, compilerBuild, hostModules, 0, 0)
 }
 
 // Build mode fills the image or reports the first failure. Analysis mode
 // captures diagnostics without writing an image.
-func compileSource(src: int[], image: int[], userEnd: int, failure: int[], analysisMode: int, analysis: AnalysisResult): int {
+func compileSource(src: int32[], image: int32[], userEnd: int32, failure: int32[], analysisMode: int32, analysis: AnalysisResult): int32 {
     return compileScopedSource(src, image, userEnd, failure, analysisMode, analysis, emptyCompilerScope(false))
 }
 
-func compileStandalone(src: int[], image: int[], userEnd: int, failure: int[], analysis: AnalysisResult, compilerBuild: bool): int {
+func compileStandalone(src: int32[], image: int32[], userEnd: int32, failure: int32[], analysis: AnalysisResult, compilerBuild: bool): int32 {
     return compileScopedSource(src, image, userEnd, failure, 0, analysis, emptyCompilerScope(compilerBuild))
 }
 
-func measureEmission(src: int[], image: int[], coverage: EmissionCoverage): int {
-    var failure: int[] = []
-    var roles: int[] = []
+func measureEmission(src: int32[], image: int32[], coverage: EmissionCoverage): int32 {
+    var failure: int32[] = []
+    var roles: int32[] = []
     return compileMeasured(src, image, src.len(), failure, 0, AnalysisResult(), emptyCompilerScope(false), false, roles, coverage, false)
 }
 
-func compileScopedSource(src: int[], image: int[], userEnd: int, failure: int[], analysisMode: int, analysis: AnalysisResult, scope: CompilerScope): int {
-    var roles: int[] = []
+func compileScopedSource(src: int32[], image: int32[], userEnd: int32, failure: int32[], analysisMode: int32, analysis: AnalysisResult, scope: CompilerScope): int32 {
+    var roles: int32[] = []
     return compileForTarget(src,image,userEnd,failure,analysisMode,analysis,scope,false,roles)
 }
 
-func compileForTarget(src: int[], image: int[], userEnd: int, failure: int[], analysisMode: int, analysis: AnalysisResult, scope: CompilerScope, wasm: bool, roles: int[]): int {
+func compileForTarget(src: int32[], image: int32[], userEnd: int32, failure: int32[], analysisMode: int32, analysis: AnalysisResult, scope: CompilerScope, wasm: bool, roles: int32[]): int32 {
     return compileMeasured(src, image, userEnd, failure, analysisMode, analysis, scope, wasm, roles, EmissionCoverage(0, 0, 0, -1, 0), false)
 }
 
-func compileMeasured(src: int[], image: int[], userEnd: int, failure: int[], analysisMode: int, analysis: AnalysisResult, scope: CompilerScope, wasm: bool, roles: int[], coverage: EmissionCoverage, legacy: bool): int {
+func compileMeasured(src: int32[], image: int32[], userEnd: int32, failure: int32[], analysisMode: int32, analysis: AnalysisResult, scope: CompilerScope, wasm: bool, roles: int32[], coverage: EmissionCoverage, legacy: bool): int32 {
     var bg: CompilerState = CompilerState {
         compilerBuild: scope.compilerBuild, hostModules: scope.hostModules, optimization: scope.optimization, reporting: scope.reporting,
         scopeBytes: scope.bytes, scopeModuleStarts: scope.moduleStarts, scopeProjectIds: scope.projectIds,
@@ -254,7 +254,7 @@ func recordCoverage(bg: CompilerState, coverage: EmissionCoverage): void {
     coverage.firstDirectStart = bg.firstDirectStart
 }
 
-func compileUnit(src: int[], image: int[], failure: int[], analysisMode: int, analysis: AnalysisResult, scope: CompilerScope, bg: CompilerState, cx: CompilerContext): int {
+func compileUnit(src: int32[], image: int32[], failure: int32[], analysisMode: int32, analysis: AnalysisResult, scope: CompilerScope, bg: CompilerState, cx: CompilerContext): int32 {
     let invalid = invalidUtf8(src, 0, src.len())
     if invalid >= 0 {
         cx.phase = 1
@@ -374,8 +374,8 @@ func compileUnit(src: int[], image: int[], failure: int[], analysisMode: int, an
     return 0
 }
 
-func compileLegacy(src: int[], image: int[]): int {
-    var failure: int[] = []
-    var roles: int[] = []
+func compileLegacy(src: int32[], image: int32[]): int32 {
+    var failure: int32[] = []
+    var roles: int32[] = []
     return compileMeasured(src, image, src.len(), failure, 0, AnalysisResult(), emptyCompilerScope(false), false, roles, EmissionCoverage(0, 0, 0, -1, 0), true)
 }

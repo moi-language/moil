@@ -6,7 +6,7 @@ import moilang.library.configuration.Settings
 public class Arguments : Settings {
     private var names: string[] = []
     private var values: string[] = []
-    private var invalidIndex: int = -1
+    private var invalidIndex: int32 = -1
 
     public constructor(args: string[]) {
         var i = 0
@@ -22,7 +22,7 @@ public class Arguments : Settings {
         }
     }
 
-    public method errorIndex(): int { return invalidIndex }
+    public method errorIndex(): int32 { return invalidIndex }
 
     public method lookup(name: string, fallback: string): string {
         if invalidIndex >= 0 { return fallback }

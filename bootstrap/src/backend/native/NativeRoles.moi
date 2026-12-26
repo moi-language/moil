@@ -11,15 +11,15 @@ import mois.compiler.backend
 // stubs; roles 14..28 are Mois runtime methods called by generated code.
 class NativeRoles {
     // role -> function index
-    public var roleFunction: int[]
+    public var roleFunction: int32[]
     // function index -> role, or -1
-    public var functionRole: int[]
+    public var functionRole: int32[]
     // function index -> 1 for methods of runtime types
-    public var runtimeFunction: int[]
+    public var runtimeFunction: int32[]
 
-    public method count(): int { return 31 }
-    public method realtimeRole(): int { return 33 }
-    public method needsStub(role: int): bool {
+    public method count(): int32 { return 31 }
+    public method realtimeRole(): int32 { return 33 }
+    public method needsStub(role: int32): bool {
         if role == realtimeRole() { return true }
         return match role {
             31 -> true,
@@ -28,7 +28,7 @@ class NativeRoles {
         }
     }
 
-    public method addName(names: int[], bytes: int[]): void {
+    public method addName(names: int32[], bytes: int32[]): void {
         var index = 0
         while index < bytes.len() {
             names.push(bytes[index])
@@ -38,8 +38,8 @@ class NativeRoles {
     }
 
     // Full role names, separated by 0, in role order.
-    private method roleNames(): int[] {
-        var names: int[] = []
+    private method roleNames(): int32[] {
+        var names: int32[] = []
         // 0: Primitive.state
         addName(names, [80, 114, 105, 109, 105, 116, 105, 118, 101, 46, 115, 116, 97, 116, 101])
         // 1: Primitive.load
@@ -112,8 +112,8 @@ class NativeRoles {
     }
 
     // Runtime type names, separated by 0. These names are reserved.
-    private method runtimeTypes(): int[] {
-        var names: int[] = []
+    private method runtimeTypes(): int32[] {
+        var names: int32[] = []
         // Primitive
         addName(names, [80, 114, 105, 109, 105, 116, 105, 118, 101])
         // System
@@ -143,7 +143,7 @@ class NativeRoles {
 
     // Index of the entry of names equal to image[start .. start + length),
     // or -1.
-    private method find(names: int[], image: NativeImage, start: int, length: int): int {
+    private method find(names: int32[], image: NativeImage, start: int32, length: int32): int32 {
         var entryIndex = 0
         var entry = 0
         while entry < names.len() {
@@ -160,7 +160,7 @@ class NativeRoles {
     }
 
     // Length of the type part of `Type.method`, or -1 for a free function.
-    private method typeLength(image: NativeImage, start: int, length: int): int {
+    private method typeLength(image: NativeImage, start: int32, length: int32): int32 {
         var index = 0
         while index < length {
             if image.byteAt(start + index) == 46 { return index }
@@ -209,11 +209,11 @@ class NativeRoles {
         return true
     }
 
-    public method roleOf(functionIndex: int): int {
+    public method roleOf(functionIndex: int32): int32 {
         return functionRole[functionIndex]
     }
 
-    public method isRuntime(functionIndex: int): bool {
+    public method isRuntime(functionIndex: int32): bool {
         return runtimeFunction[functionIndex] != 0
     }
 }

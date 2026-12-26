@@ -4,7 +4,7 @@ package mois.compiler.core
 // Only this boundary translates named failures into a compiler phase.
 enum CallDiagnostic { ArgumentType, PrivateMember }
 
-func callPhase(reason: CallDiagnostic): int {
+func callPhase(reason: CallDiagnostic): int32 {
     return match reason {
         CallDiagnostic.ArgumentType -> 10,
         _ -> 38
@@ -16,7 +16,7 @@ enum GenericDiagnostic {
     CannotInfer
 }
 
-func genericPhase(reason: GenericDiagnostic): int {
+func genericPhase(reason: GenericDiagnostic): int32 {
     return match reason {
         GenericDiagnostic.WrongArity -> 46,
         _ -> 47
@@ -25,28 +25,28 @@ func genericPhase(reason: GenericDiagnostic): int {
 
 // Snapshot-local type identity. Keep the legacy layout behind queries shared
 // by the parser, semantic checks and the editor's detached type graph.
-func variableTypeBase(): int { return 1000000 }
-func genericInstanceBase(): int { return 2000000 }
-func variableArrayOffset(): int { return 3000000 }
-func primitiveArrayOffset(): int { return -20 }
-func arrayTypeOffset(): int { return 10000 }
+func variableTypeBase(): int32 { return 1000000 }
+func genericInstanceBase(): int32 { return 2000000 }
+func variableArrayOffset(): int32 { return 3000000 }
+func primitiveArrayOffset(): int32 { return -20 }
+func arrayTypeOffset(): int32 { return 10000 }
 
-func isTypeVariable(ty: int): bool {
+func isTypeVariable(ty: int32): bool {
     return ty >= variableTypeBase() && ty < genericInstanceBase()
 }
 
-func typeVariableCode(index: int): int { return variableTypeBase() + index }
-func typeVariableIndex(ty: int): int { return ty - variableTypeBase() }
-func genericInstanceIndex(ty: int): int { return ty - genericInstanceBase() }
+func typeVariableCode(index: int32): int32 { return variableTypeBase() + index }
+func typeVariableIndex(ty: int32): int32 { return ty - variableTypeBase() }
+func genericInstanceIndex(ty: int32): int32 { return ty - genericInstanceBase() }
 
-func arrayOf(elem: int): int {
+func arrayOf(elem: int32): int32 {
     if elem == 0 { return 0 }
     if isTypeVariable(elem) { return elem + variableArrayOffset() }
     if elem < 0 { return elem + primitiveArrayOffset() }
     return elem + arrayTypeOffset()
 }
 
-func isArrayType(ty: int): bool {
+func isArrayType(ty: int32): bool {
     if ty < primitiveArrayOffset() { return true }
     if ty >= arrayTypeOffset() && ty < variableTypeBase() { return true }
     if ty >= genericInstanceBase() + arrayTypeOffset() && ty < genericInstanceBase() + variableTypeBase() + arrayTypeOffset() { return true }
@@ -54,36 +54,36 @@ func isArrayType(ty: int): bool {
     return false
 }
 
-func elementType(ty: int): int {
+func elementType(ty: int32): int32 {
     if ty < primitiveArrayOffset() { return ty - primitiveArrayOffset() }
     if isTypeVariable(ty - variableArrayOffset()) { return ty - variableArrayOffset() }
     if ty >= arrayTypeOffset() { return ty - arrayTypeOffset() }
     return 0
 }
 
-func isGenericTypeCode(ty: int): bool {
+func isGenericTypeCode(ty: int32): bool {
     return ty >= genericInstanceBase() && ty < genericInstanceBase() + arrayTypeOffset()
 }
 
 // Function types identify interned signatures. Only this boundary knows
 // their offset. The signature table belongs to the current CompilerState.
-func callableTypeBase(): int { return 7000000 }
+func callableTypeBase(): int32 { return 7000000 }
 
-func isCallableTypeCode(ty: int): bool {
+func isCallableTypeCode(ty: int32): bool {
     return ty >= callableTypeBase()
 }
 
-func callableTypeCode(index: int): int {
+func callableTypeCode(index: int32): int32 {
     if index < 0 { return 0 }
     return callableTypeBase() + index
 }
 
-func callableSignatureIndex(ty: int): int {
+func callableSignatureIndex(ty: int32): int32 {
     if ty < callableTypeBase() { return -1 }
     return ty - callableTypeBase()
 }
 
-func genericTypeBase(bg: CompilerState, ty: int): int {
+func genericTypeBase(bg: CompilerState, ty: int32): int32 {
     if isGenericTypeCode(ty) {
         let instance = genericInstanceIndex(ty)
         if instance < 0 || instance >= bg.ti_base.len() { return -1 }
@@ -92,25 +92,25 @@ func genericTypeBase(bg: CompilerState, ty: int): int {
     return ty - 1
 }
 
-func genericTypeArgCount(bg: CompilerState, ty: int): int {
+func genericTypeArgCount(bg: CompilerState, ty: int32): int32 {
     if isGenericTypeCode(ty) == false { return 0 }
     let instance = genericInstanceIndex(ty)
     if instance < 0 || instance >= bg.ti_arg_count.len() { return 0 }
     return bg.ti_arg_count[instance]
 }
 
-func genericTypeArg(bg: CompilerState, ty: int, index: int): int {
+func genericTypeArg(bg: CompilerState, ty: int32, index: int32): int32 {
     if isGenericTypeCode(ty) == false { return 0 }
     let instance = genericInstanceIndex(ty)
     if instance < 0 || instance >= bg.ti_arg_count.len() || index < 0 || index >= bg.ti_arg_count[instance] { return 0 }
     return bg.ti_arg[bg.ti_arg_start[instance] + index]
 }
 
-func substituteGenericType(bg: CompilerState, owner: int, ty: int, instance: int): int {
+func substituteGenericType(bg: CompilerState, owner: int32, ty: int32, instance: int32): int32 {
     if isGenericTypeCode(instance) == false { return ty }
     let signature = callableSignatureIndex(ty)
     if signature >= 0 && signature < bg.signatures.len() {
-        var parameters: int[] = []
+        var parameters: int32[] = []
         var p = 0
         while p < signatureParameters(bg.signatures[signature]).len() {
             parameters.push(substituteGenericType(bg, owner, signatureParameters(bg.signatures[signature])[p], instance))
@@ -132,7 +132,7 @@ func substituteGenericType(bg: CompilerState, owner: int, ty: int, instance: int
     }
     if isGenericTypeCode(ty) {
         let base = genericTypeBase(bg, ty)
-        var arguments: int[] = []
+        var arguments: int32[] = []
         index = 0
         while index < genericTypeArgCount(bg, ty) {
             arguments.push(substituteGenericType(bg, owner, genericTypeArg(bg, ty, index), instance))
@@ -143,7 +143,7 @@ func substituteGenericType(bg: CompilerState, owner: int, ty: int, instance: int
     return ty
 }
 
-func internGenericType(bg: CompilerState, base: int, arguments: int[]): int {
+func internGenericType(bg: CompilerState, base: int32, arguments: int32[]): int32 {
     var instance = 0
     while instance < bg.ti_base.len() {
         if bg.ti_base[instance] == base && bg.ti_arg_count[instance] == arguments.len() {
@@ -168,7 +168,7 @@ func internGenericType(bg: CompilerState, base: int, arguments: int[]): int {
     return bg.ti_base.len() - 1 + genericInstanceBase()
 }
 
-func callableType(bg: CompilerState, parameters: int[], result: int): int {
+func callableType(bg: CompilerState, parameters: int32[], result: int32): int32 {
     var i = 0
     while i < bg.signatures.len() {
         if signatureResult(bg.signatures[i]) == result && signatureParameters(bg.signatures[i]).len() == parameters.len() {
@@ -184,7 +184,7 @@ func callableType(bg: CompilerState, parameters: int[], result: int): int {
 
 // Only the two library variants can widen their absent side. A plain
 // Result<void, E> still cannot substitute for an arbitrary Result<T, E>.
-func coreResultVariant(src: int[], bg: CompilerState, st: int, name: string): bool {
+func coreResultVariant(src: int32[], bg: CompilerState, st: int32, name: string): bool {
     if sourceWord(src, bg.st_ns[st], bg.st_nl[st], name) == false { return false }
     let file = scopeModuleAt(bg, bg.st_ns[st])
     if file >= bg.scopePackageStarts.len() { return false }
@@ -193,9 +193,9 @@ func coreResultVariant(src: int[], bg: CompilerState, st: int, name: string): bo
 
 // The receiver of an unspecialized method still carries its declared
 // parameters. A raw owner would lose them in matches on this.
-func declaredReceiverType(bg: CompilerState, owner: int): int {
+func declaredReceiverType(bg: CompilerState, owner: int32): int32 {
     if bg.st_tp_count[owner] == 0 { return owner + 1 }
-    var parameters: int[] = []
+    var parameters: int32[] = []
     var i = 0
     while i < bg.tp_scope.len() {
         if bg.tp_scope[i] == owner { parameters.push(bg.tp_ty[i]) }
@@ -206,7 +206,7 @@ func declaredReceiverType(bg: CompilerState, owner: int): int {
 
 // A type variable carries only its own declared bounds. Match the complete
 // contract type, including arguments, even for a secondary bound.
-func declaresTypeBound(bg: CompilerState, variable: int, bound: int): bool {
+func declaresTypeBound(bg: CompilerState, variable: int32, bound: int32): bool {
     let parameter = typeVariableIndex(variable)
     if parameter < 0 || parameter >= bg.tp_ty.len() || bg.tp_ty[parameter] != variable { return false }
     if bg.tp_bound[parameter] == bound { return true }
@@ -218,7 +218,7 @@ func declaresTypeBound(bg: CompilerState, variable: int, bound: int): bool {
     return false
 }
 
-func implementsContract(src: int[], bg: CompilerState, contractType: int, concreteType: int): bool {
+func implementsContract(src: int32[], bg: CompilerState, contractType: int32, concreteType: int32): bool {
     if contractType <= 0 || concreteType <= 0 { return false }
     let contract = genericTypeBase(bg, contractType)
     if contract < 0 || contract >= bg.st_kind.len() { return false }
@@ -252,7 +252,7 @@ func implementsContract(src: int[], bg: CompilerState, contractType: int, concre
     return false
 }
 
-func typeParameterIndex(bg: CompilerState, owner: int, ty: int): int {
+func typeParameterIndex(bg: CompilerState, owner: int32, ty: int32): int32 {
     var parameter = 0
     var index = 0
     while index < bg.tp_scope.len() {
@@ -265,13 +265,13 @@ func typeParameterIndex(bg: CompilerState, owner: int, ty: int): int {
     return -1
 }
 
-func genericTypeSatisfiesBound(src: int[], bg: CompilerState, bound: int, ty: int): bool {
+func genericTypeSatisfiesBound(src: int32[], bg: CompilerState, bound: int32, ty: int32): bool {
     if ty == bound { return true }
     if isTypeVariable(ty) { return declaresTypeBound(bg, ty, bound) }
     return implementsContract(src, bg, bound, ty)
 }
 
-func genericArgumentSatisfiesBounds(src: int[], bg: CompilerState, declaration: int, ty: int, instance: int): bool {
+func genericArgumentSatisfiesBounds(src: int32[], bg: CompilerState, declaration: int32, ty: int32, instance: int32): bool {
     let owner = bg.tp_scope[declaration]
     let bound = substituteGenericType(bg, owner, bg.tp_bound[declaration], instance)
     if bound > 0 && genericTypeSatisfiesBound(src, bg, bound, ty) == false { return false }
@@ -283,7 +283,7 @@ func genericArgumentSatisfiesBounds(src: int[], bg: CompilerState, declaration: 
     return true
 }
 
-func genericInstanceSatisfiesBounds(src: int[], bg: CompilerState, owner: int, instance: int): bool {
+func genericInstanceSatisfiesBounds(src: int32[], bg: CompilerState, owner: int32, instance: int32): bool {
     var parameter = 0
     var declaration = 0
     while declaration < bg.tp_scope.len() {

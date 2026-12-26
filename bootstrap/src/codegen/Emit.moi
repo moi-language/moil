@@ -6,7 +6,7 @@ import mois.compiler.core.fail
 import mois.compiler.core.isWord
 import mois.compiler.core.spanEq
 
-func poolEq(bg: CompilerState, idx: int, bytes: int[]): bool {
+func poolEq(bg: CompilerState, idx: int32, bytes: int32[]): bool {
     if bg.pool_n[idx] != bytes.len() { return false }
     let s = bg.pool_s[idx]
     var j = 0
@@ -17,7 +17,7 @@ func poolEq(bg: CompilerState, idx: int, bytes: int[]): bool {
     return true
 }
 
-func internBytes(bytes: int[], bg: CompilerState): int {
+func internBytes(bytes: int32[], bg: CompilerState): int32 {
     var hash = bytes.len()
     var i = 0
     while i < bytes.len() {
@@ -44,8 +44,8 @@ func internBytes(bytes: int[], bg: CompilerState): int {
     return bg.pool_n.len() - 1
 }
 
-func internSpan(src: int[], s: int, n: int, bg: CompilerState): int {
-    var tmp: int[] = []
+func internSpan(src: int32[], s: int32, n: int32, bg: CompilerState): int32 {
+    var tmp: int32[] = []
     var j = 0
     while j < n {
         tmp.push(src[s + j])
@@ -54,7 +54,7 @@ func internSpan(src: int[], s: int, n: int, bg: CompilerState): int {
     return internBytes(tmp, bg)
 }
 
-func decodeString(src: int[], s: int, n: int, out: int[]): void {
+func decodeString(src: int32[], s: int32, n: int32, out: int32[]): void {
     if n < 2 { return }
     var i = s + 1
     let end = s + n - 1
@@ -78,7 +78,7 @@ func decodeString(src: int[], s: int, n: int, out: int[]): void {
     }
 }
 
-func consCount(bg: CompilerState, c: int): int {
+func consCount(bg: CompilerState, c: int32): int32 {
     var n = 0
     var cur = c
     while cur >= 0 {
@@ -88,7 +88,7 @@ func consCount(bg: CompilerState, c: int): int {
     return n
 }
 
-func consFirst(bg: CompilerState, c: int): int {
+func consFirst(bg: CompilerState, c: int32): int32 {
     var cur = c
     var item = -1
     while cur >= 0 {
@@ -98,8 +98,8 @@ func consFirst(bg: CompilerState, c: int): int {
     return item
 }
 
-func findLocal(src: int[], bg: CompilerState, cx: CompilerContext, s: int, n: int): int {
-    var seen: int[] = []
+func findLocal(src: int32[], bg: CompilerState, cx: CompilerContext, s: int32, n: int32): int32 {
+    var seen: int32[] = []
     var i = bg.loc_slot.len() - 1
     while i >= cx.loc_base {
         let sl = bg.loc_slot[i]
@@ -119,7 +119,7 @@ func findLocal(src: int[], bg: CompilerState, cx: CompilerContext, s: int, n: in
     return -1
 }
 
-func localTypeOf(bg: CompilerState, cx: CompilerContext, slot: int): int {
+func localTypeOf(bg: CompilerState, cx: CompilerContext, slot: int32): int32 {
     var i = bg.loc_slot.len() - 1
     while i >= cx.loc_base {
         if bg.loc_slot[i] == slot { return bg.loc_ty[i] }
@@ -128,7 +128,7 @@ func localTypeOf(bg: CompilerState, cx: CompilerContext, slot: int): int {
     return 0
 }
 
-func setLocalTy(bg: CompilerState, cx: CompilerContext, slot: int, ty: int): void {
+func setLocalTy(bg: CompilerState, cx: CompilerContext, slot: int32, ty: int32): void {
     var i = bg.loc_slot.len() - 1
     while i >= cx.loc_base {
         if bg.loc_slot[i] == slot {
@@ -143,7 +143,7 @@ func setLocalTy(bg: CompilerState, cx: CompilerContext, slot: int, ty: int): voi
     }
 }
 
-func localMutable(bg: CompilerState, cx: CompilerContext, slot: int): int {
+func localMutable(bg: CompilerState, cx: CompilerContext, slot: int32): int32 {
     var i = bg.loc_slot.len() - 1
     while i >= cx.loc_base {
         if bg.loc_slot[i] == slot { return bg.loc_mut[i] }
@@ -152,11 +152,11 @@ func localMutable(bg: CompilerState, cx: CompilerContext, slot: int): int {
     return 1
 }
 
-func addLocal(bg: CompilerState, cx: CompilerContext, ns: int, nl: int, ty: int): int {
+func addLocal(bg: CompilerState, cx: CompilerContext, ns: int32, nl: int32, ty: int32): int32 {
     return addLocalWith(bg, cx, ns, nl, ty, 1)
 }
 
-func addLocalWith(bg: CompilerState, cx: CompilerContext, ns: int, nl: int, ty: int, mutable: int): int {
+func addLocalWith(bg: CompilerState, cx: CompilerContext, ns: int32, nl: int32, ty: int32, mutable: int32): int32 {
     if cx.locals >= 256 {
         fail(cx)
         return 0
@@ -174,7 +174,7 @@ func addLocalWith(bg: CompilerState, cx: CompilerContext, ns: int, nl: int, ty: 
     return slot
 }
 
-func fieldIndex(src: int[], bg: CompilerState, st: int, ns: int, nl: int): int {
+func fieldIndex(src: int32[], bg: CompilerState, st: int32, ns: int32, nl: int32): int32 {
     var i = 0
     var idx = 0
     var found = -1
@@ -190,7 +190,7 @@ func fieldIndex(src: int[], bg: CompilerState, st: int, ns: int, nl: int): int {
     return found
 }
 
-func fieldTypeAt(src: int[], bg: CompilerState, st: int, ns: int, nl: int): int {
+func fieldTypeAt(src: int32[], bg: CompilerState, st: int32, ns: int32, nl: int32): int32 {
     var i = 0
     while i < bg.fd_st.len() {
         if bg.fd_st[i] == st && spanEq(src, bg.fd_ns[i], bg.fd_nl[i], ns, nl) {
@@ -201,7 +201,7 @@ func fieldTypeAt(src: int[], bg: CompilerState, st: int, ns: int, nl: int): int 
     return 0
 }
 
-func emitForward(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, c: int, as_stmt: int): void {
+func emitForward(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, c: int32, as_stmt: int32): void {
     if cx.failed != 0 { return }
     if c < 0 { return }
     emitForward(src, bg, cx, code, bg.nc[c], as_stmt)
@@ -212,7 +212,7 @@ func emitForward(src: int[], bg: CompilerState, cx: CompilerContext, code: Stack
     }
 }
 
-func emitAnd(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, lhs: int, rhs: int, start: int): void {
+func emitAnd(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, lhs: int32, rhs: int32, start: int32): void {
     emitExpr(src, bg, cx, code, lhs)
     let leftType = cx.expr_ty
     let j1 = emitJump(code, 31)
@@ -231,7 +231,7 @@ func emitAnd(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan
     cx.expr_ty = -2
 }
 
-func emitOr(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, lhs: int, rhs: int, start: int): void {
+func emitOr(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, lhs: int32, rhs: int32, start: int32): void {
     emitExpr(src, bg, cx, code, lhs)
     let leftType = cx.expr_ty
     let j1 = emitJump(code, 32)
@@ -250,7 +250,7 @@ func emitOr(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan,
     cx.expr_ty = -2
 }
 
-func binOp(op: int): int {
+func binOp(op: int32): int32 {
     if op == 34 { return 12 }
     if op == 35 { return 13 }
     if op == 36 { return 14 }
@@ -270,14 +270,14 @@ func binOp(op: int): int {
     return -1
 }
 
-func emitDefault(bg: CompilerState, code: StackPlan, ty: int): void {
+func emitDefault(bg: CompilerState, code: StackPlan, ty: int32): void {
     if ty == -2 {
         stackOp(code, 4)
         stackArg(code, 0)
         return
     }
     if ty == -3 {
-        var empty: int[] = []
+        var empty: int32[] = []
         let si = internBytes(empty, bg)
         stackOp(code, 3)
         stackArg(code, si)
@@ -287,7 +287,7 @@ func emitDefault(bg: CompilerState, code: StackPlan, ty: int): void {
     stackArg(code, 0)
 }
 
-func fieldValue(src: int[], bg: CompilerState, cons: int, ns: int, nl: int): int {
+func fieldValue(src: int32[], bg: CompilerState, cons: int32, ns: int32, nl: int32): int32 {
     var found = -1
     var c = cons
     while c >= 0 {
@@ -302,7 +302,7 @@ func fieldValue(src: int[], bg: CompilerState, cons: int, ns: int, nl: int): int
     return found
 }
 
-func structFieldsKnown(src: int[], bg: CompilerState, st: int, cons: int): bool {
+func structFieldsKnown(src: int32[], bg: CompilerState, st: int32, cons: int32): bool {
     var c = cons
     var ok = 1
     while c >= 0 {
@@ -320,16 +320,16 @@ func structFieldsKnown(src: int[], bg: CompilerState, st: int, cons: int): bool 
     return false
 }
 
-func namePrint(src: int[], s: int, n: int): int {
+func namePrint(src: int32[], s: int32, n: int32): int32 {
     if isWord(src, s, n, 9, 112, 114, 105, 110, 116, 108, 105, 110, 101, 0, 0, 0) { return 1 }
     if isWord(src, s, n, 7, 112, 114, 105, 110, 116, 108, 110, 0, 0, 0, 0, 0) { return 1 }
     if isWord(src, s, n, 5, 112, 114, 105, 110, 116, 0, 0, 0, 0, 0, 0, 0) { return 2 }
     return 0
 }
 
-func emitPrint(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, args: int, which: int): void {
+func emitPrint(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, args: int32, which: int32): void {
     if consCount(bg, args) == 0 {
-        var empty: int[] = []
+        var empty: int32[] = []
         let si = internBytes(empty, bg)
         stackOp(code, 3)
         stackArg(code, si)
@@ -348,7 +348,7 @@ func emitPrint(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPl
 }
 
 
-func emitTextConstant(bg: CompilerState, code: StackPlan, bytes: int[]): void {
+func emitTextConstant(bg: CompilerState, code: StackPlan, bytes: int32[]): void {
     stackOp(code, 3)
     stackArg(code, internBytes(bytes, bg))
 }
@@ -362,13 +362,13 @@ func emitBooleanText(bg: CompilerState, code: StackPlan): void {
     patchAt(code, done)
 }
 
-func emitTempStore(code: StackPlan, slot: int): void {
+func emitTempStore(code: StackPlan, slot: int32): void {
     stackOp(code, 9)
     stackArg(code, slot)
     stackOp(code, 6)
 }
 
-func emitTempLoad(code: StackPlan, slot: int): void {
+func emitTempLoad(code: StackPlan, slot: int32): void {
     stackOp(code, 8)
     stackArg(code, slot)
 }

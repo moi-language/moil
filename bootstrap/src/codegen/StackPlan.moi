@@ -6,10 +6,10 @@ import mois.compiler.core.instanceResult
 import mois.compiler.core.isGenericTypeCode
 
 func newStackPlan(): StackPlan {
-    return StackPlan(emptyArray<int>(), emptyArray<int>(), emptyArray<int>(), emptyArray<int>(), emptyArray<int>(), emptyArray<int>(), 0, emptyArray<int>())
+    return StackPlan(emptyArray<int32>(), emptyArray<int32>(), emptyArray<int32>(), emptyArray<int32>(), emptyArray<int32>(), emptyArray<int32>(), 0, emptyArray<int32>())
 }
 
-func stackOp(plan: StackPlan, kind: int): void {
+func stackOp(plan: StackPlan, kind: int32): void {
     plan.kinds.push(kind)
     plan.origins.push(plan.origin)
     plan.results.push(0)
@@ -18,25 +18,25 @@ func stackOp(plan: StackPlan, kind: int): void {
     plan.arities.push(0)
 }
 
-func stackArg(plan: StackPlan, value: int): void {
+func stackArg(plan: StackPlan, value: int32): void {
     let i = plan.kinds.len() - 1
     let count = plan.arities[i]
     if count == 0 { plan.first[i] = value } else { plan.second[i] = value }
     plan.arities[i] = count + 1
 }
 
-func emitJump(code: StackPlan, op: int): int {
+func emitJump(code: StackPlan, op: int32): int32 {
     let at = code.kinds.len()
     stackOp(code, op)
     stackArg(code, -1)
     return at
 }
 
-func patchAt(code: StackPlan, at: int): void {
+func patchAt(code: StackPlan, at: int32): void {
     code.first[at] = code.kinds.len()
 }
 
-func stackArguments(op: int): int {
+func stackArguments(op: int32): int32 {
     return match op {
         1 -> 1, 3 -> 1, 4 -> 1, 8 -> 1, 9 -> 1,
         30 -> 1, 31 -> 1, 32 -> 1, 33 -> 2, 36 -> 2,
@@ -46,7 +46,7 @@ func stackArguments(op: int): int {
     }
 }
 
-func stackInputs(op: int, first: int, second: int): int {
+func stackInputs(op: int32, first: int32, second: int32): int32 {
     if op >= 12 && op <= 29 && op != 17 && op != 18 { return 2 }
     return match op {
         0 -> 0, 1 -> 0, 3 -> 0, 4 -> 0, 5 -> 0, 8 -> 0,
@@ -57,7 +57,7 @@ func stackInputs(op: int, first: int, second: int): int {
     }
 }
 
-func stackOutputs(op: int): int {
+func stackOutputs(op: int32): int32 {
     return match op {
         0 -> 0, 6 -> 0, 7 -> 2, 30 -> 0, 31 -> 0, 32 -> 0,
         35 -> 0, 45 -> 0, 46 -> 0, 52 -> 0, 53 -> 0, 54 -> 0,
@@ -65,7 +65,7 @@ func stackOutputs(op: int): int {
     }
 }
 
-func stackOperandValid(bg: CompilerState, plan: StackPlan, i: int, locals: int): bool {
+func stackOperandValid(bg: CompilerState, plan: StackPlan, i: int32, locals: int32): bool {
     let op = plan.kinds[i]
     let a = plan.first[i]
     let b = plan.second[i]
@@ -89,13 +89,13 @@ func stackOperandValid(bg: CompilerState, plan: StackPlan, i: int, locals: int):
 // Persistent value stacks share their tail across branch edges. Index zero
 // denotes the empty stack. Positive indices identify typed producer nodes.
 class StackFlow {
-    public var heads: int[]
-    public var pending: int[]
-    public var types: int[]
-    public var tails: int[]
+    public var heads: int32[]
+    public var pending: int32[]
+    public var types: int32[]
+    public var tails: int32[]
 }
 
-func stackEdge(flow: StackFlow, target: int, head: int): bool {
+func stackEdge(flow: StackFlow, target: int32, head: int32): bool {
     if target < 0 || target >= flow.heads.len() { return false }
     var prior = flow.heads[target]
     if prior < 0 {
@@ -117,7 +117,7 @@ func stackEdge(flow: StackFlow, target: int, head: int): bool {
     return true
 }
 
-func stackValueType(bg: CompilerState, plan: StackPlan, pos: int, top: int): int {
+func stackValueType(bg: CompilerState, plan: StackPlan, pos: int32, top: int32): int32 {
     let op = plan.kinds[pos]
     if op == 7 || op == 9 { return top }
     if op == 33 && plan.first[pos] >= bg.fn_ar.len() {
@@ -131,7 +131,7 @@ func stackValueType(bg: CompilerState, plan: StackPlan, pos: int, top: int): int
     }
 }
 
-func stackInputValid(bg: CompilerState, plan: StackPlan, pos: int, index: int, ty: int): bool {
+func stackInputValid(bg: CompilerState, plan: StackPlan, pos: int32, index: int32, ty: int32): bool {
     if ty == 0 { return true }
     let op = plan.kinds[pos]
     if op == 31 || op == 32 || op == 18 { return ty == -2 }
@@ -146,7 +146,7 @@ func stackInputValid(bg: CompilerState, plan: StackPlan, pos: int, index: int, t
     return true
 }
 
-func stackStep(bg: CompilerState, plan: StackPlan, flow: StackFlow, pos: int): bool {
+func stackStep(bg: CompilerState, plan: StackPlan, flow: StackFlow, pos: int32): bool {
     let op = plan.kinds[pos]
     let count = stackInputs(op, plan.first[pos], plan.second[pos])
     var head = flow.heads[pos]
@@ -175,16 +175,16 @@ func stackStep(bg: CompilerState, plan: StackPlan, flow: StackFlow, pos: int): b
     return stackEdge(flow, pos + 1, head)
 }
 
-func verifyStackPlan(bg: CompilerState, plan: StackPlan, locals: int): bool {
-    var heads: int[] = []
+func verifyStackPlan(bg: CompilerState, plan: StackPlan, locals: int32): bool {
+    var heads: int32[] = []
     return traceStackPlan(bg,plan,locals,heads)
 }
 
-func traceStackPlan(bg: CompilerState, plan: StackPlan, locals: int, heads: int[]): bool {
+func traceStackPlan(bg: CompilerState, plan: StackPlan, locals: int32, heads: int32[]): bool {
     let size = plan.kinds.len()
     if size == 0 || plan.first.len() != size || plan.second.len() != size { return false }
     if plan.arities.len() != size || plan.results.len() != size || plan.origins.len() != size { return false }
-    var pending: int[] = []
+    var pending: int32[] = []
     var i = 0
     while i < size {
         let valid = stackOperandValid(bg, plan, i, locals)
@@ -203,7 +203,7 @@ func traceStackPlan(bg: CompilerState, plan: StackPlan, locals: int, heads: int[
     return true
 }
 
-func pushU32(bytes: int[], n: int): void {
+func pushU32(bytes: int32[], n: int32): void {
     var value = n
     var i = 0
     while i < 4 {
@@ -213,19 +213,19 @@ func pushU32(bytes: int[], n: int): void {
     }
 }
 
-func stackWidth(op: int): int {
+func stackWidth(op: int32): int32 {
     if op == 1 { return 9 }
     if op == 4 || op == 45 { return 2 }
     return 1 + stackArguments(op) * 4
 }
 
-func serializePlan(bg: CompilerState, locals: int, plan: StackPlan, output: int[]): bool {
-    var heads: int[] = []
+func serializePlan(bg: CompilerState, locals: int32, plan: StackPlan, output: int32[]): bool {
+    var heads: int32[] = []
     let valid = traceStackPlan(bg,plan,locals,heads)
     if !valid { return false }
     // Preserve every branch target. A jump to the next instruction has
     // exactly the effect of fallthrough, even if another edge targets it.
-    var offsets: int[] = []
+    var offsets: int32[] = []
     var position = 0
     var i = 0
     if bg.optimization == 3 {
@@ -275,5 +275,5 @@ func serializePlan(bg: CompilerState, locals: int, plan: StackPlan, output: int[
     return true
 }
 
-func stackPosition(plan: StackPlan): int { return plan.kinds.len() }
-func stackOrigin(plan: StackPlan, start: int): void { plan.origin = start }
+func stackPosition(plan: StackPlan): int32 { return plan.kinds.len() }
+func stackOrigin(plan: StackPlan, start: int32): void { plan.origin = start }

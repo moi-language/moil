@@ -18,10 +18,10 @@ public class MetaRecord {
     }
 
     /// Returns the number of declared fields.
-    public method count(): int { return names.len() }
+    public method count(): int32 { return names.len() }
 
     /// Finds a field by exact name. Returns -1 if absent.
-    public method indexOf(name: string): int {
+    public method indexOf(name: string): int32 {
         var i = 0
         while i < names.len() {
             if names[i] == name { return i }
@@ -31,13 +31,13 @@ public class MetaRecord {
     }
 
     /// Returns the field name, or an empty string for an invalid index.
-    public method fieldName(index: int): string {
+    public method fieldName(index: int32): string {
         if index < 0 || index >= names.len() { return "" }
         return names[index]
     }
 
     /// Returns the field type, or an empty string for an invalid index.
-    public method fieldType(index: int): string {
+    public method fieldType(index: int32): string {
         if index < 0 || index >= types.len() { return "" }
         return types[index]
     }

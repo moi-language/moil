@@ -6,7 +6,7 @@ import moilang.library.binary.Octet
 
 /// Give byte-only destinations a block interface without requiring them
 /// to implement bulk I/O. Stop at the first unaccepted element.
-public class ByteWriterAdapter : Writer<int> {
+public class ByteWriterAdapter : Writer<int32> {
     private var output: ByteWriter
     private var octet: Octet
 
@@ -15,7 +15,7 @@ public class ByteWriterAdapter : Writer<int> {
         octet = Octet()
     }
 
-    public method writeBlock(buffer: int[], offset: int, count: int): int {
+    public method writeBlock(buffer: int32[], offset: int32, count: int32): int32 {
         if !BlockBounds.valid(buffer.len(), offset, count) { return -2 }
         var i = 0
         while i < count {

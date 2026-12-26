@@ -23,7 +23,7 @@ public class JsonLogEncoder<T> {
         return Failure<EncodingError>(EncodingError(0, "invalid or excessive JSON log event"))
     }
 
-    public method encode(level: int, message: string): Result<string, EncodingError> {
+    public method encode(level: int32, message: string): Result<string, EncodingError> {
         let writer = JsonWriter()
         writer.initialize()
         writer.beginObject()

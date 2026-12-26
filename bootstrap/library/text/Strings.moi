@@ -1,7 +1,7 @@
 package moilang.library.text
 /// Exact, case-sensitive UTF-8 matches. Positions count bytes, like StringReader.
 public class Strings {
-    private static method matchesAt(data: int[], part: int[], start: int): bool {
+    private static method matchesAt(data: int32[], part: int32[], start: int32): bool {
         if start < 0 || part.len() > data.len() - start { return false }
         var i = 0
         while i < part.len() {
@@ -21,7 +21,7 @@ public class Strings {
         return Strings.matchesAt(bytes, part, bytes.len() - part.len())
     }
 
-    public static method indexOf(text: string, value: string): int {
+    public static method indexOf(text: string, value: string): int32 {
         let bytes = textBytes(text)
         let part = textBytes(value)
         var start = 0
@@ -36,7 +36,7 @@ public class Strings {
         return Strings.indexOf(text, value) >= 0
     }
 
-    public static method isAsciiSpace(point: int): bool {
+    public static method isAsciiSpace(point: int32): bool {
         return point == 32 || (point >= 9 && point <= 13)
     }
 
@@ -46,7 +46,7 @@ public class Strings {
         var end = bytes.len()
         while first < end && Strings.isAsciiSpace(bytes[first]) { first = first + 1 }
         while end > first && Strings.isAsciiSpace(bytes[end - 1]) { end = end - 1 }
-        var result: int[] = []
+        var result: int32[] = []
         while first < end {
             result.push(bytes[first])
             first = first + 1

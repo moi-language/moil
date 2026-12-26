@@ -7,8 +7,8 @@ public class BinarySearch<T> {
 
     public constructor(less: func(T, T) -> bool) { order = Ordering<T>(less) }
 
-    public method lowerBound(values: T[], target: T): int { return this.order.lowerBound(values, target) }
-    public method upperBound(values: T[], target: T): int { return this.order.upperBound(values, target) }
-    public method indexOf(values: T[], target: T): int { return this.order.indexOf(values, target) }
+    public method lowerBound(values: T[], target: T): int32 { return this.order.lowerBound(values, target) }
+    public method upperBound(values: T[], target: T): int32 { return this.order.upperBound(values, target) }
+    public method indexOf(values: T[], target: T): int32 { return this.order.indexOf(values, target) }
     public method contains(values: T[], target: T): bool { return this.indexOf(values, target) >= 0 }
 }

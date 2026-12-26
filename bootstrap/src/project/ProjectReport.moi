@@ -3,13 +3,13 @@ package mois.compiler.project
 // First project diagnostic (SPEC-0003): a code, the file it is about, and a
 // 1-based line with a byte span in that file. Line 0 means no position.
 class ProjectReport {
-    public var code: int
-    public var line: int
-    public var start: int
-    public var end: int
-    public var path: int[]
+    public var code: int32
+    public var line: int32
+    public var start: int32
+    public var end: int32
+    public var path: int32[]
 
-    public method fail(failure: int, file: int[], atLine: int, spanStart: int, spanEnd: int): void {
+    public method fail(failure: int32, file: int32[], atLine: int32, spanStart: int32, spanEnd: int32): void {
         if code != 0 { return }
         code = failure
         line = atLine
@@ -30,16 +30,16 @@ class ProjectReport {
         return code != 0
     }
 
-    public method diagnosticCode(): int { return code }
+    public method diagnosticCode(): int32 { return code }
 
-    public method diagnosticLine(): int { return line }
+    public method diagnosticLine(): int32 { return line }
 
-    public method diagnosticStart(): int { return start }
+    public method diagnosticStart(): int32 { return start }
 
-    public method diagnosticEnd(): int { return end }
+    public method diagnosticEnd(): int32 { return end }
 
-    public method diagnosticPath(): int[] {
-        var copy: int[] = []
+    public method diagnosticPath(): int32[] {
+        var copy: int32[] = []
         var index = 0
         while index < path.len() {
             copy.push(path[index])

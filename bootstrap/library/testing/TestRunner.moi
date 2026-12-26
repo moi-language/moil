@@ -8,7 +8,7 @@ public class TestRunner {
     private var tests: TestCase[] = []
     public constructor() {}
 
-    public method registeredCount(): int { return tests.len() }
+    public method registeredCount(): int32 { return tests.len() }
 
     public method add(name: string, test: func(Assertions) -> void): bool {
         if name == "" { return false }

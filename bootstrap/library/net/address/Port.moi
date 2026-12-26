@@ -2,10 +2,10 @@ package moilang.library.net.address
 
 // A validated transport port in the inclusive range 0..65535.
 public class Port {
-    var number: int
-    var initialized: int
+    var number: int32
+    var initialized: int32
 
-    public method initialize(value: int): bool {
+    public method initialize(value: int32): bool {
         if value < 0 || value > 65535 { return false }
         number = value
         initialized = 1
@@ -13,7 +13,7 @@ public class Port {
     }
 
     public method isValid(): bool { return initialized == 1 }
-    public method value(): int {
+    public method value(): int32 {
         if initialized == 1 { return number }
         return -1
     }

@@ -6,11 +6,11 @@ import moilang.library.text.utf8.Utf8Decoder
 /// bounds and cuts inside a scalar produce an invalid, empty view.
 public class StringView {
     private var source: ByteBuffer
-    private var start: int
-    private var size: int = 0
-    private var problem: int = -1
+    private var start: int32
+    private var size: int32 = 0
+    private var problem: int32 = -1
 
-    public constructor(input: ByteBuffer, first: int, end: int) {
+    public constructor(input: ByteBuffer, first: int32, end: int32) {
         source = input
         start = first
         if this.source.isValid() == false || first < 0 || end < first || end > this.source.count() {
@@ -27,15 +27,15 @@ public class StringView {
         if problem == -1 { size = end - first }
     }
 
-    public method errorOffset(): int { return problem }
-    public method byteCount(): int { return size }
-    public method byteAt(index: int): int {
+    public method errorOffset(): int32 { return problem }
+    public method byteCount(): int32 { return size }
+    public method byteAt(index: int32): int32 {
         if index < 0 || index >= size { return -1 }
         return this.source.at(start + index)
     }
 
     public method toString(): string {
-        var bytes: int[] = []
+        var bytes: int32[] = []
         var i = 0
         while i < size { bytes.push(this.source.at(start + i)); i = i + 1 }
         return bytesText(bytes)

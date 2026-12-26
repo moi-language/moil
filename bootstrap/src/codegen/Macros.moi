@@ -12,13 +12,13 @@ import mois.compiler.core.isDigit
 
 // Source spans are retained independently of the normal expression tokens.
 // Macro declarations and applications can only contain typed constants.
-func macroSpace(src: int[], start: int, end: int): int {
+func macroSpace(src: int32[], start: int32, end: int32): int32 {
     var i = start
     while i < end && isSpace(src[i]) { i = i + 1 }
     return i
 }
 
-func macroId(src: int[], start: int, end: int): int {
+func macroId(src: int32[], start: int32, end: int32): int32 {
     var i = start
     if i >= end || isIdentStart(src[i]) == false { return i }
     while i < end && isIdentCont(src[i]) { i = i + 1 }
@@ -27,7 +27,7 @@ func macroId(src: int[], start: int, end: int): int {
 
 enum MacroLiteral { Text, Integer, Boolean, Identifier, Unknown }
 
-func macroLiteralId(value: MacroLiteral): int {
+func macroLiteralId(value: MacroLiteral): int32 {
     return match value {
         MacroLiteral.Text -> 1,
         MacroLiteral.Integer -> 2,
@@ -37,7 +37,7 @@ func macroLiteralId(value: MacroLiteral): int {
     }
 }
 
-func macroLiteral(src: int[], start: int, end: int, literalId: int): int {
+func macroLiteral(src: int32[], start: int32, end: int32, literalId: int32): int32 {
     let kind = literalId
     if start >= end { return -1 }
     var i = start
@@ -63,11 +63,11 @@ func macroLiteral(src: int[], start: int, end: int, literalId: int): int {
     return -1
 }
 
-func macroNamed(src: int[], bg: CompilerState, i: int, name: string): bool {
+func macroNamed(src: int32[], bg: CompilerState, i: int32, name: string): bool {
     return sourceWord(src, bg.annotationStarts[i], bg.annotationLengths[i], name)
 }
 
-func macroAt(src: int[], bg: CompilerState, offset: int, name: string): int {
+func macroAt(src: int32[], bg: CompilerState, offset: int32, name: string): int32 {
     var i = 0
     while i < bg.macroTargets.len() {
         if bg.macroTargets[i] == offset && macroNamed(src, bg, i, name) { return i }
@@ -76,12 +76,12 @@ func macroAt(src: int[], bg: CompilerState, offset: int, name: string): int {
     return -1
 }
 
-func macroArgument(src: int[], bg: CompilerState, i: int): int {
+func macroArgument(src: int32[], bg: CompilerState, i: int32): int32 {
     return macroSpace(src, bg.annotationStarts[i] + bg.annotationLengths[i] + 1, bg.macroEnds[i])
 }
 
 // Named arguments are resolved against the declaration, never by order.
-func macroArguments(src: int[], start: int, limit: int, names: int[], lengths: int[], kinds: int[], required: int, values: int[]): bool {
+func macroArguments(src: int32[], start: int32, limit: int32, names: int32[], lengths: int32[], kinds: int32[], required: int32, values: int32[]): bool {
     var seen: bool[] = []
     while seen.len() < names.len() { seen.push(false) }
     var position = 0
@@ -119,7 +119,7 @@ func macroArguments(src: int[], start: int, limit: int, names: int[], lengths: i
 }
 
 // -2 is malformed, -1 means use the declared field name.
-func fieldArgument(src: int[], bg: CompilerState, index: int, read: bool): int {
+func fieldArgument(src: int32[], bg: CompilerState, index: int32, read: bool): int32 {
     if index < 0 { return -1 }
     let limit = bg.macroEnds[index] - 1
     var arg = macroArgument(src,bg,index)
@@ -147,17 +147,17 @@ func fieldArgument(src: int[], bg: CompilerState, index: int, read: bool): int {
     return produce
 }
 
-func macroCheckDefinition(src: int[], bg: CompilerState, index: int, use: int, token: int): bool {
+func macroCheckDefinition(src: int32[], bg: CompilerState, index: int32, use: int32, token: int32): bool {
     let end = bg.macroDefinitions[index + 1]
     let name = macroSpace(src, bg.macroDefinitions[index] + 5, end)
     let stop = macroId(src, name, end)
     var i = macroSpace(src, stop, end)
     if name == stop || i >= end || src[i] != 40 { return false }
     i = macroSpace(src, i + 1, end)
-    var names: int[] = []
-    var lengths: int[] = []
-    var kinds: int[] = []
-    var values: int[] = []
+    var names: int32[] = []
+    var lengths: int32[] = []
+    var kinds: int32[] = []
+    var values: int32[] = []
     var required = 0
     var optionalSeen = false
     var arg = 0
@@ -186,7 +186,7 @@ func macroCheckDefinition(src: int[], bg: CompilerState, index: int, use: int, t
         i = macroId(src, ty, end)
         var kind = 0
         if sourceWord(src, ty, i - ty, "string") { kind = 1 }
-        if sourceWord(src, ty, i - ty, "int") { kind = 2 }
+        if sourceWord(src, ty, i - ty, "int") || sourceWord(src, ty, i - ty, "int32") { kind = 2 }
         if sourceWord(src, ty, i - ty, "bool") { kind = 3 }
         if kind == macroLiteralId(MacroLiteral.Unknown) { return false }
         i = macroSpace(src, i, end)
@@ -250,11 +250,11 @@ func macroCheckDefinition(src: int[], bg: CompilerState, index: int, use: int, t
     return matched
 }
 
-func macroTypeFlag(src: int[], bg: CompilerState, i: int): bool {
+func macroTypeFlag(src: int32[], bg: CompilerState, i: int32): bool {
     return macroNamed(src,bg,i,"Codec") || macroNamed(src,bg,i,"Encode") || macroNamed(src,bg,i,"Decode")
 }
 
-func macroValid(src: int[], bg: CompilerState, i: int, t: int): bool {
+func macroValid(src: int32[], bg: CompilerState, i: int32, t: int32): bool {
     let start = bg.annotationStarts[i]
     let length = bg.annotationLengths[i]
     let after = start + length
@@ -306,7 +306,7 @@ func macroValid(src: int[], bg: CompilerState, i: int, t: int): bool {
     return after == end
 }
 
-func macroAvailable(src: int[], bg: CompilerState, index: int): bool {
+func macroAvailable(src: int32[], bg: CompilerState, index: int32): bool {
     let end = bg.macroDefinitions[index + 1]
     let name = macroSpace(src,bg.macroDefinitions[index] + 5,end)
     let length = macroId(src,name,end) - name
@@ -327,7 +327,7 @@ func macroAvailable(src: int[], bg: CompilerState, index: int): bool {
     return true
 }
 
-public func validateMacros(src: int[], bg: CompilerState, cx: CompilerContext): void {
+public func validateMacros(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     var d = 0
     while d < bg.macroDefinitions.len() {
         if macroCheckDefinition(src,bg,d,-1,0) == false || macroAvailable(src,bg,d) == false { typeFail(src,cx,62,bg.macroDefinitions[d]); return }

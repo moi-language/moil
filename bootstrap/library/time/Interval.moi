@@ -5,10 +5,10 @@ import moilang.library.time.MonotonicClock
 /// without accumulating drift. Nonpositive periods disable the timer.
 public class Interval {
     private var clock: MonotonicClock
-    private var period: int
-    private var previous: int
+    private var period: int32
+    private var previous: int32
 
-    public constructor(source: MonotonicClock, durationMs: int) {
+    public constructor(source: MonotonicClock, durationMs: int32) {
         previous = source.milliseconds()
         clock = source
         period = durationMs

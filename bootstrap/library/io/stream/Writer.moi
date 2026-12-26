@@ -4,5 +4,5 @@ package moilang.library.io.stream
 /// Zero means no progress. -2 indicates failure or invalid bounds.
 /// Never modify or retain the source buffer. Retry from the first unaccepted slot.
 interface Writer<T> {
-    method writeBlock(buffer: T[], offset: int, count: int): int;
+    method writeBlock(buffer: T[], offset: int32, count: int32): int32;
 }

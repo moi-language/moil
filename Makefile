@@ -123,7 +123,7 @@ bootstrap-root-project:
 	rm -rf $(ROOT_PROJECT)
 	mkdir -p $(ROOT_PROJECT)/library
 	@find $(COMPILER_ROOT) -type f -name '*.moi' ! -path '$(COMPILER_ROOT)/app/Main.moi' -print | sort | while IFS= read -r source; do target=$(ROOT_PROJECT)/$${source#$(COMPILER_ROOT)/}; mkdir -p "$${target%/*}"; sed -E -f bootstrap/seed/compat/imports.sed "$$source" > "$$target" || exit 1; done
-	@cp $(COMPILER_ROOT)/app/Main.moi $(ROOT_PROJECT)/Main.moi
+	@sed -E -f bootstrap/seed/compat/imports.sed $(COMPILER_ROOT)/app/Main.moi > $(ROOT_PROJECT)/Main.moi
 	@case "$$MOIL_BUILD_VERSION" in ''|*[!a-zA-Z0-9.-]*) echo "Invalid MOIL_BUILD_VERSION" >&2; exit 2;; esac; \
 		sed "s/0\.0\.0-dev/$$MOIL_BUILD_VERSION/" $(COMPILER_ROOT)/app/CliVersion.moi > $(ROOT_PROJECT)/app/CliVersion.moi
 	@cp bootstrap/seed/compat/ReadBytes.moi $(ROOT_PROJECT)/runtime/ReadBytes.moi

@@ -17,7 +17,7 @@ class PackageCatalog {
         return true
     }
 
-    private method underPackage(name: int[], root: int[]): bool {
+    private method underPackage(name: int32[], root: int32[]): bool {
         if name.len() < root.len() { return false }
         var i = 0
         while i < root.len() {
@@ -27,7 +27,7 @@ class PackageCatalog {
         return name.len() == root.len() || name[root.len()] == 46
     }
 
-    private method isIdentifier(bytes: int[], start: int, count: int): bool {
+    private method isIdentifier(bytes: int32[], start: int32, count: int32): bool {
         if count == 0 { return false }
         var index = 0
         while index < count {
@@ -41,7 +41,7 @@ class PackageCatalog {
     }
 
     // Identifiers separated by single dots: `com.example.models`.
-    private method isQualifiedName(bytes: int[]): bool {
+    private method isQualifiedName(bytes: int32[]): bool {
         var start = 0
         var index = 0
         while index <= bytes.len() {
@@ -57,15 +57,15 @@ class PackageCatalog {
         if value { return false }
         return true
     }
-    public method split(value: string, separator: int): string[] {
+    public method split(value: string, separator: int32): string[] {
         let data = textBytes(value)
         var fields: string[] = []
-        var field: int[] = []
+        var field: int32[] = []
         var index = 0
         while index <= data.len() {
             if index == data.len() || data[index] == separator || data[index] == 13 || (separator == 32 && (data[index] == 10 || data[index] == 9)) {
                 if field.len() > 0 { fields.push(bytesText(field)) }
-                var empty: int[] = []
+                var empty: int32[] = []
                 field = empty
             } else {
                 field.push(data[index])
@@ -75,7 +75,7 @@ class PackageCatalog {
         return fields
     }
 
-    public method version(value: string, constraint: bool): int {
+    public method version(value: string, constraint: bool): int32 {
         let data = textBytes(value)
         var index = 0
         if constraint && data.len() > 0 && data[0] == 94 { index = 1 }
@@ -101,7 +101,7 @@ class PackageCatalog {
         return number
     }
 
-    public method matches(actual: int, requested: string): bool {
+    public method matches(actual: int32, requested: string): bool {
         let minimum = version(requested, true)
         if actual == minimum { return true }
         let data = textBytes(requested)
@@ -116,7 +116,7 @@ class PackageCatalog {
         return data.len() > 0 && data.len() <= 128 && isQualifiedName(data) && invalid(underPackage(data, textBytes("mois.compiler"))) && invalid(underPackage(data, textBytes("moilang.library")))
     }
 
-    public method requirements(fields: string[], start: int): bool {
+    public method requirements(fields: string[], start: int32): bool {
         var index = start
         while index < fields.len() {
             if index + 1 >= fields.len() || invalid(validName(fields[index])) || version(fields[index + 1], true) < 0 { return false }
@@ -163,7 +163,7 @@ class PackageCatalog {
         return true
     }
 
-    public method find(rows: string[], name: string, release: string): int {
+    public method find(rows: string[], name: string, release: string): int32 {
         var index = 0
         while index < rows.len() {
             let fields = split(rows[index], 32)

@@ -8,7 +8,7 @@ import mois.compiler.runtime.taskError
 // CALL saves the calling frame in vm.frames; RETURN restores it. Depth is
 // limited by vmFrameLimit(), independent of the host call stack. The most
 // frequent opcodes come first.
-func vmRun(vm: VmState, entryFunction: int): void {
+func vmRun(vm: VmState, entryFunction: int32): void {
     let measuring = vm.session.coverage.enabled
     var functionIndex = entryFunction
     var base = 0
@@ -181,7 +181,7 @@ func vmRun(vm: VmState, entryFunction: int): void {
 }
 
 // Less frequent opcodes, outside the main loop.
-func vmOther(vm: VmState, opcode: int, operand: int, secondOperand: int, functionIndex: int): void {
+func vmOther(vm: VmState, opcode: int32, operand: int32, secondOperand: int32, functionIndex: int32): void {
     if opcode == 47 || opcode == 48 || opcode == 49 || opcode == 50 || opcode == 58 {
         vmArrayOp(vm, opcode)
     } else if opcode == 17 || opcode == 18 {
@@ -224,7 +224,7 @@ func vmOther(vm: VmState, opcode: int, operand: int, secondOperand: int, functio
 
 // SPAWN snapshots the guest arenas before scheduling. Handles stay valid
 // within that snapshot. Only the arguments enter the worker's first frame.
-pulsar func vmTask(vm: VmState, target: int, first: int, argc: int): void {
+pulsar func vmTask(vm: VmState, target: int32, first: int32, argc: int32): void {
     var index = 0
     while index < argc {
         cellCopy(vm.stack[index], vm.stack[first + index])
@@ -243,7 +243,7 @@ pulsar func vmTask(vm: VmState, target: int, first: int, argc: int): void {
 }
 
 // Memo entries are triples of tag, source index and cloned index.
-func vmClone(vm: VmState, tag: int, value: int, memo: int[]): int {
+func vmClone(vm: VmState, tag: int32, value: int32, memo: int32[]): int32 {
     if tag != 4 && tag != 5 { return value }
     var i = 0
     if tag == 5 {
@@ -298,7 +298,7 @@ func vmClone(vm: VmState, tag: int, value: int, memo: int[]): int {
 }
 
 // Sender/Receiver fields are state, released and shared ChannelCount.
-func vmLeaseChange(vm: VmState, endpoint: int, delta: int): void {
+func vmLeaseChange(vm: VmState, endpoint: int32, delta: int32): void {
     if vm.objectFieldCount[endpoint] != 3 { vmFail(vm, 2, 36); return }
     let start = vm.objectStart[endpoint]
     if cellValue(vm.fields[start + 1]) != 0 { return }
@@ -310,10 +310,10 @@ func vmLeaseChange(vm: VmState, endpoint: int, delta: int): void {
     if delta < 0 { cellSet(vm.fields[start + 1], 2, 1) }
 }
 
-func vmSubmit(vm: VmState, target: int, first: int, argc: int): void {
+func vmSubmit(vm: VmState, target: int32, first: int32, argc: int32): void {
     var slots: VmCell[] = []
     var frames: VmFrameRecord[] = []
-    var memo: int[] = []
+    var memo: int32[] = []
     var i = 0
     while i < argc {
         let arg = borrowVmCell(vm.stack[first + i])
@@ -333,7 +333,7 @@ func vmSubmit(vm: VmState, target: int, first: int, argc: int): void {
     vm.active = vm.active + 1
 }
 
-func vmSchedulerCall(vm: VmState, op: int): void {
+func vmSchedulerCall(vm: VmState, op: int32): void {
     if op == 23 { vmPush(vm, 1, vm.lastTask); return }
     if op == 32 { vmPush(vm, 1, vm.current); return }
     if op == 33 { vm.progressed = true; vmPush(vm, 0, 0); return }
@@ -363,7 +363,7 @@ func vmSchedulerCall(vm: VmState, op: int): void {
         return
     }
     if op == 31 {
-        var memo: int[] = []
+        var memo: int32[] = []
         let copy = vmClone(vm, tag, id, memo)
         vmPush(vm, tag, copy)
         return
@@ -372,7 +372,7 @@ func vmSchedulerCall(vm: VmState, op: int): void {
     vmHandle(vm, vm.fibers[id], op, id)
 }
 
-func vmHandle(vm: VmState, task: VmFiber, op: int, id: int): void {
+func vmHandle(vm: VmState, task: VmFiber, op: int32, id: int32): void {
     if op == 28 { vmPush(vm, 1, task.state); return }
     if op == 27 {
         if task.state == 0 { task.error = 17 }
@@ -398,7 +398,7 @@ func vmHandle(vm: VmState, task: VmFiber, op: int, id: int): void {
     vmPush(vm, 1, 0)
 }
 
-func vmPending(task: VmFiber, delta: int): void { task.pending = task.pending + delta }
+func vmPending(task: VmFiber, delta: int32): void { task.pending = task.pending + delta }
 
 func vmResume(vm: VmState, task: VmFiber): void {
     vm.resumeBase = task.base
@@ -406,7 +406,7 @@ func vmResume(vm: VmState, task: VmFiber): void {
     vm.resumeInstruction = task.pc
 }
 
-func vmSuspend(task: VmFiber, pc: int, fn: int, floor: int, base: int, depth: int, top: int): void {
+func vmSuspend(task: VmFiber, pc: int32, fn: int32, floor: int32, base: int32, depth: int32, top: int32): void {
     task.pc = pc
     task.fn = fn
     task.floor = floor
@@ -415,7 +415,7 @@ func vmSuspend(task: VmFiber, pc: int, fn: int, floor: int, base: int, depth: in
     task.top = top
 }
 
-func vmChildError(task: VmFiber, other: VmFiber, id: int): void {
+func vmChildError(task: VmFiber, other: VmFiber, id: int32): void {
     if other.parent == id && other.observed == 0 && other.error != 0 && other.error != 17 {
         task.error = other.error
         task.detail = other.detail
@@ -423,7 +423,7 @@ func vmChildError(task: VmFiber, other: VmFiber, id: int): void {
 }
 
 // A task publishes completion only after all descendants finish.
-func vmComplete(vm: VmState, task: VmFiber, id: int): int {
+func vmComplete(vm: VmState, task: VmFiber, id: int32): int32 {
     if task.pending > 0 || task.state != 1 { return -1 }
     // The successful path is constant time, independent of sibling count.
     var child = 0
@@ -441,7 +441,7 @@ func vmComplete(vm: VmState, task: VmFiber, id: int): int {
     return task.parent
 }
 
-func vmTick(vm: VmState, task: VmFiber, i: int): bool {
+func vmTick(vm: VmState, task: VmFiber, i: int32): bool {
     if task.state != 0 { return false }
     vm.current = i
     vm.stack = borrowVmCellList(task.stack)

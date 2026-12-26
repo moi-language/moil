@@ -3,9 +3,9 @@ import moilang.library.core.Error
 
 /// Invalid buffer, encoding or field. Offsets are zero-based byte positions.
 public class BinaryError : Error {
-    public var errorCode: int
-    public var offset: int
+    public var errorCode: int32
+    public var offset: int32
     public var detail: string
-    public method code(): int { return errorCode }
+    public method code(): int32 { return errorCode }
     public method message(): string { return detail }
 }

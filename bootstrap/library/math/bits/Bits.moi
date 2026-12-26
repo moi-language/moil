@@ -2,22 +2,22 @@ package moilang.library.math.bits
 
 /// Operates on the low 32 bits. Word results use signed two's complement.
 public class Bits {
-    private method word(value: int): int { return value & ((1 << 32) - 1) }
+    private method word(value: int32): int32 { return value & ((1 << 32) - 1) }
 
-    private method signed(value: int): int {
+    private method signed(value: int32): int32 {
         return (value & 2147483647) - (value & (1 << 31))
     }
 
     /// A mask of width low bits. Widths outside 0..32 saturate.
-    public method lowMask(width: int): int {
+    public method lowMask(width: int32): int32 {
         if width <= 0 { return 0 }
         if width >= 32 { return -1 }
         return (1 << width) - 1
     }
 
-    public method invert(value: int): int { return signed(-1 - word(value)) }
+    public method invert(value: int32): int32 { return signed(-1 - word(value)) }
 
-    public method countOnes(value: int): int {
+    public method countOnes(value: int32): int32 {
         var bits = word(value)
         var count = 0
         while bits != 0 {
@@ -27,7 +27,7 @@ public class Bits {
         return count
     }
 
-    public method leadingZeros(value: int): int {
+    public method leadingZeros(value: int32): int32 {
         var bits = word(value)
         var count = 32
         while bits != 0 {
@@ -37,7 +37,7 @@ public class Bits {
         return count
     }
 
-    public method trailingZeros(value: int): int {
+    public method trailingZeros(value: int32): int32 {
         var bits = word(value)
         if bits == 0 { return 32 }
         var count = 0
@@ -49,17 +49,17 @@ public class Bits {
     }
 
     /// Distances are reduced modulo 32. A negative distance rotates right.
-    public method rotateLeft(value: int, distance: int): int {
+    public method rotateLeft(value: int32, distance: int32): int32 {
         let shift = distance & 31
         let bits = word(value)
         return signed((bits << shift) | (bits >> (32 - shift)))
     }
 
-    public method rotateRight(value: int, distance: int): int {
+    public method rotateRight(value: int32, distance: int32): int32 {
         return rotateLeft(value, 32 - (distance & 31))
     }
 
-    public method reverse(value: int): int {
+    public method reverse(value: int32): int32 {
         var bits = word(value)
         var result = 0
         var remaining = 32

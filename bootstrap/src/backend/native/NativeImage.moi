@@ -4,36 +4,36 @@ import mois.compiler.backend
 // Read-only view of a validated SnBC image: header, string pool and
 // function table (layout written by CompilationPipeline.moi writeImage).
 class NativeImage {
-    public var bytes: int[]
-    public var poolOffsets: int[]
-    public var functionOffset: int
+    public var bytes: int32[]
+    public var poolOffsets: int32[]
+    public var functionOffset: int32
 
-    public method byteAt(offset: int): int {
+    public method byteAt(offset: int32): int32 {
         return bytes[offset]
     }
 
-    public method u32(offset: int): int {
+    public method u32(offset: int32): int32 {
         return bytes[offset] + bytes[offset + 1] * 256 +
             bytes[offset + 2] * 65536 + bytes[offset + 3] * 16777216
     }
 
-    public method signed32(offset: int): int {
+    public method signed32(offset: int32): int32 {
         if bytes[offset + 3] >= 128 {
             return -((255 - bytes[offset]) + (255 - bytes[offset + 1]) * 256 + (255 - bytes[offset + 2]) * 65536 + (255 - bytes[offset + 3]) * 16777216 + 1)
         }
         return u32(offset)
     }
 
-    public method mainFunction(): int {
+    public method mainFunction(): int32 {
         return u32(8)
     }
 
-    public method poolCount(): int {
+    public method poolCount(): int32 {
         return u32(12)
     }
 
     // Offset of the function table, after the string pool.
-    public method functionTable(): int {
+    public method functionTable(): int32 {
         return functionOffset
     }
 
@@ -48,18 +48,18 @@ class NativeImage {
         functionOffset = offset
     }
 
-    private method poolEntry(index: int): int {
+    private method poolEntry(index: int32): int32 {
         return poolOffsets[index]
     }
 
-    private method poolStringLength(index: int): int {
+    private method poolStringLength(index: int32): int32 {
         return u32(poolEntry(index))
     }
 
-    public method poolBytes(index: int): int[] {
+    public method poolBytes(index: int32): int32[] {
         let entry = poolEntry(index)
         let length = u32(entry)
-        var result: int[] = []
+        var result: int32[] = []
         var position = 0
         while position < length {
             result.push(bytes[entry + 4 + position])
@@ -68,7 +68,7 @@ class NativeImage {
         return result
     }
 
-    private method appendBytes(target: int[], source: int[]): void {
+    private method appendBytes(target: int32[], source: int32[]): void {
         var position = 0
         while position < source.len() {
             target.push(source[position])
@@ -76,15 +76,15 @@ class NativeImage {
         }
     }
 
-    private method qualifiedName(typeIndex: int, methodIndex: int): int[] {
-        var result: int[] = []
+    private method qualifiedName(typeIndex: int32, methodIndex: int32): int32[] {
+        var result: int32[] = []
         appendBytes(result, poolBytes(typeIndex))
         result.push(46)
         appendBytes(result, poolBytes(methodIndex))
         return result
     }
 
-    private method matchesName(expected: int[], start: int, length: int): bool {
+    private method matchesName(expected: int32[], start: int32, length: int32): bool {
         if expected.len() != length { return false }
         var position = 0
         while position < length {
@@ -96,7 +96,7 @@ class NativeImage {
 
     // Resolve a concrete `Type.method` from the image's string pool. This
     // runs during code generation; generated native dispatch itself is O(1).
-    public method findMethod(typeIndex: int, methodIndex: int): int {
+    public method findMethod(typeIndex: int32, methodIndex: int32): int32 {
         let expected = qualifiedName(typeIndex, methodIndex)
         var offset = functionTable()
         let functionCount = u32(offset)
@@ -113,7 +113,7 @@ class NativeImage {
         return -1
     }
 
-    public method operandWidth(opcode: int): int {
+    public method operandWidth(opcode: int32): int32 {
         if opcode == 1 || opcode == 2 || opcode == 33 || opcode == 34 || opcode == 36 || opcode == 42 ||
             opcode == 53 || opcode == 54 || opcode == 55 || opcode == 57 || opcode == 59 || opcode == 60 { return 8 }
         if opcode == 3 || opcode == 8 || opcode == 9 || opcode == 10 || opcode == 11 ||

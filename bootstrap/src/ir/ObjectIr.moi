@@ -17,7 +17,7 @@ import mois.compiler.core.typeParameterIndex
 func cfgBuildLayouts(bg: CompilerState): bool {
     var owner = 0
     while owner < bg.st_ns.len() {
-        var fields: int[] = []
+        var fields: int32[] = []
         bg.objectLayouts.push(TypedObjectLayout(owner, fields))
         owner = owner + 1
     }
@@ -53,7 +53,7 @@ func cfgVerifyLayouts(bg: CompilerState): bool {
     return count == bg.fd_st.len()
 }
 
-func cfgObjectType(bg: CompilerState, ty: int): bool {
+func cfgObjectType(bg: CompilerState, ty: int32): bool {
     let st = genericTypeBase(bg, ty)
     if st < 0 || st >= bg.objectLayouts.len() { return false }
     if bg.st_kind[st] != 0 && bg.st_kind[st] != 1 { return false }
@@ -61,30 +61,30 @@ func cfgObjectType(bg: CompilerState, ty: int): bool {
     return bg.st_tp_count[st] == genericTypeArgCount(bg, ty)
 }
 
-func cfgContractType(bg: CompilerState, ty: int): bool {
+func cfgContractType(bg: CompilerState, ty: int32): bool {
     if ty <= 0 || ty > bg.st_kind.len() { return false }
     if bg.st_tp_count[ty - 1] != 0 { return false }
     return bg.st_kind[ty - 1] == 2 || bg.st_kind[ty - 1] == 4
 }
 
-func cfgFieldType(bg: CompilerState, receiver: int, field: int): int {
+func cfgFieldType(bg: CompilerState, receiver: int32, field: int32): int32 {
     return substituteGenericType(bg, bg.fd_st[field], bg.fd_ty[field], receiver)
 }
 
 // An upcast changes the static stack type without changing object identity.
-func cfgAsContract(src: int[], bg: CompilerState, block: int, actual: int, wanted: int, start: int): int {
+func cfgAsContract(src: int32[], bg: CompilerState, block: int32, actual: int32, wanted: int32, start: int32): int32 {
     if actual == wanted || cfgContractType(bg, wanted) == false { return actual }
     if implementsContract(src, bg, wanted, actual) == false { return actual }
     cfgAddOp(bg, block, CfgOperation.Upcast, actual, wanted, start)
     return wanted
 }
 
-func cfgReceiver(bg: CompilerState, fi: int): int {
+func cfgReceiver(bg: CompilerState, fi: int32): int32 {
     if bg.fn_static[fi] != 0 { return 0 }
     return bg.fn_own[fi] + 1
 }
 
-func cfgField(src: int[], bg: CompilerState, ty: int, start: int, length: int): int {
+func cfgField(src: int32[], bg: CompilerState, ty: int32, start: int32, length: int32): int32 {
     if cfgObjectType(bg, ty) == false { return -1 }
     var slot = 0
     let owner = genericTypeBase(bg, ty)
@@ -96,7 +96,7 @@ func cfgField(src: int[], bg: CompilerState, ty: int, start: int, length: int): 
     return -1
 }
 
-func cfgFieldAccess(src: int[], bg: CompilerState, env: CfgBuildEnv, block: int, node: int, valueType: int): int {
+func cfgFieldAccess(src: int32[], bg: CompilerState, env: CfgBuildEnv, block: int32, node: int32, valueType: int32): int32 {
     var ty = env.receiver
     var start = bg.na[node]
     var length = bg.nb[node]
@@ -125,7 +125,7 @@ func cfgFieldAccess(src: int[], bg: CompilerState, env: CfgBuildEnv, block: int,
 
 // Evaluate positional arguments in source order and named fields in layout
 // order, matching the existing object ABI. Defaults use the general emitter.
-func cfgNewObject(src: int[], bg: CompilerState, env: CfgBuildEnv, block: int, node: int): int {
+func cfgNewObject(src: int32[], bg: CompilerState, env: CfgBuildEnv, block: int32, node: int32): int32 {
     var name = node
     let named = bg.nk[node] == 11
     if !named { name = bg.nb[node] }
@@ -171,7 +171,7 @@ func cfgNewObject(src: int[], bg: CompilerState, env: CfgBuildEnv, block: int, n
     return instance
 }
 
-func cfgMethodTarget(src: int[], bg: CompilerState, ty: int, start: int, length: int): int {
+func cfgMethodTarget(src: int32[], bg: CompilerState, ty: int32, start: int32, length: int32): int32 {
     if isGenericTypeCode(ty) { return -1 }
     if cfgObjectType(bg, ty) == false && cfgContractType(bg, ty) == false { return -1 }
     var target = -1
@@ -186,7 +186,7 @@ func cfgMethodTarget(src: int[], bg: CompilerState, ty: int, start: int, length:
     return target
 }
 
-func cfgMethodAllowed(bg: CompilerState, callerType: int, target: int, start: int, userEnd: int): bool {
+func cfgMethodAllowed(bg: CompilerState, callerType: int32, target: int32, start: int32, userEnd: int32): bool {
     if target < 0 || target >= bg.fn_ns.len() { return false }
     if cfgEligibleFunction(bg, target) == false || bg.fn_own[target] < 0 { return false }
     if containsValue(bg.constructors, target) { return false }
@@ -200,7 +200,7 @@ func cfgMethodAllowed(bg: CompilerState, callerType: int, target: int, start: in
     return true
 }
 
-func cfgMethodCall(src: int[], bg: CompilerState, env: CfgBuildEnv, block: int, node: int): int {
+func cfgMethodCall(src: int32[], bg: CompilerState, env: CfgBuildEnv, block: int32, node: int32): int32 {
     let callee = bg.nb[node]
     var start = bg.na[callee]
     var length = bg.nb[callee]
@@ -241,7 +241,7 @@ func cfgMethodCall(src: int[], bg: CompilerState, env: CfgBuildEnv, block: int, 
 // NEW replaces the initializer values with an owned object. GET consumes
 // the receiver. SET consumes the receiver above the value and leaves the
 // assigned value for the following discard.
-func cfgVerifyObject(bg: CompilerState, fi: int, op: TypedCfgOp, stack: int[], owners: int[], depth: int): int {
+func cfgVerifyObject(bg: CompilerState, fi: int32, op: TypedCfgOp, stack: int32[], owners: int32[], depth: int32): int32 {
     let kind = cfgOpKind(op)
     if kind == cfgOperationId(CfgOperation.NewObject) {
         if cfgObjectType(bg, op.ty) == false || op.operand != genericTypeBase(bg, op.ty) { return -1 }
@@ -274,23 +274,23 @@ func cfgVerifyObject(bg: CompilerState, fi: int, op: TypedCfgOp, stack: int[], o
     return depth
 }
 
-func cfgLayoutSize(layout: TypedObjectLayout): int { return layout.fields.len() }
-func cfgLayoutOwner(layout: TypedObjectLayout): int { return layout.owner }
-func cfgLayoutField(layout: TypedObjectLayout, slot: int): int { return layout.fields[slot] }
-func cfgAppendField(layout: TypedObjectLayout, field: int): void { layout.fields.push(field) }
+func cfgLayoutSize(layout: TypedObjectLayout): int32 { return layout.fields.len() }
+func cfgLayoutOwner(layout: TypedObjectLayout): int32 { return layout.owner }
+func cfgLayoutField(layout: TypedObjectLayout, slot: int32): int32 { return layout.fields[slot] }
+func cfgAppendField(layout: TypedObjectLayout, field: int32): void { layout.fields.push(field) }
 
-func cfgResultOwnership(bg: CompilerState, ty: int): int {
+func cfgResultOwnership(bg: CompilerState, ty: int32): int32 {
     if cfgReferenceType(bg, ty) { return 1 }
     return 0
 }
 
-func cfgSlotMatches(bg: CompilerState, stack: int[], owners: int[], slot: int, ty: int): bool {
+func cfgSlotMatches(bg: CompilerState, stack: int32[], owners: int32[], slot: int32, ty: int32): bool {
     if stack[slot] != ty { return false }
     if cfgReferenceType(bg, ty) { return owners[slot] == 1 || owners[slot] == 2 }
     return cfgScalarType(ty) && owners[slot] == 0
 }
 
-func cfgDynamicMethod(bg: CompilerState, target: int): bool {
+func cfgDynamicMethod(bg: CompilerState, target: int32): bool {
     if target < 0 || target >= bg.fn_ns.len() { return false }
     if cfgContractType(bg, cfgReceiver(bg, target)) == false { return false }
     if bg.fn_pulsar[target] != 0 { return false }
@@ -298,7 +298,7 @@ func cfgDynamicMethod(bg: CompilerState, target: int): bool {
     return cfgScalarType(bg.fn_return_ty[target])
 }
 
-func cfgNeedsRelease(src: int[], bg: CompilerState, ty: int): bool {
+func cfgNeedsRelease(src: int32[], bg: CompilerState, ty: int32): bool {
     let owner = genericTypeBase(bg, ty)
     var index = 0
     while index < bg.impl_owner.len() {
@@ -308,7 +308,7 @@ func cfgNeedsRelease(src: int[], bg: CompilerState, ty: int): bool {
     return false
 }
 
-func cfgConstructorAllowed(bg: CompilerState, ctor: int, ty: int): bool {
+func cfgConstructorAllowed(bg: CompilerState, ctor: int32, ty: int32): bool {
     if ctor < 0 || ctor >= bg.fn_ns.len() || cfgObjectType(bg, ty) == false { return false }
     let owner = genericTypeBase(bg, ty)
     if classConstructor(bg, owner) != ctor { return false }
@@ -322,7 +322,7 @@ func cfgConstructorAllowed(bg: CompilerState, ctor: int, ty: int): bool {
     return true
 }
 
-func cfgConstruct(src: int[], bg: CompilerState, env: CfgBuildEnv, block: int, ctor: int, args: int, start: int, ty: int): int {
+func cfgConstruct(src: int32[], bg: CompilerState, env: CfgBuildEnv, block: int32, ctor: int32, args: int32, start: int32, ty: int32): int32 {
     if cfgConstructorAllowed(bg, ctor, ty) == false { env.failed = 1; return 0 }
     cfgAddOp(bg, block, CfgOperation.AllocateReceiver, ctor, ty, start)
     let count = cfgLowerArgs(src, bg, env, block, args, ctor, ty)
@@ -333,7 +333,7 @@ func cfgConstruct(src: int[], bg: CompilerState, env: CfgBuildEnv, block: int, c
 
 // Ownership 3 is a pending constructor receiver. Its duplicate is an
 // implementation detail of the SnBC backend, invisible to argument code.
-func cfgVerifyReference(src: int[], bg: CompilerState, op: TypedCfgOp, stack: int[], owners: int[], depth: int): int {
+func cfgVerifyReference(src: int32[], bg: CompilerState, op: TypedCfgOp, stack: int32[], owners: int32[], depth: int32): int32 {
     let kind = cfgOpKind(op)
     if kind == cfgOperationId(CfgOperation.Upcast) {
         if depth < 1 || cfgContractType(bg, op.ty) == false { return -1 }
@@ -370,12 +370,12 @@ func cfgVerifyReference(src: int[], bg: CompilerState, op: TypedCfgOp, stack: in
 
 // The tagged ABI copies the same slot for an open parameter and every closed
 // instantiation. Only exact type identity permits this transfer.
-func cfgParameterAllowed(bg: CompilerState, fi: int, ty: int): bool {
+func cfgParameterAllowed(bg: CompilerState, fi: int32, ty: int32): bool {
     if cfgValueType(bg, ty) { return true }
     return containsValue(bg.constructors, fi) && typeParameterIndex(bg, bg.fn_own[fi], ty) >= 0
 }
 
-func cfgTransfer(src: int[], bg: CompilerState, env: CfgBuildEnv, block: int, lhs: int, rhs: int): bool {
+func cfgTransfer(src: int32[], bg: CompilerState, env: CfgBuildEnv, block: int32, lhs: int32, rhs: int32): bool {
     if rhs < 0 || bg.nk[rhs] != 4 { return false }
     let slot = cfgFindLocal(src, env, bg.na[rhs], bg.nb[rhs])
     if slot < 1 { return false }
@@ -403,7 +403,7 @@ func cfgTransfer(src: int[], bg: CompilerState, env: CfgBuildEnv, block: int, lh
     return false
 }
 
-func cfgVerifyTransfer(bg: CompilerState, fi: int, op: TypedCfgOp): bool {
+func cfgVerifyTransfer(bg: CompilerState, fi: int32, op: TypedCfgOp): bool {
     if containsValue(bg.constructors, fi) == false || cfgReceiver(bg, fi) == 0 { return false }
     if op.sourceSlot < 1 || op.sourceSlot >= bg.fn_ar[fi] { return false }
     if op.operand < 0 || op.operand >= bg.fd_ty.len() { return false }

@@ -3,8 +3,8 @@ import moilang.library.core.Error
 import moilang.library.concurrency.channel.ChannelErrorKind
 
 public class ChannelError : Error {
-    private var kind: int
-    public constructor(reason: int) { kind = reason }
+    private var kind: int32
+    public constructor(reason: int32) { kind = reason }
 
     public method reason(): ChannelErrorKind {
         return match kind {
@@ -13,7 +13,7 @@ public class ChannelError : Error {
         }
     }
 
-    public method code(): int { return kind }
+    public method code(): int32 { return kind }
     public method message(): string {
         return match reason() {
             ChannelErrorKind.WouldBlock -> "Channel would block",

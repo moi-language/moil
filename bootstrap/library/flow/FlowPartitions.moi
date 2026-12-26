@@ -3,7 +3,7 @@ package moilang.library.flow
 /// Shared scheduling policy. A stage that still needs encounter order
 /// must execute as one task. Materialized results can be partitioned.
 public class FlowPartitions {
-    public static method count(size: int, workers: int, ordered: bool): int {
+    public static method count(size: int32, workers: int32, ordered: bool): int32 {
         if size <= 0 || workers <= 0 { return 0 }
         if ordered { return 1 }
         var tasks = workers
@@ -13,7 +13,7 @@ public class FlowPartitions {
     }
 
     /// Exclusive end of the next contiguous partition.
-    public static method end(size: int, start: int, remaining: int): int {
+    public static method end(size: int32, start: int32, remaining: int32): int32 {
         if remaining <= 0 || start >= size { return size }
         return start + (size - start) / remaining
     }

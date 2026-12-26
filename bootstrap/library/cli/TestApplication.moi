@@ -17,12 +17,12 @@ public class TestApplication {
 
     /// Check registration before filtering so a narrow selection cannot
     /// hide an accidentally dropped or duplicate test.
-    public method runChecked(runner: TestRunner, expected: int): int {
+    public method runChecked(runner: TestRunner, expected: int32): int32 {
         if runner.registeredCount() != expected { return 1 }
         return this.run(runner)
     }
 
-    public method run(runner: TestRunner): int {
+    public method run(runner: TestRunner): int32 {
         let filter = ProcessArguments.named("moil.test.filter")
         let result = runner.runMatching(filter)
         if filter != "" && result.testCount() == 0 && result.isValid() { return 77 }

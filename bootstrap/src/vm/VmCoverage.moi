@@ -1,10 +1,10 @@
 package mois.compiler.vm
 
-func vmVisitInstruction(coverage: VmCoverage, index: int): void {
+func vmVisitInstruction(coverage: VmCoverage, index: int32): void {
     coverage.visit(index)
 }
 
-func vmPrepareCoverage(coverage: VmCoverage, count: int): void {
+func vmPrepareCoverage(coverage: VmCoverage, count: int32): void {
     coverage.prepare(count)
 }
 
@@ -12,21 +12,21 @@ func vmPrepareCoverage(coverage: VmCoverage, count: int): void {
 // Repeated visits, including loop backedges, count only once.
 class VmCoverage {
     public var enabled: bool
-    public var visited: int[]
-    public var executed: int
+    public var visited: int32[]
+    public var executed: int32
 
-    public method prepare(count: int): void {
+    public method prepare(count: int32): void {
         if enabled {
             while visited.len() < count { visited.push(0) }
         }
     }
 
-    public method visit(index: int): void {
+    public method visit(index: int32): void {
         if visited[index] == 0 {
             visited[index] = 1
             executed = executed + 1
         }
     }
 
-    public method total(): int { return visited.len() }
+    public method total(): int32 { return visited.len() }
 }

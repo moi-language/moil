@@ -3,7 +3,7 @@ package moilang.library.reflection
 /// A statically resolved type descriptor created by Type::class.
 public class Class<T> {
     public var name: string
-    public var size: int
+    public var size: int32
     private var fieldNames: string[]
     private var methodNames: string[]
 

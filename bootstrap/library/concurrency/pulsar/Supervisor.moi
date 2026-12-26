@@ -12,7 +12,7 @@ public class Supervisor<T> {
     public method add(task: Pulsar<T>): void { this.children.add(task) }
     public method joinAll(): Result<T, PulsarError>[] { return this.children.joinAll() }
     public method cancelAll(): void { this.children.cancelAll() }
-    public method restart(factory: func() -> Pulsar<T>, retries: int): Result<T, PulsarError> {
+    public method restart(factory: func() -> Pulsar<T>, retries: int32): Result<T, PulsarError> {
         vmRequire(retries >= 0)
         var attempt = 0
         var task = factory()

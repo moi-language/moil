@@ -10,8 +10,8 @@ interface Reader {
     method openList(): void;
     method moreItems(): bool;
     method takeText(): string;
-    method takeInteger(): int;
-    method takeSized(width: int, unsigned: bool): int;
+    method takeInteger(): int32;
+    method takeSized(width: int32, unsigned: bool): int32;
     method takeBool(): bool;
     method canBuild(): bool;
 }

@@ -3,23 +3,23 @@ package moilang.library.text
 // One instruction per pattern byte. The surrounding group also handles
 // top-level alternatives. Links are built once and never mutated by a run.
 class RegexProgram {
-    var pattern: int[]
-    var links: int[]
-    var branches: int[]
-    var problem: int
+    var pattern: int32[]
+    var links: int32[]
+    var branches: int32[]
+    var problem: int32
 
-    public method errorOffset(): int { return problem }
+    public method errorOffset(): int32 { return problem }
     public method isValid(): bool { return problem < 0 }
 
-    private method link(index: int): int { return links[index] }
-    private method branch(index: int): int { return branches[index] }
+    private method link(index: int32): int32 { return links[index] }
+    private method branch(index: int32): int32 { return branches[index] }
 
-    private method repetition(c: int): bool {
+    private method repetition(c: int32): bool {
         return c == 42 || c == 43 || c == 63
     }
 
     // Encoded escapes are negative. Literal bytes, including zero, stay positive or zero.
-    private method escaped(c: int): int {
+    private method escaped(c: int32): int32 {
         if c == 100 || c == 119 || c == 115 { return -c }
         if c == 68 || c == 87 || c == 83 { return -c }
         if c == 110 { return 10 }
@@ -31,19 +31,19 @@ class RegexProgram {
         return c
     }
 
-    private method item(index: int): int {
+    private method item(index: int32): int32 {
         if pattern[index] == 92 { return escaped(pattern[index + 1]) }
         return pattern[index]
     }
 
-    private method afterItem(index: int): int {
+    private method afterItem(index: int32): int32 {
         if pattern[index] == 92 { return index + 2 }
         return index + 1
     }
 
     // Shared scanner for validation and matching. Validation returns the
     // offset after ']', matching returns 0 or 1. Malformed ranges return -1.
-    private method scanClass(start: int, value: int): int {
+    private method scanClass(start: int32, value: int32): int32 {
         var index = start + 1
         let inverted = pattern[index] == 94
         if inverted { index = index + 1 }
@@ -67,7 +67,7 @@ class RegexProgram {
         return found
     }
 
-    private method accepts(symbol: int, value: int): bool {
+    private method accepts(symbol: int32, value: int32): bool {
         if symbol >= 0 { return symbol == value }
         let digit = value >= 48 && value <= 57
         if symbol == -100 { return digit }
@@ -80,7 +80,7 @@ class RegexProgram {
         return !word
     }
 
-    private method appendByte(value: int): void {
+    private method appendByte(value: int32): void {
         pattern.push(value)
         links.push(-1)
         branches.push(-1)
@@ -88,7 +88,7 @@ class RegexProgram {
 
     // A group's opening and closing instructions point at each other.
     // Each bar jumps to the close and links to the preceding alternative.
-    public method initialize(source: int[]): void {
+    public method initialize(source: int32[]): void {
         if pattern.len() != 0 { return }
         appendByte(40)
         var index = 0
@@ -147,7 +147,7 @@ class RegexProgram {
         problem = -1
     }
 
-    private method consumes(index: int, value: int): bool {
+    private method consumes(index: int32, value: int32): bool {
         let c = pattern[index]
         if c == 46 { return value != 10 }
         if c == 91 { return scanClass(index, value) == 1 }
@@ -156,18 +156,18 @@ class RegexProgram {
 
     // Expand epsilon transitions in the current queue. A generation stamp
     // visits each instruction once per input offset, even in nullable loops.
-    private method run(input: int[], whole: bool): bool {
+    private method run(input: int32[], whole: bool): bool {
         if problem >= 0 || pattern.len() == 0 { return false }
-        var visited: int[] = []
+        var visited: int32[] = []
         var pos = 0
         while pos < pattern.len() {
             visited.push(-1)
             pos = pos + 1
         }
-        var active: int[] = [0]
+        var active: int32[] = [0]
         pos = 0
         while pos <= input.len() {
-            var following: int[] = []
+            var following: int32[] = []
             var cursor = 0
             while cursor < active.len() {
                 let pc = active[cursor]
@@ -214,15 +214,15 @@ class RegexProgram {
         return false
     }
 
-    public method matches(input: int[]): bool { return run(input, true) }
-    public method search(input: int[]): bool { return run(input, false) }
+    public method matches(input: int32[]): bool { return run(input, true) }
+    public method search(input: int32[]): bool { return run(input, false) }
 }
 
 public class Regex {
-    public method compile(source: int[]): RegexProgram {
-        var pattern: int[] = []
-        var links: int[] = []
-        var branches: int[] = []
+    public method compile(source: int32[]): RegexProgram {
+        var pattern: int32[] = []
+        var links: int32[] = []
+        var branches: int32[] = []
         var program = RegexProgram(pattern, links, branches, 0)
         program.initialize(source)
         return program

@@ -1,7 +1,7 @@
 package moilang.library.concurrency.sync
 
 public class LockState<T> {
-    private var owner: int
+    private var owner: int32
     private var value: T
     public constructor(initial: T) {
         owner = -1

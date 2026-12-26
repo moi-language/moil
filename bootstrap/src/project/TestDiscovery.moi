@@ -5,7 +5,7 @@ import moilang.library.runtime.Runtime
 // One directory per invocation. A tests.list manifest also supports hosts
 // without read_dir and can name tests in subprojects. Sort both inputs alike.
 class TestDiscovery {
-    private method relative(path: int[], text: ProjectText): bool {
+    private method relative(path: int32[], text: ProjectText): bool {
         var start = 0
         var i = 0
         while i <= path.len() {
@@ -18,7 +18,7 @@ class TestDiscovery {
         return true
     }
 
-    public method discover(path: int[], text: ProjectText): int[] {
+    public method discover(path: int32[], text: ProjectText): int32[] {
         let suffix = text.bytesOf(".test.moi")
         if text.endsWith(path,suffix) {
             if text.fileExists(path) { let single = text.slice(path,0,path.len()); single.push(0); return single }
@@ -28,7 +28,7 @@ class TestDiscovery {
         let hostList = text.bytesOf(Runtime.environment("MOIL_TEST_MANIFEST"))
         if hostList.len() > 0 && text.negate(text.fileExists(manifest)) { manifest = hostList }
         let listing = ProjectListing()
-        var data: int[] = []
+        var data: int32[] = []
         var separator = 0
         if text.fileExists(manifest) {
             data = text.readFile(manifest)
@@ -38,8 +38,8 @@ class TestDiscovery {
             if entries[0] != 0 && entries[0] != 3 { return text.slice(path,0,0) }
             data = listing.names(entries,path,false,text)
         }
-        var starts: int[] = []
-        var counts: int[] = []
+        var starts: int32[] = []
+        var counts: int32[] = []
         var i = 0
         var first = 0
         while i <= data.len() {
@@ -59,8 +59,8 @@ class TestDiscovery {
             i = i + 1
         }
         let order = listing.sortedOrder(data,starts,counts,text)
-        var files: int[] = []
-        var previous: int[] = []
+        var files: int32[] = []
+        var previous: int32[] = []
         var index = 0
         while index < order.len() {
             let item = order[index]

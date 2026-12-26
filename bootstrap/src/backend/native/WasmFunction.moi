@@ -3,12 +3,12 @@ package mois.compiler.backend.native
 // A loop dispatches basic blocks. Stack values live in i32 locals so that
 // a branch can carry values to either arm of a short-circuit expression.
 class WasmFunction {
-    public var depths: int[]
-    public var leaders: int[]
-    public var pending: int[]
-    public var maximum: int
+    public var depths: int32[]
+    public var leaders: int32[]
+    public var pending: int32[]
+    public var maximum: int32
 
-    private method merge(at: int, depth: int): bool {
+    private method merge(at: int32, depth: int32): bool {
         if at < 0 || at >= depths.len() || depth < 0 { return false }
         if depths[at] >= 0 { return depths[at] == depth }
         depths[at] = depth
@@ -17,7 +17,7 @@ class WasmFunction {
         return true
     }
 
-    private method binary(op: int): int {
+    private method binary(op: int32): int32 {
         if op >= 12 && op <= 15 { return op + 94 }
         if op == 16 { return 111 }
         if op >= 19 && op <= 23 { return op + 94 }
@@ -28,7 +28,7 @@ class WasmFunction {
         return 0
     }
 
-    private method analyze(image: NativeImage, start: int, size: int): int {
+    private method analyze(image: NativeImage, start: int32, size: int32): int32 {
         while depths.len() < size { depths.push(-1); leaders.push(0) }
         if size == 0 { return 255 }
         leaders[0] = 1
@@ -77,7 +77,7 @@ class WasmFunction {
         return 0
     }
 
-    private method instruction(image: NativeImage, writer: WasmWriter, out: int[], op: int, arg: int, top: int, pc: int, next: int): void {
+    private method instruction(image: NativeImage, writer: WasmWriter, out: int32[], op: int32, arg: int32, top: int32, pc: int32, next: int32): void {
         if op == 6 { return }
         if op == 35 { writer.local(out,32,top); out.push(15); return }
         if op == 9 { writer.local(out,32,top); writer.local(out,33,image.u32(arg)); return }
@@ -123,13 +123,13 @@ class WasmFunction {
         writer.local(out,33,slot)
     }
 
-    public method emit(image: NativeImage, writer: WasmWriter, code: int[], header: int): int {
+    public method emit(image: NativeImage, writer: WasmWriter, code: int32[], header: int32): int32 {
         let pc = image.u32(header+4)
         let size = image.u32(header+8)
         let start = header + 12
         let error = analyze(image,start,size)
         if error != 0 { return error }
-        var out: int[] = []
+        var out: int32[] = []
         out.push(1)
         writer.unsigned(out,pc - image.u32(header) + maximum + 1)
         out.push(127)

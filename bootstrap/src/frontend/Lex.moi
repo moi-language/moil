@@ -15,7 +15,7 @@ import mois.compiler.core.recordAnalysisError
 import mois.compiler.core.spanEq
 import mois.compiler.core.sourceWord
 
-func classify(src: int[], s: int, n: int): int {
+func classify(src: int32[], s: int32, n: int32): int32 {
     if isWord(src, s, n, 7, 112, 97, 99, 107, 97, 103, 101, 0, 0, 0, 0, 0) { return 6 }
     if isWord(src, s, n, 6, 105, 109, 112, 111, 114, 116, 0, 0, 0, 0, 0, 0) { return 7 }
     if isWord(src, s, n, 6, 115, 116, 114, 117, 99, 116, 0, 0, 0, 0, 0, 0) { return 8 }
@@ -32,7 +32,7 @@ func classify(src: int[], s: int, n: int): int {
     return classifyScope(src, s, n)
 }
 
-func punctPair(src: int[], lx: LexerCursor, a: int, b: int): bool {
+func punctPair(src: int32[], lx: LexerCursor, a: int32, b: int32): bool {
     if lx.i + 1 >= src.len() { return false }
     if src[lx.i] != a { return false }
     if src[lx.i + 1] != b { return false }
@@ -41,7 +41,7 @@ func punctPair(src: int[], lx: LexerCursor, a: int, b: int): bool {
 
 // Leave the matching brace for the following segment. Nested literals and
 // comments consume their own delimiters through the ordinary lexer.
-func lexInterpolation(src: int[], bg: CompilerState, cx: CompilerContext, lx: LexerCursor): void {
+func lexInterpolation(src: int32[], bg: CompilerState, cx: CompilerContext, lx: LexerCursor): void {
     var braces = 0
     while lx.i < src.len() && cx.failed == 0 {
         if src[lx.i] == 125 {
@@ -54,7 +54,7 @@ func lexInterpolation(src: int[], bg: CompilerState, cx: CompilerContext, lx: Le
     fail(cx)
 }
 
-func lexString(src: int[], bg: CompilerState, cx: CompilerContext, lx: LexerCursor): void {
+func lexString(src: int32[], bg: CompilerState, cx: CompilerContext, lx: LexerCursor): void {
     var start = lx.i
     var line = lx.line
     var segment = declarationTokenId(DeclarationToken.StringLiteral)
@@ -120,9 +120,9 @@ func lexString(src: int[], bg: CompilerState, cx: CompilerContext, lx: LexerCurs
 // Convert the decimal digits directly to significand bits. Long division
 // extracts the integer part, doubling extracts the fraction. Keep the
 // complete decimal remainder until the final ties-to-even rounding step.
-func decimalBits(digits: int[], point: int, cx: CompilerContext): int {
-    var whole: int[] = []
-    var fraction: int[] = []
+func decimalBits(digits: int32[], point: int32, cx: CompilerContext): int32 {
+    var whole: int32[] = []
+    var fraction: int32[] = []
     var first = 0
     while first < digits.len() && digits[first] == 0 { first = first + 1 }
     if first == digits.len() { return 0 }
@@ -138,7 +138,7 @@ func decimalBits(digits: int[], point: int, cx: CompilerContext): int {
         if i < first { fraction.push(0) } else { fraction.push(digits[i]) }
         i = i + 1
     }
-    var bits: int[] = []
+    var bits: int32[] = []
     var head = 0
     while head < whole.len() {
         var carry = 0
@@ -195,7 +195,7 @@ func decimalBits(digits: int[], point: int, cx: CompilerContext): int {
     return (exponent + 1022) * unit + rounded
 }
 
-func lexNumber(src: int[], bg: CompilerState, cx: CompilerContext, lx: LexerCursor): void {
+func lexNumber(src: int32[], bg: CompilerState, cx: CompilerContext, lx: LexerCursor): void {
     let start = lx.i
     while lx.i < src.len() && isDigit(src[lx.i]) { lx.i = lx.i + 1 }
     let point = lx.i
@@ -223,7 +223,7 @@ func lexNumber(src: int[], bg: CompilerState, cx: CompilerContext, lx: LexerCurs
     var i = start
     if lx.i != point {
         if end - start > 1100 { fail(cx); return }
-        var digits: int[] = []
+        var digits: int32[] = []
         while i < end {
             if i != point { digits.push(src[i] - 48) }
             i = i + 1
@@ -246,7 +246,7 @@ func lexNumber(src: int[], bg: CompilerState, cx: CompilerContext, lx: LexerCurs
     if cx.failed == 0 { pushTok(bg, 2, lx.firstByte + start, lx.i - start, v, lx.line) }
 }
 
-func lexIdent(src: int[], bg: CompilerState, cx: CompilerContext, lx: LexerCursor): void {
+func lexIdent(src: int32[], bg: CompilerState, cx: CompilerContext, lx: LexerCursor): void {
     let start = lx.i
     let line = lx.line
     lx.i = lx.i + 1
@@ -275,7 +275,7 @@ func lexIdent(src: int[], bg: CompilerState, cx: CompilerContext, lx: LexerCurso
     pushTok(bg, kind, lx.firstByte + start, n, 0, line)
 }
 
-func lexLineComment(src: int[], lx: LexerCursor): void {
+func lexLineComment(src: int32[], lx: LexerCursor): void {
     lx.i = lx.i + 2
     var go = 1
     while go == 1 {
@@ -291,7 +291,7 @@ func lexLineComment(src: int[], lx: LexerCursor): void {
     }
 }
 
-func lexBlockComment(src: int[], cx: CompilerContext, lx: LexerCursor): void {
+func lexBlockComment(src: int32[], cx: CompilerContext, lx: LexerCursor): void {
     lx.i = lx.i + 2
     var go = 1
     while go == 1 {
@@ -316,14 +316,14 @@ func lexBlockComment(src: int[], cx: CompilerContext, lx: LexerCursor): void {
 // Preserve annotation names for reflection against the following token.
 // The token stream itself stays unchanged.
 // A lone `@` is still a lexical error.
-func lexAnnotation(src: int[], lx: LexerCursor): void {
+func lexAnnotation(src: int32[], lx: LexerCursor): void {
     lx.i = lx.i + 1
     while lx.i < src.len() && isIdentCont(src[lx.i]) {
         lx.i = lx.i + 1
     }
 }
 
-func lexOne(src: int[], bg: CompilerState, cx: CompilerContext, lx: LexerCursor): void {
+func lexOne(src: int32[], bg: CompilerState, cx: CompilerContext, lx: LexerCursor): void {
     let c = src[lx.i]
     if isSpace(c) {
         if c == 10 {
@@ -465,7 +465,7 @@ func lexProjectFile(file: CompilerFile, bg: CompilerState, cx: CompilerContext):
     return cursor
 }
 
-func lexSources(src: int[], bg: CompilerState, cx: CompilerContext, scope: CompilerScope): LexerCursor {
+func lexSources(src: int32[], bg: CompilerState, cx: CompilerContext, scope: CompilerScope): LexerCursor {
     if scope.files.len() == 0 || cx.failed != 0 { return lexBuffer(src, bg, cx, 0, 1, 0) }
     var index = 0
     while index + 1 < scope.files.len() {
@@ -476,15 +476,15 @@ func lexSources(src: int[], bg: CompilerState, cx: CompilerContext, scope: Compi
     return lexProjectFile(scope.files[index], bg, cx)
 }
 
-func lexBuffer(src: int[], bg: CompilerState, cx: CompilerContext, start: int, firstLine: int, firstByte: int): LexerCursor {
-    var docStarts: int[] = []
-    var docLengths: int[] = []
-    var docEndLines: int[] = []
+func lexBuffer(src: int32[], bg: CompilerState, cx: CompilerContext, start: int32, firstLine: int32, firstByte: int32): LexerCursor {
+    var docStarts: int32[] = []
+    var docLengths: int32[] = []
+    var docEndLines: int32[] = []
     var lx = LexerCursor { interpolationDepth: 0, firstByte: firstByte, i: start, line: firstLine, docStarts: docStarts, docLengths: docLengths, docEndLines: docEndLines }
     return lexTokens(src, bg, cx, lx)
 }
 
-func lexTokens(src: int[], bg: CompilerState, cx: CompilerContext, lx: LexerCursor): LexerCursor {
+func lexTokens(src: int32[], bg: CompilerState, cx: CompilerContext, lx: LexerCursor): LexerCursor {
     cx.phase = 1
     var go = 1
     while go == 1 {
@@ -523,10 +523,10 @@ func lexTokens(src: int[], bg: CompilerState, cx: CompilerContext, lx: LexerCurs
 // A runtime declaration that shadows a program type gets an internal name.
 // Redirect only identifier tokens in the appended unit. Strings, comments
 // and all user spans keep their original bytes.
-func isolateRuntimeTypes(src: int[], bg: CompilerState, boundary: int): void {
+func isolateRuntimeTypes(src: int32[], bg: CompilerState, boundary: int32): void {
     if boundary <= 0 || boundary >= src.len() { return }
     var first = 0
-    var declarations: int[] = []
+    var declarations: int32[] = []
     while first < bg.tk.len() && bg.ts[first] < boundary {
         let k = bg.tk[first]
         if typeKeyword(k) {
@@ -553,7 +553,7 @@ func isolateRuntimeTypes(src: int[], bg: CompilerState, boundary: int): void {
     }
 }
 
-func qualifyRuntimeName(src: int[], bg: CompilerState, first: int, start: int, size: int): void {
+func qualifyRuntimeName(src: int32[], bg: CompilerState, first: int32, start: int32, size: int32): void {
     let alias = src.len()
     src.push(36)
     var i = 0

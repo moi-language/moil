@@ -8,8 +8,8 @@ import moilang.library.encoding.BinaryError
 /// RFC 4648 standard alphabet with required padding and zero unused bits.
 /// No whitespace, alternate alphabets or unpadded trailing groups.
 public class Base64 {
-    private var alphabet: int[]
-    private var inverse: int[] = []
+    private var alphabet: int32[]
+    private var inverse: int32[] = []
 
     public constructor() {
         alphabet = textBytes("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")
@@ -24,7 +24,7 @@ public class Base64 {
 
     public method encode(input: ByteBuffer): Result<string, BinaryError> {
         if input.isValid() == false { return Failure<BinaryError>(BinaryError(1, 0, "invalid byte buffer")) }
-        var output: int[] = []
+        var output: int32[] = []
         var i = 0
         while i < input.count() {
             let a = input.at(i)
@@ -50,7 +50,7 @@ public class Base64 {
         return Success<string>(bytesText(output))
     }
 
-    private method digit(byte: int): int {
+    private method digit(byte: int32): int32 {
         if byte < 0 || byte >= inverse.len() { return -1 }
         return inverse[byte]
     }
@@ -60,7 +60,7 @@ public class Base64 {
         if bytes.len() % 4 != 0 {
             return Failure<BinaryError>(BinaryError(2, bytes.len(), "incomplete Base64 group"))
         }
-        var output: int[] = []
+        var output: int32[] = []
         var i = 0
         while i < bytes.len() {
             let a = digit(bytes[i])
@@ -90,7 +90,7 @@ public class Base64 {
         return Success<ByteBuffer>(ByteBuffer(output))
     }
 
-    private method invalid(offset: int): Result<ByteBuffer, BinaryError> {
+    private method invalid(offset: int32): Result<ByteBuffer, BinaryError> {
         return Failure<BinaryError>(BinaryError(3, offset, "invalid Base64 digit or padding"))
     }
 }

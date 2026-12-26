@@ -4,12 +4,12 @@ import moilang.library.text.Strings
 // Validate the exact ASCII authority passed to the provider. Reject legacy
 // numeric IPv4 spellings that different resolvers may interpret differently.
 class HttpsUrl {
-    private method digit(b: int): bool { return b >= 48 && b <= 57 }
-    private method hex(b: int): bool {
+    private method digit(b: int32): bool { return b >= 48 && b <= 57 }
+    private method hex(b: int32): bool {
         return digit(b) || b >= 65 && b <= 70 || b >= 97 && b <= 102
     }
 
-    private method ipv4(data: int[], start: int, end: int): bool {
+    private method ipv4(data: int32[], start: int32, end: int32): bool {
         var i = start
         var parts = 0
         while i < end {
@@ -29,7 +29,7 @@ class HttpsUrl {
         return false
     }
 
-    private method ipv6(data: int[], start: int, end: int): bool {
+    private method ipv6(data: int32[], start: int32, end: int32): bool {
         var i = start
         var groups = 0
         var compressed = false
@@ -61,7 +61,7 @@ class HttpsUrl {
         return groups == 8
     }
 
-    private method hostname(data: int[], end: int): bool {
+    private method hostname(data: int32[], end: int32): bool {
         if end <= 8 || end - 8 > 253 || data[end - 1] == 46 { return false }
         var i = 8
         var numeric = true

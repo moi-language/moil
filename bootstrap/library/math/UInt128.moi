@@ -6,28 +6,28 @@ public class UInt128 {
     private var bits: LimbArithmetic
     public constructor() { bits = LimbArithmetic() }
 
-    public method initialize(a0: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int): bool {
+    public method initialize(a0: int32, a1: int32, a2: int32, a3: int32, a4: int32, a5: int32, a6: int32, a7: int32): bool {
         return initializeBits(bits, a0, a1, a2, a3, a4, a5, a6, a7)
     }
 
     public method isValid(): bool { return validBits(bits) }
-    public method limb(index: int): int { return readLimb(bits, index) }
+    public method limb(index: int32): int32 { return readLimb(bits, index) }
     public method add(other: UInt128): bool { return addBits(bits, other.bits) }
     public method subtract(other: UInt128): bool { return subtractBits(bits, other.bits) }
 
     /// Returns -2 for invalid input, otherwise -1, 0 or 1.
-    public method compare(other: UInt128): int {
+    public method compare(other: UInt128): int32 {
         if validBits(bits) == false || other.isValid() == false { return -2 }
         return compareBits(bits, other.bits)
     }
 
     // The predecessor supports calls on typed parameters but not fields.
-    private method initializeBits(value: LimbArithmetic, a0: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int): bool {
+    private method initializeBits(value: LimbArithmetic, a0: int32, a1: int32, a2: int32, a3: int32, a4: int32, a5: int32, a6: int32, a7: int32): bool {
         return value.initialize(a0, a1, a2, a3, a4, a5, a6, a7)
     }
     private method validBits(value: LimbArithmetic): bool { return value.isValid() }
-    private method readLimb(value: LimbArithmetic, index: int): int { return value.limb(index) }
+    private method readLimb(value: LimbArithmetic, index: int32): int32 { return value.limb(index) }
     private method addBits(left: LimbArithmetic, right: LimbArithmetic): bool { return left.add(right) }
     private method subtractBits(left: LimbArithmetic, right: LimbArithmetic): bool { return left.subtract(right) }
-    private method compareBits(left: LimbArithmetic, right: LimbArithmetic): int { return left.compare(right) }
+    private method compareBits(left: LimbArithmetic, right: LimbArithmetic): int32 { return left.compare(right) }
 }

@@ -1,17 +1,17 @@
 package mois.compiler.backend.native
 
 class WasmBackend {
-    public var roles: int[]
-    public var failedName: int
-    public var failedOpcode: int
+    public var roles: int32[]
+    public var failedName: int32
+    public var failedOpcode: int32
 
-    private method name(image: NativeImage, writer: WasmWriter, out: int[], offset: int): void {
+    private method name(image: NativeImage, writer: WasmWriter, out: int32[], offset: int32): void {
         let size = image.u32(offset)
         writer.unsigned(out,size)
         writer.copy(out,image.bytes,offset+4,size)
     }
 
-    private method signature(writer: WasmWriter, types: int[], arity: int): void {
+    private method signature(writer: WasmWriter, types: int32[], arity: int32): void {
         types.push(96)
         writer.unsigned(types,arity)
         var i = 0
@@ -21,7 +21,7 @@ class WasmBackend {
     }
 
 
-    public method emit(image: NativeImage, writer: WasmWriter, out: int[]): bool {
+    public method emit(image: NativeImage, writer: WasmWriter, out: int32[]): bool {
         image.indexPool()
         let table = image.functionTable()
         let count = image.u32(table)
@@ -32,10 +32,10 @@ class WasmBackend {
             if roles[i] == 1 { exported = exported + 1 }
             i = i + 1
         }
-        var types: int[] = []
-        var functions: int[] = []
-        var exports: int[] = []
-        var code: int[] = []
+        var types: int32[] = []
+        var functions: int32[] = []
+        var exports: int32[] = []
+        var code: int32[] = []
         writer.unsigned(types,count)
         writer.unsigned(functions,count)
         writer.unsigned(exports,exported)
@@ -53,9 +53,9 @@ class WasmBackend {
                 exports.push(0)
                 writer.unsigned(exports,i)
             }
-            var depths: int[] = []
-            var leaders: int[] = []
-            var pending: int[] = []
+            var depths: int32[] = []
+            var leaders: int32[] = []
+            var pending: int32[] = []
             let body = WasmFunction(depths,leaders,pending,0)
             failedOpcode = body.emit(image,writer,code,header)
             if failedOpcode != 0 { return false }

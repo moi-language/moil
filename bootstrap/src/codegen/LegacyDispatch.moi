@@ -3,7 +3,7 @@ import mois.compiler.core
 
 // The predecessor has no invoke instruction. Legacy images prepend a type
 // discriminator to each object. Spill once to preserve argument evaluation.
-func legacySpill(plan: StackPlan, base: int, count: int): void {
+func legacySpill(plan: StackPlan, base: int32, count: int32): void {
     var i = count
     while i > 0 {
         i = i - 1
@@ -13,7 +13,7 @@ func legacySpill(plan: StackPlan, base: int, count: int): void {
     }
 }
 
-func legacyReload(plan: StackPlan, base: int, count: int): void {
+func legacyReload(plan: StackPlan, base: int32, count: int32): void {
     var i = 0
     while i < count {
         stackOp(plan, 8)
@@ -22,7 +22,7 @@ func legacyReload(plan: StackPlan, base: int, count: int): void {
     }
 }
 
-func legacyMatches(src: int[], bg: CompilerState, fn: int, name: int, argc: int): bool {
+func legacyMatches(src: int32[], bg: CompilerState, fn: int32, name: int32, argc: int32): bool {
     if bg.fn_own[fn] < 0 || bg.fn_static[fn] != 0 || bg.fn_body[fn] < 0 { return false }
     if bg.fn_ar[fn] != argc || bg.fn_nl[fn] != bg.pool_n[name] { return false }
     var i = 0
@@ -33,9 +33,9 @@ func legacyMatches(src: int[], bg: CompilerState, fn: int, name: int, argc: int)
     return true
 }
 
-func legacyDispatchCall(src: int[], bg: CompilerState, plan: StackPlan, base: int, name: int, argc: int, launch: bool): bool {
+func legacyDispatchCall(src: int32[], bg: CompilerState, plan: StackPlan, base: int32, name: int32, argc: int32, launch: bool): bool {
     legacySpill(plan, base, argc)
-    var exits: int[] = []
+    var exits: int32[] = []
     var fn = 0
     while fn < bg.fn_ar.len() {
         if legacyMatches(src, bg, fn, name, argc) {
@@ -63,9 +63,9 @@ func legacyDispatchCall(src: int[], bg: CompilerState, plan: StackPlan, base: in
     return exits.len() > 0
 }
 
-func lowerLegacy(src: int[], bg: CompilerState, input: StackPlan, plan: StackPlan, locals: int): int {
-    var labels: int[] = []
-    var branches: int[] = []
+func lowerLegacy(src: int32[], bg: CompilerState, input: StackPlan, plan: StackPlan, locals: int32): int32 {
+    var labels: int32[] = []
+    var branches: int32[] = []
     var extra = 0
     var i = 0
     while i < input.kinds.len() {
@@ -110,7 +110,7 @@ func lowerLegacy(src: int[], bg: CompilerState, input: StackPlan, plan: StackPla
     return locals + extra
 }
 
-func finalizePlan(src: int[], bg: CompilerState, locals: int, plan: StackPlan, output: int[]): int {
+func finalizePlan(src: int32[], bg: CompilerState, locals: int32, plan: StackPlan, output: int32[]): int32 {
     if plan.deferredSites.len() > 0 {
         let expanded = newStackPlan()
         lowerDefers(bg, plan, expanded, locals)
@@ -119,7 +119,7 @@ func finalizePlan(src: int[], bg: CompilerState, locals: int, plan: StackPlan, o
     return finalizeCalls(src, bg, locals, plan, output)
 }
 
-func finalizeCalls(src: int[], bg: CompilerState, locals: int, plan: StackPlan, output: int[]): int {
+func finalizeCalls(src: int32[], bg: CompilerState, locals: int32, plan: StackPlan, output: int32[]): int32 {
     let legacy = bg.legacyDispatch
     if !legacy {
         if serializePlan(bg, locals, plan, output) { return locals }

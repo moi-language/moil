@@ -2,5 +2,5 @@ package moilang.library.core.comparison
 
 /// Negative, zero or positive according to the natural ordering.
 interface Comparable<T> {
-    method compareTo(other: T): int;
+    method compareTo(other: T): int32;
 }

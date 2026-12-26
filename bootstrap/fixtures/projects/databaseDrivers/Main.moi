@@ -30,9 +30,9 @@ class UserMapper : RowMapper<User> {
 func change(tx: DatabaseSession): Result<void, DatabaseError> {
     let mapper: RowMapper<User> = UserMapper()
     let users = tx.queryAs<User>("select id, name from users where name = ?", [SqlValue.text("o'neil")], mapper)!
-    let user = users[0]
-    if user.id != 42 || user.name != "o'neil" { return Failure<DatabaseError>(DatabaseError("map", 30, "wrong row")) }
-    let result = tx.execute("update users set active = ? where id = ?", [SqlValue.boolean(true), SqlValue.int64(user.id)])!
+    let userId = users[0].id
+    if userId != 42 || users[0].name != "o'neil" { return Failure<DatabaseError>(DatabaseError("map", 30, "wrong row")) }
+    let result = tx.execute("update users set active = ? where id = ?", [SqlValue.boolean(true), SqlValue.int64(userId)])!
     if result.affectedRows().valueOr(0) != 1 { return Failure<DatabaseError>(DatabaseError("count", 31, "wrong count")) }
     tx.executeDdl("create table audit (id integer)")!
     return Success<void>()

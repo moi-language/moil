@@ -3,19 +3,19 @@ package moilang.library.math
 // Unsigned 128-bit value stored as eight base-2^16 limbs.
 // Arithmetic mutates this value and wraps modulo 2^128.
 public class LimbArithmetic {
-    private var limb0: int
-    private var limb1: int
-    private var limb2: int
-    private var limb3: int
-    private var limb4: int
-    private var limb5: int
-    private var limb6: int
-    private var limb7: int
+    private var limb0: int32
+    private var limb1: int32
+    private var limb2: int32
+    private var limb3: int32
+    private var limb4: int32
+    private var limb5: int32
+    private var limb6: int32
+    private var limb7: int32
     private var initialized: bool = false
 
     public constructor() {}
 
-    public method initialize(a0: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int): bool {
+    public method initialize(a0: int32, a1: int32, a2: int32, a3: int32, a4: int32, a5: int32, a6: int32, a7: int32): bool {
         initialized = false
         if invalid(a0) || invalid(a1) || invalid(a2) || invalid(a3) || invalid(a4) || invalid(a5) || invalid(a6) || invalid(a7) { return false }
         limb0 = a0; limb1 = a1; limb2 = a2; limb3 = a3
@@ -26,7 +26,7 @@ public class LimbArithmetic {
 
     public method isValid(): bool { return initialized }
 
-    public method limb(index: int): int {
+    public method limb(index: int32): int32 {
         if index == 0 { return limb0 }
         if index == 1 { return limb1 }
         if index == 2 { return limb2 }
@@ -66,7 +66,7 @@ public class LimbArithmetic {
     }
 
     // Unsigned comparison: -1, 0 or 1; -2 means invalid input.
-    public method compare(other: LimbArithmetic): int {
+    public method compare(other: LimbArithmetic): int32 {
         if initialized == false || other.isValid() == false { return -2 }
         var index = 7
         while index >= 0 {
@@ -77,12 +77,12 @@ public class LimbArithmetic {
         return 0
     }
 
-    private method setLimb(index: int, value: int): void {
+    private method setLimb(index: int32, value: int32): void {
         if index == 0 { limb0 = value } else if index == 1 { limb1 = value }
         else if index == 2 { limb2 = value } else if index == 3 { limb3 = value }
         else if index == 4 { limb4 = value } else if index == 5 { limb5 = value }
         else if index == 6 { limb6 = value } else if index == 7 { limb7 = value }
     }
 
-    private method invalid(value: int): bool { return value < 0 || value > 65535 }
+    private method invalid(value: int32): bool { return value < 0 || value > 65535 }
 }

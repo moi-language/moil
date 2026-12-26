@@ -5,8 +5,8 @@ import mois.compiler.runtime
 import mois.compiler.runtime.bytesText
 import mois.compiler.runtime.invalidUtf8
 
-func spanText(source: int[], start: int, length: int): string {
-    var bytes: int[] = []
+func spanText(source: int32[], start: int32, length: int32): string {
+    var bytes: int32[] = []
     var index = start
     while index < start + length {
         bytes.push(source[index])
@@ -15,7 +15,7 @@ func spanText(source: int[], start: int, length: int): string {
     return bytesText(bytes)
 }
 
-public func printSourceSpan(source: int[], start: int, length: int): void {
+public func printSourceSpan(source: int32[], start: int32, length: int32): void {
     if invalidUtf8(source, start, length) >= 0 {
         Console.print("<invalid UTF-8>")
         return

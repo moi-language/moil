@@ -6,15 +6,15 @@ import mois.compiler.vm
 import mois.compiler.vm.runImageWithSession
 
 class TestCommand {
-    private method usage(): int {
+    private method usage(): int32 {
         Console.printline("usage: moil test [file.test.moi|directory] [--filter <name>] [--report console|json|junit] [--coverage] [--list]")
         Console.printline("Run 'moil test --help' for examples.")
         return 2
     }
 
-    public method dispatch(argc: int, text: ProjectText, project: ProjectCommand): int {
-        var path: int[] = []
-        var filter: int[] = []
+    public method dispatch(argc: int32, text: ProjectText, project: ProjectCommand): int32 {
+        var path: int32[] = []
+        var filter: int32[] = []
         var formatSet = false
         var json = false
         var junit = false
@@ -70,7 +70,7 @@ class TestCommand {
         return runFiles(files,filter,TestOutput(json,junit,measure),argc,text,project)
     }
 
-    private method runFiles(files: int[], filter: int[], output: TestOutput, argc: int, text: ProjectText, project: ProjectCommand): int {
+    private method runFiles(files: int32[], filter: int32[], output: TestOutput, argc: int32, text: ProjectText, project: ProjectCommand): int32 {
         let list = ProjectListing()
         let count = list.nameCount(files)
         var failed = 0
@@ -79,10 +79,10 @@ class TestCommand {
         output.begin()
         while i < count {
             let path = list.nameAt(files,i)
-            var hits: int[] = []
+            var hits: int32[] = []
             let coverage = VmCoverage(output.measure,hits,0)
             let session = VmTestSession(true,output.json || output.junit,text.text(filter),false,false,"",output.junit,coverage)
-            var image: int[] = []
+            var image: int32[] = []
             var status = "compile-error"
             if project.compileTest(path,text,image,session.json) == 0 {
                 let code = runImageWithSession(image,argc,session)

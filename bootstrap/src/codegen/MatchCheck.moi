@@ -50,7 +50,7 @@ import mois.compiler.runtime.textBytes
 // Variant patterns are compared by member name, as in moisc. A bare name
 // that is not a known variant binds, so it covers every case (the emitter
 // lowers it the same way). The seed has no arm guards.
-func matchArmsCatchAll(src: int[], bg: CompilerState, arms: int): int {
+func matchArmsCatchAll(src: int32[], bg: CompilerState, arms: int32): int32 {
     var cursor = arms
     while cursor >= 0 {
         let pat = bg.na[bg.nb[cursor]]
@@ -60,7 +60,7 @@ func matchArmsCatchAll(src: int[], bg: CompilerState, arms: int): int {
     return 0
 }
 
-func matchArmsCover(src: int[], bg: CompilerState, arms: int, variant: int): int {
+func matchArmsCover(src: int32[], bg: CompilerState, arms: int32, variant: int32): int32 {
     var cursor = arms
     while cursor >= 0 {
         let pat = bg.na[bg.nb[cursor]]
@@ -72,7 +72,7 @@ func matchArmsCover(src: int[], bg: CompilerState, arms: int, variant: int): int
 
 enum DeclaredType { Struct, Class, Trait, Enum, Interface, Unknown }
 
-func declaredTypeId(value: DeclaredType): int {
+func declaredTypeId(value: DeclaredType): int32 {
     return match value {
         DeclaredType.Struct -> 0,
         DeclaredType.Class -> 1,
@@ -83,7 +83,7 @@ func declaredTypeId(value: DeclaredType): int {
     }
 }
 
-func matchResultType(src: int[], bg: CompilerState, subjectType: int): int {
+func matchResultType(src: int32[], bg: CompilerState, subjectType: int32): int32 {
     if subjectType <= 0 || genericTypeArgCount(bg, subjectType) != 2 { return 0 }
     let result = genericTypeBase(bg, subjectType)
     if result < 0 || result >= bg.st_kind.len() || (bg.st_kind[result] != 2 && bg.st_kind[result] != 4) { return 0 }
@@ -91,7 +91,7 @@ func matchResultType(src: int[], bg: CompilerState, subjectType: int): int {
     return result + 1
 }
 
-func matchResultPatternCase(src: int[], bg: CompilerState, pattern: int, caseName: string): bool {
+func matchResultPatternCase(src: int32[], bg: CompilerState, pattern: int32, caseName: string): bool {
     if pattern < 0 || bg.na[pattern] != 5 { return false }
     let wanted = textBytes(caseName)
     if wanted.len() != bg.nc[pattern] { return false }
@@ -103,7 +103,7 @@ func matchResultPatternCase(src: int[], bg: CompilerState, pattern: int, caseNam
     return true
 }
 
-func matchResultCasesCover(src: int[], bg: CompilerState, arms: int, optional: bool): int {
+func matchResultCasesCover(src: int32[], bg: CompilerState, arms: int32, optional: bool): int32 {
     var present = "Success"
     var absent = "Failure"
     if optional { present = "Some" absent = "None" }
@@ -120,7 +120,7 @@ func matchResultCasesCover(src: int[], bg: CompilerState, arms: int, optional: b
     return 0
 }
 
-func matchResultPatternValid(src: int[], bg: CompilerState, arms: int, optional: bool): int {
+func matchResultPatternValid(src: int32[], bg: CompilerState, arms: int32, optional: bool): int32 {
     var present = "Success"
     var absent = "Failure"
     if optional { present = "Some" absent = "None" }
@@ -140,7 +140,7 @@ func matchResultPatternValid(src: int[], bg: CompilerState, arms: int, optional:
     return 1
 }
 
-func matchHasResultPattern(bg: CompilerState, arms: int): bool {
+func matchHasResultPattern(bg: CompilerState, arms: int32): bool {
     var cursor = arms
     while cursor >= 0 {
         let pattern = bg.na[bg.nb[cursor]]
@@ -150,7 +150,7 @@ func matchHasResultPattern(bg: CompilerState, arms: int): bool {
     return false
 }
 
-func matchFail(src: int[], bg: CompilerState, cx: CompilerContext, phase: int, matchToken: int): void {
+func matchFail(src: int32[], bg: CompilerState, cx: CompilerContext, phase: int32, matchToken: int32): void {
     cx.failed = 1
     cx.error_phase = phase
     cx.error_token = matchToken
@@ -159,7 +159,7 @@ func matchFail(src: int[], bg: CompilerState, cx: CompilerContext, phase: int, m
     cx.error_line = sourceLine(src, cx.error_start, cx.user_end)
 }
 
-func sameMatchPattern(src: int[], bg: CompilerState, a: int, b: int): bool {
+func sameMatchPattern(src: int32[], bg: CompilerState, a: int32, b: int32): bool {
     if bg.na[a] != bg.na[b] { return false }
     if bg.na[a] == 2 {
         let left = bg.nb[a]
@@ -169,7 +169,7 @@ func sameMatchPattern(src: int[], bg: CompilerState, a: int, b: int): bool {
     return spanEq(src, bg.nb[a], bg.nc[a], bg.nb[b], bg.nc[b])
 }
 
-func checkVariantPattern(src: int[], bg: CompilerState, cx: CompilerContext, owner: int, arm: int): void {
+func checkVariantPattern(src: int32[], bg: CompilerState, cx: CompilerContext, owner: int32, arm: int32): void {
     let pat = bg.na[arm]
     let start = bg.nb[pat]
     let qualifier = bg.nd[arm]
@@ -198,7 +198,7 @@ func checkVariantPattern(src: int[], bg: CompilerState, cx: CompilerContext, own
     }
 }
 
-func checkMatchPatterns(src: int[], bg: CompilerState, cx: CompilerContext, subject: int, owner: int, arms: int, token: int): void {
+func checkMatchPatterns(src: int32[], bg: CompilerState, cx: CompilerContext, subject: int32, owner: int32, arms: int32, token: int32): void {
     var yes = false
     var no = false
     var cursor = arms
@@ -237,7 +237,7 @@ func checkMatchPatterns(src: int[], bg: CompilerState, cx: CompilerContext, subj
     }
 }
 
-func matchCheckExhaustive(src: int[], bg: CompilerState, cx: CompilerContext, subjectType: int, arms: int, matchToken: int): void {
+func matchCheckExhaustive(src: int32[], bg: CompilerState, cx: CompilerContext, subjectType: int32, arms: int32, matchToken: int32): void {
     if cx.failed != 0 { return }
     if arms < 0 { matchFail(src, bg, cx, incompleteMatchPhase(), matchToken); return }
     var st = -1
@@ -279,7 +279,7 @@ func matchCheckExhaustive(src: int[], bg: CompilerState, cx: CompilerContext, su
 // (moil check MOISL0131). `passed` counts the receiver of an instance method,
 // as fn_ar does; `receiver` is 1 then, so messages show source counts.
 // `nameStart` is the byte offset of the called name.
-func arityMismatch(src: int[], bg: CompilerState, cx: CompilerContext, fn: int, passed: int, receiver: int, nameStart: int): int {
+func arityMismatch(src: int32[], bg: CompilerState, cx: CompilerContext, fn: int32, passed: int32, receiver: int32, nameStart: int32): int32 {
     if cx.failed != 0 || bg.fn_ar[fn] == passed { return 0 }
     if containsValue(bg.restFunctions, fn) {
         let minimum = bg.fn_ar[fn] - 1
@@ -294,7 +294,7 @@ func arityMismatch(src: int[], bg: CompilerState, cx: CompilerContext, fn: int, 
 // Line of a byte offset in the compile buffer. When the native runtime
 // has been appended, offsets in the appendix are reported at the end of
 // the user file instead of a line past EOF.
-func sourceLine(src: int[], start: int, userEnd: int): int {
+func sourceLine(src: int32[], start: int32, userEnd: int32): int32 {
     var line = 1
     var byteIndex = 0
     var limit = start
@@ -308,7 +308,7 @@ func sourceLine(src: int[], start: int, userEnd: int): int {
     return line
 }
 
-func arityFail(src: int[], cx: CompilerContext, expected: int, found: int, nameStart: int): void {
+func arityFail(src: int32[], cx: CompilerContext, expected: int32, found: int32, nameStart: int32): void {
     cx.failed = 1
     cx.error_phase = 9
     cx.error_expected = expected
@@ -321,7 +321,7 @@ func arityFail(src: int[], cx: CompilerContext, expected: int, found: int, nameS
 // MOISL4007: an argument's known type does not match the parameter (or
 // constructor field, or `push` element type). Corresponds to MOISL0132.
 // The span is the opening `(` of the call, the column `moil check` reports.
-func typeFail(src: int[], cx: CompilerContext, phase: int, start: int): void {
+func typeFail(src: int32[], cx: CompilerContext, phase: int32, start: int32): void {
     if cx.failed != 0 { return }
     cx.failed = 1
     cx.error_phase = phase
@@ -330,14 +330,14 @@ func typeFail(src: int[], cx: CompilerContext, phase: int, start: int): void {
     cx.error_line = sourceLine(src, start, cx.user_end)
 }
 
-func typesClash(want: int, got: int): bool {
+func typesClash(want: int32, got: int32): bool {
     if want == 0 { return false }
     if got == 0 { return false }
     if want == got { return false }
     return true
 }
 
-func incompatibleTypes(src: int[], bg: CompilerState, want: int, got: int): bool {
+func incompatibleTypes(src: int32[], bg: CompilerState, want: int32, got: int32): bool {
     if isCallableTypeCode(got) || isCallableTypeCode(want) {
         if want == got || want == 0 { return false }
         let signature = callableSignatureIndex(got)
@@ -355,7 +355,7 @@ func incompatibleTypes(src: int[], bg: CompilerState, want: int, got: int): bool
     return false
 }
 
-func integerWidth(ty: int): int {
+func integerWidth(ty: int32): int32 {
     if ty == -5 { return 8 }
     if ty == -6 { return 16 }
     if ty == -7 { return 32 }
@@ -364,10 +364,10 @@ func integerWidth(ty: int): int {
     return 0
 }
 
-func isUnsignedIntegerType(ty: int): bool { return ty <= -9 && ty >= -12 }
+func isUnsignedIntegerType(ty: int32): bool { return ty <= -9 && ty >= -12 }
 
 // Checks decimal literal narrowing before its value enters a fixed-width type.
-func integerLiteralFits(src: int[], start: int, targetType: int): bool {
+func integerLiteralFits(src: int32[], start: int32, targetType: int32): bool {
     if start < 0 || start >= src.len() { return false }
     let width = integerWidth(targetType)
     if width == 0 { return false }
@@ -381,8 +381,8 @@ func integerLiteralFits(src: int[], start: int, targetType: int): bool {
     if width > 32 { return unsigned == false || negative == false }
     if unsigned && negative { return false }
     var digits = 0
-    var value: int = 0
-    var limit: int = 127
+    var value: int32 = 0
+    var limit: int32 = 127
     if width == 16 { limit = 32767 }
     if width == 32 { limit = 2147483647 }
     if unsigned {
@@ -408,13 +408,13 @@ func integerLiteralFits(src: int[], start: int, targetType: int): bool {
     return true
 }
 
-func skipByteSpace(src: int[], index: int): int {
+func skipByteSpace(src: int32[], index: int32): int32 {
     var at = index
     while at < src.len() && (src[at] == 32 || src[at] == 9 || src[at] == 10 || src[at] == 13) { at = at + 1 }
     return at
 }
 
-func integerArrayLiteralFits(src: int[], start: int, elementType: int): bool {
+func integerArrayLiteralFits(src: int32[], start: int32, elementType: int32): bool {
     if start < 0 || start >= src.len() || src[start] != 91 { return false }
     if integerWidth(elementType) == 0 { return false }
     var index = skipByteSpace(src, start + 1)
@@ -436,7 +436,7 @@ func integerArrayLiteralFits(src: int[], start: int, elementType: int): bool {
     return false
 }
 
-func paramTypeAt(bg: CompilerState, fn: int, index: int): int {
+func paramTypeAt(bg: CompilerState, fn: int32, index: int32): int32 {
     var i = 0
     var seen = 0
     while i < bg.par_fn.len() {
@@ -449,7 +449,7 @@ func paramTypeAt(bg: CompilerState, fn: int, index: int): int {
     return 0
 }
 
-func fieldTypeByIndex(bg: CompilerState, st: int, index: int): int {
+func fieldTypeByIndex(bg: CompilerState, st: int32, index: int32): int32 {
     var i = 0
     var seen = 0
     while i < bg.fd_st.len() {
@@ -466,7 +466,7 @@ func fieldTypeByIndex(bg: CompilerState, st: int, index: int): int {
 // native runtime are exempt: the language requires a type on every
 // parameter and has no untyped or union payload, so Primitive.tagged
 // must keep `payload: int` even when Runtime.address passes a string.
-func checkArgType(src: int[], bg: CompilerState, cx: CompilerContext, want: int, got: int, start: int): int {
+func checkArgType(src: int32[], bg: CompilerState, cx: CompilerContext, want: int32, got: int32, start: int32): int32 {
     if cx.failed != 0 { return 1 }
     if cx.user_end > 0 && start >= cx.user_end { return 0 }
     if isArrayType(want) && isIntType(elementType(want)) && integerArrayLiteralFits(src, start, elementType(want)) { return 0 }
@@ -483,13 +483,13 @@ func checkArgType(src: int[], bg: CompilerState, cx: CompilerContext, want: int,
     return 0
 }
 
-func checkTaskArgument(src: int[], bg: CompilerState, cx: CompilerContext, argument: int): void {
+func checkTaskArgument(src: int32[], bg: CompilerState, cx: CompilerContext, argument: int32): void {
     var length = 1
     if bg.nk[argument] == 4 { length = bg.nb[argument] }
     checkTaskCapture(src, bg, cx, cx.expr_ty, exprStart(bg, argument), length)
 }
 
-func emitArgsChecked(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, args: int, fn: int, start: int, launch: int): void {
+func emitArgsChecked(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, args: int32, fn: int32, start: int32, launch: int32): void {
     if containsValue(bg.restFunctions, fn) {
         emitArgsCheckedForInstance(src, bg, cx, code, args, fn, start, 0, launch, 0, -1)
         return
@@ -512,11 +512,11 @@ func emitArgsChecked(src: int[], bg: CompilerState, cx: CompilerContext, code: S
     }
 }
 
-func emitArgsCheckedForInstance(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, args: int, fn: int, start: int, instance: int, launch: int, explicitTypes: int, call: int): int {
+func emitArgsCheckedForInstance(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, args: int32, fn: int32, start: int32, instance: int32, launch: int32, explicitTypes: int32, call: int32): int32 {
     var argc = consCount(bg, args)
     var methodScope = 0 - fn - 1
     let rest = restPosition(bg, fn)
-    var operands: int[] = []
+    var operands: int32[] = []
     if rest >= 0 {
         operands = restOperands(bg, args, rest)
         argc = operands.len()
@@ -539,12 +539,12 @@ func emitArgsCheckedForInstance(src: int[], bg: CompilerState, cx: CompilerConte
             return 0
         }
     }
-    var keys: int[] = []
-    var inferredValues: int[] = []
+    var keys: int32[] = []
+    var inferredValues: int32[] = []
     // Return constraints guide nested arguments without overriding evidence
     // from the actual values (for example, a subtype passed to identity).
-    var hints: int[] = []
-    var hintValues: int[] = []
+    var hints: int32[] = []
+    var hintValues: int32[] = []
     var useHints = false
     if genericCount > 0 && explicitTypes == 0 {
         useHints = inferReturnContext(src, bg, call, fn, instance, hints, hintValues) != 0
@@ -613,7 +613,7 @@ func emitArgsCheckedForInstance(src: int[], bg: CompilerState, cx: CompilerConte
     return finishInference(src, bg, cx, methodScope, genericCount, keys, inferredValues, start)
 }
 
-func inferGenericType(src: int[], bg: CompilerState, owner: int, want: int, got: int, keys: int[], values: int[]): int {
+func inferGenericType(src: int32[], bg: CompilerState, owner: int32, want: int32, got: int32, keys: int32[], values: int32[]): int32 {
     if want == 0 || got == 0 { return 0 }
     let parameter = typeParameterIndex(bg, owner, want)
     if parameter >= 0 {
@@ -659,7 +659,7 @@ func inferGenericType(src: int[], bg: CompilerState, owner: int, want: int, got:
 
 // Methods and free functions share the same return constraint. Bind only
 // parameters that arguments left unresolved. Explicit types take precedence.
-func inferReturnContext(src: int[], bg: CompilerState, call: int, fn: int, receiver: int, keys: int[], values: int[]): int {
+func inferReturnContext(src: int32[], bg: CompilerState, call: int32, fn: int32, receiver: int32, keys: int32[], values: int32[]): int32 {
     if call < 0 || bg.na[call] == 0 { return 1 }
     let position = bg.na[call] - 1
     var result = callResultType(bg, fn)
@@ -671,8 +671,8 @@ func inferReturnContext(src: int[], bg: CompilerState, call: int, fn: int, recei
     return inferGenericType(src, bg, 0 - fn - 1, result, expectedCallType(bg.callExpectations[position]), keys, values)
 }
 
-func finishInference(src: int[], bg: CompilerState, cx: CompilerContext, owner: int, parameterCount: int, keys: int[], inferredValues: int[], start: int): int {
-    var values: int[] = []
+func finishInference(src: int32[], bg: CompilerState, cx: CompilerContext, owner: int32, parameterCount: int32, keys: int32[], inferredValues: int32[], start: int32): int32 {
+    var values: int32[] = []
     var parameter = 0
     while parameter < parameterCount {
         var found = -1
@@ -697,22 +697,22 @@ func finishInference(src: int[], bg: CompilerState, cx: CompilerContext, owner: 
 
 // MOISL4008 / MOISL4009: operator and index operand types (MOISL0133 / MOISL0134).
 // The span is the operator or the opening `[`, the column `moil check` reports.
-func isIntType(ty: int): bool {
+func isIntType(ty: int32): bool {
     return integerWidth(ty) > 0
 }
 
-func isStringType(ty: int): bool {
+func isStringType(ty: int32): bool {
     if ty == -3 { return true }
     return false
 }
 
-func isEqOp(op: int): bool {
+func isEqOp(op: int32): bool {
     if op == 28 { return true }
     if op == 29 { return true }
     return false
 }
 
-func isRelOp(op: int): bool {
+func isRelOp(op: int32): bool {
     if op == 30 { return true }
     if op == 31 { return true }
     if op == 32 { return true }
@@ -720,18 +720,18 @@ func isRelOp(op: int): bool {
     return false
 }
 
-func isCompareOp(op: int): bool {
+func isCompareOp(op: int32): bool {
     if isEqOp(op) { return true }
     if isRelOp(op) { return true }
     return false
 }
 
-func isAddOp(op: int): bool {
+func isAddOp(op: int32): bool {
     if op == 34 { return true }
     return false
 }
 
-func checkBinaryTypes(src: int[], cx: CompilerContext, op: int, left: int, right: int, start: int): int {
+func checkBinaryTypes(src: int32[], cx: CompilerContext, op: int32, left: int32, right: int32, start: int32): int32 {
     if cx.failed != 0 { return 1 }
     if op == 43 || op == 44 {
         if left != 0 && isBoolType(left) == false {
@@ -781,7 +781,7 @@ func checkBinaryTypes(src: int[], cx: CompilerContext, op: int, left: int, right
     return 0
 }
 
-func binaryExprType(op: int, left: int, right: int): int {
+func binaryExprType(op: int32, left: int32, right: int32): int32 {
     if op == 43 || op == 44 { return -2 }
     if isCompareOp(op) { return -2 }
     if isAddOp(op) {
@@ -795,7 +795,7 @@ func binaryExprType(op: int, left: int, right: int): int {
     return -7
 }
 
-func promotedIntegerType(left: int, right: int): int {
+func promotedIntegerType(left: int32, right: int32): int32 {
     let leftWidth = integerWidth(left)
     let rightWidth = integerWidth(right)
     var width = leftWidth
@@ -812,7 +812,7 @@ func promotedIntegerType(left: int, right: int): int {
     return -1
 }
 
-func exprStart(bg: CompilerState, nd: int): int {
+func exprStart(bg: CompilerState, nd: int32): int32 {
     if nd < 0 { return 0 }
     let k = bg.nk[nd]
     if k == 1 || k == 2 { return bg.nb[nd] }
@@ -830,7 +830,7 @@ func exprStart(bg: CompilerState, nd: int): int {
     return 0
 }
 
-func checkBoolCondition(src: int[], bg: CompilerState, cx: CompilerContext, cond: int, ty: int): int {
+func checkBoolCondition(src: int32[], bg: CompilerState, cx: CompilerContext, cond: int32, ty: int32): int32 {
     if cx.failed != 0 { return 1 }
     if ty != 0 && isBoolType(ty) == false {
         typeFail(src, cx, 13, exprStart(bg, cond))
@@ -842,7 +842,7 @@ func checkBoolCondition(src: int[], bg: CompilerState, cx: CompilerContext, cond
 // MOISL4011: a return's known type does not match the function's declared
 // return type (moil check MOISL0136). A bare `return` has type void. The
 // span is the `return` keyword, or the expression of a function shorthand.
-func checkReturnType(src: int[], bg: CompilerState, cx: CompilerContext, nd: int, got: int): int {
+func checkReturnType(src: int32[], bg: CompilerState, cx: CompilerContext, nd: int32, got: int32): int32 {
     if cx.failed != 0 { return 1 }
     if cx.ret_ty == 0 { return 0 }
     if isArrayType(cx.ret_ty) && isIntType(elementType(cx.ret_ty)) && integerArrayLiteralFits(src, exprStart(bg, bg.nb[nd]), elementType(cx.ret_ty)) { return 0 }
@@ -867,8 +867,8 @@ func checkReturnType(src: int[], bg: CompilerState, cx: CompilerContext, nd: int
 // A task can only receive values whose complete graph is covered by the
 // snapshot protocol. Walk instantiated types once, including recursive
 // fields and every possible implementation of a dynamic receiver.
-func taskSnapshotSafe(src: int[], bg: CompilerState, ty: int): bool {
-    var types: int[] = [ty]
+func taskSnapshotSafe(src: int32[], bg: CompilerState, ty: int32): bool {
+    var types: int32[] = [ty]
     var index = 0
     // Polymorphic recursion can expand to infinitely many distinct types.
     // Reject an unbounded proof instead of exhausting the type interner.
@@ -940,14 +940,14 @@ func taskSnapshotSafe(src: int[], bg: CompilerState, ty: int): bool {
     return true
 }
 
-func checkTaskCapture(src: int[], bg: CompilerState, cx: CompilerContext, ty: int, start: int, length: int): void {
+func checkTaskCapture(src: int32[], bg: CompilerState, cx: CompilerContext, ty: int32, start: int32, length: int32): void {
     if cx.failed != 0 { return }
     bg.taskProofs.push(ty)
     bg.taskProofs.push(start)
     bg.taskProofs.push(length)
 }
 
-func validateTaskProofs(src: int[], bg: CompilerState, cx: CompilerContext): void {
+func validateTaskProofs(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     var i = 0
     while i < bg.taskProofs.len() && cx.failed == 0 {
         if taskSnapshotSafe(src, bg, bg.taskProofs[i]) == false {
@@ -960,7 +960,7 @@ func validateTaskProofs(src: int[], bg: CompilerState, cx: CompilerContext): voi
     }
 }
 
-func taskWarning(src: int[], bg: CompilerState, cx: CompilerContext, code: int, offset: int): void {
+func taskWarning(src: int32[], bg: CompilerState, cx: CompilerContext, code: int32, offset: int32): void {
     let line = sourceLine(src, offset, cx.user_end)
     var i = 0
     while i < bg.warningCodes.len() {
@@ -971,7 +971,7 @@ func taskWarning(src: int[], bg: CompilerState, cx: CompilerContext, code: int, 
     bg.warningLines.push(line)
 }
 
-func taskParameter(src: int[], bg: CompilerState, fn: int, name: int): int {
+func taskParameter(src: int32[], bg: CompilerState, fn: int32, name: int32): int32 {
     if name < 0 || bg.nk[name] != 4 { return -1 }
     var index = 0
     var position = 0
@@ -985,7 +985,7 @@ func taskParameter(src: int[], bg: CompilerState, fn: int, name: int): int {
     return -1
 }
 
-func checkCopyWrite(src: int[], bg: CompilerState, cx: CompilerContext, lhs: int): void {
+func checkCopyWrite(src: int32[], bg: CompilerState, cx: CompilerContext, lhs: int32): void {
     if bg.compilerBuild || lhs < 0 || (bg.nk[lhs] != 9 && bg.nk[lhs] != 10) { return }
     let name = bg.nb[lhs]
     if taskParameter(src, bg, bg.currentTask, name) >= 0 {
@@ -993,7 +993,7 @@ func checkCopyWrite(src: int[], bg: CompilerState, cx: CompilerContext, lhs: int
     }
 }
 
-func taskStatement(bg: CompilerState, statement: int): int {
+func taskStatement(bg: CompilerState, statement: int32): int32 {
     let kind = bg.nk[statement]
     if kind == syntaxKindId(SyntaxKind.ExpressionStatement) || kind == syntaxKindId(SyntaxKind.Return) { return bg.nb[statement] }
     if kind == syntaxKindId(SyntaxKind.Variable) || kind == syntaxKindId(SyntaxKind.Binding) { return bg.nc[statement] }
@@ -1002,7 +1002,7 @@ func taskStatement(bg: CompilerState, statement: int): int {
 
 // Resolve only unconditional FileSystem operations with literal resources or
 // direct parameters bound to literal resources. Unknown paths stay warnings.
-func taskResource(src: int[], bg: CompilerState, launch: int, access: int): int {
+func taskResource(src: int32[], bg: CompilerState, launch: int32, access: int32): int32 {
     let fn = bg.taskAccess[access]
     let body = bg.fn_body[fn]
     if body < 0 || bg.nk[body] != 26 { return -1 }
@@ -1026,13 +1026,13 @@ func taskResource(src: int[], bg: CompilerState, launch: int, access: int): int 
 
 // A control-flow boundary or a non-launch statement ends the proven region.
 // In particular a join separates two accesses to the same resource.
-func checkTaskResources(src: int[], bg: CompilerState, cx: CompilerContext): void {
+func checkTaskResources(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     if bg.taskAccess.len() == 0 || cx.failed != 0 { return }
     var fn = 0
     while fn < bg.fn_body.len() {
         let body = bg.fn_body[fn]
         if body >= 0 && bg.nk[body] == 26 {
-            var resources: int[] = []
+            var resources: int32[] = []
             var first = 0
             var list = bg.nc[body]
             while list >= 0 {

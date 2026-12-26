@@ -25,7 +25,7 @@ public class MoiSource {
     /// Returns an empty string for unsupported control bytes.
     public static method quote(text: string): string {
         let data = textBytes(text)
-        var out: int[] = [34]
+        var out: int32[] = [34]
         var i = 0
         while i < data.len() {
             let c = data[i]

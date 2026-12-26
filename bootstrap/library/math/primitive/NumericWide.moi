@@ -6,28 +6,28 @@ import moilang.library.math.primitive.WideFloat
 // The compiler passes a scalar format and a binary operator. Decode those
 // codes here, keeping the magnitude and floating kernels format-independent.
 class NumericWide {
-    private static method width(format: int): int {
+    private static method width(format: int32): int32 {
         if format <= -16 { return 256 }
         return 128
     }
-    private static method precision(format: int): int {
+    private static method precision(format: int32): int32 {
         if format == -15 { return 113 }
         if format == -18 { return 237 }
         return 0
     }
-    private static method signed(format: int): bool { return format == -13 || format == -16 }
+    private static method signed(format: int32): bool { return format == -13 || format == -16 }
 
-    public static method literal(a: int[], scale: int, format: int): int[] {
+    public static method literal(a: int32[], scale: int32, format: int32): int32[] {
         let p = NumericWide.precision(format)
         if p > 0 { return WideFloat.literal(a, scale, p) }
         return WideMagnitude.cut(a, NumericWide.width(format))
     }
 
-    public static method fromBinary64(value: int64, format: int): int[] {
+    public static method fromBinary64(value: int64, format: int32): int32[] {
         return WideFloat.fromBinary64(NumericText.limbs(value), NumericWide.precision(format))
     }
 
-    public static method promote(a: int[], source: int, target: int): int[] {
+    public static method promote(a: int32[], source: int32, target: int32): int32[] {
         let p = NumericWide.precision(source)
         if p > 0 { return WideFloat.promote(a, p, NumericWide.precision(target)) }
         if NumericWide.signed(source) && WideMagnitude.bit(a, NumericWide.width(source) - 1) {
@@ -37,7 +37,7 @@ class NumericWide {
         return NumericWide.literal(a, 0, target)
     }
 
-    public static method extend(value: int64, signed: int, format: int): int[] {
+    public static method extend(value: int64, signed: int32, format: int32): int32[] {
         let words = NumericText.limbs(value)
         if signed != 0 && value < 0 {
             let magnitude = WideMagnitude.subtract([0], words, 4)
@@ -46,20 +46,20 @@ class NumericWide {
         return NumericWide.literal(words, 0, format)
     }
 
-    public static method low(a: int[]): int64 {
+    public static method low(a: int32[]): int64 {
         var value: int64 = 0
         var i = 4
         while i > 0 { i = i - 1; value = (value << 16) | a[i] }
         return value
     }
 
-    public static method negative(a: int[], format: int): int[] {
+    public static method negative(a: int32[], format: int32): int32[] {
         let p = NumericWide.precision(format)
         if p > 0 { return WideFloat.negative(a, p) }
         return WideMagnitude.subtract([0], a, NumericWide.width(format) / 16)
     }
 
-    public static method compare(a: int[], b: int[], operation: int, format: int): bool {
+    public static method compare(a: int32[], b: int32[], operation: int32, format: int32): bool {
         let p = NumericWide.precision(format)
         var order = 0
         if p > 0 {
@@ -80,7 +80,7 @@ class NumericWide {
         return order >= 0
     }
 
-    public static method calculate(a: int[], b: int[], operation: int, format: int): int[] {
+    public static method calculate(a: int32[], b: int32[], operation: int32, format: int32): int32[] {
         let p = NumericWide.precision(format)
         if p > 0 { return WideFloat.calculate(a, b, operation, p) }
         let width = NumericWide.width(format)
@@ -94,7 +94,7 @@ class NumericWide {
             var y = WideMagnitude.cut(b, width)
             if left { x = NumericWide.negative(a, format) }
             if right { y = NumericWide.negative(b, format) }
-            var rem: int[] = []
+            var rem: int32[] = []
             let quotient = WideMagnitude.divide(x, y, rem)
             if operation == 38 {
                 if left { return NumericWide.negative(rem, format) }
@@ -116,7 +116,7 @@ class NumericWide {
             }
             return shifted
         }
-        var out: int[] = []
+        var out: int32[] = []
         var i = 0
         while i < a.len() {
             if operation == 39 { out.push(a[i] & b[i]) }
@@ -127,7 +127,7 @@ class NumericWide {
         return out
     }
 
-    public static method text(a: int[], format: int): string {
+    public static method text(a: int32[], format: int32): string {
         let p = NumericWide.precision(format)
         if p > 0 {
             let mantissa = WideMagnitude.cut(a, p)

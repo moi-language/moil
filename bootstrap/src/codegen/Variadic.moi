@@ -9,21 +9,21 @@ import mois.compiler.core.isArrayType
 import mois.compiler.core.isGenericTypeCode
 import mois.compiler.core.syntaxKindId
 
-func restPosition(bg: CompilerState, fn: int): int {
+func restPosition(bg: CompilerState, fn: int32): int32 {
     if containsValue(bg.restFunctions, fn) == false { return -1 }
     if bg.fn_own[fn] >= 0 && bg.fn_static[fn] == 0 { return bg.fn_ar[fn] - 2 }
     return bg.fn_ar[fn] - 1
 }
 
-func isLiteralSpread(bg: CompilerState, argument: int): bool {
+func isLiteralSpread(bg: CompilerState, argument: int32): bool {
     if containsValue(bg.spreadArguments, argument) == false { return false }
     return bg.nk[argument] == syntaxKindId(SyntaxKind.ArrayLiteral)
 }
 
 // Flatten literal spreads before checking individual arguments. Even an
 // empty literal is well-defined here and supplies no type constraint.
-func restOperands(bg: CompilerState, args: int, rest: int): int[] {
-    var operands: int[] = []
+func restOperands(bg: CompilerState, args: int32, rest: int32): int32[] {
+    var operands: int32[] = []
     // Parser cons lists already store operands backwards. Read from the end
     // to preserve source order without repeatedly traversing either list.
     var position = consCount(bg, args)
@@ -48,7 +48,7 @@ enum RestOperation {
     Integer, Drop, Duplicate, Add, Less, Jump, ExitIfFalse, Array, Index, Length, Push
 }
 
-func restOpcode(operation: RestOperation): int {
+func restOpcode(operation: RestOperation): int32 {
     return match operation {
         RestOperation.Integer -> 1,
         RestOperation.Drop -> 6,
@@ -74,7 +74,7 @@ func emitRestPush(code: StackPlan): void {
     stackOp(code, restOpcode(RestOperation.Drop))
 }
 
-func emitRawSpread(code: StackPlan, target: int, source: int, index: int): void {
+func emitRawSpread(code: StackPlan, target: int32, source: int32, index: int32): void {
     stackOp(code, restOpcode(RestOperation.Integer))
     stackArg(code, 0)
     emitTempStore(code, index)
@@ -99,11 +99,11 @@ func emitRawSpread(code: StackPlan, target: int, source: int, index: int): void 
     patchAt(code, done)
 }
 
-func argumentMismatchPhase(): int { return 10 }
+func argumentMismatchPhase(): int32 { return 10 }
 
 // Both operands are already evaluated. Append now so later arguments can
 // mutate the source without changing the elements already copied.
-func emitSpread(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, start: int): void {
+func emitSpread(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, start: int32): void {
     let collection = cx.expr_ty
     let raw = isArrayType(collection)
     if raw {

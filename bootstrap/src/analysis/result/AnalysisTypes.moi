@@ -18,76 +18,76 @@ import mois.compiler.core.genericTypeBase
 import mois.compiler.core.isGenericTypeCode
 import mois.compiler.core.substituteGenericType
 
-func analysisIntegerType(value: TypedIrInteger): int { return value.ty }
+func analysisIntegerType(value: TypedIrInteger): int32 { return value.ty }
 
 // Declared and emission-inferred types, copied from the build's compiler state.
 // Type codes are snapshot-local; typeTextBytes gives a stable UTF-8 spelling.
 class AnalysisTypes {
-    public var sourceBytes: int[]
-    public var structureStarts: int[]
-    public var structureLengths: int[]
-    public var parameterTypeStarts: int[]
-    public var parameterTypeLengths: int[]
-    public var genericBases: int[]
-    public var genericArgStarts: int[]
-    public var genericArgCounts: int[]
-    public var genericArgs: int[]
-    public var functionStarts: int[]
-    public var functionLengths: int[]
-    public var functionReturns: int[]
-    public var functionStatic: int[]
-    public var parameterStarts: int[]
-    public var parameterLengths: int[]
-    public var parameterTypes: int[]
-    public var parameterFunctions: int[]
-    public var fieldStarts: int[]
-    public var fieldLengths: int[]
-    public var fieldTypes: int[]
-    public var localStarts: int[]
-    public var localLengths: int[]
-    public var localTypes: int[]
-    public var expressionStarts: int[]
-    public var expressionEnds: int[]
-    public var expressionTypes: int[]
-    public var scopeStarts: int[]
-    public var scopeEnds: int[]
-    public var localScopes: int[]
-    public var dotStarts: int[]
+    public var sourceBytes: int32[]
+    public var structureStarts: int32[]
+    public var structureLengths: int32[]
+    public var parameterTypeStarts: int32[]
+    public var parameterTypeLengths: int32[]
+    public var genericBases: int32[]
+    public var genericArgStarts: int32[]
+    public var genericArgCounts: int32[]
+    public var genericArgs: int32[]
+    public var functionStarts: int32[]
+    public var functionLengths: int32[]
+    public var functionReturns: int32[]
+    public var functionStatic: int32[]
+    public var parameterStarts: int32[]
+    public var parameterLengths: int32[]
+    public var parameterTypes: int32[]
+    public var parameterFunctions: int32[]
+    public var fieldStarts: int32[]
+    public var fieldLengths: int32[]
+    public var fieldTypes: int32[]
+    public var localStarts: int32[]
+    public var localLengths: int32[]
+    public var localTypes: int32[]
+    public var expressionStarts: int32[]
+    public var expressionEnds: int32[]
+    public var expressionTypes: int32[]
+    public var scopeStarts: int32[]
+    public var scopeEnds: int32[]
+    public var localScopes: int32[]
+    public var dotStarts: int32[]
 
     public method reset(): void {
-        sourceBytes = emptyArray<int>()
-        structureStarts = emptyArray<int>()
-        structureLengths = emptyArray<int>()
-        parameterTypeStarts = emptyArray<int>()
-        parameterTypeLengths = emptyArray<int>()
-        genericBases = emptyArray<int>()
-        genericArgStarts = emptyArray<int>()
-        genericArgCounts = emptyArray<int>()
-        genericArgs = emptyArray<int>()
-        functionStarts = emptyArray<int>()
-        functionLengths = emptyArray<int>()
-        functionReturns = emptyArray<int>()
-        functionStatic = emptyArray<int>()
-        parameterStarts = emptyArray<int>()
-        parameterLengths = emptyArray<int>()
-        parameterTypes = emptyArray<int>()
-        parameterFunctions = emptyArray<int>()
-        fieldStarts = emptyArray<int>()
-        fieldLengths = emptyArray<int>()
-        fieldTypes = emptyArray<int>()
-        localStarts = emptyArray<int>()
-        localLengths = emptyArray<int>()
-        localTypes = emptyArray<int>()
-        expressionStarts = emptyArray<int>()
-        expressionEnds = emptyArray<int>()
-        expressionTypes = emptyArray<int>()
-        scopeStarts = emptyArray<int>()
-        scopeEnds = emptyArray<int>()
-        localScopes = emptyArray<int>()
-        dotStarts = emptyArray<int>()
+        sourceBytes = emptyArray<int32>()
+        structureStarts = emptyArray<int32>()
+        structureLengths = emptyArray<int32>()
+        parameterTypeStarts = emptyArray<int32>()
+        parameterTypeLengths = emptyArray<int32>()
+        genericBases = emptyArray<int32>()
+        genericArgStarts = emptyArray<int32>()
+        genericArgCounts = emptyArray<int32>()
+        genericArgs = emptyArray<int32>()
+        functionStarts = emptyArray<int32>()
+        functionLengths = emptyArray<int32>()
+        functionReturns = emptyArray<int32>()
+        functionStatic = emptyArray<int32>()
+        parameterStarts = emptyArray<int32>()
+        parameterLengths = emptyArray<int32>()
+        parameterTypes = emptyArray<int32>()
+        parameterFunctions = emptyArray<int32>()
+        fieldStarts = emptyArray<int32>()
+        fieldLengths = emptyArray<int32>()
+        fieldTypes = emptyArray<int32>()
+        localStarts = emptyArray<int32>()
+        localLengths = emptyArray<int32>()
+        localTypes = emptyArray<int32>()
+        expressionStarts = emptyArray<int32>()
+        expressionEnds = emptyArray<int32>()
+        expressionTypes = emptyArray<int32>()
+        scopeStarts = emptyArray<int32>()
+        scopeEnds = emptyArray<int32>()
+        localScopes = emptyArray<int32>()
+        dotStarts = emptyArray<int32>()
     }
 
-    private method appendSpan(output: int[], start: int, length: int): void {
+    private method appendSpan(output: int32[], start: int32, length: int32): void {
         if start < 0 || length <= 0 || start + length > sourceBytes.len() { output.push(63); return }
         var index = 0
         while index < length {
@@ -96,8 +96,8 @@ class AnalysisTypes {
         }
     }
 
-    private method appendPrimitive(output: int[], ty: int): void {
-        var word: int[] = [63]
+    private method appendPrimitive(output: int32[], ty: int32): void {
+        var word: int32[] = [63]
         if ty == -1 { word = [105, 110, 116, 54, 52] }
         if ty == -2 { word = [98, 111, 111, 108] }
         if ty == -3 { word = [115, 116, 114, 105, 110, 103] }
@@ -120,7 +120,7 @@ class AnalysisTypes {
         while index < word.len() { output.push(word[index]); index = index + 1 }
     }
 
-    private method appendType(output: int[], ty: int, depth: int): void {
+    private method appendType(output: int32[], ty: int32, depth: int32): void {
         if depth >= 16 { output.push(63); return }
         if isArrayType(ty) {
             appendType(output, elementType(ty), depth + 1)
@@ -160,13 +160,13 @@ class AnalysisTypes {
         appendPrimitive(output, ty)
     }
 
-    public method typeTextBytes(typeId: int): int[] {
-        var output: int[] = []
+    public method typeTextBytes(typeId: int32): int32[] {
+        var output: int32[] = []
         appendType(output, typeId, 0)
         return output
     }
 
-    private method sameSpan(firstStart: int, firstLength: int, secondStart: int, secondLength: int): bool {
+    private method sameSpan(firstStart: int32, firstLength: int32, secondStart: int32, secondLength: int32): bool {
         if firstLength != secondLength || firstStart < 0 || secondStart < 0 { return false }
         if firstStart + firstLength > sourceBytes.len() || secondStart + secondLength > sourceBytes.len() { return false }
         var index = 0
@@ -177,7 +177,7 @@ class AnalysisTypes {
         return true
     }
 
-    private method scopeAt(offset: int): int {
+    private method scopeAt(offset: int32): int32 {
         var result = 0
         var index = 1
         while index < scopeStarts.len() {
@@ -191,7 +191,7 @@ class AnalysisTypes {
     private method captureScopes(bg: CompilerState): void {
         scopeStarts.push(0)
         scopeEnds.push(sourceBytes.len())
-        var stack: int[] = []
+        var stack: int32[] = []
         var stackDepth = 0
         var tokenIndex = 0
         while tokenIndex < bg.tk.len() {
@@ -215,7 +215,7 @@ class AnalysisTypes {
     // A local is typed only if it is the sole binding with that spelling,
     // declared earlier in the same lexical block. Parameters remain unknown
     // until the analysis graph can prove their function-body scope.
-    private method uniqueBindingType(start: int, length: int): int {
+    private method uniqueBindingType(start: int32, length: int32): int32 {
         var matches = 0
         var result = 0
         var localScope = -1
@@ -240,7 +240,7 @@ class AnalysisTypes {
         return 0
     }
 
-    private method tokenEnd(bg: CompilerState, start: int): int {
+    private method tokenEnd(bg: CompilerState, start: int32): int32 {
         var index = 0
         while index < bg.ts.len() {
             if bg.ts[index] == start { return start + bg.tn[index] }
@@ -250,7 +250,7 @@ class AnalysisTypes {
     }
 
     // Returns the unique declared structure with this source spelling.
-    public method structureTypeAtName(start: int, length: int): int {
+    public method structureTypeAtName(start: int32, length: int32): int32 {
         var matches = 0
         var result = 0
         var structure = 0
@@ -265,7 +265,7 @@ class AnalysisTypes {
         return 0
     }
 
-    private method expressionType(bg: CompilerState, nodeIndex: int): int {
+    private method expressionType(bg: CompilerState, nodeIndex: int32): int32 {
         let kind = bg.nk[nodeIndex]
         if nodeIndex < bg.irExpressionTypes.len() && bg.irExpressionTypes[nodeIndex] != 0 &&
             (kind == syntaxKindId(SyntaxKind.Binary) || kind == syntaxKindId(SyntaxKind.Call) || kind == syntaxKindId(SyntaxKind.Index) || kind == syntaxKindId(SyntaxKind.Field)) { return bg.irExpressionTypes[nodeIndex] }
@@ -354,7 +354,7 @@ class AnalysisTypes {
 
     // Returns 0 (unknown) when the snapshot does not prove the static type.
     // At an incomplete `value.` suffix, the receiver identifier is queried.
-    public method typeAt(offset: int): int {
+    public method typeAt(offset: int32): int32 {
         if offset < 0 || offset > sourceBytes.len() { return 0 }
         var queryOffset = offset
         var afterDot = false
@@ -399,7 +399,7 @@ class AnalysisTypes {
         return result
     }
 
-    private method localType(bg: CompilerState, start: int, length: int, declaredType: int): int {
+    private method localType(bg: CompilerState, start: int32, length: int32, declaredType: int32): int32 {
         if declaredType != 0 { return declaredType }
         var result = 0
         var index = 0
@@ -435,7 +435,7 @@ class AnalysisTypes {
         }
     }
 
-    public method capture(source: int[], bg: CompilerState): void {
+    public method capture(source: int32[], bg: CompilerState): void {
         reset()
         var index = 0
         while index < source.len() { sourceBytes.push(source[index]); index = index + 1 }

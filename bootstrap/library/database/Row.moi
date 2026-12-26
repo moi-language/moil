@@ -17,9 +17,9 @@ public class Row {
         values.push(value)
     }
 
-    public method count(): int { return values.len() }
+    public method count(): int32 { return values.len() }
 
-    public method at(index: int): Result<SqlValue, DatabaseError> {
+    public method at(index: int32): Result<SqlValue, DatabaseError> {
         if index < 0 || index >= count() {
             return Failure<DatabaseError>(DatabaseError("column", 5, "unknown column"))
         }

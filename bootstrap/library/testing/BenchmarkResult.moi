@@ -2,7 +2,7 @@ package moilang.library.testing
 
 /// A zero duration can mean the clock resolution exceeds the sample duration.
 public class BenchmarkResult {
-    public var iterations: int
-    public var elapsedMilliseconds: int
+    public var iterations: int32
+    public var elapsedMilliseconds: int32
     public method isValid(): bool { return iterations > 0 && elapsedMilliseconds >= 0 }
 }

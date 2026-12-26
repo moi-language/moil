@@ -9,11 +9,11 @@ import moilang.library.serialization.json.JsonDocument
 public class JsonInput : Reader {
     private var document: JsonDocument
     private var seen: bool[] = []
-    private var records: int[] = []
-    private var pos: int = 0
+    private var records: int32[] = []
+    private var pos: int32 = 0
     private var failure: DecodingError
 
-    public constructor(data: int[]) {
+    public constructor(data: int32[]) {
         document = JsonDocument(data)
         failure = this.document.error()
         while seen.len() < this.document.count() { seen.push(false) }
@@ -101,9 +101,9 @@ public class JsonInput : Reader {
         return false
     }
 
-    public method takeInteger(): int { return takeSized(32, false) }
+    public method takeInteger(): int32 { return takeSized(32, false) }
 
-    public method takeSized(width: int, unsigned: bool): int {
+    public method takeSized(width: int32, unsigned: bool): int32 {
         if expect("number") == false { return 0 }
         let parsed = this.document.integerAt(pos, width, unsigned)
         match parsed {

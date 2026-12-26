@@ -4,9 +4,9 @@ import moilang.library.runtime.Runtime
 
 /// Program arguments exclude the executable and the compiler's run options.
 public class ProcessArguments {
-    public static method count(): int { return Runtime.argumentCount() }
+    public static method count(): int32 { return Runtime.argumentCount() }
 
-    public static method at(index: int): string {
+    public static method at(index: int32): string {
         if index < 0 || index >= Runtime.argumentCount() { return "" }
         return Runtime.argument(index)
     }

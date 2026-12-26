@@ -3,7 +3,7 @@ package moilang.library.collections.map
 /// Mutable key-value collection implemented by LinearMap, HashMap and LinkedMap.
 /// @example let cars: MutableMap<string, Car> = LinkedMap<string, Car>()
 interface MutableMap<K, V> {
-    method count(): int;
+    method count(): int32;
     method isEmpty(): bool;
     method contains(key: K): bool;
     /// Returns the value for key or missing if absent.

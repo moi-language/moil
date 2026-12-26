@@ -5,7 +5,7 @@ import moilang.library.binary.ByteBuffer
 // IPv6 address represented by its sixteen network-order octets.
 public class Ipv6Address {
     var octets: ByteBuffer
-    var initialized: int
+    var initialized: int32
 
     public method initialize(bytes: ByteBuffer): bool {
         if bufferCount(bytes) != 16 || bufferValid(bytes) == false { return false }
@@ -15,13 +15,13 @@ public class Ipv6Address {
     }
 
     public method isValid(): bool { return initialized == 1 }
-    public method byteAt(index: int): int {
+    public method byteAt(index: int32): int32 {
         if initialized == 0 || index < 0 || index >= 16 { return -1 }
         return bufferAt(octets, index)
     }
     public method bytes(): ByteBuffer { return octets }
 
-    private method bufferCount(value: ByteBuffer): int { return value.count() }
-    private method bufferAt(value: ByteBuffer, index: int): int { return value.at(index) }
+    private method bufferCount(value: ByteBuffer): int32 { return value.count() }
+    private method bufferAt(value: ByteBuffer, index: int32): int32 { return value.at(index) }
     private method bufferValid(value: ByteBuffer): bool { return value.isValid() }
 }

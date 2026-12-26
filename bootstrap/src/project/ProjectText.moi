@@ -16,11 +16,11 @@ class ProjectText {
         return Runtime.environment("MOIS_MODULE_MANIFEST")
     }
 
-    public method text(bytes: int[]): string {
+    public method text(bytes: int32[]): string {
         return bytesText(bytes)
     }
 
-    public method bytesOf(value: string): int[] {
+    public method bytesOf(value: string): int32[] {
         return textBytes(value)
     }
 
@@ -32,8 +32,8 @@ class ProjectText {
         return 0 == 0
     }
 
-    public method slice(bytes: int[], start: int, count: int): int[] {
-        var out: int[] = []
+    public method slice(bytes: int32[], start: int32, count: int32): int32[] {
+        var out: int32[] = []
         var index = 0
         while index < count {
             out.push(bytes[start + index])
@@ -42,7 +42,7 @@ class ProjectText {
         return out
     }
 
-    public method appendBytes(target: int[], source: int[]): void {
+    public method appendBytes(target: int32[], source: int32[]): void {
         var index = 0
         while index < source.len() {
             target.push(source[index])
@@ -50,12 +50,12 @@ class ProjectText {
         }
     }
 
-    public method same(left: int[], right: int[]): bool {
+    public method same(left: int32[], right: int32[]): bool {
         return compareRange(left, 0, left.len(), right, 0, right.len()) == 0
     }
 
     // Byte order: negative, zero or positive.
-    public method compareRange(left: int[], leftStart: int, leftCount: int, right: int[], rightStart: int, rightCount: int): int {
+    public method compareRange(left: int32[], leftStart: int32, leftCount: int32, right: int32[], rightStart: int32, rightCount: int32): int32 {
         var index = 0
         while index < leftCount && index < rightCount {
             let difference = left[leftStart + index] - right[rightStart + index]
@@ -65,21 +65,21 @@ class ProjectText {
         return leftCount - rightCount
     }
 
-    public method startsWith(bytes: int[], prefix: int[]): bool {
+    public method startsWith(bytes: int32[], prefix: int32[]): bool {
         if prefix.len() > bytes.len() { return false }
         return compareRange(bytes, 0, prefix.len(), prefix, 0, prefix.len()) == 0
     }
 
-    public method endsWith(bytes: int[], suffix: int[]): bool {
+    public method endsWith(bytes: int32[], suffix: int32[]): bool {
         if suffix.len() > bytes.len() { return false }
         return compareRange(bytes, bytes.len() - suffix.len(), suffix.len(), suffix, 0, suffix.len()) == 0
     }
 
-    public method isSpace(code: int): bool {
+    public method isSpace(code: int32): bool {
         return code == 32 || code == 9 || code == 10 || code == 13
     }
 
-    public method isIdentifier(bytes: int[], start: int, count: int): bool {
+    public method isIdentifier(bytes: int32[], start: int32, count: int32): bool {
         if count == 0 { return false }
         var index = 0
         while index < count {
@@ -93,7 +93,7 @@ class ProjectText {
     }
 
     // Identifiers separated by single dots: `com.example.models`.
-    public method isQualifiedName(bytes: int[]): bool {
+    public method isQualifiedName(bytes: int32[]): bool {
         var start = 0
         var index = 0
         while index <= bytes.len() {
@@ -106,7 +106,7 @@ class ProjectText {
         return true
     }
 
-    public method segmentCount(name: int[]): int {
+    public method segmentCount(name: int32[]): int32 {
         if name.len() == 0 { return 0 }
         var count = 1
         var index = 0
@@ -118,7 +118,7 @@ class ProjectText {
     }
 
     // Segment `which` (0-based) of a dotted name.
-    public method segment(name: int[], which: int): int[] {
+    public method segment(name: int32[], which: int32): int32[] {
         var start = 0
         var current = 0
         var index = 0
@@ -130,29 +130,29 @@ class ProjectText {
             }
             index = index + 1
         }
-        var none: int[] = []
+        var none: int32[] = []
         return none
     }
 
     // True when `name` is `root` or lies under it (`root.` prefix).
-    public method underPackage(name: int[], root: int[]): bool {
+    public method underPackage(name: int32[], root: int32[]): bool {
         if negate(startsWith(name, root)) { return false }
         if name.len() == root.len() { return true }
         return name[root.len()] == 46
     }
 
     // `name` without `root.`; empty when they are equal.
-    public method relativeName(name: int[], root: int[]): int[] {
+    public method relativeName(name: int32[], root: int32[]): int32[] {
         if name.len() == root.len() {
-            var none: int[] = []
+            var none: int32[] = []
             return none
         }
         return slice(name, root.len() + 1, name.len() - root.len() - 1)
     }
 
     // Dots become slashes: `models.entities` -> `models/entities`.
-    public method folderPath(name: int[]): int[] {
-        var out: int[] = []
+    public method folderPath(name: int32[]): int32[] {
+        var out: int32[] = []
         var index = 0
         while index < name.len() {
             if name[index] == 46 { out.push(47) } else { out.push(name[index]) }
@@ -161,8 +161,8 @@ class ProjectText {
         return out
     }
 
-    public method dottedJoin(left: int[], right: int[]): int[] {
-        var out: int[] = []
+    public method dottedJoin(left: int32[], right: int32[]): int32[] {
+        var out: int32[] = []
         appendBytes(out, left)
         if left.len() > 0 && right.len() > 0 { out.push(46) }
         appendBytes(out, right)
@@ -170,8 +170,8 @@ class ProjectText {
     }
 
     // Normalized path: `\` becomes `/`, leading `./` and trailing `/` go.
-    public method normalPath(path: int[]): int[] {
-        var out: int[] = []
+    public method normalPath(path: int32[]): int32[] {
+        var out: int32[] = []
         var index = 0
         while index + 1 < path.len() && path[index] == 46 && (path[index + 1] == 47 || path[index + 1] == 92) {
             index = index + 2
@@ -184,22 +184,22 @@ class ProjectText {
         return trimmedSlash(out)
     }
 
-    private method trimmedSlash(path: int[]): int[] {
+    private method trimmedSlash(path: int32[]): int32[] {
         var count = path.len()
         while count > 1 && path[count - 1] == 47 { count = count - 1 }
         return slice(path, 0, count)
     }
 
-    public method joinPath(directory: int[], name: int[]): int[] {
+    public method joinPath(directory: int32[], name: int32[]): int32[] {
         if directory.len() == 1 && directory[0] == 46 { return slice(name, 0, name.len()) }
-        var out: int[] = []
+        var out: int32[] = []
         appendBytes(out, directory)
         if directory[directory.len() - 1] != 47 { out.push(47) }
         appendBytes(out, name)
         return out
     }
 
-    public method lastSlash(path: int[]): int {
+    public method lastSlash(path: int32[]): int32 {
         var index = path.len() - 1
         while index >= 0 {
             if path[index] == 47 { return index }
@@ -208,46 +208,46 @@ class ProjectText {
         return -1
     }
 
-    public method directoryOf(path: int[]): int[] {
+    public method directoryOf(path: int32[]): int32[] {
         let slash = lastSlash(path)
         if slash < 0 { return [46] }
         if slash == 0 { return [47] }
         return slice(path, 0, slash)
     }
 
-    public method lastName(path: int[]): int[] {
+    public method lastName(path: int32[]): int32[] {
         let slash = lastSlash(path)
         return slice(path, slash + 1, path.len() - slash - 1)
     }
 
     // True when the folder name of `directory` is unknown from the text of
     // the path (`.`, `..`, `/`): the resolver cannot check or strip it.
-    public method opaqueDirectory(directory: int[]): bool {
+    public method opaqueDirectory(directory: int32[]): bool {
         let name = lastName(directory)
         if name.len() == 0 { return true }
         if name.len() == 1 && name[0] == 46 { return true }
         return name.len() == 2 && name[0] == 46 && name[1] == 46
     }
 
-    public method moiSuffix(): int[] {
+    public method moiSuffix(): int32[] {
         return [46, 109, 111, 105]
     }
 
-    public method propertiesName(): int[] {
+    public method propertiesName(): int32[] {
         // moislang.properties
         return [109, 111, 105, 115, 108, 97, 110, 103, 46, 112, 114, 111, 112, 101, 114, 116, 105, 101, 115]
     }
 
-    public method fileExists(path: int[]): bool {
+    public method fileExists(path: int32[]): bool {
         return Runtime.fileExists(text(path))
     }
 
-    public method readFile(path: int[]): int[] {
+    public method readFile(path: int32[]): int32[] {
         return readBytes(text(path))
     }
 
     // Host listing (RUNTIME_CALL 9): [status, (kind, name bytes, 0)*].
-    public method listing(directory: int[]): int[] {
+    public method listing(directory: int32[]): int32[] {
         var result = read_dir(text(directory))
         if result[0] == 2 {
             let configuredManifest = moduleManifest()
@@ -255,7 +255,7 @@ class ProjectText {
                 let manifest = readBytes(configuredManifest)
                 // Status 3 is an ordered manifest listing. The resolver
                 // preserves this order for seed-sensitive declarations.
-                var entries: int[] = [3]
+                var entries: int32[] = [3]
                 var start = 0
                 var index = 0
                 while index <= manifest.len() {
@@ -275,7 +275,7 @@ class ProjectText {
 
     // Manifest format: one relative `.moi` path per line, optionally followed
     // by `|` role fields. Only direct children of `directory` list.
-    private method appendManifestEntry(entries: int[], directory: int[], manifest: int[], start: int, end: int): void {
+    private method appendManifestEntry(entries: int32[], directory: int32[], manifest: int32[], start: int32, end: int32): void {
         var pathEnd = start
         while pathEnd < end && manifest[pathEnd] != 124 { pathEnd = pathEnd + 1 }
         if pathEnd <= start + directory.len() + 5 { return }

@@ -7,24 +7,24 @@ import moilang.library.binary.Octet
 import moilang.library.collections.queue.RingBuffer
 
 /// Explicit flush. A short write leaves the unaccepted suffix queued.
-public class BufferedBlockWriter : ByteWriter, Writer<int>, Flushable {
-    private var target: Writer<int>
-    private var pending: RingBuffer<int>
+public class BufferedBlockWriter : ByteWriter, Writer<int32>, Flushable {
+    private var target: Writer<int32>
+    private var pending: RingBuffer<int32>
     private var octet: Octet
 
-    public constructor(destination: Writer<int>, capacity: int) {
+    public constructor(destination: Writer<int32>, capacity: int32) {
         target = destination
-        pending = RingBuffer<int>(capacity, 0)
+        pending = RingBuffer<int32>(capacity, 0)
         octet = Octet()
     }
 
-    public method writeByte(value: int): bool {
+    public method writeByte(value: int32): bool {
         if this.octet.valid(value) == false { return false }
         if this.pending.isFull() && this.flush() == false { return false }
         return this.pending.offer(value)
     }
 
-    public method writeBlock(buffer: int[], offset: int, count: int): int {
+    public method writeBlock(buffer: int32[], offset: int32, count: int32): int32 {
         var written = 0
         var n = ByteBlocks.offer(pending, octet, buffer, offset, count)
         while n >= 0 {

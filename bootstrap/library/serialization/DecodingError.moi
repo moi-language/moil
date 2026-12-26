@@ -2,9 +2,9 @@ package moilang.library.serialization
 import moilang.library.core.Error
 
 public class DecodingError : Error {
-    public var offset: int
-    public var line: int
+    public var offset: int32
+    public var line: int32
     public var reason: string
-    public method code(): int { return 1 }
+    public method code(): int32 { return 1 }
     public method message(): string { return reason }
 }

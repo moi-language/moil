@@ -6,12 +6,12 @@ public class Tree<K, V> {
     private var precedes: func(K, K) -> bool
     private var keys: K[] = []
     private var data: V[] = []
-    private var left: int[] = []
-    private var right: int[] = []
+    private var left: int32[] = []
+    private var right: int32[] = []
 
     public constructor(less: func(K, K) -> bool) { precedes = less }
 
-    public method count(): int { return keys.len() }
+    public method count(): int32 { return keys.len() }
     public method isEmpty(): bool { return keys.len() == 0 }
 
     public method put(key: K, value: V): bool {
@@ -36,7 +36,7 @@ public class Tree<K, V> {
         return true
     }
 
-    private method indexOf(key: K): int {
+    private method indexOf(key: K): int32 {
         let less = precedes
         var i = 0
         while i >= 0 && i < keys.len() {
@@ -70,7 +70,7 @@ public class Tree<K, V> {
     }
 
     /// Count levels iteratively, including a tree built from sorted input.
-    public method height(): int {
+    public method height(): int32 {
         if keys.len() == 0 { return 0 }
         var nodes = [0]
         var depths = [1]
@@ -88,7 +88,7 @@ public class Tree<K, V> {
     public method orderedKeys(): K[] {
         var result: K[] = []
         if keys.len() == 0 { return result }
-        var stack: int[] = []
+        var stack: int32[] = []
         var i = 0
         while i >= 0 || stack.len() > 0 {
             while i >= 0 { stack.push(i); i = left[i] }

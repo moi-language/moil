@@ -7,7 +7,7 @@ public class Set<T> {
 
     public constructor() { entries = LinearMap<T, bool>() }
 
-    public method count(): int { return this.entries.count() }
+    public method count(): int32 { return this.entries.count() }
     public method isEmpty(): bool { return this.entries.isEmpty() }
     public method contains(key: T): bool { return this.entries.contains(key) }
     public method add(key: T): bool { return this.entries.put(key, true) }

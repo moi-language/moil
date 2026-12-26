@@ -5,37 +5,37 @@ import mois.compiler.core.emptyArray
 import mois.compiler.core.tokenStart
 
 class AnalysisSyntax {
-    public var symbolRangeStarts: int[]
-    public var symbolRangeEnds: int[]
-    public var symbolDocStarts: int[]
-    public var symbolDocLengths: int[]
-    public var nodeKinds: int[]
-    public var nodeStarts: int[]
-    public var nodeEnds: int[]
-    public var nodeParents: int[]
-    public var nodeFirstChildren: int[]
-    public var nodeNextSiblings: int[]
+    public var symbolRangeStarts: int32[]
+    public var symbolRangeEnds: int32[]
+    public var symbolDocStarts: int32[]
+    public var symbolDocLengths: int32[]
+    public var nodeKinds: int32[]
+    public var nodeStarts: int32[]
+    public var nodeEnds: int32[]
+    public var nodeParents: int32[]
+    public var nodeFirstChildren: int32[]
+    public var nodeNextSiblings: int32[]
     // Source byte offsets, including an entry for the line after a trailing LF.
-    public var lineStarts: int[]
+    public var lineStarts: int32[]
     // The token covering each byte, or -1 for whitespace and other gaps.
-    public var offsetTokens: int[]
+    public var offsetTokens: int32[]
 
     public method reset(): void {
-        symbolRangeStarts = emptyArray<int>()
-        symbolRangeEnds = emptyArray<int>()
-        symbolDocStarts = emptyArray<int>()
-        symbolDocLengths = emptyArray<int>()
-        nodeKinds = emptyArray<int>()
-        nodeStarts = emptyArray<int>()
-        nodeEnds = emptyArray<int>()
-        nodeParents = emptyArray<int>()
-        nodeFirstChildren = emptyArray<int>()
-        nodeNextSiblings = emptyArray<int>()
-        lineStarts = emptyArray<int>()
-        offsetTokens = emptyArray<int>()
+        symbolRangeStarts = emptyArray<int32>()
+        symbolRangeEnds = emptyArray<int32>()
+        symbolDocStarts = emptyArray<int32>()
+        symbolDocLengths = emptyArray<int32>()
+        nodeKinds = emptyArray<int32>()
+        nodeStarts = emptyArray<int32>()
+        nodeEnds = emptyArray<int32>()
+        nodeParents = emptyArray<int32>()
+        nodeFirstChildren = emptyArray<int32>()
+        nodeNextSiblings = emptyArray<int32>()
+        lineStarts = emptyArray<int32>()
+        offsetTokens = emptyArray<int32>()
     }
 
-    public method captureIndexes(source: int[], bg: CompilerState): void {
+    public method captureIndexes(source: int32[], bg: CompilerState): void {
         lineStarts.push(0)
         var index = 0
         while index < source.len() {
@@ -60,23 +60,23 @@ class AnalysisSyntax {
         }
     }
 
-    public method tokenAt(offset: int): int {
+    public method tokenAt(offset: int32): int32 {
         if offset < 0 || offset >= offsetTokens.len() { return -1 }
         return offsetTokens[offset]
     }
 
-    public method lineStartOffset(line: int): int {
+    public method lineStartOffset(line: int32): int32 {
         if line < 1 || line > lineStarts.len() { return -1 }
         return lineStarts[line - 1]
     }
 
-    public method lineEndOffset(line: int): int {
+    public method lineEndOffset(line: int32): int32 {
         if line < 1 || line > lineStarts.len() { return -1 }
         if line < lineStarts.len() { return lineStarts[line] - 1 }
         return offsetTokens.len() - 1
     }
 
-    private method addNodeChild(parent: int, child: int): void {
+    private method addNodeChild(parent: int32, child: int32): void {
         if child < 0 || child >= nodeKinds.len() { return }
         if nodeParents[child] >= 0 { return }
         nodeParents[child] = parent
@@ -214,8 +214,8 @@ class AnalysisSyntax {
     }
 
     private method orderBySource(): void {
-        var order: int[] = []
-        var inverse: int[] = []
+        var order: int32[] = []
+        var inverse: int32[] = []
         var index = 0
         while index < nodeKinds.len() {
             order.push(index)
@@ -239,12 +239,12 @@ class AnalysisSyntax {
             inverse[order[index]] = index
             index = index + 1
         }
-        var kinds: int[] = []
-        var starts: int[] = []
-        var ends: int[] = []
-        var parents: int[] = []
-        var firstChildren: int[] = []
-        var nextSiblings: int[] = []
+        var kinds: int32[] = []
+        var starts: int32[] = []
+        var ends: int32[] = []
+        var parents: int32[] = []
+        var firstChildren: int32[] = []
+        var nextSiblings: int32[] = []
         index = 0
         while index < order.len() {
             let oldIndex = order[index]
@@ -270,7 +270,7 @@ class AnalysisSyntax {
         nodeNextSiblings = nextSiblings
     }
 
-    private method tokenEndAt(bg: CompilerState, start: int): int {
+    private method tokenEndAt(bg: CompilerState, start: int32): int32 {
         var index = 0
         while index < bg.ts.len() {
             if bg.ts[index] == start { return start + bg.tn[index] }
@@ -279,7 +279,7 @@ class AnalysisSyntax {
         return start
     }
 
-    private method firstBraceAfter(bg: CompilerState, offset: int): int {
+    private method firstBraceAfter(bg: CompilerState, offset: int32): int32 {
         var token = 0
         while token < bg.tk.len() {
             if bg.ts[token] >= offset && bg.tk[token] == 19 { return bg.ts[token] }
@@ -288,7 +288,7 @@ class AnalysisSyntax {
         return -1
     }
 
-    private method emptyBlockOpening(bg: CompilerState, nodeIndex: int): int {
+    private method emptyBlockOpening(bg: CompilerState, nodeIndex: int32): int32 {
         let parent = nodeParents[nodeIndex]
         if parent >= 0 {
             let parentKind = bg.nk[parent]
@@ -333,7 +333,7 @@ class AnalysisSyntax {
         return bestStart
     }
 
-    private method tokenForLeaf(bg: CompilerState, nodeIndex: int, nodeKind: int, tokenKind: int): int {
+    private method tokenForLeaf(bg: CompilerState, nodeIndex: int32, nodeKind: int32, tokenKind: int32): int32 {
         var ordinal = 0
         var index = 0
         while index < nodeIndex {
@@ -351,7 +351,7 @@ class AnalysisSyntax {
         return 0
     }
 
-    private method wildcardPatternStart(bg: CompilerState, nodeIndex: int): int {
+    private method wildcardPatternStart(bg: CompilerState, nodeIndex: int32): int32 {
         var ordinal = 0
         var index = 0
         while index < nodeIndex {
@@ -369,14 +369,14 @@ class AnalysisSyntax {
         return 0
     }
 
-    private method qualifiedPatternStart(bg: CompilerState, nameStart: int): int {
+    private method qualifiedPatternStart(bg: CompilerState, nameStart: int32): int32 {
         var index = 0
         while index < bg.ts.len() && bg.ts[index] < nameStart { index = index + 1 }
         if index >= 2 && bg.tk[index - 1] == 26 && bg.tk[index - 2] == 1 { return bg.ts[index - 2] }
         return nameStart
     }
 
-    private method resultPatternEnd(bg: CompilerState, nodeIndex: int): int {
+    private method resultPatternEnd(bg: CompilerState, nodeIndex: int32): int32 {
         let nameEnd = bg.nb[nodeIndex] + bg.nc[nodeIndex]
         var index = 0
         while index < bg.ts.len() && bg.ts[index] < nameEnd { index = index + 1 }
@@ -384,7 +384,7 @@ class AnalysisSyntax {
         return nameEnd
     }
 
-    private method closingTokenEnd(bg: CompilerState, openingToken: int, openKind: int, closeKind: int): int {
+    private method closingTokenEnd(bg: CompilerState, openingToken: int32, openKind: int32, closeKind: int32): int32 {
         if openingToken < 0 || openingToken >= bg.tk.len() { return 0 }
         var depth = 0
         var index = openingToken
@@ -399,7 +399,7 @@ class AnalysisSyntax {
         return bg.ts[openingToken] + bg.tn[openingToken]
     }
 
-    private method closingTokenEndAtStart(bg: CompilerState, openingStart: int, openKind: int, closeKind: int): int {
+    private method closingTokenEndAtStart(bg: CompilerState, openingStart: int32, openKind: int32, closeKind: int32): int32 {
         var index = 0
         while index < bg.ts.len() {
             if bg.ts[index] == openingStart && bg.tk[index] == openKind { return closingTokenEnd(bg, index, openKind, closeKind) }
@@ -408,7 +408,7 @@ class AnalysisSyntax {
         return openingStart
     }
 
-    private method precedingTokenStart(bg: CompilerState, start: int, kind: int): int {
+    private method precedingTokenStart(bg: CompilerState, start: int32, kind: int32): int32 {
         var result = start
         var index = 0
         while index < bg.ts.len() && bg.ts[index] < start {
@@ -418,14 +418,14 @@ class AnalysisSyntax {
         return result
     }
 
-    private method followingSemicolonEnd(bg: CompilerState, end: int): int {
+    private method followingSemicolonEnd(bg: CompilerState, end: int32): int32 {
         var index = 0
         while index < bg.ts.len() && bg.ts[index] < end { index = index + 1 }
         if index < bg.tk.len() && bg.tk[index] == 24 { return bg.ts[index] + bg.tn[index] }
         return end
     }
 
-    private method bracedEndAfter(bg: CompilerState, token: int): int {
+    private method bracedEndAfter(bg: CompilerState, token: int32): int32 {
         var index = token
         while index < bg.tk.len() {
             if bg.tk[index] == 19 { return closingTokenEnd(bg, index, 19, 20) }
@@ -434,13 +434,13 @@ class AnalysisSyntax {
         return 0
     }
 
-    private method bracedEndAfterOffset(bg: CompilerState, offset: int): int {
+    private method bracedEndAfterOffset(bg: CompilerState, offset: int32): int32 {
         var token = 0
         while token < bg.tk.len() && bg.ts[token] < offset { token = token + 1 }
         return bracedEndAfter(bg, token)
     }
 
-    private method genericEndAfter(bg: CompilerState, offset: int): int {
+    private method genericEndAfter(bg: CompilerState, offset: int32): int32 {
         var token = 0
         while token < bg.tk.len() && bg.ts[token] < offset { token = token + 1 }
         if token >= bg.tk.len() || bg.tk[token] != 30 { return offset }
@@ -455,9 +455,9 @@ class AnalysisSyntax {
         return offset
     }
 
-    private method enclosingBraceStart(bg: CompilerState, start: int, end: int): int {
+    private method enclosingBraceStart(bg: CompilerState, start: int32, end: int32): int32 {
         var best = -1
-        var openings: int[] = []
+        var openings: int32[] = []
         var depth = 0
         var index = 0
         while index < bg.tk.len() {

@@ -5,7 +5,7 @@ import mois.compiler.runtime.textBytes
 
 enum DeferOperation { Subtract, NotEqual, Jump, Branch, Return, Invoke }
 
-func deferOpcode(operation: DeferOperation): int {
+func deferOpcode(operation: DeferOperation): int32 {
     return match operation {
         DeferOperation.Subtract -> 13, DeferOperation.NotEqual -> 25,
         DeferOperation.Jump -> 30, DeferOperation.Branch -> 32,
@@ -15,7 +15,7 @@ func deferOpcode(operation: DeferOperation): int {
 
 // Function-local registrations use the ordinary callable ABI. Indexing
 // backwards also works on legacy images without array pop.
-func emitDeferredExit(bg: CompilerState, plan: StackPlan, base: int): void {
+func emitDeferredExit(bg: CompilerState, plan: StackPlan, base: int32): void {
     let result = base + 1
     let cursor = base + 2
     emitTempStore(plan, result)
@@ -47,7 +47,7 @@ func emitDeferredExit(bg: CompilerState, plan: StackPlan, base: int): void {
 
 // Replace each return with a jump of the same plan length. Back edges to
 // the first statement must skip initialization of the registration stack.
-func lowerDefers(bg: CompilerState, input: StackPlan, plan: StackPlan, base: int): void {
+func lowerDefers(bg: CompilerState, input: StackPlan, plan: StackPlan, base: int32): void {
     emitRestArray(plan)
     emitTempStore(plan, base)
     let offset = stackPosition(plan)

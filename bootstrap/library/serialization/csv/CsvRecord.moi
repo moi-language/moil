@@ -8,14 +8,14 @@ import moilang.library.serialization.csv.CsvError
 /// One UTF-8 record without its terminating line break. Quoted fields may
 /// contain CR/LF. Errors are byte offsets, including EOF for missing quotes.
 public class CsvRecord {
-    public method decode(input: int[]): Result<string[], CsvError> {
+    public method decode(input: int32[]): Result<string[], CsvError> {
         let utf8 = Utf8()
         let error = utf8.errorOffset(input)
         if error >= 0 { return Failure<CsvError>(CsvError(1, error, "invalid UTF-8")) }
         var fields: string[] = []
         var i = 0
         while i <= input.len() {
-            var field: int[] = []
+            var field: int32[] = []
             if i < input.len() && input[i] == 34 {
                 i = i + 1
                 var closed = false
@@ -45,8 +45,8 @@ public class CsvRecord {
     }
 
     /// Quote every field for deterministic output, including empty fields.
-    public method encode(fields: string[]): int[] {
-        var output: int[] = []
+    public method encode(fields: string[]): int32[] {
+        var output: int32[] = []
         var i = 0
         while i < fields.len() {
             if i > 0 { output.push(44) }

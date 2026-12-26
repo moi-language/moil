@@ -5,18 +5,18 @@ import moilang.library.runtime.process.ProcessErrorKind
 
 /// Errors never include argument contents or environment values.
 public class ProcessError {
-    private var kind: int
-    private var childStatus: int = -1
+    private var kind: int32
+    private var childStatus: int32 = -1
 
     /// Nonzero exit from a captured program, or -1 when unavailable.
-    public method exitCode(): int { return childStatus }
-    public static method exited(status: int): ProcessError {
+    public method exitCode(): int32 { return childStatus }
+    public static method exited(status: int32): ProcessError {
         let error = ProcessError(11)
         error.childStatus = status
         return error
     }
 
-    public constructor(reason: int) { kind = reason }
+    public constructor(reason: int32) { kind = reason }
     public method reason(): ProcessErrorKind {
         return match kind {
             1 -> ProcessErrorKind.InvalidName,
@@ -45,7 +45,7 @@ public class ProcessError {
 }
 
 impl Error for ProcessError {
-    public method code(): int { return kind }
+    public method code(): int32 { return kind }
     public method message(): string {
         return match reason() {
             ProcessErrorKind.InvalidName -> "invalid environment variable name",

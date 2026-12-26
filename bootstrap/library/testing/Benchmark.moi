@@ -13,7 +13,7 @@ public class Benchmark<T> {
         operation = body
     }
 
-    public method measure(input: T, iterations: int): BenchmarkResult {
+    public method measure(input: T, iterations: int32): BenchmarkResult {
         if iterations <= 0 { return BenchmarkResult(0, 0) }
         let run = operation
         let start = this.clock.milliseconds()

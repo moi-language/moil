@@ -17,12 +17,12 @@ public class Json {
         return Success<JsonValue>(JsonValue(document, 0))
     }
 
-    public static method encode<T>(value: T): Result<int[], EncodingError> {
+    public static method encode<T>(value: T): Result<int32[], EncodingError> {
         let writer = JsonWriter()
         writer.initialize()
         Codec.write(writer, value)
         if writer.isValid() == false { return Failure<EncodingError>(EncodingError(0, "invalid or excessive JSON output")) }
-        return Success<int[]>(writer.takeBytes())
+        return Success<int32[]>(writer.takeBytes())
     }
 
     public static method toString<T>(value: T): Result<string, EncodingError> {
@@ -30,7 +30,7 @@ public class Json {
         return Success<string>(bytesText(output))
     }
 
-    public static method decode<T>(data: int[]): Result<T, DecodingError> {
+    public static method decode<T>(data: int32[]): Result<T, DecodingError> {
         let input = JsonInput(data)
         if input.canBuild() == false { return Failure<DecodingError>(input.error()) }
         let decoded = Codec.read<T>(input)

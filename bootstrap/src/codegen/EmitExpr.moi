@@ -39,7 +39,7 @@ import mois.compiler.core.tokenStart
 import mois.compiler.frontend.scopeParameterStart
 import mois.compiler.runtime.textBytes
 
-func isArgumentCount(src: int[], start: int, count: int): bool {
+func isArgumentCount(src: int32[], start: int32, count: int32): bool {
     if count != 13 { return false }
     return src[start] == 97 && src[start + 1] == 114 && src[start + 2] == 103 &&
         src[start + 3] == 117 && src[start + 4] == 109 && src[start + 5] == 101 &&
@@ -48,7 +48,7 @@ func isArgumentCount(src: int[], start: int, count: int): bool {
         src[start + 12] == 116
 }
 
-func runtimeCallId(src: int[], start: int, count: int): int {
+func runtimeCallId(src: int32[], start: int32, count: int32): int32 {
     if isWord(src, start, count, 11, 101, 110, 118, 105, 114, 111, 110, 109, 101, 110, 116, 0) { return 5 }
     if isArgumentCount(src, start, count) { return 6 }
     if isWord(src, start, count, 8, 97, 114, 103, 117, 109, 101, 110, 116, 0, 0, 0, 0) { return 7 }
@@ -59,7 +59,7 @@ func runtimeCallId(src: int[], start: int, count: int): int {
 }
 
 // Arity of the Runtime methods the seed accepts (SnBC runtime call ids).
-func runtimeCallArity(callId: int): int {
+func runtimeCallArity(callId: int32): int32 {
     if callId == 6 { return 0 }
     if callId == 4 { return 2 }
     return 1
@@ -67,7 +67,7 @@ func runtimeCallArity(callId: int): int {
 
 // The receiver is already on the stack. Re-evaluating a chained call
 // would duplicate its side effects.
-func emitCollectionMethod(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, callee: int, args: int): void {
+func emitCollectionMethod(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, callee: int32, args: int32): void {
     let receiverType = cx.expr_ty
     let ns = bg.nc[callee]
     let nl = bg.nd[callee]
@@ -104,7 +104,7 @@ func emitCollectionMethod(src: int[], bg: CompilerState, cx: CompilerContext, co
     fail(cx)
 }
 
-func emitCall(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, call: int): void {
+func emitCall(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, call: int32): void {
     let callee = bg.nb[call]
     let args = bg.nc[call]
     let paren = bg.nd[call]
@@ -418,7 +418,7 @@ func emitCall(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPla
     }
 }
 
-func emitStruct(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int): void {
+func emitStruct(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32): void {
     let ns = bg.na[nd]
     let nl = bg.nb[nd]
     let st = findStruct(src, bg, ns, nl)
@@ -471,7 +471,7 @@ func emitStruct(src: int[], bg: CompilerState, cx: CompilerContext, code: StackP
     cx.expr_ty = resultType
 }
 
-func emitAssign(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, lhs: int, rhs: int): void {
+func emitAssign(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, lhs: int32, rhs: int32): void {
     if lhs < 0 {
         fail(cx)
         return
@@ -624,7 +624,7 @@ func emitAssign(src: int[], bg: CompilerState, cx: CompilerContext, code: StackP
     fail(cx)
 }
 
-func checkFieldVisibility(src: int[], bg: CompilerState, cx: CompilerContext, owner: int, start: int, length: int): void {
+func checkFieldVisibility(src: int32[], bg: CompilerState, cx: CompilerContext, owner: int32, start: int32, length: int32): void {
     if owner == cx.decl_owner { return }
     var index = 0
     while index < bg.privateFields.len() {
@@ -638,7 +638,7 @@ func checkFieldVisibility(src: int[], bg: CompilerState, cx: CompilerContext, ow
     }
 }
 
-func emitMember(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int): void {
+func emitMember(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32): void {
     if reflectedBinding(src, bg, bg.nb[nd]) {
         let field = bg.reflectedField
         if reflectionWord(src, bg.nc[nd], bg.nd[nd], "name") {
@@ -669,7 +669,7 @@ func emitMember(src: int[], bg: CompilerState, cx: CompilerContext, code: StackP
 
 // Resolve the common trait and the requested capability independently.
 // Only ordinary instance calls are emitted. No pointer layout is assumed.
-func pointerAccessMethod(src: int[], bg: CompilerState, owner: int, writing: bool): int {
+func pointerAccessMethod(src: int32[], bg: CompilerState, owner: int32, writing: bool): int32 {
     var marker = false
     var capability = -1
     var index = 0
@@ -707,7 +707,7 @@ func pointerAccessMethod(src: int[], bg: CompilerState, owner: int, writing: boo
     return -1
 }
 
-func emitPointerAccess(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int, rhs: int): void {
+func emitPointerAccess(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32, rhs: int32): void {
     emitExpr(src, bg, cx, code, bg.nb[nd])
     if cx.failed != 0 { return }
     let ty = cx.expr_ty

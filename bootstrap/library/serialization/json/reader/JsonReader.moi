@@ -10,15 +10,15 @@ import moilang.library.core.Failure
 /// Validates one JSON root and emits ordered spans. Duplicate keys and
 /// numeric lexemes are retained. The caller owns the original bytes.
 public class JsonReader {
-    private var byteLimit: int
-    private var depthLimit: int
+    private var byteLimit: int32
+    private var depthLimit: int32
 
-    public constructor(maxBytes: int, maxDepth: int) {
+    public constructor(maxBytes: int32, maxDepth: int32) {
         byteLimit = maxBytes
         depthLimit = maxDepth
     }
 
-    private method failure(input: int[], offset: int, reason: string): Result<JsonToken[], JsonError> {
+    private method failure(input: int32[], offset: int32, reason: string): Result<JsonToken[], JsonError> {
         var line = 1
         var i = 0
         while i < offset {
@@ -28,7 +28,7 @@ public class JsonReader {
         return Failure<JsonError>(JsonError(offset, line, reason))
     }
 
-    public method parse(input: int[]): Result<JsonToken[], JsonError> {
+    public method parse(input: int32[]): Result<JsonToken[], JsonError> {
         if byteLimit < 0 || depthLimit < 0 { return failure(input, 0, "invalid limit") }
         if input.len() > byteLimit { return failure(input, byteLimit, "byte limit") }
         let utf8 = Utf8()
@@ -36,7 +36,7 @@ public class JsonReader {
         if invalid >= 0 { return failure(input, invalid, "invalid UTF-8") }
         let scanner = JsonScanner(input)
         var tokens: JsonToken[] = []
-        var closers: int[] = []
+        var closers: int32[] = []
         var expectValue = true
         var allowEmpty = false
         while true {

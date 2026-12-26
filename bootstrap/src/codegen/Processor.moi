@@ -13,11 +13,11 @@ import moilang.library.io.Console
 
 // A closed, bounded processor language. Nothing in a processor body is
 // compiled as a guest function or dispatched to a host operation.
-func processorWord(src: int[], bg: CompilerState, t: int, word: string): bool {
+func processorWord(src: int32[], bg: CompilerState, t: int32, word: string): bool {
     return t < bg.tk.len() && sourceWord(src,bg.ts[t],bg.tn[t],word)
 }
 
-func registerProcessor(src: int[], bg: CompilerState, use: int, start: int): bool {
+func registerProcessor(src: int32[], bg: CompilerState, use: int32, start: int32): bool {
     let end = bg.macroEnds[use] - 1
     let name = macroArgument(src,bg,use)
     let stop = macroId(src,name,end)
@@ -56,7 +56,7 @@ func registerProcessor(src: int[], bg: CompilerState, use: int, start: int): boo
     return true
 }
 
-func processorArgument(src: int[], bg: CompilerState, use: int, token: int, ty: int): int {
+func processorArgument(src: int32[], bg: CompilerState, use: int32, token: int32, ty: int32): int32 {
     var i = 0
     while i < bg.macroBindings.len() {
         if bg.macroBindings[i] == use && spanEq(src,bg.ts[token],bg.tn[token],bg.macroBindings[i + 1],bg.macroBindings[i + 2]) {
@@ -89,7 +89,7 @@ func processorArgument(src: int[], bg: CompilerState, use: int, token: int, ty: 
     return -1
 }
 
-func processorField(src: int[], bg: CompilerState, owner: int, start: int, size: int): int {
+func processorField(src: int32[], bg: CompilerState, owner: int32, start: int32, size: int32): int32 {
     var f = 0
     while f < bg.fd_st.len() {
         if bg.fd_st[f] == owner && spanEq(src,bg.fd_ns[f],bg.fd_nl[f],start,size) { return f }
@@ -98,7 +98,7 @@ func processorField(src: int[], bg: CompilerState, owner: int, start: int, size:
     return -1
 }
 
-func processorMethod(src: int[], bg: CompilerState, owner: int, token: int, ty: int, expression: int): bool {
+func processorMethod(src: int32[], bg: CompilerState, owner: int32, token: int32, ty: int32, expression: int32): bool {
     let name = bg.ts[token]
     let size = bg.tn[token]
     if expression < 0 || sourceWord(src,name,size,"main") || sourceWord(src,name,size,"constructor") ||
@@ -132,7 +132,7 @@ func processorMethod(src: int[], bg: CompilerState, owner: int, token: int, ty: 
 
 // Execute only field requirements and checked zero-argument templates.
 // A dry pass verifies syntax even when no model uses the macro.
-func runProcessor(src: int[], bg: CompilerState, range: int, owner: int, use: int): bool {
+func runProcessor(src: int32[], bg: CompilerState, range: int32, owner: int32, use: int32): bool {
     var t = bg.processorRanges[range] + 3
     let end = bg.processorRanges[range + 1] - 2
     let header = ["public","static","method","process","(","context",":","MacroContext",")",":","void","{"]
@@ -159,7 +159,7 @@ func runProcessor(src: int[], bg: CompilerState, range: int, owner: int, use: in
             let methodName = t + 2
             var ty = 0
             if processorWord(src,bg,t + 6,"string") { ty = -3 }
-            if processorWord(src,bg,t + 6,"int") { ty = -7 }
+            if processorWord(src,bg,t + 6,"int") || processorWord(src,bg,t + 6,"int32") { ty = -7 }
             if processorWord(src,bg,t + 6,"bool") { ty = -2 }
             if ty == 0 { return false }
             t = t + 9
@@ -188,7 +188,7 @@ func runProcessor(src: int[], bg: CompilerState, range: int, owner: int, use: in
     return t == end && bg.tk[end] == 20
 }
 
-public func expandProcessors(src: int[], bg: CompilerState, cx: CompilerContext): void {
+public func expandProcessors(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     var r = 0
     var budget = 65536
     while r < bg.processorRanges.len() {

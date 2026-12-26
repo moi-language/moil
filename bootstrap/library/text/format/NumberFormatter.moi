@@ -3,8 +3,8 @@ import moilang.library.text.format.DecimalDigits
 
 /// Canonical integer text without a locale, separators or leading zeros.
 public class NumberFormatter {
-    public method format(value: int): string {
-        var output: int[] = []
+    public method format(value: int32): string {
+        var output: int32[] = []
         let digits = DecimalDigits()
         digits.append(output, value)
         return bytesText(output)

@@ -5,11 +5,11 @@ import moilang.library.runtime.Runtime
 // File operations already supported by the Mois runtime. Paths are host paths;
 // byte arrays are UTF-8 when callers choose to interpret them as text.
 public class FileSystem {
-    public method readBytes(path: string): int[] {
+    public method readBytes(path: string): int32[] {
         return Runtime.readBytes(path)
     }
 
-    public method writeBytes(path: string, bytes: int[]): void {
+    public method writeBytes(path: string, bytes: int32[]): void {
         Runtime.writeBytes(path, bytes)
     }
 

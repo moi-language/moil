@@ -10,7 +10,7 @@ import mois.compiler.core.recordAnalysisError
 
 // A signature, field or nested type can violate a bound even when its
 // constructor is never called. Direct calls keep their own diagnostics.
-func checkTypeApplications(src: int[], bg: CompilerState, cx: CompilerContext): void {
+func checkTypeApplications(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     var i = 0
     while i < bg.typeApplications.len() {
         let instance = bg.typeApplications[i]

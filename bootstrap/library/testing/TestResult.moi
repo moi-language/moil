@@ -3,9 +3,9 @@ import moilang.library.testing.assertions.Assertions
 
 /// Summary of a single run, independent of any reporting destination.
 public class TestResult {
-    private var executed: int = 0
-    private var passed: int = 0
-    private var failed: int = 0
+    private var executed: int32 = 0
+    private var passed: int32 = 0
+    private var failed: int32 = 0
     private var failures: string[] = []
     private var names: string[] = []
     private var failedCases: bool[] = []
@@ -32,18 +32,18 @@ public class TestResult {
         return true
     }
 
-    public method testCount(): int { return executed }
-    public method nameAt(index: int): string {
+    public method testCount(): int32 { return executed }
+    public method nameAt(index: int32): string {
         if index < 0 || index >= executed { return "" }
         return names[index]
     }
-    public method failedAt(index: int): bool {
+    public method failedAt(index: int32): bool {
         return index >= 0 && index < executed && failedCases[index]
     }
-    public method passedCount(): int { return passed }
-    public method failedCount(): int { return failed }
-    public method failureCount(): int { return failures.len() }
-    public method failureAt(index: int): string {
+    public method passedCount(): int32 { return passed }
+    public method failedCount(): int32 { return failed }
+    public method failureCount(): int32 { return failures.len() }
+    public method failureAt(index: int32): string {
         if index < 0 || index >= failures.len() { return "" }
         return failures[index]
     }

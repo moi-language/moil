@@ -9,7 +9,7 @@ public class MinHeap<P, T> {
 
     public constructor(less: func(P, P) -> bool) { precedes = less }
 
-    public method count(): int { return priorities.len() }
+    public method count(): int32 { return priorities.len() }
     public method isEmpty(): bool { return priorities.len() == 0 }
 
     public method peekMinimum(missing: T): T {

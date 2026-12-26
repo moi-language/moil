@@ -16,20 +16,20 @@ import moilang.library.runtime.Runtime
 class NativeBackend {
     // Returns 0 on success, the first unsupported opcode, or -1 when the
     // native runtime is missing from the image.
-    public method emit(bytes: int[], outputPath: string, targetKind: int): int {
+    public method emit(bytes: int32[], outputPath: string, targetKind: int32): int32 {
         let resolver = NativeTargetResolver()
         if targetKind < 1 || targetKind > 3 { return -2 }
-        var roleFunction: int[] = []
-        var functionRole: int[] = []
-        var runtimeFunction: int[] = []
-        var roleCopy: int[] = []
+        var roleFunction: int32[] = []
+        var functionRole: int32[] = []
+        var runtimeFunction: int32[] = []
+        var roleCopy: int32[] = []
         var lines: string[] = []
         var dispatchData: string[] = []
         var slots: NativeSlot[] = []
-        var targets: int[] = []
-        var offsets: int[] = []
-        var depths: int[] = []
-        var poolOffsets: int[] = []
+        var targets: int32[] = []
+        var offsets: int32[] = []
+        var depths: int32[] = []
+        var poolOffsets: int32[] = []
         let image = NativeImage(bytes, poolOffsets, 0)
         image.indexPool()
         let roles = NativeRoles(roleFunction, functionRole, runtimeFunction)
@@ -49,7 +49,7 @@ class NativeBackend {
         return 0
     }
 
-    private method translate(image: NativeImage, roles: NativeRoles, output: NativeAssembly, stack: NativeOwnership, values: NativeValueEmitter, boundary: NativeBoundary, targetKind: int): int {
+    private method translate(image: NativeImage, roles: NativeRoles, output: NativeAssembly, stack: NativeOwnership, values: NativeValueEmitter, boundary: NativeBoundary, targetKind: int32): int32 {
         let resolver = NativeTargetResolver()
         let symbolPrefix = resolver.symbolPrefix(targetKind)
         boundary.entry(output, image.mainFunction(), symbolPrefix, resolver.textSection(targetKind), targetKind)
@@ -80,7 +80,7 @@ class NativeBackend {
 
     // Translates one function body; returns 0 or the first unsupported
     // opcode.
-    private method translateFunction(image: NativeImage, output: NativeAssembly, stack: NativeOwnership, values: NativeValueEmitter, instructions: NativeInstructionEmitter, arity: int, codeStart: int, codeLength: int): int {
+    private method translateFunction(image: NativeImage, output: NativeAssembly, stack: NativeOwnership, values: NativeValueEmitter, instructions: NativeInstructionEmitter, arity: int32, codeStart: int32, codeLength: int32): int32 {
         stack.begin(instructions.runtimeCode == false)
         stack.collectTargets(image, codeStart, codeLength)
         instructions.prologue(output, stack, arity)

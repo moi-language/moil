@@ -2,29 +2,29 @@ package mois.compiler.project
 
 // One import as written in a source file. Spans are local UTF-8 byte offsets.
 class ProjectSourceImport {
-    public var name: int[]
-    public var start: int
-    public var end: int
-    public var line: int
+    public var name: int32[]
+    public var start: int32
+    public var end: int32
+    public var line: int32
 }
 
 // Resolved source for project inspection and import binding.
 // The file path and package are byte strings to preserve exact identity.
 class ProjectSourceUnit {
-    public var fileIndex: int
-    public var path: int[]
-    public var packageName: int[]
-    public var source: int[]
-    public var importStarts: int[]
-    public var importCounts: int[]
-    public var importLines: int[]
+    public var fileIndex: int32
+    public var path: int32[]
+    public var packageName: int32[]
+    public var source: int32[]
+    public var importStarts: int32[]
+    public var importCounts: int32[]
+    public var importLines: int32[]
 
-    public method importCount(): int { return importStarts.len() }
+    public method importCount(): int32 { return importStarts.len() }
 
-    public method importAt(index: int): ProjectSourceImport {
+    public method importAt(index: int32): ProjectSourceImport {
         let start = importStarts[index]
         let count = importCounts[index]
-        var name: int[] = []
+        var name: int32[] = []
         var at = 0
         while at < count {
             name.push(source[start + at])
@@ -38,16 +38,16 @@ class ProjectSourceUnit {
 // source-order ordinal; target indexes refer to Project.filePathStart.
 // An intrinsic import has zero targets and remains distinguishable by its name.
 class ProjectSourceBindings {
-    public var fileIndex: int
-    public var targetStarts: int[]
-    public var targetCounts: int[]
-    public var targetFiles: int[]
+    public var fileIndex: int32
+    public var targetStarts: int32[]
+    public var targetCounts: int32[]
+    public var targetFiles: int32[]
 
-    public method targetCount(importIndex: int): int {
+    public method targetCount(importIndex: int32): int32 {
         return targetCounts[importIndex]
     }
 
-    public method targetAt(importIndex: int, targetIndex: int): int {
+    public method targetAt(importIndex: int32, targetIndex: int32): int32 {
         return targetFiles[targetStarts[importIndex] + targetIndex]
     }
 }

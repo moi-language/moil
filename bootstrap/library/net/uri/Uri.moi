@@ -9,7 +9,7 @@ public class Uri {
     var uriPath: string
     var uriQuery: string
     var uriPort: Port
-    var initialized: int
+    var initialized: int32
 
     public method initialize(scheme: string, host: string, path: string, query: string, port: Port): bool {
         if scheme == "" || host == "" { return false }

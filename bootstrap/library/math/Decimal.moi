@@ -5,15 +5,15 @@ import moilang.library.math.DecimalMagnitude
 // significant digit first); value = sign * coefficient * 10^-scale.
 // Arithmetic returns new values and preserves BigDecimal-style scale rules.
 public class Decimal {
-    var digits: int[]
-    var scaleValue: int
-    var signValue: int
+    var digits: int32[]
+    var scaleValue: int32
+    var signValue: int32
     var initialized: bool
 
-    public method initialize(coefficient: int[], decimalScale: int, sign: int): bool {
+    public method initialize(coefficient: int32[], decimalScale: int32, sign: int32): bool {
         initialized = false
         if coefficient.len() == 0 || (sign < -1 || sign > 1) { return false }
-        var copied: int[] = []
+        var copied: int32[] = []
         var index = 0
         var nonZero = false
         while index < coefficient.len() {
@@ -32,9 +32,9 @@ public class Decimal {
     }
 
     public method isValid(): bool { return initialized }
-    public method scale(): int { return scaleValue }
-    public method signum(): int { return signValue }
-    public method precision(): int {
+    public method scale(): int32 { return scaleValue }
+    public method signum(): int32 { return signValue }
+    public method precision(): int32 {
         if initialized == false { return 0 }
         var length = digits.len()
         while length > 1 && digits[length - 1] == 0 { length = length - 1 }
@@ -49,7 +49,7 @@ public class Decimal {
         let resultScale = magnitude.maximum(scaleValue, other.scale())
         let left = magnitude.scaledDigits(digits, resultScale - scaleValue)
         let right = magnitude.scaledDigits(other.digits, resultScale - other.scale())
-        var result: int[] = []
+        var result: int32[] = []
         var resultSign = signValue
         if signValue == other.signum() {
             result = magnitude.addMagnitude(left, right)
@@ -77,7 +77,7 @@ public class Decimal {
 
     // Divides at the requested scale, truncating the discarded fractional
     // digits toward zero. A zero divisor or invalid input yields invalidValue.
-    public method divideToScale(other: Decimal, resultScale: int): Decimal {
+    public method divideToScale(other: Decimal, resultScale: int32): Decimal {
         let magnitude = DecimalMagnitude()
         if initialized == false || other.isValid() == false || other.signum() == 0 { return invalidValue() }
         let quotient = magnitude.quotientAtScale(digits, other.scale() + resultScale - scaleValue, other.digits)
@@ -88,7 +88,7 @@ public class Decimal {
     }
 
     // Numeric comparison ignores representational scale differences.
-    public method compare(other: Decimal): int {
+    public method compare(other: Decimal): int32 {
         let magnitude = DecimalMagnitude()
         if initialized == false || other.isValid() == false { return -2 }
         if signValue < other.signum() { return -1 }
@@ -101,7 +101,7 @@ public class Decimal {
     }
 
     private method invalidValue(): Decimal {
-        var empty: int[] = []
+        var empty: int32[] = []
         return Decimal(empty, 0, 0, false)
     }
 }

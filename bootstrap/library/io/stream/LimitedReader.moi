@@ -5,16 +5,16 @@ import moilang.library.collections.array.BlockBounds
 /// Bound the number of elements, never consuming a lookahead element.
 public class LimitedReader<T> : Reader<T> {
     private var input: Reader<T>
-    private var left: int
+    private var left: int32
 
-    public constructor(source: Reader<T>, limit: int) {
+    public constructor(source: Reader<T>, limit: int32) {
         input = source
         left = limit
     }
 
-    public method remaining(): int { return left }
+    public method remaining(): int32 { return left }
 
-    public method readBlock(buffer: T[], offset: int, count: int): int {
+    public method readBlock(buffer: T[], offset: int32, count: int32): int32 {
         if left < 0 || !BlockBounds.valid(buffer.len(), offset, count) { return -2 }
         if count == 0 { return 0 }
         if left == 0 { return -1 }

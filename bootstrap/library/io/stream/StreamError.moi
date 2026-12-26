@@ -10,7 +10,7 @@ public class StreamError : Error {
 
     public method reason(): StreamErrorKind { return kind }
 
-    public method code(): int {
+    public method code(): int32 {
         return match kind {
             StreamErrorKind.InvalidBuffer -> 1,
             StreamErrorKind.ReadFailure -> 2,

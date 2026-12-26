@@ -9,7 +9,7 @@ enum ImageOperand {
 
 // SnBC wire boundary. Preserve reserved encodings 2 and 56 accepted by
 // existing validators. Other unsupported encodings fail.
-func imageOperand(opcode: int): ImageOperand {
+func imageOperand(opcode: int32): ImageOperand {
     if opcode == 1 { return ImageOperand.Integer }
     if opcode == 2 { return ImageOperand.Words }
     if opcode == 3 || opcode == 43 { return ImageOperand.Name }
@@ -30,9 +30,9 @@ func imageOperand(opcode: int): ImageOperand {
     return ImageOperand.Invalid
 }
 
-func imageWordBytes(): int { return 4 }
+func imageWordBytes(): int32 { return 4 }
 
-func operandWidth(format: ImageOperand): int {
+func operandWidth(format: ImageOperand): int32 {
     let word = imageWordBytes()
     return match format {
         ImageOperand.Invalid -> -1,
@@ -59,13 +59,13 @@ func imageTerminator(format: ImageOperand): bool {
 // Build once per image pass. Enum dispatch stays outside the width scans.
 class ImageLayout {
     public var formats: ImageOperand[]
-    public var widths: int[]
+    public var widths: int32[]
 }
 
 func imageLayout(): ImageLayout {
     let lastOpcodeByte = 60
     var formats: ImageOperand[] = []
-    var widths: int[] = []
+    var widths: int32[] = []
     var index = 0
     while index <= lastOpcodeByte {
         let format = imageOperand(index)
@@ -76,15 +76,15 @@ func imageLayout(): ImageLayout {
     return ImageLayout(formats, widths)
 }
 
-func codeU32(data: int[], offset: int): int {
+func codeU32(data: int32[], offset: int32): int32 {
     return data[offset] + data[offset + 1] * 256 +
         data[offset + 2] * 65536 + data[offset + 3] * 16777216
 }
 
-func wallClockCallId(): int { return 38 }
+func wallClockCallId(): int32 { return 38 }
 
 // Host ABI. Return -1 for unknown calls, including gaps in the ID space.
-func imageRuntimeArity(callId: int): int {
+func imageRuntimeArity(callId: int32): int32 {
     if callId == 1 || callId == 6 || callId == 13 || callId == 23 ||
        callId == 29 || callId == 32 || callId == 33 { return 0 }
     if callId == 4 { return 2 }
@@ -93,19 +93,19 @@ func imageRuntimeArity(callId: int): int {
     return -1
 }
 
-func imageSlotLimit(): int { return 256 }
-func imageCaptureLimit(): int { return 8 }
+func imageSlotLimit(): int32 { return 256 }
+func imageCaptureLimit(): int32 { return 8 }
 
-func validImageCall(arities: int[], target: int, argc: int): bool {
+func validImageCall(arities: int32[], target: int32, argc: int32): bool {
     return target < arities.len() && argc <= imageSlotLimit() && argc == arities[target]
 }
 
-func validImageTarget(starts: int[], next: int, displacement: int): bool {
+func validImageTarget(starts: int32[], next: int32, displacement: int32): bool {
     let target = next + vmSigned32(displacement)
     return target >= 0 && target < starts.len() && starts[target] != 0
 }
 
-func validImageOperands(format: ImageOperand, first: int, second: int, next: int, starts: int[], stringCount: int, arities: int[], localCount: int): bool {
+func validImageOperands(format: ImageOperand, first: int32, second: int32, next: int32, starts: int32[], stringCount: int32, arities: int32[], localCount: int32): bool {
     return match format {
         ImageOperand.Invalid -> false,
         ImageOperand.Flag -> first <= 1,
@@ -122,14 +122,14 @@ func validImageOperands(format: ImageOperand, first: int, second: int, next: int
     }
 }
 
-public func validateCode(data: int[], start: int, length: int, stringCount: int, arities: int[], localCount: int): int {
+public func validateCode(data: int32[], start: int32, length: int32, stringCount: int32, arities: int32[], localCount: int32): int32 {
     return validateImageCode(imageLayout(), data, start, length, stringCount, arities, localCount)
 }
 
-func validateImageCode(layout: ImageLayout, data: int[], start: int, length: int, stringCount: int, arities: int[], localCount: int): int {
+func validateImageCode(layout: ImageLayout, data: int32[], start: int32, length: int32, stringCount: int32, arities: int32[], localCount: int32): int32 {
     if length == 0 || localCount > imageSlotLimit() { return 0 }
     let firstOpcodeByte = 0
-    var starts: int[] = []
+    var starts: int32[] = []
     var at = 0
     while at < length {
         let opcode = data[start + at]

@@ -9,8 +9,8 @@ class TestOutput {
     public var junit: bool
     public var measure: bool
 
-    private method xmlName(path: int[], text: ProjectText): string {
-        var bytes: int[] = []
+    private method xmlName(path: int32[], text: ProjectText): string {
+        var bytes: int32[] = []
         var i = 0
         while i < path.len() {
             let ch = path[i]
@@ -24,8 +24,8 @@ class TestOutput {
         return text.text(bytes)
     }
 
-    private method quoted(path: int[], text: ProjectText): string {
-        var bytes: int[] = [34]
+    private method quoted(path: int32[], text: ProjectText): string {
+        var bytes: int32[] = [34]
         let hex = text.bytesOf("0123456789abcdef")
         var i = 0
         while i < path.len() {
@@ -49,7 +49,7 @@ class TestOutput {
         if json { Console.print("{\"files\":[") }
     }
 
-    public method file(index: int, path: int[], status: string, result: string, text: ProjectText, coverage: VmCoverage): void {
+    public method file(index: int32, path: int32[], status: string, result: string, text: ProjectText, coverage: VmCoverage): void {
         if junit {
             Console.printline("<testsuite name=\"" + xmlName(path,text) + "\">")
             if measure {
@@ -99,7 +99,7 @@ class TestOutput {
         }
     }
 
-    public method finish(count: int, passed: int, failed: int): void {
+    public method finish(count: int32, passed: int32, failed: int32): void {
         if junit {
             if count == 0 { Console.printline("<testsuite name=\"discovery\"><testcase name=\"selection\"><error message=\"No tests found\"/></testcase></testsuite>") }
             Console.printline("</testsuites>")

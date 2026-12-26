@@ -8,13 +8,13 @@ import moilang.library.collections.queue.RingBuffer
 public class Deque<T> : Iterable<T> {
     private var buffer: RingBuffer<T>
 
-    public constructor(limit: int, vacant: T) {
+    public constructor(limit: int32, vacant: T) {
         buffer = RingBuffer<T>(limit, vacant)
     }
 
-    public method count(): int { return this.buffer.count() }
-    public method capacity(): int { return this.buffer.capacity() }
-    public method remaining(): int { return this.buffer.remaining() }
+    public method count(): int32 { return this.buffer.count() }
+    public method capacity(): int32 { return this.buffer.capacity() }
+    public method remaining(): int32 { return this.buffer.remaining() }
     public method isEmpty(): bool { return this.buffer.isEmpty() }
     public method isFull(): bool { return this.buffer.isFull() }
 

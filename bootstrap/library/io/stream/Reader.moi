@@ -4,5 +4,5 @@ package moilang.library.io.stream
 /// -2 on failure or invalid bounds, and 0 only for a zero-length request.
 /// Report progress before errors. Never retain the caller's buffer.
 interface Reader<T> {
-    method readBlock(buffer: T[], offset: int, count: int): int;
+    method readBlock(buffer: T[], offset: int32, count: int32): int32;
 }

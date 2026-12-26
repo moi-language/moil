@@ -11,21 +11,21 @@ public func imagePath(): string {
     return Runtime.environment("SNL_OUTPUT")
 }
 
-public func cliArgumentCount(): int {
+public func cliArgumentCount(): int32 {
     return Runtime.argumentCount()
 }
 
-public func readSource(path: string): int[] {
+public func readSource(path: string): int32[] {
     return readBytes(path)
 }
 
-public func writeImageFile(path: string, image: int[]): void {
+public func writeImageFile(path: string, image: int32[]): void {
     write_bytes(path, image)
 }
 
 // First invalid scalar's byte offset, or -1. Reject overlong sequences,
 // surrogate code points, truncation and values above U+10FFFF.
-public func invalidUtf8(data: int[], start: int, count: int): int {
+public func invalidUtf8(data: int32[], start: int32, count: int32): int32 {
     var index = start
     let end = start + count
     while index < end {

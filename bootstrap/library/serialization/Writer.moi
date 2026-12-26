@@ -8,6 +8,6 @@ interface Writer {
     method putKey(key: string): bool;
     method putText(value: string): bool;
     method writeBoolean(value: bool): bool;
-    method writeInteger(value: int): bool;
+    method writeInteger(value: int32): bool;
     method isValid(): bool;
 }

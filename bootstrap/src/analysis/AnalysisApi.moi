@@ -6,20 +6,20 @@ import mois.compiler.pipeline.compileSource
 // Public analyzer facade. Analysis executes the same accepted-source pipeline
 // as build and returns structured results instead of an image.
 class AnalysisApi {
-    public method analyze(source: int[], result: AnalysisResult): int {
+    public method analyze(source: int32[], result: AnalysisResult): int32 {
         return analyzeAtPath(source, "", result)
     }
 
     // Callers provide a consistent path for each file. AnalysisResult pairs
     // it with the symbol's kind, owner name, name and arity; table indexes
     // and byte offsets are navigation data, not identity.
-    public method analyzeAtPath(source: int[], path: string, result: AnalysisResult): int {
+    public method analyzeAtPath(source: int32[], path: string, result: AnalysisResult): int32 {
         return analyzeAtPathWithLimit(source, path, 100, result)
     }
 
-    public method analyzeAtPathWithLimit(source: int[], path: string, maxDiagnostics: int, result: AnalysisResult): int {
-        var image: int[] = []
-        var failure: int[] = []
+    public method analyzeAtPathWithLimit(source: int32[], path: string, maxDiagnostics: int32, result: AnalysisResult): int32 {
+        var image: int32[] = []
+        var failure: int32[] = []
         result.reset()
         if maxDiagnostics > 0 { result.maxDiagnostics = maxDiagnostics }
         let status = compileSource(source, image, source.len(), failure, 1, result)

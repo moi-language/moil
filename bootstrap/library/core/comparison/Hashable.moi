@@ -2,5 +2,5 @@ package moilang.library.core.comparison
 
 /// Equal keys must have the same hash throughout their lifetime in a table.
 interface Hashable {
-    method hashCode(): int;
+    method hashCode(): int32;
 }

@@ -2,9 +2,9 @@ package moilang.library.time.timezone
 
 /// Fixed minutes east of UTC, from -18:00 through +18:00.
 public class ZoneOffset {
-    private var minutes: int
+    private var minutes: int32
 
-    public constructor(totalMinutes: int) { minutes = totalMinutes }
-    public method totalMinutes(): int { return minutes }
+    public constructor(totalMinutes: int32) { minutes = totalMinutes }
+    public method totalMinutes(): int32 { return minutes }
     public method isValid(): bool { return minutes >= -1080 && minutes <= 1080 }
 }

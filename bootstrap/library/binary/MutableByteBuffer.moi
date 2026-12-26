@@ -12,14 +12,14 @@ public class MutableByteBuffer {
     private var octet: Octet
 
     public constructor() { octet = Octet() }
-    public method count(): int { return storage.len() }
+    public method count(): int32 { return storage.len() }
 
-    public method at(index: int): uint8? {
+    public method at(index: int32): uint8? {
         if index < 0 || index >= storage.len() { return None<uint8>() }
         return Some<uint8>(storage[index])
     }
 
-    public method set(index: int, value: uint8): bool {
+    public method set(index: int32, value: uint8): bool {
         if index < 0 || index >= storage.len() || !this.octet.valid(value) { return false }
         storage[index] = value
         return true
@@ -31,7 +31,7 @@ public class MutableByteBuffer {
         return true
     }
 
-    public method appendBlock(values: uint8[], offset: int, count: int): bool {
+    public method appendBlock(values: uint8[], offset: int32, count: int32): bool {
         if !BlockBounds.valid(values.len(), offset, count) { return false }
         var i = 0
         while i < count {
@@ -47,7 +47,7 @@ public class MutableByteBuffer {
     }
 
     public method snapshot(): ByteBuffer {
-        var bytes: int[] = []
+        var bytes: int32[] = []
         for value in storage { bytes.push(value) }
         return ByteBuffer(bytes)
     }

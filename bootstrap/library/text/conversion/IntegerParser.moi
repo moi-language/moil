@@ -7,14 +7,14 @@ import moilang.library.text.TextError
 /// Strict ASCII decimal. Whitespace and separators are invalid.
 public class IntegerParser {
     /// Parse a signed 32-bit Moi int, accepting one optional sign.
-    public method parse(text: string): Result<int, TextError> {
+    public method parse(text: string): Result<int32, TextError> {
         let bytes = textBytes(text)
         return parseSpan(bytes, 0, bytes.len(), 32, false)
     }
 
     /// Parse [first, end) directly in an existing byte array. The current
     /// representation limits unsigned 64-bit inputs to 2^63 - 1.
-    public method parseSpan(bytes: int[], first: int, end: int, width: int, unsigned: bool): Result<int, TextError> {
+    public method parseSpan(bytes: int32[], first: int32, end: int32, width: int32, unsigned: bool): Result<int32, TextError> {
         if first < 0 || first > end || end > bytes.len() || width < 1 || width > 64 {
             return Failure<TextError>(TextError(1, first, "invalid integer span or width"))
         }
@@ -47,7 +47,7 @@ public class IntegerParser {
             value = value * 10 - digit
             i = i + 1
         }
-        if negative { return Success<int>(value) }
-        return Success<int>(0 - value)
+        if negative { return Success<int32>(value) }
+        return Success<int32>(0 - value)
     }
 }

@@ -29,9 +29,9 @@ import mois.compiler.core.typeParameterIndex
 // 47 break, 48 continue, 50 class, 51 enum, 52 trait, 53 match, 56 pulsar, 57 for, 58 defer, 59 in,
 // 60 method, 61 private, 62 arrow, 63 question, 64 static.
 
-func reservedIdentifier(): int { return -1 }
+func reservedIdentifier(): int32 { return -1 }
 
-func classifyScope(src: int[], s: int, n: int): int {
+func classifyScope(src: int32[], s: int32, n: int32): int32 {
     if isWord(src, s, n, 5, 98, 114, 101, 97, 107, 0, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Break) }
     if isWord(src, s, n, 8, 99, 111, 110, 116, 105, 110, 117, 101, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Continue) }
     if isWord(src, s, n, 4, 110, 117, 108, 108, 0, 0, 0, 0, 0, 0, 0, 0) { return reservedIdentifier() }
@@ -53,7 +53,7 @@ func classifyScope(src: int[], s: int, n: int): int {
     return declarationTokenId(DeclarationToken.Identifier)
 }
 
-func scopeTypeSuffix(src: int[], bg: CompilerState, cx: CompilerContext, initial: int): int {
+func scopeTypeSuffix(src: int32[], bg: CompilerState, cx: CompilerContext, initial: int32): int32 {
     var code = initial
     while cx.failed == 0 {
         if atTok(bg, cx, DeclarationToken.Optional) {
@@ -82,7 +82,7 @@ func scopeModPulsar(bg: CompilerState, cx: CompilerContext): bool {
     return routineKeyword(n) || visibilityModifier(n) || n == declarationTokenId(DeclarationToken.Static)
 }
 
-func scopeTakeMods(src: int[], bg: CompilerState, cx: CompilerContext): void {
+func scopeTakeMods(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     cx.decl_pulsar = 0
     cx.decl_static = 0
     cx.decl_owner = -1
@@ -106,7 +106,7 @@ func scopeTakeMods(src: int[], bg: CompilerState, cx: CompilerContext): void {
     }
 }
 
-func scopeFailContract(src: int[], cx: CompilerContext, start: int, length: int): void {
+func scopeFailContract(src: int32[], cx: CompilerContext, start: int32, length: int32): void {
     cx.failed = 1
     cx.error_phase = 30
     cx.error_start = start
@@ -119,7 +119,7 @@ func scopeFailContract(src: int[], cx: CompilerContext, start: int, length: int)
     }
 }
 
-func scopeParameterStart(bg: CompilerState, functionIndex: int): int {
+func scopeParameterStart(bg: CompilerState, functionIndex: int32): int32 {
     var index = 0
     while index < bg.par_fn.len() {
         if bg.par_fn[index] == functionIndex { return index }
@@ -128,7 +128,7 @@ func scopeParameterStart(bg: CompilerState, functionIndex: int): int {
     return bg.par_fn.len()
 }
 
-func scopeSignatureMatches(bg: CompilerState, required: int, actual: int, mapped: int): bool {
+func scopeSignatureMatches(bg: CompilerState, required: int32, actual: int32, mapped: int32): bool {
     if containsValue(bg.privateMethods, actual) || bg.fn_body[actual] < 0 { return false }
     if bg.fn_pulsar[required] != bg.fn_pulsar[actual] { return false }
     if bg.fn_static[required] != 0 || bg.fn_static[actual] != 0 { return false }
@@ -155,7 +155,7 @@ func scopeSignatureMatches(bg: CompilerState, required: int, actual: int, mapped
     return true
 }
 
-func scopeValidateImplementations(src: int[], bg: CompilerState, cx: CompilerContext): void {
+func scopeValidateImplementations(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     var implementationIndex = 0
     while implementationIndex < bg.impl_owner.len() && cx.failed == 0 {
         let owner = bg.impl_owner[implementationIndex]
@@ -229,7 +229,7 @@ func scopeValidateImplementations(src: int[], bg: CompilerState, cx: CompilerCon
 }
 
 // Parse a contract in the implementing class's type parameter scope.
-func scopeContractApplication(src: int[], bg: CompilerState, cx: CompilerContext, owner: int): int {
+func scopeContractApplication(src: int32[], bg: CompilerState, cx: CompilerContext, owner: int32): int32 {
     if peekKind(bg, cx, 1) != declarationTokenId(DeclarationToken.Less) { bump(cx); return 0 }
     let saved = cx.type_scope
     cx.type_scope = owner
@@ -239,7 +239,7 @@ func scopeContractApplication(src: int[], bg: CompilerState, cx: CompilerContext
 }
 
 // Class contracts are comma separated. Never discard an unknown header.
-func scopeClassContracts(src: int[], bg: CompilerState, cx: CompilerContext, owner: int): void {
+func scopeClassContracts(src: int32[], bg: CompilerState, cx: CompilerContext, owner: int32): void {
     if atTok(bg, cx, DeclarationToken.OpenBrace) { return }
     if atTok(bg, cx, DeclarationToken.Identifier) {
         scopeFailContract(src, cx, bg.ts[cx.pos], bg.tn[cx.pos])
@@ -259,7 +259,7 @@ func scopeClassContracts(src: int[], bg: CompilerState, cx: CompilerContext, own
     }
 }
 
-func scopeParseField(src: int[], bg: CompilerState, cx: CompilerContext, st: int): void {
+func scopeParseField(src: int32[], bg: CompilerState, cx: CompilerContext, st: int32): void {
     if atTok(bg, cx, DeclarationToken.Let) || atTok(bg, cx, DeclarationToken.Var) { bump(cx) }
     if atTok(bg, cx, DeclarationToken.Identifier) == false {
         fail(cx)
@@ -284,7 +284,7 @@ func scopeParseField(src: int[], bg: CompilerState, cx: CompilerContext, st: int
     bg.fd_init.push(init)
 }
 
-func scopeParseTypeBody(src: int[], bg: CompilerState, cx: CompilerContext, st: int): void {
+func scopeParseTypeBody(src: int32[], bg: CompilerState, cx: CompilerContext, st: int32): void {
     let savedTypeScope = cx.type_scope
     cx.type_scope = st
     expectTok(bg, cx, DeclarationToken.OpenBrace)
@@ -339,7 +339,7 @@ func scopeParseTypeBody(src: int[], bg: CompilerState, cx: CompilerContext, st: 
     cx.type_scope = savedTypeScope
 }
 
-func scopeParseTypeParameters(src: int[], bg: CompilerState, cx: CompilerContext, scope: int): void {
+func scopeParseTypeParameters(src: int32[], bg: CompilerState, cx: CompilerContext, scope: int32): void {
     if atTok(bg, cx, DeclarationToken.Less) == false { return }
     bump(cx)
     if atTok(bg, cx, DeclarationToken.Identifier) == false { fail(cx); return }
@@ -393,7 +393,7 @@ func scopeParseTypeParameters(src: int[], bg: CompilerState, cx: CompilerContext
     expectTok(bg, cx, DeclarationToken.Greater)
 }
 
-func scopeParseClass(src: int[], bg: CompilerState, cx: CompilerContext, kind: int): void {
+func scopeParseClass(src: int32[], bg: CompilerState, cx: CompilerContext, kind: int32): void {
     bump(cx)
     if atTok(bg, cx, DeclarationToken.Identifier) == false {
         fail(cx)
@@ -426,7 +426,7 @@ func scopeParseClass(src: int[], bg: CompilerState, cx: CompilerContext, kind: i
     scopeParseTypeBody(src, bg, cx, st)
 }
 
-func scopeParseImpl(src: int[], bg: CompilerState, cx: CompilerContext): void {
+func scopeParseImpl(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     bump(cx)
     if atTok(bg, cx, DeclarationToken.Identifier) == false { fail(cx); return }
     let traitToken = cx.pos
@@ -528,7 +528,7 @@ func scopeParseImpl(src: int[], bg: CompilerState, cx: CompilerContext): void {
     cx.decl_owner = -1
 }
 
-func scopeParseEnum(src: int[], bg: CompilerState, cx: CompilerContext): void {
+func scopeParseEnum(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     bump(cx)
     if atTok(bg, cx, DeclarationToken.Identifier) == false {
         fail(cx)
@@ -600,7 +600,7 @@ func scopeParseEnum(src: int[], bg: CompilerState, cx: CompilerContext): void {
     expectTok(bg, cx, DeclarationToken.CloseBrace)
 }
 
-func parseScopeDecl(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func parseScopeDecl(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     if atTok(bg, cx, DeclarationToken.Identifier) && isWord(src, bg.ts[cx.pos], bg.tn[cx.pos], 4, 105, 109, 112, 108, 0, 0, 0, 0, 0, 0, 0, 0) {
         scopeParseImpl(src, bg, cx)
         return 1
@@ -624,7 +624,7 @@ func parseScopeDecl(src: int[], bg: CompilerState, cx: CompilerContext): int {
     return 0
 }
 
-func variantIndex(src: int[], bg: CompilerState, owner: int, start: int, length: int): int {
+func variantIndex(src: int32[], bg: CompilerState, owner: int32, start: int32, length: int32): int32 {
     var i = 0
     while i < bg.va_ns.len() {
         if bg.va_en[i] == owner && spanEq(src, bg.va_ns[i], bg.va_nl[i], start, length) { return i }
@@ -633,7 +633,7 @@ func variantIndex(src: int[], bg: CompilerState, owner: int, start: int, length:
     return -1
 }
 
-func scopeVariantEn(src: int[], bg: CompilerState, s: int, n: int): int {
+func scopeVariantEn(src: int32[], bg: CompilerState, s: int32, n: int32): int32 {
     var i = 0
     while i < bg.va_ns.len() {
         if spanEq(src, bg.va_ns[i], bg.va_nl[i], s, n) { return bg.va_en[i] }
@@ -642,7 +642,7 @@ func scopeVariantEn(src: int[], bg: CompilerState, s: int, n: int): int {
     return -1
 }
 
-func scopeParsePattern(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func scopeParsePattern(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     if atTok(bg, cx, DeclarationToken.IntegerLiteral) || atTok(bg, cx, DeclarationToken.TrueLiteral) || atTok(bg, cx, DeclarationToken.FalseLiteral) {
         let lit = parsePrimary(src, bg, cx)
         return node(bg, 33, 2, lit, -1, -1)
@@ -696,7 +696,7 @@ func scopeParsePattern(src: int[], bg: CompilerState, cx: CompilerContext): int 
     return node(bg, 33, 4, s, n, -1)
 }
 
-func scopeParseArms(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func scopeParseArms(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     expectTok(bg, cx, DeclarationToken.OpenBrace)
     var head = -1
     var go = 1
@@ -723,7 +723,7 @@ func scopeParseArms(src: int[], bg: CompilerState, cx: CompilerContext): int {
     return head
 }
 
-func scopeParseMatch(src: int[], bg: CompilerState, cx: CompilerContext, as_stmt: int): int {
+func scopeParseMatch(src: int32[], bg: CompilerState, cx: CompilerContext, as_stmt: int32): int32 {
     let matchToken = cx.pos
     bump(cx)
     let saved = cx.no_struct
@@ -737,14 +737,14 @@ func scopeParseMatch(src: int[], bg: CompilerState, cx: CompilerContext, as_stmt
     return node(bg, 17, 0, sub, arms, matchToken)
 }
 
-func parseScopePrimary(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func parseScopePrimary(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     if atTok(bg, cx, DeclarationToken.Match) {
         return scopeParseMatch(src, bg, cx, 0)
     }
     return -2
 }
 
-func scopeParseFor(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func scopeParseFor(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     bump(cx)
     acceptTok(bg, cx, DeclarationToken.Let)
     acceptTok(bg, cx, DeclarationToken.Var)
@@ -775,7 +775,7 @@ func scopeParseFor(src: int[], bg: CompilerState, cx: CompilerContext): int {
     return node(bg, 29, ns, nl, iter, body)
 }
 
-func parseScopeStmt(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func parseScopeStmt(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     let k = kindOf(bg, cx)
     if k == declarationTokenId(DeclarationToken.Break) {
         bump(cx)

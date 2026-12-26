@@ -11,21 +11,21 @@ import moilang.library.time.WallClock
 
 /// Local wall time with millisecond precision. Leap seconds are excluded.
 public class LocalTime {
-    private var h: int
-    private var m: int
-    private var s: int
-    private var ms: int
+    private var h: int32
+    private var m: int32
+    private var s: int32
+    private var ms: int32
 
-    public constructor(hour: int, minute: int, second: int, millisecond: int) {
+    public constructor(hour: int32, minute: int32, second: int32, millisecond: int32) {
         h = hour
         m = minute
         s = second
         ms = millisecond
     }
-    public method hour(): int { return h }
-    public method minute(): int { return m }
-    public method second(): int { return s }
-    public method millisecond(): int { return ms }
+    public method hour(): int32 { return h }
+    public method minute(): int32 { return m }
+    public method second(): int32 { return s }
+    public method millisecond(): int32 { return ms }
     public method isValid(): bool {
         return h >= 0 && h < 24 && m >= 0 && m < 60 && s >= 0 && s < 60 && ms >= 0 && ms < 1000
     }
@@ -40,12 +40,12 @@ public class LocalTime {
         return Success<LocalTime>(value.time())
     }
 
-    public method millisecondsOfDay(): Result<int, CalendarError> {
+    public method millisecondsOfDay(): Result<int32, CalendarError> {
         if !isValid() { return Failure(CalendarError.fromReason(CalendarReason.InvalidTime)) }
-        return Success<int>(((h * 60 + m) * 60 + s) * 1000 + ms)
+        return Success<int32>(((h * 60 + m) * 60 + s) * 1000 + ms)
     }
 
-    public static method fromMillisecondsOfDay(value: int): Result<LocalTime, CalendarError> {
+    public static method fromMillisecondsOfDay(value: int32): Result<LocalTime, CalendarError> {
         if value < 0 || value >= 86400000 { return Failure(CalendarError.fromReason(CalendarReason.InvalidTime)) }
         return Success<LocalTime>(LocalTime(value / 3600000, value / 60000 % 60, value / 1000 % 60, value % 1000))
     }

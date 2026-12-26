@@ -14,17 +14,17 @@ public class ErrorGroup<E: Error> : Error {
         }
     }
 
-    public method count(): int { return entries.len() }
+    public method count(): int32 { return entries.len() }
     public method isEmpty(): bool { return entries.len() == 0 }
 
-    public method at(index: int, fallback: E): E {
+    public method at(index: int32, fallback: E): E {
         if index < 0 || index >= entries.len() { return fallback }
         return entries[index]
     }
 
     /// The group's own code distinguishes an empty collection from a failure.
     /// Inspect individual entries for domain-specific codes and messages.
-    public method code(): int {
+    public method code(): int32 {
         if entries.len() == 0 { return 0 }
         return 1
     }

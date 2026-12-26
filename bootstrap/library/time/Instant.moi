@@ -14,7 +14,7 @@ public class Instant : Comparable<Instant>, Equatable<Instant> {
     public constructor(unixMilliseconds: int64) { epoch = unixMilliseconds }
     public method unixMilliseconds(): int64 { return epoch }
     public method equals(other: Instant): bool { return epoch == other.unixMilliseconds() }
-    public method compareTo(other: Instant): int {
+    public method compareTo(other: Instant): int32 {
         if epoch < other.unixMilliseconds() { return -1 }
         if epoch > other.unixMilliseconds() { return 1 }
         return 0

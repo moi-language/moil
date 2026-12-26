@@ -4,8 +4,8 @@ import moilang.library.text.Utf8
 /// A conservative relative archive namespace with UTF-8 components.
 /// Reject dangerous spellings instead of rewriting their meaning.
 public class TarPath {
-    private method reserved(name: int[], first: int, end: int): bool {
-        var stem: int[] = []
+    private method reserved(name: int32[], first: int32, end: int32): bool {
+        var stem: int32[] = []
         var i = first
         while i < end && name[i] != 46 {
             var byte = name[i]
@@ -20,7 +20,7 @@ public class TarPath {
         return bytesText(stem) == "COM" || bytesText(stem) == "LPT"
     }
 
-    public method accepts(name: int[], directory: bool): bool {
+    public method accepts(name: int32[], directory: bool): bool {
         let utf8 = Utf8()
         if name.len() == 0 || utf8.errorOffset(name) != -1 { return false }
         var end = name.len()

@@ -8,11 +8,11 @@ import moilang.library.collections.iteration.Iterator
 public class Slice<T> : Iterable<T> {
     private var items: T[]
 
-    public constructor(values: T[], first: int, end: int) {
+    public constructor(values: T[], first: int32, end: int32) {
         items = Slice.copy(values, first, end)
     }
 
-    public static method copy<E>(values: E[], first: int, end: int): E[] {
+    public static method copy<E>(values: E[], first: int32, end: int32): E[] {
         var result: E[] = []
         var i = first
         while i >= 0 && i < end && i < values.len() {
@@ -22,10 +22,10 @@ public class Slice<T> : Iterable<T> {
         return result
     }
 
-    public method count(): int { return items.len() }
+    public method count(): int32 { return items.len() }
     public method isEmpty(): bool { return items.len() == 0 }
 
-    public method at(index: int, missing: T): T {
+    public method at(index: int32, missing: T): T {
         if index < 0 || index >= items.len() { return missing }
         return items[index]
     }

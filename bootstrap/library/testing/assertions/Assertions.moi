@@ -7,8 +7,8 @@ import moilang.library.core.Failure
 // Non-terminating assertions for test programs. The caller decides how to
 // report a completed suite and select its process exit code.
 public class Assertions {
-    var passed: int
-    var failed: int
+    var passed: int32
+    var failed: int32
 
     public method assertTrue(condition: bool): bool {
         if condition {
@@ -25,7 +25,7 @@ public class Assertions {
     }
 
     /// Compare a domain-specific error code and record one assertion.
-    public method assertErrorCode(expected: int, actual: Error): bool {
+    public method assertErrorCode(expected: int32, actual: Error): bool {
         return assertEqual(expected, actual.code())
     }
 
@@ -38,7 +38,7 @@ public class Assertions {
     }
 
     /// A successful result fails the check even if the expected code is zero.
-    public method assertFailureCode<T, E: Error>(expected: int, result: Result<T, E>): bool {
+    public method assertFailureCode<T, E: Error>(expected: int32, result: Result<T, E>): bool {
         return match result {
             Success(value) -> assertTrue(false),
             Failure(error) -> assertEqual(expected, error.code())
@@ -53,9 +53,9 @@ public class Assertions {
         return assertTrue(left != right)
     }
 
-    public method passedCount(): int { return passed }
+    public method passedCount(): int32 { return passed }
 
-    public method failedCount(): int { return failed }
+    public method failedCount(): int32 { return failed }
 
     public method isSuccessful(): bool { return failed == 0 }
 }

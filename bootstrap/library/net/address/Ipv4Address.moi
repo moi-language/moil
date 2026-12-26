@@ -5,13 +5,13 @@ import moilang.library.binary.ByteBuffer
 // IPv4 address value represented as four unsigned octets. Socket operations
 // are intentionally outside this type and await a supported network runtime.
 public class Ipv4Address {
-    var first: int
-    var second: int
-    var third: int
-    var fourth: int
-    var initialized: int
+    var first: int32
+    var second: int32
+    var third: int32
+    var fourth: int32
+    var initialized: int32
 
-    public method initialize(octet1: int, octet2: int, octet3: int, octet4: int): bool {
+    public method initialize(octet1: int32, octet2: int32, octet3: int32, octet4: int32): bool {
         if invalid(octet1) || invalid(octet2) || invalid(octet3) || invalid(octet4) { return false }
         first = octet1
         second = octet2
@@ -57,8 +57,8 @@ public class Ipv4Address {
     }
 
     private method byteBufferValid(value: ByteBuffer): bool { return value.isValid() }
-    private method byteBufferCount(value: ByteBuffer): int { return value.count() }
-    private method byteBufferAt(value: ByteBuffer, index: int): int { return value.at(index) }
+    private method byteBufferCount(value: ByteBuffer): int32 { return value.count() }
+    private method byteBufferAt(value: ByteBuffer, index: int32): int32 { return value.at(index) }
 
     public method isValid(): bool {
         if initialized == 0 { return false }
@@ -69,7 +69,7 @@ public class Ipv4Address {
         return true
     }
 
-    public method octet(index: int, missing: int): int {
+    public method octet(index: int32, missing: int32): int32 {
         if initialized == 0 { return missing }
         if index == 0 { return first }
         if index == 1 { return second }
@@ -78,12 +78,12 @@ public class Ipv4Address {
         return missing
     }
 
-    public method packed(): int {
+    public method packed(): int32 {
         if isValid() { return first * 16777216 + second * 65536 + third * 256 + fourth }
         return -1
     }
 
-    private method invalid(value: int): bool {
+    private method invalid(value: int32): bool {
         return value < 0 || value > 255
     }
 }

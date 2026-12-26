@@ -96,7 +96,7 @@ import mois.compiler.ir.typedIrLocalReturnBlockAt
 import mois.compiler.ir.typedIrReturnBlockAt
 import mois.compiler.ir.typedIrWhileReturnBlockAt
 
-func emitExpr(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int): void {
+func emitExpr(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32): void {
     if containsValue(bg.spreadArguments, nd) {
         typeFail(src, cx, argumentMismatchPhase(), exprStart(bg, nd))
         return
@@ -104,7 +104,7 @@ func emitExpr(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPla
     emitOperand(src, bg, cx, code, nd)
 }
 
-func emitOperand(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int): void {
+func emitOperand(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32): void {
     let previous = code.origin
     let before = code.kinds.len()
     if nd >= 0 { code.origin = exprStart(bg, nd) }
@@ -120,7 +120,7 @@ func emitOperand(src: int[], bg: CompilerState, cx: CompilerContext, code: Stack
 
 // The helper's integer ABI carries raw bits. Preserve the language type
 // in the stack plan so generic calls and later operators see a scalar.
-func supportCall(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, provider: string, name: string, arity: int, result: int): void {
+func supportCall(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, provider: string, name: string, arity: int32, result: int32): void {
     var owner = 0
     while owner < bg.st_ns.len() {
         if libraryTypeNamed(src, bg, owner + 1, "moilang.library.math.primitive", provider) {
@@ -136,7 +136,7 @@ func supportCall(src: int[], bg: CompilerState, cx: CompilerContext, code: Stack
     fail(cx)
 }
 
-func formatNumeric(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan): bool {
+func formatNumeric(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan): bool {
     if wideNumber(cx.expr_ty) {
         numericWord(code, cx.expr_ty)
         supportCall(src, bg, cx, code, "NumericWide", "text", 2, stringCode())
@@ -149,15 +149,15 @@ func formatNumeric(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
     return true
 }
 
-func numericOperatorPhase(): int { return 11 }
-func numericUnaryPhase(): int { return 12 }
+func numericOperatorPhase(): int32 { return 11 }
+func numericUnaryPhase(): int32 { return 12 }
 
-func numericWord(code: StackPlan, value: int): void {
+func numericWord(code: StackPlan, value: int32): void {
     stackOp(code, restOpcode(RestOperation.Integer))
     stackArg(code, value)
 }
 
-func widenOperand(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, expected: int, start: int): void {
+func widenOperand(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, expected: int32, start: int32): void {
     if isIntType(cx.expr_ty) == false { typeFail(src, cx, argumentMismatchPhase(), start); return }
     var signed = 1
     if isUnsignedIntegerType(cx.expr_ty) { signed = 0 }
@@ -168,8 +168,8 @@ func widenOperand(src: int[], bg: CompilerState, cx: CompilerContext, code: Stac
 
 // Convert decimal digits into 16-bit limbs, checking the destination before
 // emitting any truncating operation. Floating literals keep the decimal scale.
-func wideLiteral(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, start: int, expected: int, negative: bool): void {
-    var limbs: int[] = [0]
+func wideLiteral(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, start: int32, expected: int32, negative: bool): void {
+    var limbs: int32[] = [0]
     var i = start
     var fractional = false
     var scale = 0
@@ -233,7 +233,7 @@ func wideLiteral(src: int[], bg: CompilerState, cx: CompilerContext, code: Stack
     supportCall(src, bg, cx, code, "NumericWide", "literal", 3, expected)
 }
 
-func wideBinary(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, operator: int, left: int, right: int, start: int): void {
+func wideBinary(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, operator: int32, left: int32, right: int32, start: int32): void {
     if wideNumber(left) == false || (wideFloat(left) && operator > 37) {
         typeFail(src, cx, numericOperatorPhase(), start)
         return
@@ -250,7 +250,7 @@ func wideBinary(src: int[], bg: CompilerState, cx: CompilerContext, code: StackP
 
 // Promote at the point each operand reaches the stack. This preserves
 // evaluation order and avoids evaluating an expression twice.
-func promoteProductOperand(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, target: int, start: int): void {
+func promoteProductOperand(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, target: int32, start: int32): void {
     let original = cx.expr_ty
     if cx.failed != 0 || target == 0 || original == target { return }
     if wideNumber(target) {
@@ -282,7 +282,7 @@ func promoteProductOperand(src: int[], bg: CompilerState, cx: CompilerContext, c
 
 // A negative literal keeps its unary node and source span. Products keep
 // their token offsets too, so the destination has a separate slot.
-func constrainNumber(bg: CompilerState, init: int, expected: int, negative: bool): void {
+func constrainNumber(bg: CompilerState, init: int32, expected: int32, negative: bool): void {
     if init < 0 { return }
     let syntax = bg.nk[init]
     if syntax == syntaxKindId(SyntaxKind.ArrayLiteral) && isArrayType(expected) {
@@ -313,7 +313,7 @@ func constrainNumber(bg: CompilerState, init: int, expected: int, negative: bool
     }
 }
 
-func fitsScalar(value: int, expected: int, negative: bool): bool {
+func fitsScalar(value: int32, expected: int32, negative: bool): bool {
     let width = integerWidth(expected)
     if width == 0 { return true }
     if isUnsignedIntegerType(expected) {
@@ -326,7 +326,7 @@ func fitsScalar(value: int, expected: int, negative: bool): bool {
     return value >= 0 && (value < limit || (negative && value == limit))
 }
 
-func numericBinary(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, operator: int, left: int, right: int, start: int): bool {
+func numericBinary(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, operator: int32, left: int32, right: int32, start: int32): bool {
     if wideNumber(left) || wideNumber(right) {
         wideBinary(src, bg, cx, code, operator, left, right, start)
         return true
@@ -358,7 +358,7 @@ func numericBinary(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
     return true
 }
 
-func needsArrayInference(bg: CompilerState, ty: int): bool {
+func needsArrayInference(bg: CompilerState, ty: int32): bool {
     if isTypeVariable(ty) { return true }
     if isArrayType(ty) { return needsArrayInference(bg, elementType(ty)) }
     var i = 0
@@ -371,7 +371,7 @@ func needsArrayInference(bg: CompilerState, ty: int): bool {
 
 // The parser stores elements in reverse order. Carry the contextual or
 // inferred type through the walk, checking each value in evaluation order.
-func emitArrayElements(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, head: int, expected: int): int {
+func emitArrayElements(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, head: int32, expected: int32): int32 {
     if head < 0 { return expected }
     let element = emitArrayElements(src, bg, cx, code, bg.nc[head], expected)
     if cx.failed != 0 { return unresolvedType() }
@@ -385,7 +385,7 @@ func emitArrayElements(src: int[], bg: CompilerState, cx: CompilerContext, code:
     return element
 }
 
-func emitExpressionValue(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int): void {
+func emitExpressionValue(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32): void {
     if cx.failed != 0 { return }
     if nd < 0 {
         fail(cx)
@@ -422,6 +422,11 @@ func emitExpressionValue(src: int[], bg: CompilerState, cx: CompilerContext, cod
         stackOp(code, 1)
         stackArg(code, irValue(bg.ir_integers[ir]))
         cx.expr_ty = irType(bg.ir_integers[ir])
+        // The checked destination belongs to this literal, independent
+        // of whitespace or the first token of the following statement.
+        if bg.nd[nd] > 0 && bg.nc[nd] != float64Code() && integerWidth(expected) > 0 {
+            cx.expr_ty = expected
+        }
         return
     }
     if k == 2 {
@@ -431,7 +436,7 @@ func emitExpressionValue(src: int[], bg: CompilerState, cx: CompilerContext, cod
         return
     }
     if k == 3 {
-        var tmp: int[] = []
+        var tmp: int32[] = []
         decodeString(src, bg.na[nd], bg.nb[nd], tmp)
         let si = internBytes(tmp, bg)
         stackOp(code, 3)
@@ -510,6 +515,9 @@ func emitExpressionValue(src: int[], bg: CompilerState, cx: CompilerContext, cod
             stackOp(code, 17)
             cx.expr_ty = -7
             if operandType == -1 { cx.expr_ty = -1 }
+            if bg.nk[bg.nb[nd]] == syntaxKindId(SyntaxKind.Integer) && bg.nd[bg.nb[nd]] > 0 {
+                cx.expr_ty = operandType
+            }
         } else {
             if bg.na[nd] == 42 {
                 if operandType != 0 && isBoolType(operandType) == false {
@@ -617,7 +625,7 @@ func emitExpressionValue(src: int[], bg: CompilerState, cx: CompilerContext, cod
     fail(cx)
 }
 
-func emitStmt(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int): void {
+func emitStmt(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32): void {
     if cx.analysisMode != 0 {
         var index = 0
         while index < cx.analysisInvalidNodes.len() {
@@ -642,13 +650,13 @@ func emitStmt(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPla
 
 // Both a binding and a return annotation can constrain an otherwise
 // underdetermined constructor. Never replace explicit type arguments.
-func contextualConstructor(src: int[], bg: CompilerState, init: int, expected: int): void {
+func contextualConstructor(src: int32[], bg: CompilerState, init: int32, expected: int32): void {
     constrainNumber(bg, init, expected, false)
     if init >= 0 && bg.nk[init] == 61 && expected > 0 && expected <= bg.st_kind.len() && (bg.st_kind[expected - 1] == 2 || bg.st_kind[expected - 1] == 4) {
         var fn = 0
         while fn < bg.fn_own.len() {
             if bg.fn_own[fn] == expected - 1 {
-                var params: int[] = []
+                var params: int32[] = []
                 while params.len() + 1 < bg.fn_ar[fn] { params.push(paramTypeAt(bg, fn, params.len())) }
                 contextualConstructor(src, bg, init, callableType(bg, params, callResultType(bg, fn)))
                 return
@@ -692,7 +700,7 @@ func contextualConstructor(src: int[], bg: CompilerState, init: int, expected: i
     }
 }
 
-func emitStmtAt(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int): void {
+func emitStmtAt(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32): void {
     if cx.failed != 0 { return }
     if nd < 0 {
         fail(cx)
@@ -827,7 +835,7 @@ func emitStmtAt(src: int[], bg: CompilerState, cx: CompilerContext, code: StackP
 }
 
 // This vertical slice emits a complete single-return block from validated IR.
-func emitTypedIrIntegerExpression(bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int): void {
+func emitTypedIrIntegerExpression(bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32): void {
     let integer = typedIrIntegerAt(bg, nd)
     if integer >= 0 {
         stackOp(code, 1)
@@ -861,7 +869,7 @@ func emitTypedIrIntegerExpression(bg: CompilerState, cx: CompilerContext, code: 
 
 // CFG blocks are already typed and verified. Emit operations, then resolve
 // both forward and backward edges from block IDs to byte offsets.
-func emitCfgReference(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, op: TypedCfgOp): void {
+func emitCfgReference(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, op: TypedCfgOp): void {
     let kind = cfgOpKind(op)
     let target = op.operand
     if kind == cfgOperationId(CfgOperation.TransferField) {
@@ -876,7 +884,7 @@ func emitCfgReference(src: int[], bg: CompilerState, cx: CompilerContext, code: 
     }
     if kind == cfgOperationId(CfgOperation.Upcast) { return }
     if kind == cfgOperationId(CfgOperation.StringLiteral) {
-        var bytes: int[] = []
+        var bytes: int32[] = []
         decodeString(src, op.start, target, bytes)
         stackOp(code, 3)
         stackArg(code, internBytes(bytes, bg))
@@ -906,15 +914,15 @@ func emitCfgReference(src: int[], bg: CompilerState, cx: CompilerContext, code: 
     }
 }
 
-func emitTypedCfg(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, fi: int): void {
+func emitTypedCfg(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, fi: int32): void {
     let index = typedCfgFunctionAt(bg, fi)
     if index < 0 { fail(cx); return }
     let first = cfgFunctionFirst(bg.cfg_functions[index])
     let count = cfgFunctionCount(bg.cfg_functions[index])
     cx.water = cfgFunctionLocals(bg.cfg_functions[index])
-    var offsets: int[] = []
-    var fixAt: int[] = []
-    var fixTarget: int[] = []
+    var offsets: int32[] = []
+    var fixAt: int32[] = []
+    var fixTarget: int32[] = []
     var block = first
     while block < first + count {
         offsets.push(code.kinds.len())
@@ -1026,7 +1034,7 @@ func needsCheckedConstructor(bg: CompilerState, op: TypedCfgOp): bool {
     return owner >= 0 && owner < bg.st_ns.len() && containsValue(bg.hostModules, scopeModuleAt(bg, bg.st_ns[owner]))
 }
 
-func useTypedCfg(bg: CompilerState, fi: int): bool {
+func useTypedCfg(bg: CompilerState, fi: int32): bool {
     let index = typedCfgFunctionAt(bg, fi)
     if index < 0 || bg.fn_pulsar[fi] != 0 { return false }
     if bg.hostModules.len() == 0 { return true }
@@ -1046,7 +1054,7 @@ func useTypedCfg(bg: CompilerState, fi: int): bool {
     return true
 }
 
-func emitFunc(src: int[], bg: CompilerState, cx: CompilerContext, fi: int): void {
+func emitFunc(src: int32[], bg: CompilerState, cx: CompilerContext, fi: int32): void {
     cx.locals = 0
     cx.water = 0
     cx.loc_base = bg.loc_slot.len()
@@ -1174,7 +1182,7 @@ func emitFunc(src: int[], bg: CompilerState, cx: CompilerContext, fi: int): void
     }
 }
 
-func emitUnit(src: int[], bg: CompilerState, cx: CompilerContext): void {
+func emitUnit(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     while bg.irExpressionTypes.len() < bg.nk.len() { bg.irExpressionTypes.push(0) }
     while bg.productTargets.len() < bg.nk.len() { bg.productTargets.push(0) }
     var fi = 0

@@ -11,7 +11,7 @@ public class Meta {
 
     public static method nameOf<T>(): string { return metaInspect() }
     public static method kindOf<T>(): string { return metaInspect() }
-    public static method sizeOf<T>(): int { return metaInspect() }
+    public static method sizeOf<T>(): int32 { return metaInspect() }
     public static method argumentsOf<T>(): string[] { return metaInspect() }
     public static method methodsOf<T>(): string[] { return metaInspect() }
     public static method macrosOf<T>(): string[] { return metaInspect() }

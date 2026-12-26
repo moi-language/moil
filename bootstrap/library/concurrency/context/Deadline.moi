@@ -5,16 +5,16 @@ import moilang.library.time.MonotonicClock
 /// immediately. Computing elapsed time avoids adding a duration to an epoch.
 public class Deadline {
     private var clock: MonotonicClock
-    private var start: int
-    private var budget: int
+    private var start: int32
+    private var budget: int32
 
-    public constructor(source: MonotonicClock, timeoutMs: int) {
+    public constructor(source: MonotonicClock, timeoutMs: int32) {
         start = source.milliseconds()
         clock = source
         budget = timeoutMs
     }
 
-    public method remainingMilliseconds(): int {
+    public method remainingMilliseconds(): int32 {
         if budget <= 0 { return 0 }
         let elapsed = this.clock.milliseconds() - start
         if elapsed >= budget { return 0 }

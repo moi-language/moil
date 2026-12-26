@@ -18,6 +18,8 @@ import mois.compiler.core.containsValue
 import mois.compiler.core.elementType
 import mois.compiler.core.fail
 import mois.compiler.core.genericTypeArg
+import mois.compiler.core.genericTypeArgCount
+import mois.compiler.core.internGenericType
 import mois.compiler.core.genericTypeBase
 import mois.compiler.core.implementsContract
 import mois.compiler.core.isArrayType
@@ -26,12 +28,12 @@ import mois.compiler.core.tokenStart
 import mois.compiler.frontend.scopeVariantEn
 import mois.compiler.runtime.textBytes
 
-func errorResultType(src: int[], bg: CompilerState, ty: int): int {
+func errorResultType(src: int32[], bg: CompilerState, ty: int32): int32 {
     if matchResultType(src, bg, ty) == 0 { return 0 }
     return genericTypeArg(bg, ty, 1)
 }
 
-func errorPropagationCaller(bg: CompilerState, sourceOffset: int): int {
+func errorPropagationCaller(bg: CompilerState, sourceOffset: int32): int32 {
     var owner = -1
     var ownerStart = -1
     var index = 0
@@ -45,7 +47,7 @@ func errorPropagationCaller(bg: CompilerState, sourceOffset: int): int {
     return owner
 }
 
-func scopeEmitErrorPropagation(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int): void {
+func scopeEmitErrorPropagation(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32): void {
     let expression = bg.na[nd]
     emitExpr(src, bg, cx, code, expression)
     if cx.failed != 0 { return }
@@ -102,7 +104,7 @@ func scopeEmitErrorPropagation(src: int[], bg: CompilerState, cx: CompilerContex
     cx.expr_ty = valueType
 }
 
-func scopeEmitExpr(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int): int {
+func scopeEmitExpr(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32): int32 {
     let k = bg.nk[nd]
     if k == 17 {
         scopeEmitMatch(src, bg, cx, code, bg.nb[nd], bg.nc[nd], 1, bg.nd[nd])
@@ -154,7 +156,7 @@ func scopeEmitExpr(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
     return 0
 }
 
-func scopeEmitPattern(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, subj: int, pat: int, subjectType: int): void {
+func scopeEmitPattern(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, subj: int32, pat: int32, subjectType: int32): void {
     stackOp(code, 8)
     stackArg(code, subj)
     if pat >= 0 && bg.na[pat] == 5 {
@@ -196,7 +198,7 @@ func scopeEmitPattern(src: int[], bg: CompilerState, cx: CompilerContext, code: 
     stackArg(code, 1)
 }
 
-func scopeEmitResultPayload(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, subj: int, subjectType: int, pattern: int): void {
+func scopeEmitResultPayload(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, subj: int32, subjectType: int32, pattern: int32): void {
     if pattern < 0 || bg.na[pattern] != 5 { return }
     let payload = bg.nd[pattern]
     if payload < 0 || bg.na[payload] != 4 { return }
@@ -222,7 +224,7 @@ func scopeEmitResultPayload(src: int[], bg: CompilerState, cx: CompilerContext, 
     stackOp(code, 6)
 }
 
-func scopeEmitArmValue(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, arm: int, as_value: int): void {
+func scopeEmitArmValue(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, arm: int32, as_value: int32): void {
     if bg.nb[arm] >= 0 && bg.nk[bg.nb[arm]] == syntaxKindId(SyntaxKind.Block) {
         if as_value != 0 { typeFail(src, cx, matchTypePhase(), tokenStart(bg, bg.nd[arm])); return }
         emitStmt(src, bg, cx, code, bg.nb[arm])
@@ -239,7 +241,30 @@ func scopeEmitArmValue(src: int[], bg: CompilerState, cx: CompilerContext, code:
     }
 }
 
-func scopeEmitArms(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, arms: int, subj: int, subjectType: int, as_value: int, ends: int[]): void {
+// The core variants each supply one side of the common Result<T, E>.
+func joinedResultType(src: int32[], bg: CompilerState, left: int32, right: int32): int32 {
+    if genericTypeArgCount(bg, left) != 1 || genericTypeArgCount(bg, right) != 1 { return 0 }
+    let a = genericTypeBase(bg, left)
+    let b = genericTypeBase(bg, right)
+    if a < 0 || b < 0 || a >= bg.st_kind.len() || b >= bg.st_kind.len() { return 0 }
+    var success = left
+    var failure = right
+    if coreResultVariant(src, bg, a, "Failure") && coreResultVariant(src, bg, b, "Success") {
+        success = right
+        failure = left
+    } else if coreResultVariant(src, bg, a, "Success") == false || coreResultVariant(src, bg, b, "Failure") == false { return 0 }
+    var base = 0
+    while base < bg.st_kind.len() {
+        if coreResultVariant(src, bg, base, "Result") {
+            let joined = internGenericType(bg, base, [genericTypeArg(bg, success, 0), genericTypeArg(bg, failure, 0)])
+            if implementsContract(src, bg, joined, success) && implementsContract(src, bg, joined, failure) { return joined }
+        }
+        base = base + 1
+    }
+    return 0
+}
+
+func scopeEmitArms(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, arms: int32, subj: int32, subjectType: int32, as_value: int32, ends: int32[]): void {
     if arms < 0 { return }
     scopeEmitArms(src, bg, cx, code, bg.nc[arms], subj, subjectType, as_value, ends)
     if cx.failed != 0 { return }
@@ -283,7 +308,9 @@ func scopeEmitArms(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
         let current = cx.expr_ty
         if incompatibleTypes(src, bg, prior, current) {
             if incompatibleTypes(src, bg, current, prior) {
-                typeFail(src, cx, matchTypePhase(), exprStart(bg, bg.nb[arm]))
+                let joined = joinedResultType(src, bg, prior, current)
+                if joined == 0 { typeFail(src, cx, matchTypePhase(), exprStart(bg, bg.nb[arm])) }
+                else { cx.expr_ty = joined }
             }
         } else if prior != 0 { cx.expr_ty = prior }
     }
@@ -297,7 +324,7 @@ func scopeEmitArms(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
     patchAt(code, nxt)
 }
 
-func scopeEmitMatch(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, sub: int, arms: int, as_value: int, matchToken: int): void {
+func scopeEmitMatch(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, sub: int32, arms: int32, as_value: int32, matchToken: int32): void {
     let saved = cx.locals
     emitExpr(src, bg, cx, code, sub)
     let subjectType = cx.expr_ty
@@ -316,7 +343,7 @@ func scopeEmitMatch(src: int[], bg: CompilerState, cx: CompilerContext, code: St
     stackOp(code, 9)
     stackArg(code, slot)
     stackOp(code, 6)
-    var ends: int[] = []
+    var ends: int32[] = []
     scopeEmitArms(src, bg, cx, code, arms, slot, subjectType, as_value, ends)
     if as_value != 0 {
         stackOp(code, 52)
@@ -333,7 +360,7 @@ func scopeEmitMatch(src: int[], bg: CompilerState, cx: CompilerContext, code: St
 }
 
 // Only public, synchronous instance methods with no arguments participate.
-func iterationMethod(src: int[], bg: CompilerState, owner: int, name: string): int {
+func iterationMethod(src: int32[], bg: CompilerState, owner: int32, name: string): int32 {
     if owner < 0 || owner >= bg.st_kind.len() { return -1 }
     let fn = methodNamed(src, bg, owner, name)
     if fn < 0 || bg.fn_static[fn] != 0 || bg.fn_ar[fn] != 1 ||
@@ -343,7 +370,7 @@ func iterationMethod(src: int[], bg: CompilerState, owner: int, name: string): i
 
 // The receiver is already on the stack. Resolve the same protocol for an
 // application-defined collection, a library class or an interface parameter.
-func emitIterationCall(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, receiver: int, name: string, start: int): int {
+func emitIterationCall(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, receiver: int32, name: string, start: int32): int32 {
     let owner = genericTypeBase(bg, receiver)
     let fn = iterationMethod(src, bg, owner, name)
     if fn < 0 { typeFail(src, cx, 30, start); return 0 }
@@ -359,7 +386,7 @@ func emitIterationCall(src: int[], bg: CompilerState, cx: CompilerContext, code:
     return result
 }
 
-func bindLoopItem(src: int[], bg: CompilerState, cx: CompilerContext, nd: int, inferred: int): int {
+func bindLoopItem(src: int32[], bg: CompilerState, cx: CompilerContext, nd: int32, inferred: int32): int32 {
     var ty = inferred
     let body = bg.nd[nd]
     if body >= 0 && bg.nb[body] != 0 {
@@ -374,7 +401,7 @@ func bindLoopItem(src: int[], bg: CompilerState, cx: CompilerContext, nd: int, i
     return addLocalWith(bg, cx, bg.na[nd], bg.nb[nd], ty, 0)
 }
 
-func emitIteratorLoop(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int, sourceType: int): void {
+func emitIteratorLoop(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32, sourceType: int32): void {
     let start = exprStart(bg, bg.nc[nd])
     let cursor = emitIterationCall(src, bg, cx, code, sourceType, "iterator", start)
     if cx.failed != 0 { return }
@@ -408,7 +435,7 @@ func emitIteratorLoop(src: int[], bg: CompilerState, cx: CompilerContext, code: 
     scopeLoopLeave(bg)
 }
 
-func scopeEmitFor(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int): void {
+func scopeEmitFor(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32): void {
     let saved = cx.locals
     // Bind the loop variable only after evaluating its source, exactly once.
     emitExpr(src, bg, cx, code, bg.nc[nd])
@@ -475,7 +502,7 @@ func scopeEmitFor(src: int[], bg: CompilerState, cx: CompilerContext, code: Stac
     cx.locals = saved
 }
 
-func scopeEmitDefer(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int): void {
+func scopeEmitDefer(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32): void {
     let action = bg.nb[nd]
     if action < 0 { fail(cx); return }
     let start = tokenStart(bg, bg.na[nd])
@@ -489,8 +516,8 @@ func scopeEmitDefer(src: int[], bg: CompilerState, cx: CompilerContext, code: St
             typeFail(src, cx, invalidDeferPhase(), start)
             return
         }
-        let signature = callableType(bg, emptyArray<int>(), 0)
-        let body = CallableBody(signature, action, -1, emptyArray<int>(), bg.na[nd], bg.nc[nd], emptyArray<int>(), emptyArray<int>(), emptyArray<int>(), 0)
+        let signature = callableType(bg, emptyArray<int32>(), 0)
+        let body = CallableBody(signature, action, -1, emptyArray<int32>(), bg.na[nd], bg.nc[nd], emptyArray<int32>(), emptyArray<int32>(), emptyArray<int32>(), 0)
         emitCallable(src, bg, cx, code, body)
     } else if bg.nk[action] == syntaxKindId(SyntaxKind.Name) && bg.nc[nd] == bg.na[nd] + 1 {
         emitExpr(src, bg, cx, code, action)
@@ -509,7 +536,7 @@ func scopeEmitDefer(src: int[], bg: CompilerState, cx: CompilerContext, code: St
     emitRestPush(code)
 }
 
-func scopeEmitPulsar(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, call: int): void {
+func scopeEmitPulsar(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, call: int32): void {
     if call < 0 || bg.nk[call] != 7 { fail(cx); return }
     if scopeEmitCall(src, bg, cx, code, call, 1) == 0 {
         fail(cx)
@@ -518,7 +545,7 @@ func scopeEmitPulsar(src: int[], bg: CompilerState, cx: CompilerContext, code: S
     if cx.failed == 0 { stackOp(code, 6) }
 }
 
-func scopeEmitStmt(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int): int {
+func scopeEmitStmt(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32): int32 {
     let k = bg.nk[nd]
     if k == 27 {
         scopeEmitBreak(bg, cx, code)
@@ -547,7 +574,7 @@ func scopeEmitStmt(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
     return 0
 }
 
-func scopeWriteFnName(src: int[], bg: CompilerState, image: int[], i: int, boundary: int): void {
+func scopeWriteFnName(src: int32[], bg: CompilerState, image: int32[], i: int32, boundary: int32): void {
     if bg.fn_own[i] < 0 {
         pushU32(image, bg.fn_nl[i])
         var j = 0

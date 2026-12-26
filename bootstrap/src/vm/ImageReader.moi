@@ -1,10 +1,10 @@
 package mois.compiler.vm
 
 class ImageCursor {
-    public var offset: int
-    public var valid: int
+    public var offset: int32
+    public var valid: int32
 
-    public method readU32(data: int[]): int {
+    public method readU32(data: int32[]): int32 {
         if valid == 0 { return 0 }
         if offset < 0 || offset > data.len() - 4 {
             valid = 0
@@ -17,7 +17,7 @@ class ImageCursor {
         return value
     }
 
-    public method skip(data: int[], count: int): void {
+    public method skip(data: int32[], count: int32): void {
         if valid == 0 { return }
         if count < 0 || offset < 0 || count > data.len() - offset {
             valid = 0
@@ -26,11 +26,11 @@ class ImageCursor {
         offset = offset + count
     }
 
-    public method isValid(): int { return valid }
-    public method position(): int { return offset }
+    public method isValid(): int32 { return valid }
+    public method position(): int32 { return offset }
 }
 
-public func validateImage(data: int[]): int {
+public func validateImage(data: int32[]): int32 {
     let cursor = ImageCursor(0, 1)
     let magic = cursor.readU32(data)
     // MlBC ("MLBC") is current; accept legacy SnBC as well.
@@ -48,10 +48,10 @@ public func validateImage(data: int[]): int {
     }
     let functionCount = cursor.readU32(data)
     if cursor.isValid() == 0 || functionCount == 0 || mainIndex >= functionCount { return 0 }
-    var arities: int[] = []
-    var locals: int[] = []
-    var codeStarts: int[] = []
-    var codeLengths: int[] = []
+    var arities: int32[] = []
+    var locals: int32[] = []
+    var codeStarts: int32[] = []
+    var codeLengths: int32[] = []
     index = 0
     while index < functionCount {
         let nameLength = cursor.readU32(data)

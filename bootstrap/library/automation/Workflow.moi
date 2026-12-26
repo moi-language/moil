@@ -8,7 +8,7 @@ public class Workflow<T> {
     public constructor() {}
     public method add(step: Step<T>): void { steps.push(step) }
 
-    public method run(context: T): int {
+    public method run(context: T): int32 {
         var i = 0
         let size = steps.len()
         while i < size {

@@ -160,14 +160,23 @@ warning lookup uses binary search. Project cache and one-file reanalysis are
 still pending.
 
 The semantic pass now reports `MOISL4019` before emission when an explicit
-non-`void` function can finish without returning a value. It follows block
-order and requires both `if` arms to return; loops are treated as possibly
-skipped. Abstract declarations without a body are exempt.
+non-`void` function or typed closure can finish without returning a value.
+It follows reachable paths through branches, returns, breaks and continues.
+Literal integer counts and array lengths distinguish zero, one and multiple
+iterations. Dynamic counts can still skip the body. A literal `while true`
+can fall through via a reachable break. Abstract declarations are exempt.
+
+Initialization and move checks can correlate repeated tests of a boolean
+parameter or immutable boolean local declared outside loops, including its
+negation. Mutable guards and arbitrary logical equivalences remain conservative.
+The checks follow array results through method calls, generic calls and closures.
 
 ## Numeric primitives
 
 Signed and unsigned integer widths are 8, 16, 32, 64, 128 and 256 bits.
-`int` and `uint` denote the 32-bit types. Decimal integer literals are
+`int` and `uint` denote the 32-bit types. Compiler and standard library
+sources use explicit widths such as `int32` (four bytes) in declarations.
+The seed build adapts this spelling in its temporary project. Decimal integer literals are
 checked against their destination before narrowing. Negative unsigned
 literals, including `let n: uint = -12`, and out-of-range literals such
 as `let n: int8 = 2182718217` produce MOISL4047. A destination is required

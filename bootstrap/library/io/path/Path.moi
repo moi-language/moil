@@ -14,8 +14,8 @@ public class Path {
         let bytes = textBytes(path)
         if Utf8().errorOffset(bytes) >= 0 { return "" }
         let absolute = bytes.len() > 0 && bytes[0] == 47
-        var output: int[] = []
-        var starts: int[] = []
+        var output: int32[] = []
+        var starts: int32[] = []
         if absolute { output.push(47) }
         var i = 0
         while i < bytes.len() {
@@ -53,7 +53,7 @@ public class Path {
         let bytes = textBytes(clean)
         var i = bytes.len()
         while i > 0 && bytes[i - 1] != 47 { i = i - 1 }
-        var suffix: int[] = []
+        var suffix: int32[] = []
         while i < bytes.len() { suffix.push(bytes[i]); i = i + 1 }
         return bytesText(suffix)
     }

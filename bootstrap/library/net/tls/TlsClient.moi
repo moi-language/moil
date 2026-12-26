@@ -20,7 +20,7 @@ public class TlsClient {
         return client
     }
 
-    private method providerError(status: int): NetworkError {
+    private method providerError(status: int32): NetworkError {
         if status == 60 { return NetworkError(5, "certificate or hostname verification failed") }
         if status == 77 { return NetworkError(6, "cannot load CA file") }
         if status == 28 { return NetworkError(7, "HTTPS timeout") }

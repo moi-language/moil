@@ -6,7 +6,7 @@ import moilang.library.concurrency.pulsar.PulsarError
 
 /// A single-consumption handle. Copies refer to the same task.
 public class Pulsar<T> {
-    private var taskId: int
+    private var taskId: int32
 
     public method join(): Result<T, PulsarError> {
         let status = vmAwait(taskId)

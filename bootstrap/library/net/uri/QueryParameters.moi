@@ -5,19 +5,19 @@ public class QueryParameters {
     var names: string[]
     var contents: string[]
 
-    public method count(): int { return names.len() }
+    public method count(): int32 { return names.len() }
 
     public method add(name: string, value: string): void {
         names.push(name)
         contents.push(value)
     }
 
-    public method nameAt(index: int): string {
+    public method nameAt(index: int32): string {
         if index < 0 || index >= names.len() { return "" }
         return names[index]
     }
 
-    public method valueAt(index: int): string {
+    public method valueAt(index: int32): string {
         if index < 0 || index >= contents.len() { return "" }
         return contents[index]
     }

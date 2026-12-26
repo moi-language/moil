@@ -9,7 +9,7 @@ import moilang.library.text.Utf8
 
 /// Access to the current process. Standard streams remain owned by the host.
 public class CheckedProcess {
-    private method decode(data: int[]): Result<string, ProcessError> {
+    private method decode(data: int32[]): Result<string, ProcessError> {
         var bytes = data
         let status = bytes.pop()
         if status != 0 { return Failure<ProcessError>(ProcessError(status)) }
@@ -68,8 +68,8 @@ public class CheckedProcess {
         return change(name)
     }
 
-    private method commandBytes(path: string, arguments: string[]): int[] {
-        var invalid: int[] = []
+    private method commandBytes(path: string, arguments: string[]): int32[] {
+        var invalid: int32[] = []
         var request = textBytes(path)
         if request.len() == 0 || request.len() > 1048576 || request[0] != 47 { return invalid }
         if !validText(path) { return invalid }
@@ -91,13 +91,13 @@ public class CheckedProcess {
     }
 
     /// Wait for a program without shell expansion. Nonzero exits are results.
-    public method run(path: string, arguments: string[]): Result<int, ProcessError> {
+    public method run(path: string, arguments: string[]): Result<int32, ProcessError> {
         let request = commandBytes(path, arguments)
         if request.len() == 0 { return Failure<ProcessError>(ProcessError(10)) }
         var result = runProgram(bytesText(request))
         let status = result.pop()
         if status != 0 { return Failure<ProcessError>(ProcessError(status)) }
-        return Success<int>(result.pop())
+        return Success<int32>(result.pop())
     }
 
     /// Return bounded UTF-8 stdout only after a successful program exit.
@@ -105,7 +105,7 @@ public class CheckedProcess {
     public method capture(path: string, arguments: string[], input: string): Result<string, ProcessError> {
         let command = commandBytes(path, arguments)
         if command.len() == 0 || textBytes(input).len() > 2097152 { return Failure<ProcessError>(ProcessError(10)) }
-        var header: int[] = [67]
+        var header: int32[] = [67]
         var size = command.len()
         var i = 0
         while i < 4 {
@@ -122,7 +122,7 @@ public class CheckedProcess {
         return decode(data)
     }
 
-    public method argument(index: int): Result<string, ProcessError> {
+    public method argument(index: int32): Result<string, ProcessError> {
         if index < 0 || index >= ProcessArguments.count() {
             return Failure<ProcessError>(ProcessError(2))
         }
@@ -138,7 +138,7 @@ public class CheckedProcess {
         return decode(stdinChecked(""))
     }
 
-    private method write(value: string, descriptor: int): Result<int, ProcessError> {
+    private method write(value: string, descriptor: int32): Result<int32, ProcessError> {
         let bytes = textBytes(value)
         let utf8 = Utf8()
         if utf8.errorOffset(bytes) >= 0 { return Failure<ProcessError>(ProcessError(6)) }
@@ -148,20 +148,20 @@ public class CheckedProcess {
         }
         let status = result.pop()
         if status != 0 { return Failure<ProcessError>(ProcessError(status)) }
-        return Success<int>(bytes.len())
+        return Success<int32>(bytes.len())
     }
 
-    public method writeOut(value: string): Result<int, ProcessError> {
+    public method writeOut(value: string): Result<int32, ProcessError> {
         return write(value, 1)
     }
 
-    public method writeError(value: string): Result<int, ProcessError> {
+    public method writeError(value: string): Result<int32, ProcessError> {
         return write(value, 2)
     }
 
     /// Validate the value returned by main without exiting the caller.
-    public method exitStatus(value: int): Result<int, ProcessError> {
+    public method exitStatus(value: int32): Result<int32, ProcessError> {
         if value < 0 || value > 255 { return Failure<ProcessError>(ProcessError(8)) }
-        return Success<int>(value)
+        return Success<int32>(value)
     }
 }

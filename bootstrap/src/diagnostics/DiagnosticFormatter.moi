@@ -17,7 +17,7 @@ import mois.compiler.vm
 import moilang.library.io.Console
 import mois.compiler.vm.printSourceSpan
 
-func reportFailure(src: int[], bg: CompilerState, cx: CompilerContext): void {
+func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     // The test driver emits its own machine-readable file status.
     if (bg.reporting & 8) != 0 { return }
     if cx.error_phase == 1 {
@@ -378,7 +378,7 @@ func reportWarnings(bg: CompilerState): void {
     }
 }
 
-func reportNonExhaustive(src: int[], bg: CompilerState, cx: CompilerContext): void {
+func reportNonExhaustive(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     let variant = cx.error_start
     let st = bg.va_en[variant]
     Console.print("error[MOISL4004]: non-exhaustive match on `")

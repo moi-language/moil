@@ -6,7 +6,7 @@ package mois.compiler.project
 // 1-based. Comments and whitespace between declarations are skipped.
 enum HeaderType { Struct, Class, Trait, Interface, Enum, Unknown, FilePrivate, ProjectLocal }
 
-func headerTypeId(value: HeaderType): int {
+func headerTypeId(value: HeaderType): int32 {
     return match value {
         HeaderType.FilePrivate -> -1,
         HeaderType.ProjectLocal -> -2,
@@ -21,20 +21,20 @@ func headerTypeId(value: HeaderType): int {
 
 class SourceHeader {
     // -1 when the file declares no package
-    public var packageStart: int
-    public var packageCount: int
-    public var packageLine: int
+    public var packageStart: int32
+    public var packageCount: int32
+    public var packageLine: int32
     // first byte after the last header declaration
-    public var headerEnd: int
-    public var importStarts: int[]
-    public var importCounts: int[]
-    public var importLines: int[]
+    public var headerEnd: int32
+    public var importStarts: int32[]
+    public var importCounts: int32[]
+    public var importLines: int32[]
     // line and first byte of a top-level `func main` declaration;
     // line 0 when there is none
-    public var mainLine: int
-    public var mainStart: int
+    public var mainLine: int32
+    public var mainStart: int32
 
-    public method scan(source: int[]): void {
+    public method scan(source: int32[]): void {
         var line = 1
         var position = 0
         var reading = true
@@ -111,7 +111,7 @@ class SourceHeader {
     }
 
     // 1 for `package `, 2 for `import `, 0 otherwise.
-    private method keywordAt(source: int[], position: int): int {
+    private method keywordAt(source: int32[], position: int32): int32 {
         if position + 8 <= source.len() && source[position] == 112 && source[position + 1] == 97 && source[position + 2] == 99 &&
             source[position + 3] == 107 && source[position + 4] == 97 && source[position + 5] == 103 && source[position + 6] == 101 &&
             (source[position + 7] == 32 || source[position + 7] == 9) { return 1 }
@@ -121,7 +121,7 @@ class SourceHeader {
         return 0
     }
 
-    private method nameEnd(source: int[], position: int): int {
+    private method nameEnd(source: int32[], position: int32): int32 {
         var at = position
         var going = true
         while going && at < source.len() {
@@ -138,7 +138,7 @@ class SourceHeader {
     // Scan lexer-level tokens at brace depth zero. This accepts indentation,
     // modifiers, annotations and comments without mistaking text inside a
     // string or comment for a declaration.
-    public method topLevelFunction(source: int[], wanted: int[], exported: bool): int {
+    public method topLevelFunction(source: int32[], wanted: int32[], exported: bool): int32 {
         var hidden = false
         var line = 1
         var position = 0
@@ -191,8 +191,8 @@ class SourceHeader {
 
     // Flat triples (kind, name start, name length) for type declarations at
     // brace depth zero. The project index keeps these file-local offsets.
-    public method topLevelTypes(source: int[]): int[] {
-        var types: int[] = []
+    public method topLevelTypes(source: int32[]): int32[] {
+        var types: int32[] = []
         var exposed = false
         var hidden = false
         var position = headerEnd
@@ -244,7 +244,7 @@ class SourceHeader {
 
     // Discover implicit numeric support without treating comments, quoted
     // text or the dot in a member access as a floating-point literal.
-    public method needsNumericSupport(source: int[], wide: bool): bool {
+    public method needsNumericSupport(source: int32[], wide: bool): bool {
         var at = headerEnd
         while at < source.len() {
             at = skipTrivia(source, at)
@@ -280,7 +280,7 @@ class SourceHeader {
         return false
     }
 
-    private method skipString(source: int[], start: int): int {
+    private method skipString(source: int32[], start: int32): int32 {
         var at = start + 1
         while at < source.len() && source[at] != 34 && source[at] != 10 {
             if source[at] == 92 && at + 1 < source.len() { at = at + 2 } else { at = at + 1 }
@@ -289,7 +289,7 @@ class SourceHeader {
         return at
     }
 
-    private method skipTrivia(source: int[], start: int): int {
+    private method skipTrivia(source: int32[], start: int32): int32 {
         var at = start
         var skipping = true
         while skipping && at < source.len() {
@@ -308,21 +308,21 @@ class SourceHeader {
         return at
     }
 
-    private method isIdentifierStart(code: int): bool {
+    private method isIdentifierStart(code: int32): bool {
         return (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code == 95
     }
 
-    private method isIdentifierPart(code: int): bool {
+    private method isIdentifierPart(code: int32): bool {
         return isIdentifierStart(code) || (code >= 48 && code <= 57)
     }
 
-    private method identifierEnd(source: int[], start: int): int {
+    private method identifierEnd(source: int32[], start: int32): int32 {
         var at = start
         while at < source.len() && isIdentifierPart(source[at]) { at = at + 1 }
         return at
     }
 
-    private method wordEquals(source: int[], start: int, count: int, word: int[]): bool {
+    private method wordEquals(source: int32[], start: int32, count: int32, word: int32[]): bool {
         if count != word.len() || start < 0 || start + count > source.len() { return false }
         var index = 0
         while index < count {
@@ -332,19 +332,19 @@ class SourceHeader {
         return true
     }
 
-    public method importCount(): int {
+    public method importCount(): int32 {
         return importStarts.len()
     }
 
-    public method importStart(which: int): int {
+    public method importStart(which: int32): int32 {
         return importStarts[which]
     }
 
-    public method importLength(which: int): int {
+    public method importLength(which: int32): int32 {
         return importCounts[which]
     }
 
-    public method importLine(which: int): int {
+    public method importLine(which: int32): int32 {
         return importLines[which]
     }
 }

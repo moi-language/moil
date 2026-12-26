@@ -13,7 +13,7 @@ import mois.compiler.core.sourceWord
 import mois.compiler.core.substituteGenericType
 import mois.compiler.runtime.textBytes
 
-func metaMarkers(bg: CompilerState, code: StackPlan, src: int[], offset: int): void {
+func metaMarkers(bg: CompilerState, code: StackPlan, src: int32[], offset: int32): void {
     var count = 0
     var i = 0
     while i < bg.macroTargets.len() {
@@ -26,7 +26,7 @@ func metaMarkers(bg: CompilerState, code: StackPlan, src: int[], offset: int): v
     codecOp(code,39,count)
 }
 
-func metaFields(src: int[], bg: CompilerState, code: StackPlan, owner: int, ty: int): void {
+func metaFields(src: int32[], bg: CompilerState, code: StackPlan, owner: int32, ty: int32): void {
     var f = 0
     var count = 0
     while f < bg.fd_st.len() {
@@ -47,7 +47,7 @@ func metaFields(src: int[], bg: CompilerState, code: StackPlan, owner: int, ty: 
     codecOp(code,39,count)
 }
 
-func emitMetadata(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, start: int): void {
+func emitMetadata(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, start: int32): void {
     cx.expr_ty = cx.ret_ty
     if bg.activeInstance < 0 { stackOp(code,5); return }
     let instance = bg.activeInstance

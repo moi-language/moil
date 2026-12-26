@@ -6,7 +6,7 @@ public class Queue<T> {
 
     public constructor() {}
 
-    public method count(): int { return incoming.len() + outgoing.len() }
+    public method count(): int32 { return incoming.len() + outgoing.len() }
     public method isEmpty(): bool { return incoming.len() + outgoing.len() == 0 }
 
     public method enqueue(value: T): void { incoming.push(value) }

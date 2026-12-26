@@ -6,11 +6,11 @@ import moilang.library.io.Console
 
 // Only application images are linked. Keep the seed, Wasm role tables
 // and legacy images in their original declaration order.
-func linkIndex(bytes: int[], offset: int): int {
+func linkIndex(bytes: int32[], offset: int32): int32 {
     return bytes[offset] + 256 * bytes[offset + 1] + 65536 * bytes[offset + 2] + 16777216 * bytes[offset + 3]
 }
 
-func linkPatch(bytes: int[], offset: int, index: int): void {
+func linkPatch(bytes: int32[], offset: int32, index: int32): void {
     var i = 0
     while i < 4 {
         bytes[offset + i] = (index >> (8 * i)) & 255
@@ -18,20 +18,20 @@ func linkPatch(bytes: int[], offset: int, index: int): void {
     }
 }
 
-func linkConstant(op: int): bool {
+func linkConstant(op: int32): bool {
     return op == 3 || op == 36 || op == 42 || op == 43 || op == 59 || op == 60
 }
 
-func linkCall(op: int): bool { return op == 33 || op == 53 || op == 54 || op == 55 }
+func linkCall(op: int32): bool { return op == 33 || op == 53 || op == 54 || op == 55 }
 
-func linkKeep(functions: int[], queue: int[], index: int): void {
+func linkKeep(functions: int32[], queue: int32[], index: int32): void {
     if functions[index] < 0 {
         functions[index] = 0
         queue.push(index)
     }
 }
 
-func linkSelector(src: int[], bg: CompilerState, functions: int[], queue: int[], key: int): void {
+func linkSelector(src: int32[], bg: CompilerState, functions: int32[], queue: int32[], key: int32): void {
     // Preserve every possible receiver for this selector. The VM resolves
     // by receiver and name before checking arity, including error paths.
     var i = 0
@@ -45,7 +45,7 @@ func linkSelector(src: int[], bg: CompilerState, functions: int[], queue: int[],
     }
 }
 
-func countLinked(table: int[]): int {
+func countLinked(table: int32[]): int32 {
     var count = 0
     var i = 0
     while i < table.len() {
@@ -55,8 +55,8 @@ func countLinked(table: int[]): int {
     return count
 }
 
-func linkApplication(src: int[], bg: CompilerState, cx: CompilerContext, functions: int[], constants: int[]): int {
-    var queue: int[] = []
+func linkApplication(src: int32[], bg: CompilerState, cx: CompilerContext, functions: int32[], constants: int32[]): int32 {
+    var queue: int32[] = []
     var i = 0
     while i < bg.fn_loc.len() {
         functions.push(-1)
@@ -116,7 +116,7 @@ func linkApplication(src: int[], bg: CompilerState, cx: CompilerContext, functio
     return count
 }
 
-func reportGeneration(src: int[], bg: CompilerState, image: int[]): void {
+func reportGeneration(src: int32[], bg: CompilerState, image: int32[]): void {
     if (bg.reporting & 1) != 0 {
         Console.print("MLBC bytes ")
         Console.printline(image.len())

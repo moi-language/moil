@@ -5,26 +5,26 @@ import moilang.library.core.Error
 /// record failed cleanup attempts in execution order.
 public class DatabaseError : Error {
     public var operation: string
-    private var number: int
+    private var number: int32
     private var detail: string
-    private var secondary: int[] = []
+    private var secondary: int32[] = []
 
-    public constructor(stage: string, errorCode: int, description: string) {
+    public constructor(stage: string, errorCode: int32, description: string) {
         operation = stage
         number = errorCode
         detail = description
     }
 
-    public method code(): int { return number }
+    public method code(): int32 { return number }
     public method message(): string { return detail }
-    public method cleanupCount(): int { return secondary.len() }
-    public method cleanupCode(index: int): int {
+    public method cleanupCount(): int32 { return secondary.len() }
+    public method cleanupCode(index: int32): int32 {
         if index < 0 || index >= secondary.len() { return 0 }
         return secondary[index]
     }
 
     /// Copy instead of mutating an error retained by the provider.
-    public method withCleanup(errorCode: int): DatabaseError {
+    public method withCleanup(errorCode: int32): DatabaseError {
         let copy = DatabaseError(operation, number, detail)
         var i = 0
         while i < secondary.len() {

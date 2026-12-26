@@ -38,7 +38,7 @@ import mois.compiler.core.tokenStart
 import mois.compiler.core.typeParameterIndex
 import mois.compiler.frontend.scopeVariantEn
 
-func scopeCur(bg: CompilerState, which: int): int {
+func scopeCur(bg: CompilerState, which: int32): int32 {
     var n = bg.lp_id.len()
     if n == 0 { return 0 }
     if which == 0 { return bg.lp_id[n - 1] }
@@ -46,7 +46,7 @@ func scopeCur(bg: CompilerState, which: int): int {
     return bg.lp_pos[n - 1]
 }
 
-func scopeLoopEnter(bg: CompilerState, cx: CompilerContext, pos: int, known: int): void {
+func scopeLoopEnter(bg: CompilerState, cx: CompilerContext, pos: int32, known: int32): void {
     bg.loopLocals.push(cx.locals)
     bg.lp_id.push(cx.seq)
     bg.lp_known.push(known)
@@ -55,10 +55,10 @@ func scopeLoopEnter(bg: CompilerState, cx: CompilerContext, pos: int, known: int
 }
 
 func scopeLoopLeave(bg: CompilerState): void {
-    var savedLocals: int[] = []
-    var ids: int[] = []
-    var ks: int[] = []
-    var ps: int[] = []
+    var savedLocals: int32[] = []
+    var ids: int32[] = []
+    var ks: int32[] = []
+    var ps: int32[] = []
     var i = 0
     while i + 1 < bg.lp_id.len() {
         savedLocals.push(bg.loopLocals[i])
@@ -73,7 +73,7 @@ func scopeLoopLeave(bg: CompilerState): void {
     bg.lp_pos = ps
 }
 
-func scopePatchTagged(code: StackPlan, at: int[], lv: int[], id: int): void {
+func scopePatchTagged(code: StackPlan, at: int32[], lv: int32[], id: int32): void {
     var i = 0
     while i < lv.len() {
         if lv[i] == id { patchAt(code, at[i]) }
@@ -116,7 +116,7 @@ func scopeEmitContinue(bg: CompilerState, cx: CompilerContext, code: StackPlan):
 }
 
 // Compiler-generated calls have a spelling but no identifier token.
-func methodNamed(src: int[], bg: CompilerState, owner: int, name: string): int {
+func methodNamed(src: int32[], bg: CompilerState, owner: int32, name: string): int32 {
     var i = 0
     while i < bg.fn_ns.len() {
         if bg.fn_own[i] == owner && sourceWord(src, bg.fn_ns[i], bg.fn_nl[i], name) { return i }
@@ -125,7 +125,7 @@ func methodNamed(src: int[], bg: CompilerState, owner: int, name: string): int {
     return -1
 }
 
-func scopeFindMethod(src: int[], bg: CompilerState, owner: int, s: int, n: int): int {
+func scopeFindMethod(src: int32[], bg: CompilerState, owner: int32, s: int32, n: int32): int32 {
     var i = 0
     while i < bg.fn_ns.len() {
         if bg.fn_own[i] == owner && containsValue(bg.constructors, i) == false {
@@ -136,7 +136,7 @@ func scopeFindMethod(src: int[], bg: CompilerState, owner: int, s: int, n: int):
     return -1
 }
 
-func scopeFieldIndex(src: int[], bg: CompilerState, st: int, s: int, n: int): int {
+func scopeFieldIndex(src: int32[], bg: CompilerState, st: int32, s: int32, n: int32): int32 {
     var i = 0
     var seen = 0
     var found = -1
@@ -152,7 +152,7 @@ func scopeFieldIndex(src: int[], bg: CompilerState, st: int, s: int, n: int): in
     return found
 }
 
-func scopeFieldTy(src: int[], bg: CompilerState, st: int, s: int, n: int): int {
+func scopeFieldTy(src: int32[], bg: CompilerState, st: int32, s: int32, n: int32): int32 {
     var i = 0
     while i < bg.fd_st.len() {
         if bg.fd_st[i] == st {
@@ -163,7 +163,7 @@ func scopeFieldTy(src: int[], bg: CompilerState, st: int, s: int, n: int): int {
     return 0
 }
 
-func scopeEmitVariant(src: int[], bg: CompilerState, code: StackPlan, s: int, n: int): void {
+func scopeEmitVariant(src: int32[], bg: CompilerState, code: StackPlan, s: int32, n: int32): void {
     let si = internSpan(src, s, n, bg)
     stackOp(code, 42)
     stackArg(code, si)
@@ -180,7 +180,7 @@ func emitTaskHandle(bg: CompilerState, code: StackPlan): void {
     stackArg(code, 1)
 }
 
-func scopeCallOp(bg: CompilerState, code: StackPlan, fn: int, argc: int, launch: int): void {
+func scopeCallOp(bg: CompilerState, code: StackPlan, fn: int32, argc: int32, launch: int32): void {
     if launch != 0 || bg.fn_pulsar[fn] != 0 {
         stackOp(code, 54)
         stackArg(code, fn)
@@ -193,7 +193,7 @@ func scopeCallOp(bg: CompilerState, code: StackPlan, fn: int, argc: int, launch:
     stackArg(code, argc)
 }
 
-func specializedCall(bg: CompilerState, cx: CompilerContext, code: StackPlan, fn: int, argc: int, launch: int, receiver: int, types: int, start: int): void {
+func specializedCall(bg: CompilerState, cx: CompilerContext, code: StackPlan, fn: int32, argc: int32, launch: int32, receiver: int32, types: int32, start: int32): void {
     let target = irInstanceTarget(bg, cx, fn, receiver, types, start)
     if launch != 0 || bg.fn_pulsar[fn] != 0 {
         // A specialized worker has an instance id outside the declaration table.
@@ -206,7 +206,7 @@ func specializedCall(bg: CompilerState, cx: CompilerContext, code: StackPlan, fn
     stackArg(code, argc)
 }
 
-func scopeArgAt(bg: CompilerState, c: int, k: int): int {
+func scopeArgAt(bg: CompilerState, c: int32, k: int32): int32 {
     let n = consCount(bg, c)
     var cur = c
     var skip = n - 1 - k
@@ -217,7 +217,7 @@ func scopeArgAt(bg: CompilerState, c: int, k: int): int {
     return bg.nb[cur]
 }
 
-func scopeEmitCtor(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, st: int, requested: int, args: int, nameStart: int, parenStart: int): void {
+func scopeEmitCtor(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, st: int32, requested: int32, args: int32, nameStart: int32, parenStart: int32): void {
     if containsValue(bg.hostModules, scopeModuleAt(bg, bg.st_ns[st])) && consCount(bg, args) == 1 {
         let argument = scopeArgAt(bg, args, 0)
         let kind = bg.nk[argument]
@@ -281,8 +281,8 @@ func scopeEmitCtor(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
         var slot = cx.locals
         while slot > base { slot = slot - 1; emitTempStore(code, slot) }
     } else if infer {
-        var keys: int[] = []
-        var values: int[] = []
+        var keys: int32[] = []
+        var values: int32[] = []
         var index = 0
         let count = consCount(bg, args)
         if ctor < 0 {
@@ -373,7 +373,7 @@ func scopeEmitCtor(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
 }
 
 // Host conversions use one borrowed argument and return an owned copy.
-func hostBuiltinId(src: int[], s: int, n: int): int {
+func hostBuiltinId(src: int32[], s: int32, n: int32): int32 {
     if reflectionWord(src, s, n, "wallClock") { return 38 }
     if isWord(src, s, n, 9, 101, 110, 118, 67, 104, 97, 110, 103, 101, 0, 0, 0) { return 21 }
     if isWord(src, s, n, 10, 114, 117, 110, 80, 114, 111, 103, 114, 97, 109, 0, 0) { return 22 }
@@ -390,7 +390,7 @@ func hostBuiltinId(src: int[], s: int, n: int): int {
     return 0
 }
 
-func scopeBuiltinName(src: int[], s: int, n: int): int {
+func scopeBuiltinName(src: int32[], s: int32, n: int32): int32 {
     if hostBuiltinId(src, s, n) != 0 { return 1 }
     if isWord(src, s, n, 3, 108, 101, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0) { return 1 }
     if isWord(src, s, n, 6, 108, 101, 110, 103, 116, 104, 0, 0, 0, 0, 0, 0) { return 1 }
@@ -403,7 +403,7 @@ func scopeBuiltinName(src: int[], s: int, n: int): int {
     return 0
 }
 
-func emitInstanceMethod(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int, launch: int, ty: int, st: int, m: int, onStack: bool): int {
+func emitInstanceMethod(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32, launch: int32, ty: int32, st: int32, m: int32, onStack: bool): int32 {
     let callee = bg.nb[nd]
     let args = bg.nc[nd]
     let parenStart = tokenStart(bg, bg.nd[nd])
@@ -478,13 +478,13 @@ func emitInstanceMethod(src: int[], bg: CompilerState, cx: CompilerContext, code
     return 1
 }
 
-func computedReceiver(id: int): bool {
+func computedReceiver(id: int32): bool {
     let kind = id
     return kind == syntaxKindId(SyntaxKind.Call) || kind == syntaxKindId(SyntaxKind.Index) || kind == syntaxKindId(SyntaxKind.Field) ||
            kind == syntaxKindId(SyntaxKind.ObjectLiteral) || kind == syntaxKindId(SyntaxKind.Reference)
 }
 
-func scopeEmitCall(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int, launch: int): int {
+func scopeEmitCall(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32, launch: int32): int32 {
     let callee = bg.nb[nd]
     let args = bg.nc[nd]
     let parenStart = tokenStart(bg, bg.nd[nd])
@@ -728,7 +728,7 @@ func scopeEmitCall(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
 
 // Preserve the unit enum ABI. An enum with data uses an owned object
 // whose first field is the ordinary variant discriminator.
-func emitEnumValue(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, owner: int, start: int, length: int, args: int): void {
+func emitEnumValue(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, owner: int32, start: int32, length: int32, args: int32): void {
     let variant = variantIndex(src, bg, owner, start, length)
     if variant < 0 {
         typeFail(src, cx, invalidVariantPhase(), start)
@@ -756,10 +756,10 @@ func emitEnumValue(src: int[], bg: CompilerState, cx: CompilerContext, code: Sta
     cx.expr_ty = owner + 1
 }
 
-func enumObjectOp(): int { return 36 }
-func enumFieldOp(): int { return 37 }
+func enumObjectOp(): int32 { return 36 }
+func enumFieldOp(): int32 { return 37 }
 
-func scopeEmitEnumMember(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int): int {
+func scopeEmitEnumMember(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32): int32 {
     if bg.nk[nd] != 10 { return 0 }
     let lhs = bg.nb[nd]
     if lhs < 0 || bg.nk[lhs] != 4 { return 0 }
@@ -774,7 +774,7 @@ func scopeEmitEnumMember(src: int[], bg: CompilerState, cx: CompilerContext, cod
 
 // Only a declared Releasable implementation opts into lexical cleanup.
 // Method names alone never install a destructor.
-func releaseMethod(src: int[], bg: CompilerState, ty: int): int {
+func releaseMethod(src: int32[], bg: CompilerState, ty: int32): int32 {
     if ty <= 0 { return -1 }
     let owner = genericTypeBase(bg, ty)
     var index = 0
@@ -796,7 +796,7 @@ func releaseMethod(src: int[], bg: CompilerState, ty: int): int {
     return -1
 }
 
-func releaseSource(src: int[], bg: CompilerState, cx: CompilerContext, nd: int): int {
+func releaseSource(src: int32[], bg: CompilerState, cx: CompilerContext, nd: int32): int32 {
     if nd < 0 || bg.nk[nd] != 4 { return -1 }
     let slot = findLocal(src, bg, cx, bg.na[nd], bg.nb[nd])
     if slot < cx.firstBinding || releaseMethod(src, bg, localTypeOf(bg, cx, slot)) < 0 { return -1 }
@@ -805,7 +805,7 @@ func releaseSource(src: int[], bg: CompilerState, cx: CompilerContext, nd: int):
 
 // Release in reverse declaration order. A transferred binding contains
 // void. Preserve any return value already below the cleanup calls.
-func releaseBindings(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, first: int, returned: int): void {
+func releaseBindings(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, first: int32, returned: int32): void {
     if bg.impl_owner.len() == 0 { return }
     var slot = cx.locals
     while slot > first {
@@ -830,7 +830,7 @@ func releaseBindings(src: int[], bg: CompilerState, cx: CompilerContext, code: S
 
 // Open arguments remain polymorphic. A finite work list prevents unbounded
 // polymorphic recursion from exhausting the compiler's stack.
-func irClosedType(bg: CompilerState, ty: int, depth: int): bool {
+func irClosedType(bg: CompilerState, ty: int32, depth: int32): bool {
     if depth > 32 || ty == 0 || ty == analysisErrorType() { return false }
     if isArrayType(ty) { return irClosedType(bg, elementType(ty), depth + 1) }
     if isTypeVariable(ty) { return false }
@@ -842,7 +842,7 @@ func irClosedType(bg: CompilerState, ty: int, depth: int): bool {
     return true
 }
 
-func irActiveType(bg: CompilerState, ty: int): int {
+func irActiveType(bg: CompilerState, ty: int32): int32 {
     let i = bg.activeInstance
     if i < 0 { return ty }
     let fn = instanceFunctionIndex(bg.irInstances[i])
@@ -850,7 +850,7 @@ func irActiveType(bg: CompilerState, ty: int): int {
     return substituteGenericType(bg, 0 - fn - 1, outer, instanceArguments(bg.irInstances[i]))
 }
 
-func irInstanceTarget(bg: CompilerState, cx: CompilerContext, fn: int, receiver: int, instance: int, start: int): int {
+func irInstanceTarget(bg: CompilerState, cx: CompilerContext, fn: int32, receiver: int32, instance: int32, start: int32): int32 {
     // Field reads inside a comptime loop must be validated on closed
     // instances even for analysis-only requests.
     if cx.analysisMode != 0 && bg.hasFieldLoops == false && bg.hasFlowTasks == false && bg.macroTargets.len() == 0 { return fn }
@@ -858,7 +858,7 @@ func irInstanceTarget(bg: CompilerState, cx: CompilerContext, fn: int, receiver:
     if receiver != 0 && irClosedType(bg, receiver, 0) == false { return fn }
     if instance != 0 && irClosedType(bg, instance, 0) == false { return fn }
     let owner = 0 - fn - 1
-    var types: int[] = []
+    var types: int32[] = []
     var i = 0
     while i < genericTypeArgCount(bg, instance) {
         types.push(genericTypeArg(bg, instance, i))
@@ -875,7 +875,7 @@ func irInstanceTarget(bg: CompilerState, cx: CompilerContext, fn: int, receiver:
         if bg.hasFieldLoops || bg.hasFlowTasks { fail(cx) }
         return fn
     }
-    var parameters: int[] = []
+    var parameters: int32[] = []
     if bg.fn_own[fn] >= 0 && bg.fn_static[fn] == 0 { parameters.push(receiver) }
     var param = 0
     while param < bg.par_fn.len() {
@@ -894,7 +894,7 @@ func irInstanceTarget(bg: CompilerState, cx: CompilerContext, fn: int, receiver:
 
 // Resolve collection extensions only against a matching factory signature.
 // Map streams values in insertion order. Key projection stays explicit.
-func flowFactory(src: int[], bg: CompilerState, ty: int, ns: int, nl: int): int {
+func flowFactory(src: int32[], bg: CompilerState, ty: int32, ns: int32, nl: int32): int32 {
     if nl != 4 || reflectionWord(src, ns, nl, "flow") == false { return -1 }
     let st = genericTypeBase(bg, ty)
     if st < 0 || st >= bg.st_ns.len() { return -1 }
@@ -912,7 +912,7 @@ func flowFactory(src: int[], bg: CompilerState, ty: int, ns: int, nl: int): int 
     return -1
 }
 
-func flowOverload(src: int[], bg: CompilerState, cx: CompilerContext, st: int, ns: int, nl: int, args: int, original: int): int {
+func flowOverload(src: int32[], bg: CompilerState, cx: CompilerContext, st: int32, ns: int32, nl: int32, args: int32, original: int32): int32 {
     if consCount(bg, args) != 1 || flowLibraryType(src, bg, cx, st, "Flow") == false { return original }
     var target = ""
     if reflectionWord(src, ns, nl, "count") { target = "countIf" }
@@ -935,10 +935,10 @@ func flowOverload(src: int[], bg: CompilerState, cx: CompilerContext, st: int, n
     return original
 }
 
-func emitFlowFactory(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, factory: int, ty: int, ns: int): void {
+func emitFlowFactory(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, factory: int32, ty: int32, ns: int32): void {
     let owner = 0 - factory - 1
-    var keys: int[] = []
-    var values: int[] = []
+    var keys: int32[] = []
+    var values: int32[] = []
     if inferGenericType(src, bg, owner, paramTypeAt(bg, factory, 0), ty, keys, values) == 0 {
         typeFail(src, cx, callPhase(CallDiagnostic.ArgumentType), ns)
         return
@@ -950,7 +950,7 @@ func emitFlowFactory(src: int[], bg: CompilerState, cx: CompilerContext, code: S
 }
 
 // Numeric conveniences delegate to ordinary reductions and comparators.
-func emitNumericFlow(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int, launch: int, ty: int, st: int, onStack: bool): bool {
+func emitNumericFlow(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32, launch: int32, ty: int32, st: int32, onStack: bool): bool {
     if bg.nc[nd] >= 0 || launch != 0 || bg.st_nl[st] != 4 || flowLibraryType(src, bg, cx, st, "Flow") == false { return false }
     let callee = bg.nb[nd]
     let ns = bg.nc[callee]
@@ -972,14 +972,14 @@ func emitNumericFlow(src: int[], bg: CompilerState, cx: CompilerContext, code: S
     return false
 }
 
-func libraryTypeNamed(src: int[], bg: CompilerState, ty: int, packageName: string, name: string): bool {
+func libraryTypeNamed(src: int32[], bg: CompilerState, ty: int32, packageName: string, name: string): bool {
     let owner = genericTypeBase(bg, ty)
     if owner < 0 || owner >= bg.st_ns.len() || sourceWord(src, bg.st_ns[owner], bg.st_nl[owner], name) == false { return false }
     let file = scopeModuleAt(bg, bg.st_ns[owner])
     return file < bg.scopePackageStarts.len() && sourceWord(bg.scopeBytes, bg.scopePackageStarts[file], bg.scopePackageCounts[file], packageName)
 }
 
-func flowLibraryType(src: int[], bg: CompilerState, cx: CompilerContext, st: int, name: string): bool {
+func flowLibraryType(src: int32[], bg: CompilerState, cx: CompilerContext, st: int32, name: string): bool {
     if reflectionWord(src, bg.st_ns[st], bg.st_nl[st], name) == false { return false }
     if cx.analysisMode != 0 && bg.scopeModuleStarts.len() <= 1 { return true }
     let file = scopeModuleAt(bg, bg.st_ns[st])

@@ -32,7 +32,7 @@ ImmutableBindings 0 cfg=1 restricted=0 stack=1 direct=0 firstDirectStart=-1
 ImplBoundTwo 0 cfg=0 restricted=3 stack=4 direct=0 firstDirectStart=-1
 InstanceReflection 0 cfg=0 restricted=0 stack=8 direct=0 firstDirectStart=-1
 InterfaceDispatch 0 cfg=4 restricted=0 direct=0 firstDirectStart=-1
-LanguageContracts 0 cfg=1 restricted=0 stack=10 direct=0 firstDirectStart=-1
+LanguageContracts 0 cfg=1 restricted=0 stack=13 direct=0 firstDirectStart=-1
 MatchExhaustive 0 cfg=0 restricted=0 stack=5 direct=0 firstDirectStart=-1
 MethodBound 0 cfg=1 restricted=0 stack=3 direct=0 firstDirectStart=-1
 MoveSemantics 0 cfg=0 restricted=0 stack=2 direct=0 firstDirectStart=-1

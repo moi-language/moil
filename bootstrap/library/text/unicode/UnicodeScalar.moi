@@ -2,7 +2,7 @@ package moilang.library.text.unicode
 
 /// Unicode scalar values exclude surrogate code points.
 public class UnicodeScalar {
-    public static method isValid(point: int): bool {
+    public static method isValid(point: int32): bool {
         return point >= 0 && point <= 1114111 && (point < 55296 || point > 57343)
     }
 }

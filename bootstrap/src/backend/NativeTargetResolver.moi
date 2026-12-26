@@ -3,17 +3,17 @@ package mois.compiler.backend
 // Project resolution supplies a validated image to the application driver.
 class AssemblyRequest {
     // Positive values select native targets. -1 emits standalone Wasm.
-    public var targetKind: int
+    public var targetKind: int32
     public var destination: string
-    public var image: int[]
-    public var wasmRoles: int[]
+    public var image: int32[]
+    public var wasmRoles: int32[]
 }
 
 // The driver converts each argument once, before matching command words.
 class NativeTargetResolver {
-    public method darwinArm64(): int { return 1 }
+    public method darwinArm64(): int32 { return 1 }
 
-    private method equalsAscii(actual: int[], expected: int[]): bool {
+    private method equalsAscii(actual: int32[], expected: int32[]): bool {
         if actual.len() != expected.len() { return false }
         var index = 0
         while index < expected.len() {
@@ -27,7 +27,7 @@ class NativeTargetResolver {
     // internal self-build command, 5 `run`, 6 `build`, 7 `index`,
     // 8 `--root-package`, 9 `-o` (SPEC-0003), 10 `analyze`, 11 `--schema-version`,
     // 12 `--emit-asm`, 13 `--ir-coverage`, 14 `--legacy-mlbc`, 0 otherwise.
-    public method optionKind(value: int[]): int {
+    public method optionKind(value: int32[]): int32 {
         if equalsAscii(value, [45, 45, 108, 101, 103, 97, 99, 121, 45, 109, 108, 98, 99]) { return 14 }
         if equalsAscii(value, [45, 45, 105, 114, 45, 99, 111, 118, 101, 114, 97, 103, 101]) { return 13 }
         if equalsAscii(value, [45, 45, 101, 109, 105, 116, 45, 97, 115, 109]) { return 12 }
@@ -44,7 +44,7 @@ class NativeTargetResolver {
         return 0
     }
 
-    public method analysisSchemaVersion(value: int[]): int {
+    public method analysisSchemaVersion(value: int32[]): int32 {
         if equalsAscii(value, [49]) { return 1 }
         if equalsAscii(value, [50]) { return 2 }
         if equalsAscii(value, [51]) { return 3 }
@@ -56,73 +56,73 @@ class NativeTargetResolver {
     // Returns 1 for AArch64 Darwin, 2 for x86-64 Linux, 3 for
     // AArch64 Linux, and 0 for an unknown triple. Host strings in the seed are
     // identity-equal, so compare their bytes at this boundary (O(n)).
-    public method status(target: int[]): int {
+    public method status(target: int32[]): int32 {
         if equalsAscii(target, [97, 97, 114, 99, 104, 54, 52, 45, 97, 112, 112, 108, 101, 45, 100, 97, 114, 119, 105, 110]) { return 1 }
         if equalsAscii(target, [120, 56, 54, 95, 54, 52, 45, 117, 110, 107, 110, 111, 119, 110, 45, 108, 105, 110, 117, 120, 45, 103, 110, 117]) { return 2 }
         if equalsAscii(target, [97, 97, 114, 99, 104, 54, 52, 45, 117, 110, 107, 110, 111, 119, 110, 45, 108, 105, 110, 117, 120, 45, 103, 110, 117]) { return 3 }
         return 0
     }
 
-    public method diagnostic(targetKind: int): string {
+    public method diagnostic(targetKind: int32): string {
         if targetKind == 2 { return "native target is Linux x86-64" }
         if targetKind == 3 { return "native target is Linux AArch64" }
         return "native target is unknown or unsupported"
     }
 
-    public method symbolPrefix(targetKind: int): string {
+    public method symbolPrefix(targetKind: int32): string {
         if targetKind == 1 { return "_" }
         return ""
     }
 
-    public method textSection(targetKind: int): string {
+    public method textSection(targetKind: int32): string {
         if targetKind == 1 { return ".section __TEXT,__text,regular,pure_instructions" }
         return ".section .text"
     }
 
-    public method constSection(targetKind: int): string {
+    public method constSection(targetKind: int32): string {
         if targetKind == 1 { return ".section __TEXT,__const" }
         return ".section .rodata"
     }
 
-    public method bssSection(targetKind: int): string {
+    public method bssSection(targetKind: int32): string {
         if targetKind == 1 { return ".zerofill __DATA,__bss,_mois_state,256,4" }
         return ".section .bss"
     }
 
-    public method instructionSet(targetKind: int): string {
+    public method instructionSet(targetKind: int32): string {
         if targetKind == 1 { return "AArch64" }
         if targetKind == 2 { return "x86-64" }
         if targetKind == 3 { return "AArch64" }
         return "unknown"
     }
 
-    public method operatingSystem(targetKind: int): string {
+    public method operatingSystem(targetKind: int32): string {
         if targetKind == 1 { return "Darwin" }
         if targetKind == 2 || targetKind == 3 { return "Linux" }
         return "unknown"
     }
 
-    public method callingConvention(targetKind: int): string {
+    public method callingConvention(targetKind: int32): string {
         if targetKind == 1 { return "AAPCS64" }
         if targetKind == 2 { return "SysV AMD64" }
         if targetKind == 3 { return "AAPCS64" }
         return "unknown"
     }
 
-    public method executableFormat(targetKind: int): string {
+    public method executableFormat(targetKind: int32): string {
         if targetKind == 1 { return "Mach-O" }
         if targetKind == 2 || targetKind == 3 { return "ELF" }
         return "unknown"
     }
 
-    public method assemblerCommand(targetKind: int): string {
+    public method assemblerCommand(targetKind: int32): string {
         if targetKind == 1 { return "as -arch arm64" }
         if targetKind == 2 { return "as --64" }
         if targetKind == 3 { return "aarch64-linux-gnu-as" }
         return ""
     }
 
-    public method linkerCommand(targetKind: int): string {
+    public method linkerCommand(targetKind: int32): string {
         if targetKind == 1 { return "ld -arch arm64 -lSystem" }
         if targetKind == 2 { return "ld -m elf_x86_64" }
         if targetKind == 3 { return "aarch64-linux-gnu-ld -m aarch64linux" }

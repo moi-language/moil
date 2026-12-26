@@ -7,18 +7,18 @@ import mois.compiler.runtime.textBytes
 // The bootstrap host compares strings by identity. Keep tokens as bytes
 // until a label or immediate actually needs to be written as text.
 class X64Token {
-    public var bytes: int[]
+    public var bytes: int32[]
 }
 
 // Legalize the shared slot emitter's closed instruction vocabulary to GNU
 // AMD64. r15 points to a per-thread register file. rsp is the Moi stack.
 // rax, rcx, rdx and rsi are temporary, never live across instructions.
 class LinuxX64 {
-    private method raw(token: X64Token): int[] { return token.bytes }
+    private method raw(token: X64Token): int32[] { return token.bytes }
 
     private method spelling(token: X64Token): string { return bytesText(token.bytes) }
 
-    private method same(left: int[], right: int[]): bool {
+    private method same(left: int32[], right: int32[]): bool {
         if left.len() != right.len() { return false }
         var i = 0
         while i < left.len() {
@@ -28,7 +28,7 @@ class LinuxX64 {
         return true
     }
 
-    private method number(value: X64Token): int {
+    private method number(value: X64Token): int32 {
         let data = raw(value)
         var i = 0
         var result = 0
@@ -39,11 +39,11 @@ class LinuxX64 {
         return result
     }
 
-    private method emptyWord(): int[] { var blank: int[] = []; return blank }
+    private method emptyWord(): int32[] { var blank: int32[] = []; return blank }
 
-    private method tokens(data: int[]): X64Token[] {
+    private method tokens(data: int32[]): X64Token[] {
         var parts: X64Token[] = []
-        var word: int[] = []
+        var word: int32[] = []
         var i = 4
         while i < data.len() {
             let c = data[i]
@@ -126,7 +126,7 @@ class LinuxX64 {
         return code + after
     }
 
-    private method syscallId(id: int): int {
+    private method syscallId(id: int32): int32 {
         return match id {
             20 -> 291,
             21 -> 233,
@@ -162,7 +162,7 @@ class LinuxX64 {
         }
     }
 
-    private method syscall(out: NativeAssembly, id: int): string {
+    private method syscall(out: NativeAssembly, id: int32): string {
         let linux = syscallId(id)
         if linux < 0 { return "" }
         var code = "movq (%r15), %rdi\nmovq 8(%r15), %rsi\nmovq 16(%r15), %rdx\nmovq 24(%r15), %r10\nmovq 32(%r15), %r8\nmovq 40(%r15), %r9\n"
@@ -222,7 +222,7 @@ class LinuxX64 {
         return load(out,p[1],"%rax") + "testq %rax, %rax\n" + branch + " " + spelling(p[2])
     }
 
-    private method instruction(out: NativeAssembly, p: X64Token[], op: int, id: int): string {
+    private method instruction(out: NativeAssembly, p: X64Token[], op: int32, id: int32): string {
         return match op {
             0 -> load(out,p[2],"%rax") + save(out,p[1]), // mov
             1 -> load(out,p[2],"%rax") + save(out,p[1]), // movz

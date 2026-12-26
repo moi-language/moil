@@ -5,10 +5,10 @@ import moilang.library.binary.ByteBuffer
 // IP value with a family tag and sixteen octets. IPv4 uses the first four.
 // This representation avoids requiring class inheritance for the common type.
 public class IpAddress {
-    var family: int
-    var octets: int[]
+    var family: int32
+    var octets: int32[]
 
-    public method initializeV4(first: int, second: int, third: int, fourth: int): bool {
+    public method initializeV4(first: int32, second: int32, third: int32, fourth: int32): bool {
         if invalid(first) || invalid(second) || invalid(third) || invalid(fourth) { return false }
         family = 4
         octets = [first, second, third, fourth]
@@ -22,14 +22,14 @@ public class IpAddress {
         return true
     }
 
-    public method addressFamily(): int { return family }
-    public method byteCount(): int { return octets.len() }
-    public method byteAt(index: int): int {
+    public method addressFamily(): int32 { return family }
+    public method byteCount(): int32 { return octets.len() }
+    public method byteAt(index: int32): int32 {
         if index < 0 || index >= octets.len() { return -1 }
         return octets[index]
     }
 
-    private method invalid(value: int): bool { return value < 0 || value > 255 }
-    private method bufferCount(value: ByteBuffer): int { return value.count() }
+    private method invalid(value: int32): bool { return value < 0 || value > 255 }
+    private method bufferCount(value: ByteBuffer): int32 { return value.count() }
     private method bufferValid(value: ByteBuffer): bool { return value.isValid() }
 }

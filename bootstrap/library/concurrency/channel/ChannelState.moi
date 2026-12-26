@@ -9,13 +9,13 @@ import moilang.library.concurrency.channel.ChannelError
 public class ChannelState<T> {
     private var incoming: T[] = []
     private var outgoing: T[] = []
-    private var limit: int
+    private var limit: int32
     private var closed: bool = false
-    private var readers: int = 0
+    private var readers: int32 = 0
     private var producers: ChannelCount
     private var consumers: ChannelCount
 
-    public constructor(capacity: int) {
+    public constructor(capacity: int32) {
         producers = ChannelCount()
         consumers = ChannelCount()
         limit = capacity

@@ -10,10 +10,10 @@ public class LinearMap<K, V> : MutableMap<K, V>, Map<K, V> {
 
     public constructor() {}
 
-    public method count(): int { return keys.len() }
+    public method count(): int32 { return keys.len() }
     public method isEmpty(): bool { return keys.len() == 0 }
 
-    private method find(key: K): int {
+    private method find(key: K): int32 {
         var i = 0
         while i < keys.len() {
             if keys[i] == key { return i }

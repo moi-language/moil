@@ -4,13 +4,13 @@ import mois.compiler.runtime.bytesText
 
 // SHA-256 over raw source bytes. Mask additions to unsigned 32-bit words.
 class PackageDigest {
-    private method mask(): int { return (1 << 32) - 1 }
+    private method mask(): int32 { return (1 << 32) - 1 }
 
-    private method rotate(word: int, count: int): int {
+    private method rotate(word: int32, count: int32): int32 {
         return (word >> count) | ((word << (32 - count)) & mask())
     }
 
-    public method digest(source: int[]): string {
+    public method digest(source: int32[]): string {
         let constants = [
             1116352408,1899447441,(901839823 + (1 << 31)),(1773525925 + (1 << 31)),961987163,1508970993,(306152100 + (1 << 31)),(723279573 + (1 << 31)),
             (1476897432 + (1 << 31)),310598401,607225278,1426881987,1925078388,(14594558 + (1 << 31)),(467404455 + (1 << 31)),(1100738932 + (1 << 31)),
@@ -21,7 +21,7 @@ class PackageDigest {
             430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,
             1955562222,2024104815,(80246804 + (1 << 31)),(214368776 + (1 << 31)),(280952826 + (1 << 31)),(609250539 + (1 << 31)),(1056547831 + (1 << 31)),(1181841650 + (1 << 31))]
         var state = [1779033703,(996650629 + (1 << 31)),1013904242,(625997114 + (1 << 31)),1359893119,(453339276 + (1 << 31)),528734635,1541459225]
-        var data: int[] = []
+        var data: int32[] = []
         var index = 0
         while index < source.len() { data.push(source[index]); index = index + 1 }
         data.push(128)
@@ -33,7 +33,7 @@ class PackageDigest {
         }
         var offset = 0
         while offset < data.len() {
-            var words: int[] = []
+            var words: int32[] = []
             var round = 0
             while round < 16 {
                 let pos = offset + round * 4
@@ -74,7 +74,7 @@ class PackageDigest {
                 round = round + 1
             }
             let block = [a,b,c,d,e,f,g,h]
-            var next: int[] = []
+            var next: int32[] = []
             index = 0
             while index < 8 {
                 next.push((state[index] + block[index]) & mask())
@@ -83,7 +83,7 @@ class PackageDigest {
             state = next
             offset = offset + 64
         }
-        var result: int[] = []
+        var result: int32[] = []
         index = 0
         while index < 8 {
             shift = 28

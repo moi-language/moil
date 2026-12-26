@@ -3,13 +3,13 @@ package moilang.library.logging
 /// Named levels for Logger's integer threshold. Existing custom levels
 /// retain their original numeric severity in the structured output.
 public class LogLevel {
-    public static method trace(): int { return 0 }
-    public static method debug(): int { return 1 }
-    public static method info(): int { return 2 }
-    public static method warn(): int { return 3 }
-    public static method error(): int { return 4 }
+    public static method trace(): int32 { return 0 }
+    public static method debug(): int32 { return 1 }
+    public static method info(): int32 { return 2 }
+    public static method warn(): int32 { return 3 }
+    public static method error(): int32 { return 4 }
 
-    public static method name(level: int): string {
+    public static method name(level: int32): string {
         if level == LogLevel.trace() { return "TRACE" }
         if level == LogLevel.debug() { return "DEBUG" }
         if level == LogLevel.info() { return "INFO" }

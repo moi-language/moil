@@ -13,8 +13,8 @@ public class StringScanner {
 
     public constructor(input: string) { reader = StringReader(input) }
 
-    public method position(): int { return this.reader.position() }
-    public method errorOffset(): int { return this.reader.errorOffset() }
+    public method position(): int32 { return this.reader.position() }
+    public method errorOffset(): int32 { return this.reader.errorOffset() }
 
     /// Consume leading ASCII whitespace and the first separator after the word.
     public method nextWord(): string? {

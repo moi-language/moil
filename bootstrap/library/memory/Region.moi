@@ -12,8 +12,8 @@ public class Region<T> {
         entries.push(pointer)
         return pointer
     }
-    public method checkpoint(): int { return entries.len() }
-    public method restore(mark: int): bool {
+    public method checkpoint(): int32 { return entries.len() }
+    public method restore(mark: int32): bool {
         if mark < 0 || mark > entries.len() { return false }
         while entries.len() > mark {
             let entry: RegionPointer<T> = entries.pop()

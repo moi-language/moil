@@ -2,7 +2,7 @@ package moilang.library.automation
 
 /// Return zero to continue or a nonzero status to stop the workflow.
 public class Step<T> {
-    private var action: func(T) -> int
-    public constructor(operation: func(T) -> int) { action = operation }
-    public method execute(context: T): int { let invoke = action; return invoke(context) }
+    private var action: func(T) -> int32
+    public constructor(operation: func(T) -> int32) { action = operation }
+    public method execute(context: T): int32 { let invoke = action; return invoke(context) }
 }

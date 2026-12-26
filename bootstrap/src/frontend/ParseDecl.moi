@@ -16,7 +16,7 @@ import mois.compiler.core.scopeSamePackage
 import mois.compiler.core.spanEq
 import mois.compiler.core.tokenStart
 
-func parseBinding(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func parseBinding(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     if cx.failed != 0 { return -1 }
     // node 21 is a `var` binding, node 36 a `let` binding
     var bindingKind = 21
@@ -43,7 +43,7 @@ func parseBinding(src: int[], bg: CompilerState, cx: CompilerContext): int {
     return node(bg, bindingKind, ns, nl, init, declaredType)
 }
 
-func parseReturn(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func parseReturn(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     if cx.failed != 0 { return -1 }
     let retTok = cx.pos
     let ret_line = bg.tl[cx.pos]
@@ -68,14 +68,14 @@ func parseReturn(src: int[], bg: CompilerState, cx: CompilerContext): int {
     return node(bg, 23, 0, expr, -1, retTok)
 }
 
-func parseBody(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func parseBody(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     if atTok(bg, cx, DeclarationToken.OpenBrace) {
         return parseBlock(src, bg, cx)
     }
     return parseStmt(src, bg, cx)
 }
 
-func parseIf(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func parseIf(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     if cx.failed != 0 { return -1 }
     bump(cx)
     let saved = cx.no_struct
@@ -91,7 +91,7 @@ func parseIf(src: int[], bg: CompilerState, cx: CompilerContext): int {
     return node(bg, 24, 0, cond, th, el)
 }
 
-func parseWhile(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func parseWhile(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     if cx.failed != 0 { return -1 }
     bump(cx)
     let saved = cx.no_struct
@@ -102,7 +102,7 @@ func parseWhile(src: int[], bg: CompilerState, cx: CompilerContext): int {
     return node(bg, 25, 0, cond, body, -1)
 }
 
-func parseBlock(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func parseBlock(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     if cx.failed != 0 { return -1 }
     let opening = cx.pos
     expectTok(bg, cx, DeclarationToken.OpenBrace)
@@ -155,7 +155,7 @@ func parseBlock(src: int[], bg: CompilerState, cx: CompilerContext): int {
 
 // Records the statement's first line on every node it creates, so lowering
 // failures (MOISL3001) can report the statement instead of the last line.
-func parseStmt(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func parseStmt(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     let saved = bg.parse_line
     if cx.pos < bg.tl.len() { bg.parse_line = bg.tl[cx.pos] }
     let nd = parseStmtAt(src, bg, cx)
@@ -163,7 +163,7 @@ func parseStmt(src: int[], bg: CompilerState, cx: CompilerContext): int {
     return nd
 }
 
-func parseStmtAt(src: int[], bg: CompilerState, cx: CompilerContext): int {
+func parseStmtAt(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     if cx.failed != 0 { return -1 }
     let k = kindOf(bg, cx)
     // Contextual keyword. Keep ordinary identifiers named comptime legal.
@@ -198,7 +198,7 @@ func parseStmtAt(src: int[], bg: CompilerState, cx: CompilerContext): int {
     return node(bg, 20, 0, e, -1, -1)
 }
 
-func parseDotted(src: int[], bg: CompilerState, cx: CompilerContext): void {
+func parseDotted(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     expectTok(bg, cx, DeclarationToken.Identifier)
     var go = 1
     while go == 1 {
@@ -216,7 +216,7 @@ func parseDotted(src: int[], bg: CompilerState, cx: CompilerContext): void {
     acceptTok(bg, cx, DeclarationToken.Semicolon)
 }
 
-func parseStruct(src: int[], bg: CompilerState, cx: CompilerContext): void {
+func parseStruct(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     if cx.failed != 0 { return }
     bump(cx)
     if atTok(bg, cx, DeclarationToken.Identifier) == false {
@@ -289,12 +289,12 @@ func parseStruct(src: int[], bg: CompilerState, cx: CompilerContext): void {
     expectTok(bg, cx, DeclarationToken.CloseBrace)
 }
 
-func acceptsRestElement(element: int): bool {
+func acceptsRestElement(element: int32): bool {
     // Nested native arrays lack a distinct representation in the type arena.
     return element != 0 && element != -4 && isArrayType(element) == false
 }
 
-func parseParams(src: int[], bg: CompilerState, cx: CompilerContext, fi: int): int {
+func parseParams(src: int32[], bg: CompilerState, cx: CompilerContext, fi: int32): int32 {
     var arity = 0
     if atTok(bg, cx, DeclarationToken.CloseParen) {
         return 0
@@ -346,11 +346,11 @@ func parseParams(src: int[], bg: CompilerState, cx: CompilerContext, fi: int): i
     return arity
 }
 
-func parseFunc(src: int[], bg: CompilerState, cx: CompilerContext): void {
+func parseFunc(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     parseRoutine(src, bg, cx, false)
 }
 
-func parseRoutine(src: int[], bg: CompilerState, cx: CompilerContext, initializing: bool): void {
+func parseRoutine(src: int32[], bg: CompilerState, cx: CompilerContext, initializing: bool): void {
     if cx.failed != 0 { return }
     if initializing == false { bump(cx) }
     if atTok(bg, cx, DeclarationToken.Identifier) == false {
@@ -442,7 +442,7 @@ func parseRoutine(src: int[], bg: CompilerState, cx: CompilerContext, initializi
 // Register top-level type names before parsing signatures and bodies. A
 // project exposes all file declarations before parsing any function body.
 // Duplicate checks use the file package; lookup also checks explicit imports.
-func afterProcessor(bg: CompilerState, start: int): int {
+func afterProcessor(bg: CompilerState, start: int32): int32 {
     var i = 0
     while i < bg.processorRanges.len() {
         if bg.processorRanges[i] == start { return bg.processorRanges[i + 1] }
@@ -451,7 +451,7 @@ func afterProcessor(bg: CompilerState, start: int): int {
     return start
 }
 
-func predeclareTypes(src: int[], bg: CompilerState, cx: CompilerContext): void {
+func predeclareTypes(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     var depth = 0
     var index = 0
     while index < bg.tk.len() {
@@ -512,7 +512,7 @@ func predeclareTypes(src: int[], bg: CompilerState, cx: CompilerContext): void {
     }
 }
 
-func parseFile(src: int[], bg: CompilerState, cx: CompilerContext): void {
+func parseFile(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     cx.phase = 2
     predeclareTypes(src, bg, cx)
     while cx.failed == 0 && cx.pos < bg.tk.len() {
@@ -528,7 +528,7 @@ func parseFile(src: int[], bg: CompilerState, cx: CompilerContext): void {
     }
 }
 
-func parseFileDeclarations(src: int[], bg: CompilerState, cx: CompilerContext): void {
+func parseFileDeclarations(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     if atTok(bg, cx, DeclarationToken.Package) {
         let origin = cx.pos
         bump(cx)

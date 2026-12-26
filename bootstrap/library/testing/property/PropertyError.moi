@@ -5,16 +5,16 @@ import moilang.library.testing.property.PropertyErrorKind
 /// The input is the failing zero-based index, or the invalid argument.
 public class PropertyError : Error {
     private var reason: PropertyErrorKind
-    private var input: int
+    private var input: int32
 
-    public constructor(kind: PropertyErrorKind, value: int) {
+    public constructor(kind: PropertyErrorKind, value: int32) {
         reason = kind
         input = value
     }
 
-    public method argument(): int { return input }
+    public method argument(): int32 { return input }
     public method kind(): PropertyErrorKind { return reason }
-    public method code(): int {
+    public method code(): int32 {
         return match reason {
             PropertyErrorKind.InvalidCount -> 1,
             PropertyErrorKind.InvalidIndex -> 2,

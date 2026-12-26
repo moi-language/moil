@@ -10,7 +10,7 @@ import moilang.library.memory.pointer.EchoPointer
 // Removing the last payload leaves only the control data for observers.
 public class OrbitPointer<T> {
     private var slot: T[]
-    private var counts: int[]
+    private var counts: int32[]
     private var active: bool
 
     public static method new<U>(initial: U): OrbitPointer<U> {
@@ -20,8 +20,8 @@ public class OrbitPointer<T> {
     }
 
     public method read(): T { return slot[0] }
-    public method ownerCount(): int { return counts[0] }
-    public method observerCount(): int { return counts[1] }
+    public method ownerCount(): int32 { return counts[0] }
+    public method observerCount(): int32 { return counts[1] }
     public method isExclusive(): bool { return active && counts[0] == 1 }
 
     public method share(): OrbitPointer<T> {

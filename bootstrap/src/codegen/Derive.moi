@@ -12,13 +12,13 @@ import mois.compiler.core.sourceWord
 import mois.compiler.core.spanEq
 import mois.compiler.core.substituteGenericType
 
-func derivedSource(src: int[], bg: CompilerState, index: int): int {
+func derivedSource(src: int32[], bg: CompilerState, index: int32): int32 {
     let name = macroArgument(src,bg,index)
     let stop = macroId(src,name,bg.macroEnds[index])
     return findStruct(src,bg,name,stop - name)
 }
 
-func derivedField(src: int[], bg: CompilerState, owner: int, key: int): int {
+func derivedField(src: int32[], bg: CompilerState, owner: int32, key: int32): int32 {
     var f = 0
     var found = -1
     while f < bg.fd_st.len() {
@@ -31,8 +31,8 @@ func derivedField(src: int[], bg: CompilerState, owner: int, key: int): int {
     return found
 }
 
-func derivedType(bg: CompilerState, owner: int, like: int): int {
-    var args: int[] = []
+func derivedType(bg: CompilerState, owner: int32, like: int32): int32 {
+    var args: int32[] = []
     var i = 0
     while i < genericTypeArgCount(bg,like) {
         args.push(genericTypeArg(bg,like,i))
@@ -43,7 +43,7 @@ func derivedType(bg: CompilerState, owner: int, like: int): int {
 }
 
 // Open generic declarations must forward the destination parameters in order.
-func derivedParameters(src: int[], bg: CompilerState, owner: int, index: int): bool {
+func derivedParameters(src: int32[], bg: CompilerState, owner: int32, index: int32): bool {
     let end = bg.macroEnds[index] - 1
     var arg = macroSpace(src,macroId(src,macroArgument(src,bg,index),end),end)
     if arg == end { return true }
@@ -66,7 +66,7 @@ func derivedParameters(src: int[], bg: CompilerState, owner: int, index: int): b
     return count > 0 && arg == end - 1 && src[arg] == 62
 }
 
-func validateMapping(src: int[], bg: CompilerState, cx: CompilerContext, owner: int, index: int): void {
+func validateMapping(src: int32[], bg: CompilerState, cx: CompilerContext, owner: int32, index: int32): void {
     let source = derivedSource(src,bg,index)
     let at = bg.annotationStarts[index]
     if source < 0 || source == owner || bg.st_kind[source] > 1 || bg.st_kind[owner] > 1 ||
@@ -75,7 +75,7 @@ func validateMapping(src: int[], bg: CompilerState, cx: CompilerContext, owner: 
         typeFail(src,cx,64,at)
         return
     }
-    var parameters: int[] = []
+    var parameters: int32[] = []
     var i = 0
     while i < bg.tp_scope.len() {
         if bg.tp_scope[i] == owner { parameters.push(bg.tp_ty[i]) }
@@ -107,7 +107,7 @@ func validateMapping(src: int[], bg: CompilerState, cx: CompilerContext, owner: 
 
 // Conservative proof for a custom implicit wrapper. Only a single return
 // of Destination(parameter) with a positional, exact field is effect-free.
-func pureWrapper(src: int[], bg: CompilerState, fn: int): bool {
+func pureWrapper(src: int32[], bg: CompilerState, fn: int32): bool {
     let owner = bg.fn_own[fn]
     if classConstructor(bg,owner) >= 0 || bg.fn_return_ty[fn] != owner + 1 { return false }
     let body = bg.fn_body[fn]
@@ -134,7 +134,7 @@ func pureWrapper(src: int[], bg: CompilerState, fn: int): bool {
     return count == 1 && taskSnapshotSafe(src,bg,bg.par_ty[p]) && taskSnapshotSafe(src,bg,owner + 1)
 }
 
-public func validateDerivations(src: int[], bg: CompilerState, cx: CompilerContext): void {
+public func validateDerivations(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     var owner = 0
     while owner < bg.st_ns.len() && cx.failed == 0 {
         let name = bg.st_ns[owner]
@@ -145,8 +145,8 @@ public func validateDerivations(src: int[], bg: CompilerState, cx: CompilerConte
         let encode = both || macroAt(src,bg,name,"Encode") >= 0
         let decode = both || macroAt(src,bg,name,"Decode") >= 0 || mapping >= 0
         if encode || decode {
-            var outgoing: int[] = []
-            var incoming: int[] = []
+            var outgoing: int32[] = []
+            var incoming: int32[] = []
             var f = 0
             while f < bg.fd_st.len() {
                 if bg.fd_st[f] == owner {
@@ -183,7 +183,7 @@ public func validateDerivations(src: int[], bg: CompilerState, cx: CompilerConte
     }
 }
 
-func emitMapping(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, ty: int, index: int, at: int): void {
+func emitMapping(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, ty: int32, index: int32, at: int32): void {
     let owner = genericTypeBase(bg,ty)
     let source = derivedSource(src,bg,index)
     if cx.expr_ty != derivedType(bg,source,ty) || genericTypeArgCount(bg,ty) != bg.st_tp_count[owner] ||
@@ -220,7 +220,7 @@ func emitMapping(src: int[], bg: CompilerState, cx: CompilerContext, code: Stack
     cx.expr_ty = ty
 }
 
-func emitImplicit(src: int[], bg: CompilerState, cx: CompilerContext, code: StackPlan, ty: int, at: int): void {
+func emitImplicit(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, ty: int32, at: int32): void {
     if cx.failed != 0 || ty <= 0 || ty == cx.expr_ty || bg.macroTargets.len() == 0 { return }
     let owner = genericTypeBase(bg,ty)
     if owner < 0 || owner >= bg.st_ns.len() || cx.expr_ty == 0 { return }

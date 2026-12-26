@@ -18,14 +18,11 @@ func tokenCases(checks: Assertions): void {
     checks.assertTrue(result.isSuccess())
     let tokens = result.valueOr([])
     if !checks.assertEqual(14, tokens.len()) { return }
-    let key = tokens[1]
-    let number = tokens[6]
-    let nextKey = tokens[10]
-    checks.assertEqual("key", key.kind())
-    checks.assertEqual("number", number.kind())
-    checks.assertEqual(1, key.start())
-    checks.assertEqual(4, key.end())
-    checks.assertEqual("key", nextKey.kind())
+    checks.assertEqual("key", tokens[1].kind())
+    checks.assertEqual("number", tokens[6].kind())
+    checks.assertEqual(1, tokens[1].start())
+    checks.assertEqual(4, tokens[1].end())
+    checks.assertEqual("key", tokens[10].kind())
     let writer = JsonWriter()
     writer.initialize()
     writer.writeString([34, 92, 0, 10, 195, 169])

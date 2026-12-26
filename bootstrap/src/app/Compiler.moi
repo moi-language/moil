@@ -26,7 +26,7 @@ import mois.compiler.vm.runImage
 import mois.compiler.vm.validateImage
 // Run mode is recognized by the MlBC magic of the first argument. The
 // second argument is the reserved word `run`; the rest belong to the program.
-func isImageBytes(data: int[]): bool {
+func isImageBytes(data: int32[]): bool {
     if data.len() < 4 { return false }
     return (data[0] == 77 && data[1] == 76 && data[2] == 66 && data[3] == 67) ||
         (data[0] == 83 && data[1] == 78 && data[2] == 66 && data[3] == 67)
@@ -90,7 +90,7 @@ func printUsage(): void {
 // of the target triple, 0 when none is given (default target), or -2 for
 // a malformed command line. Accepted forms:
 //   native | native <triple> | native --target <triple> | --target <triple>
-func nativeTargetIndex(resolver: NativeTargetResolver, argc: int): int {
+func nativeTargetIndex(resolver: NativeTargetResolver, argc: int32): int32 {
     let mode = resolver.optionKind(textBytes(Runtime.argument(2)))
     if mode == 1 {
         if argc == 3 { return 0 }
@@ -104,7 +104,7 @@ func nativeTargetIndex(resolver: NativeTargetResolver, argc: int): int {
 
 // The installed launcher provides a private staging directory and copies
 // its own executable. Only a validated image can become a runnable bundle.
-func stageBundle(path: string, directory: string): int {
+func stageBundle(path: string, directory: string): int32 {
     let image = readSource(path)
     if validateImage(image) == 0 {
         Console.printline("invalid or unsupported bytecode for this VM")
@@ -124,8 +124,8 @@ func stageBundle(path: string, directory: string): int {
     return 1
 }
 
-func reportIrCoverage(path: string): int {
-    var image: int[] = []
+func reportIrCoverage(path: string): int32 {
+    var image: int32[] = []
     let coverage = EmissionCoverage(0, 0, 0, -1, 0)
     if measureEmission(readSource(path), image, coverage) != 0 { return 2 }
     if validateImage(image) == 0 { return 2 }
@@ -142,7 +142,7 @@ func reportIrCoverage(path: string): int {
     return 0
 }
 
-func compilerMain(): int {
+func compilerMain(): int32 {
     let argc = cliArgumentCount()
     let resolver = NativeTargetResolver()
     let project = ProjectCommand()
@@ -155,7 +155,7 @@ func compilerMain(): int {
     if option == 3 && argc == 1 { return project.selfBuild() }
     if option == 14 {
         if argc != 3 { printUsage(); return 2 }
-        var legacyImage: int[] = []
+        var legacyImage: int32[] = []
         if compileLegacy(readSource(Runtime.argument(1)), legacyImage) != 0 { return 1 }
         if validateImage(legacyImage) == 0 { return 1 }
         writeImageFile(Runtime.argument(2), legacyImage)
@@ -199,8 +199,8 @@ func compilerMain(): int {
         let command = AnalysisCommand()
         return command.run(Runtime.argument(1), schemaVersion)
     }
-    var nativeImage: int[] = []
-    var wasmRoles: int[] = []
+    var nativeImage: int32[] = []
+    var wasmRoles: int32[] = []
     let assembly = AssemblyRequest(0, "", nativeImage, wasmRoles)
     let projectStatus = project.dispatch(resolver, argc, assembly)
     if projectStatus == 0 && assembly.targetKind < 0 {
@@ -219,7 +219,7 @@ func compilerMain(): int {
         Console.printline("valid SnBC image")
         return 0
     }
-    var src: int[] = []
+    var src: int32[] = []
     var userEnd = 0
     src = readSource(sourcePath())
     if isImageBytes(src) {
@@ -227,8 +227,8 @@ func compilerMain(): int {
     }
     userEnd = src.len()
     if argc >= 3 && appendNativeRuntime(src, runtimeFiles(), true) == false { return 1 }
-    var image: int[] = []
-    var failure: int[] = []
+    var image: int32[] = []
+    var failure: int32[] = []
     let analysis = AnalysisResult()
     // Joined native self-builds have no project manifest.
     let mode = textBytes(Runtime.environment("MOIS_NATIVE_SELF_BUILD"))
@@ -260,7 +260,7 @@ func compilerMain(): int {
     return 0
 }
 
-func emitAssembly(image: int[], destination: string, targetKind: int): int {
+func emitAssembly(image: int32[], destination: string, targetKind: int32): int32 {
     let backend = NativeBackend()
     let unsupported = backend.emit(image, destination, targetKind)
     if unsupported == -2 { Console.printline("unsupported target instruction"); return 1 }

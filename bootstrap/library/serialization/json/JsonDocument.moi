@@ -14,15 +14,15 @@ import moilang.library.text.utf16.Utf16
 
 /// Shared token index. Callers retain the bytes unchanged while using it.
 public class JsonDocument {
-    private var bytes: int[]
+    private var bytes: int32[]
     private var tokens: JsonToken[] = []
-    private var ends: int[] = []
+    private var ends: int32[] = []
     private var keys: string[] = []
-    private var problem: int = -1
-    private var line: int = 1
+    private var problem: int32 = -1
+    private var line: int32 = 1
     private var reason: string = ""
 
-    public constructor(data: int[]) {
+    public constructor(data: int32[]) {
         let parser = JsonReader(1048576, 64)
         let parsed = parser.parse(data)
         bytes = data
@@ -40,7 +40,7 @@ public class JsonDocument {
 
     private method indexValues(values: JsonToken[]): void {
         tokens = values
-        var stack: int[] = []
+        var stack: int32[] = []
         var i = 0
         while i < tokens.len() {
             let kind = tokens[i].kind()
@@ -77,14 +77,14 @@ public class JsonDocument {
     public method canBuild(): bool { return problem < 0 }
     public method error(): DecodingError { return DecodingError(problem, line, reason) }
 
-    private method reject(pos: int, message: string): void {
+    private method reject(pos: int32, message: string): void {
         let failure = diagnostic(pos, message)
         reason = failure.reason
         problem = failure.offset
         line = failure.line
     }
 
-    public method diagnostic(index: int, message: string): DecodingError {
+    public method diagnostic(index: int32, message: string): DecodingError {
         var offset = bytes.len()
         if index >= 0 && index < tokens.len() { offset = tokens[index].start() }
         var row = 1
@@ -96,44 +96,44 @@ public class JsonDocument {
         return DecodingError(offset, row, message)
     }
 
-    public method count(): int { return tokens.len() }
+    public method count(): int32 { return tokens.len() }
 
-    public method kindAt(index: int): string {
+    public method kindAt(index: int32): string {
         if !canBuild() || index < 0 || index >= tokens.len() { return "" }
         return tokens[index].kind()
     }
 
-    public method after(index: int): int {
+    public method after(index: int32): int32 {
         if index < 0 || index >= ends.len() { return -1 }
         return ends[index]
     }
 
-    public method keyAt(index: int): string {
+    public method keyAt(index: int32): string {
         if index < 0 || index >= keys.len() { return "" }
         return keys[index]
     }
 
-    public method stringAt(index: int): string {
+    public method stringAt(index: int32): string {
         if kindAt(index) != "string" { return "" }
         return unquote(tokens[index])
     }
 
-    public method rawAt(index: int): string {
+    public method rawAt(index: int32): string {
         if !canBuild() || index < 0 || index >= ends.len() { return "" }
-        var result: int[] = []
+        var result: int32[] = []
         var i = tokens[index].start()
         let end = tokens[ends[index] - 1].end()
         while i < end { result.push(bytes[i]); i = i + 1 }
         return bytesText(result)
     }
 
-    public method integerAt(index: int, width: int, unsigned: bool): Result<int, TextError> {
+    public method integerAt(index: int32, width: int32, unsigned: bool): Result<int32, TextError> {
         let parser = IntegerParser()
         if kindAt(index) != "number" { return Failure(TextError(3, 0, "expected integer")) }
         return parser.parseSpan(bytes, tokens[index].start(), tokens[index].end(), width, unsigned)
     }
 
-    private method hexUnit(index: int): int {
+    private method hexUnit(index: int32): int32 {
         let hex = HexDigit()
         var value = 0
         var i = index
@@ -144,7 +144,7 @@ public class JsonDocument {
     // The scanner already checked escape lengths and surrogate pairing.
     private method unquote(token: JsonToken): string {
         let encoder = Utf8Encoder()
-        var output: int[] = []
+        var output: int32[] = []
         var i = token.start() + 1
         while i < token.end() - 1 {
             let c = bytes[i]

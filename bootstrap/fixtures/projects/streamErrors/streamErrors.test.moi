@@ -34,13 +34,27 @@ func propagate<T>(transfer: StreamCopy<T>): Result<int, StreamError> {
     return Success<int>(progress)
 }
 
+func memoryReader(stream: MemoryStream): Reader<int32> {
+    let reader: Reader<int32> = stream
+    return reader
+}
+
+func probeReader(probe: ReadProbe): Reader<int32> {
+    let reader: Reader<int32> = probe
+    return reader
+}
+
+func probeWriter(probe: WriteProbe): Writer<int32> {
+    let writer: Writer<int32> = probe
+    return writer
+}
+
 func guardBuffer(checks: Assertions): void {
     let source = MemoryStream(1)
     checks.assertTrue(source.writeByte(42))
-    let input: Reader<int> = source
     let output: Writer<int> = MemoryStream(1)
     var empty: int[] = []
-    let transfer = StreamCopy<int>(input, output, empty)
+    let transfer = StreamCopy<int32>(memoryReader(source), output, empty)
     let failed = propagate<int>(transfer)
     checks.assertFailureCode(1, failed)
     checks.assertFailureWhere(failed, e -> e.message() == "invalid stream scratch buffer")
@@ -50,9 +64,8 @@ func guardBuffer(checks: Assertions): void {
 
 func readErrors(checks: Assertions): void {
     let probe = ReadProbe(-2)
-    let input: Reader<int> = probe
     let output: Writer<int> = MemoryStream(1)
-    let transfer = StreamCopy<int>(input, output, [0])
+    let transfer = StreamCopy<int32>(probeReader(probe), output, [0])
     let failed = transfer.pumpResult()
     checks.assertFailureCode(2, failed)
     checks.assertFailureWhere(failed, e -> e.message() == "stream read failed")
@@ -70,9 +83,8 @@ func retrySuffix(checks: Assertions): void {
     checks.assertEqual(2, source.writeBlock([41, 42], 0, 2))
     let sink = WriteProbe(1)
     let input: Reader<int> = source
-    let output: Writer<int> = sink
     let scratch = [0, 0]
-    let transfer = StreamCopy<int>(input, output, scratch)
+    let transfer = StreamCopy<int32>(input, probeWriter(sink), scratch)
     checks.assertEqual(1, transfer.pumpResult().valueOr(-2))
     checks.assertEqual(41, sink.last)
     sink.status = -2

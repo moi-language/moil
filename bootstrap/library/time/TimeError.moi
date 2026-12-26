@@ -3,6 +3,6 @@ import moilang.library.core.Error
 
 public class TimeError : Error {
     public constructor() {}
-    public method code(): int { return 1 }
+    public method code(): int32 { return 1 }
     public method message(): string { return "millisecond overflow" }
 }
