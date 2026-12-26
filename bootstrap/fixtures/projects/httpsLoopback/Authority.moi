@@ -1,0 +1,20 @@
+package example
+import moilang.library.net.http.HttpClient
+import moilang.library.net.result.NetworkError
+
+// An explicit empty CA path stops before launching curl. Valid URLs reach
+// configuration error 6. Invalid authorities must fail earlier with code 1.
+func main(): int {
+    let client = HttpClient.withCaFile("")
+    let valid = ["localhost", "example.test:65535", "127.0.0.1:1", "[::1]", "[2001:db8::1]:443", "[::ffff:192.0.2.1]"]
+    let invalid = ["", ":443", "a@", "user@host", "a..b", "-a", "b-", "a%40b", "x:", "x:0", "x:65536", "x:+1", "a:1:2", "127.1", "01.2.3.4", "256.1.2.3", "0x7f000001", "2130706433", "::1", "[]", "[:::]", "[::1]x", "[::1", "[1::2::3]", "[1:2:3:4:5:6:7:8:9]"]
+    for host in valid {
+        let failure = client.get("https://" + host + "/path?x=@").errorOr(NetworkError(0, ""))
+        if failure.errorCode() != 6 { return 1 }
+    }
+    for host in invalid {
+        let failure = client.get("https://" + host + "/").errorOr(NetworkError(0, ""))
+        if failure.errorCode() != 1 { return 2 }
+    }
+    return 42
+}

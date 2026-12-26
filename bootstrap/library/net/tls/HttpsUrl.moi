@@ -1,0 +1,117 @@
+package moilang.library.net.tls
+import moilang.library.text.Strings
+
+// Validate the exact ASCII authority passed to the provider. Reject legacy
+// numeric IPv4 spellings that different resolvers may interpret differently.
+class HttpsUrl {
+    private method digit(b: int): bool { return b >= 48 && b <= 57 }
+    private method hex(b: int): bool {
+        return digit(b) || b >= 65 && b <= 70 || b >= 97 && b <= 102
+    }
+
+    private method ipv4(data: int[], start: int, end: int): bool {
+        var i = start
+        var parts = 0
+        while i < end {
+            let first = i
+            var value = 0
+            while i < end && digit(data[i]) {
+                value = value * 10 + data[i] - 48
+                if value > 255 || i > first && data[first] == 48 { return false }
+                i = i + 1
+            }
+            if first == i { return false }
+            parts = parts + 1
+            if i == end { return parts == 4 }
+            if data[i] != 46 { return false }
+            i = i + 1
+        }
+        return false
+    }
+
+    private method ipv6(data: int[], start: int, end: int): bool {
+        var i = start
+        var groups = 0
+        var compressed = false
+        if i + 1 < end && data[i] == 58 && data[i + 1] == 58 {
+            compressed = true
+            i = i + 2
+        }
+        while i < end {
+            let first = i
+            while i < end && hex(data[i]) { i = i + 1 }
+            if i == first || i - first > 4 { return false }
+            if i < end && data[i] == 46 {
+                if !ipv4(data, first, end) { return false }
+                groups = groups + 2
+                break
+            }
+            groups = groups + 1
+            if i < end {
+                if data[i] != 58 || i + 1 == end { return false }
+                i = i + 1
+                if data[i] == 58 {
+                    if compressed { return false }
+                    compressed = true
+                    i = i + 1
+                }
+            }
+        }
+        if compressed { return groups < 8 }
+        return groups == 8
+    }
+
+    private method hostname(data: int[], end: int): bool {
+        if end <= 8 || end - 8 > 253 || data[end - 1] == 46 { return false }
+        var i = 8
+        var numeric = true
+        while i < end {
+            let first = i
+            let hexadecimal = i + 2 < end && data[i] == 48 && (data[i + 1] == 120 || data[i + 1] == 88)
+            while i < end && data[i] != 46 {
+                let b = data[i]
+                if !digit(b) && !(b >= 65 && b <= 90) && !(b >= 97 && b <= 122) && b != 45 { return false }
+                if hexadecimal {
+                    if i >= first + 2 && !hex(b) { numeric = false }
+                } else if !digit(b) { numeric = false }
+                i = i + 1
+            }
+            if i == first || i - first > 63 || data[first] == 45 || data[i - 1] == 45 { return false }
+            i = i + 1
+        }
+        return !numeric || ipv4(data, 8, end)
+    }
+
+    public method valid(url: string): bool {
+        if !Strings.startsWith(url, "https://") { return false }
+        let data = textBytes(url)
+        if data.len() <= 8 || data.len() > 8192 { return false }
+        var end = data.len()
+        var i = 8
+        while i < data.len() {
+            let b = data[i]
+            if b <= 32 || b >= 127 || b == 92 || b == 35 { return false }
+            if end == data.len() && (b == 47 || b == 63) { end = i }
+            i = i + 1
+        }
+        i = 8
+        if data[i] == 91 {
+            while i < end && data[i] != 93 { i = i + 1 }
+            if i == end || !ipv6(data, 9, i) { return false }
+            i = i + 1
+        } else {
+            while i < end && data[i] != 58 { i = i + 1 }
+            if !hostname(data, i) { return false }
+        }
+        if i == end { return true }
+        if data[i] != 58 || end - i > 6 { return false }
+        i = i + 1
+        var port = 0
+        while i < end {
+            if !digit(data[i]) { return false }
+            port = port * 10 + data[i] - 48
+            i = i + 1
+        }
+        return port > 0 && port <= 65535
+    }
+}

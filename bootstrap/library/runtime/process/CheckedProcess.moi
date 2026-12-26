@@ -116,6 +116,9 @@ public class CheckedProcess {
         let response = registryIO(bytesText(header) + bytesText(command) + input)
         let data = textBytes(response)
         if data.len() == 0 { return Failure<ProcessError>(ProcessError(5)) }
+        if data.len() == 2 && data[1] == 11 && data[0] > 0 {
+            return Failure<ProcessError>(ProcessError.exited(data[0]))
+        }
         return decode(data)
     }
 

@@ -6,6 +6,15 @@ import moilang.library.runtime.process.ProcessErrorKind
 /// Errors never include argument contents or environment values.
 public class ProcessError {
     private var kind: int
+    private var childStatus: int = -1
+
+    /// Nonzero exit from a captured program, or -1 when unavailable.
+    public method exitCode(): int { return childStatus }
+    public static method exited(status: int): ProcessError {
+        let error = ProcessError(11)
+        error.childStatus = status
+        return error
+    }
 
     public constructor(reason: int) { kind = reason }
     public method reason(): ProcessErrorKind {

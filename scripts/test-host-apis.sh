@@ -34,6 +34,7 @@ unset MOIS_MODULE_MANIFEST
 if "$compiler" "$root/visibility/InvalidHost.moi" "$tmp/host.mlbc" > "$tmp/error" 2>&1; then exit 1; fi
 grep -F 'error[MOISL3001]' "$tmp/error"
 test ! -e "$tmp/host.mlbc"
+expect42 "$compiler" run "$root/httpsLoopback/Authority.moi"
 expect42 "$compiler" run "$root/databaseContracts/Main.moi"
 expect42 "$compiler" run "$root/databaseDrivers/Main.moi"
 expect42 "$compiler" run "$root/numbers64/Main.moi"
@@ -61,22 +62,5 @@ done
 (
     cd "$tmp"
     for test in loopbackPeers checkedIo databaseContracts databaseDrivers numbers64 primitive64 primitiveWide; do expect42 timeout 20 "./$test"; done
-    # Run in a disposable test environment with an isolated trust store.
-    # The HTTPS test server is only reachable over the loopback interface.
-    openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \
-        -subj /CN=localhost -addext subjectAltName=DNS:localhost 2>/dev/null
-    node -e '
-      const fs = require("node:fs");
-      const options = {key: fs.readFileSync("key.pem"), cert: fs.readFileSync("cert.pem")};
-      require("node:https").createServer(options, (request, response) => {
-        response.writeHead(request.url === "/" ? 200 : 404);
-        response.end(request.url === "/" ? "moi" : "missing");
-      }).listen(19443, "127.0.0.1", () => fs.writeFileSync("ready", ""));
-    ' &
-    server=$!
-    trap 'kill "$server" 2>/dev/null || true' EXIT
-    for i in {1..50}; do [[ -f ready ]] && break; sleep .1; done
-    test -f ready
-    export CURL_CA_BUNDLE="$PWD/cert.pem"
-    expect42 timeout 50 ./httpsLoopback
+    bash "$OLDPWD/scripts/test-https-loopback.sh"
 )

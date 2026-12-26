@@ -4,12 +4,14 @@ package mois.runtime
 // drains stdout while a separate writer feeds stdin. A broken pipe therefore
 // terminates at most the writer, even when the child exits before reading.
 class HostCapture {
-    private static method waitSuccess(child: int, scratch: int): bool {
-        if child <= 0 { return false }
+    private static method waitStatus(child: int, scratch: int): int {
+        if child <= 0 { return -1 }
         Primitive.store(scratch, 0)
         var waited = System.registry(7, child, scratch, 0)
         while waited == -4 { waited = System.registry(7, child, scratch, 0) }
-        return waited == child && Primitive.load(scratch) == 0
+        let status = Primitive.load(scratch)
+        if waited != child || (status & 127) != 0 { return -1 }
+        return (status >> 8) & 255
     }
 
     private static method collect(descriptor: int): int {
@@ -31,7 +33,7 @@ class HostCapture {
     }
 
     // Own both pipes. Return an owned text on success or zero on failure.
-    private static method exchange(args: int, data: int, size: int, pipes: int): int {
+    private static method exchange(args: int, data: int, size: int, pipes: int, exitSlot: int): int {
         let input = Primitive.load(pipes)
         let reader = input & ((1 << 32) - 1)
         let writer = input >> 32
@@ -73,18 +75,23 @@ class HostCapture {
         var answer = 0
         if child > 0 { answer = HostCapture.collect(response) }
         System.close(response)
-        let exited = HostCapture.waitSuccess(child, pipes)
-        let sent = size == 0 || HostCapture.waitSuccess(feeder, pipes)
-        if exited && sent { return answer }
+        let status = HostCapture.waitStatus(child, pipes)
+        let sent = size == 0 || HostCapture.waitStatus(feeder, pipes) == 0
+        if status == 0 && sent { return answer }
+        if exitSlot != 0 && status > 0 && sent && answer != 0 { Primitive.store(exitSlot, status) }
         if answer != 0 { Heap.free(answer) }
         return 0
     }
 
     public static method invoke(args: int, data: int, size: int): int {
+        return HostCapture.invokeChecked(args, data, size, 0)
+    }
+
+    private static method invokeChecked(args: int, data: int, size: int, exitSlot: int): int {
         let pipes = Heap.allocate(16)
         var result = 0
         if System.registry(3, pipes, 0, 0) == 0 {
-            result = HostCapture.exchange(args, data, size, pipes)
+            result = HostCapture.exchange(args, data, size, pipes, exitSlot)
         }
         Heap.free(pipes)
         return result
@@ -108,10 +115,22 @@ class HostCapture {
         Heap.copyBytes(raw, request + 13, count)
         Primitive.storeByte(raw + count, 0)
         let args = Host.programArguments(raw, count)
-        let result = HostCapture.invoke(args, request + 13 + count, length - 5 - count)
+        let exitSlot = Heap.allocate(8)
+        Primitive.store(exitSlot, 0)
+        let result = HostCapture.invokeChecked(args, request + 13 + count, length - 5 - count, exitSlot)
+        let exitCode = Primitive.load(exitSlot)
+        Heap.free(exitSlot)
         Heap.free(args)
         Heap.free(raw)
         if result == 0 {
+            // Preserve the trailing failure status for older capture readers.
+            // Discard all stdout on failure, including partial transfers.
+            if exitCode > 0 {
+                let failure = Text.create(2)
+                Primitive.storeByte(failure + 8, exitCode)
+                Primitive.storeByte(failure + 9, 11)
+                return failure
+            }
             let error = Text.create(1)
             Primitive.storeByte(error + 8, 11)
             return error

@@ -8,8 +8,19 @@ import moilang.library.core.Failure
 
 /// Bounded UTF-8 HTTPS GET. Inspect the returned status even on success.
 public class HttpClient {
+    private var caFile: string = ""
+    private var customTrust: bool = false
+
+    public static method withCaFile(path: string): HttpClient {
+        let client = HttpClient()
+        client.caFile = path
+        client.customTrust = true
+        return client
+    }
+
     public method get(url: string): Result<HttpTextResponse, NetworkError> {
-        let tls = TlsClient()
+        var tls = TlsClient()
+        if customTrust { tls = TlsClient.withCaFile(caFile) }
         let response = tls.getWithStatus(url)!
         var bytes = textBytes(response)
         let units = bytes.pop()

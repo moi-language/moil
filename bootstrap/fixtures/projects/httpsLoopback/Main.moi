@@ -1,15 +1,38 @@
 package example
 import moilang.library.net.http.HttpClient
 import moilang.library.net.http.HttpTextResponse
+import moilang.library.net.result.NetworkError
 
-// Run with the test CA trusted and a server certificate for localhost only.
+func failureCode(client: HttpClient, url: string): int {
+    let error = client.get(url).errorOr(NetworkError(0, ""))
+    return error.errorCode()
+}
+
+// Each client selects its own root. Neither test root is installed globally.
 func main(): int {
-    let client = HttpClient()
+    let client = HttpClient.withCaFile("root.pem")
+    let system = HttpClient()
+    let otherRoot = HttpClient.withCaFile("other.pem")
+    let url = "https://localhost:19443/"
+    if failureCode(system, url) != 5 { return 4 }
+    if failureCode(otherRoot, url) != 5 { return 5 }
+    if failureCode(HttpClient.withCaFile("missing.pem"), url) != 6 { return 6 }
+    if failureCode(HttpClient.withCaFile(""), url) != 6 { return 7 }
+    if failureCode(HttpClient.withCaFile("invalid.pem"), url) != 6 { return 8 }
+    if failureCode(client, "https://localhost:19444/") != 5 { return 9 }
+    if failureCode(client, "https://localhost:19445/") != 9 { return 10 }
+    if failureCode(client, "https://127.0.0.1:19446/") != 8 { return 11 }
     let failure = HttpTextResponse(0, "")
     let ok = client.get("https://localhost:19443/").valueOr(failure)
     if ok.status != 200 || !ok.successful() || ok.body != "moi" { return 1 }
     let other = client.get("https://localhost:19443/other").valueOr(failure)
     if other.status != 404 || other.successful() || other.body != "missing" { return 2 }
-    if client.get("https://127.0.0.1:19443/").isSuccess() { return 3 }
+    if failureCode(client, "https://127.0.0.1:19443/") != 5 { return 3 }
+    if failureCode(system, url) != 5 || failureCode(otherRoot, url) != 5 { return 12 }
+    if !client.get(url).isSuccess() { return 13 }
+    let second = "https://localhost:19447/"
+    if !system.get(second).isSuccess() || !otherRoot.get(second).isSuccess() { return 14 }
+    if failureCode(client, second) != 5 { return 15 }
+    if failureCode(client, "https://localhost:19448/") != 7 { return 16 }
     return 42
 }

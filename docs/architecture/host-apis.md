@@ -60,18 +60,37 @@ HttpClient.get accepts an ASCII HTTPS URL and returns a typed result with
 a UTF-8 body up to 1 MiB and a numeric HTTP status. A 404 is a successful
 exchange. Check successful() for the 2xx range. NetworkError codes 1–4
 mean invalid URL, provider or capture failure, invalid response length
-and invalid status. Use trusted destinations. URLs are visible in process
+and invalid status. When the provider supplies an exit status, codes 5?9
+identify certificate or hostname rejection, invalid CA file, timeout,
+DNS or connection failure, and TLS handshake failure respectively.
+Use trusted destinations. URLs are visible in process
 arguments. This helper does not implement a destination allowlist.
 
 The preview provider requires CheckedProcess.capture and /usr/bin/curl.
 It disables the default curl configuration and URL globbing, permits only
 HTTPS, requires TLS 1.2 or later, preserves certificate and hostname checks
 and does not follow redirects. Connect timeout is five seconds, total
-timeout fifteen. The host supplies trust roots. This is an HTTPS client,
+timeout fifteen. The default clients use curl's configured trust roots,
+including any host environment overrides. For a private service, select a
+PEM file per client with `HttpClient.withCaFile("/etc/app/roots.pem")` or
+`TlsClient.withCaFile("/etc/app/roots.pem")`. This passes `--cacert` on
+each request without mutating process variables. Keep the file under the
+application's control. The provider may also consult a system CA directory.
+An empty explicit path fails before launch. This option does not pin a key.
+
+Authorities accept ASCII DNS labels, four decimal IPv4 octets or a bracketed
+IPv6 literal, with an optional decimal port from 1 to 65535. Credentials,
+zone identifiers, escaped hostnames and ambiguous numeric forms are rejected.
+The client passes the original hostname to curl for certificate verification.
+This is an HTTPS client,
 with no raw TLS socket or server. See [curl TLS verification](https://curl.se/docs/sslcerts.html)
 and [curl options](https://curl.se/docs/manpage.html).
 
 Run `bash scripts/test-host-apis.sh path/to/compiler` from the checkout.
+Add `--linux` on Linux x86-64 for the native HTTPS suite. It creates temporary
+CAs and loopback servers using OpenSSL and Node, without installing roots.
+On a normal nonzero child exit, `ProcessError.exitCode()` reports the exit
+code when available. Capture failures still discard all partial stdout.
 The optional `--linux` gate requires Linux x86-64, GNU binutils, timeout,
 curl, Node and OpenSSL in a disposable environment with local ports
 19443 and 19911–19913 free. The HTTPS test uses a short-lived test CA and
