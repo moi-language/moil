@@ -42,3 +42,26 @@ SHA-256
 compiler 534a1b157950b9902685b4f7022d1d0553238f90dfd9d29f4be5dab7f3c56156
 executable 0b1721210be773d0fad1c65da5daadc317e22fc8930dfbed98b2cf4df095a24a
 ```
+
+## Fixed array surface at 528df8d (#216)
+
+Darwin 25.5.0 arm64. The [repeat](fixed.csv) passed 216 checks in
+36 rounds with the same order and timer. Compiler SHA-256 was
+`fe7a92a0c1c7fa1f8f9909261c4b4153bd8ddacd0536cb4f9bffb3e3fdc085fc`.
+The loop executable hash was identical to the previous run. Differences
+between these two tables reflect measurement variability.
+
+| Mode | Control | Median µs | Paired median Δ µs | Δ ns/iteration |
+|---|---|---:|---:|---:|
+| scalar | — | 39278.5 | — | — |
+| arithmetic | scalar | 87385 | 47911.5 | 11.42 |
+| read | scalar | 42163.5 | 2926.5 | 0.70 |
+| write | read | 52698 | 10614.5 | 2.53 |
+| guard | read | 58435 | 17716.5 | 4.22 |
+| length | read | 43127.5 | 2126.5 | 0.51 |
+
+The separate [30 audio pairs](../../docs/benchmarks/audio-parity-fixed.csv)
+used an initialized fixed array. Median times in µs were 79668.5 for
+Moi, 17318.5 for C, 17922 for Rust and 18055 for Goose. Checksum 4211
+passed. The fastest-reference ratio of 4.600197 with 95% interval
+[4.532577, 4.656430] failed the 1.05 limit. All checker controls passed.
