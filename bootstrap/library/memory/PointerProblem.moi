@@ -1,0 +1,8 @@
+package moilang.library.memory
+
+/// Reasons a managed pointer operation can fail before accessing storage.
+enum PointerProblem {
+    BeforeStart,
+    PastEnd,
+    Expired
+}

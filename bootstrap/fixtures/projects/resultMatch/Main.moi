@@ -40,7 +40,23 @@ func infallible(): Result<int, void> {
 
 func answer(): int { return infallible()! }
 
+enum Choice<T> { Present(T), Missing }
+
+func choose<T>(item: Choice<T>, fallback: T): T {
+    return match item {
+        Choice.Present(content) -> content,
+        Choice.Missing -> fallback
+    }
+}
+
 func successCases(checks: Assertions): void {
+    let one = Success<int>(42)
+    let extracted = match one { Success.Success(number) -> number }
+    checks.assertEqual(42, extracted)
+    let present = Choice.Present(42)
+    let empty: Choice<int> = Choice.Missing
+    checks.assertEqual(42, choose(present, 0))
+    checks.assertEqual(7, choose(empty, 7))
     checks.assertEqual(42, answer())
     let completed: Success<void> = Success()
     checks.assertTrue(completed.isSuccess())
@@ -80,6 +96,59 @@ func voidCases(checks: Assertions): void {
     checks.assertFailureCode(42, failed)
 }
 
+enum Outcome { Accepted, Rejected }
+
+class Decision {
+    public var code: int
+    public constructor(outcome: Outcome) {
+        match outcome {
+            Outcome.Accepted -> { code = 42 },
+            Outcome.Rejected -> { code = 1 }
+        }
+    }
+}
+
+func observerCases(checks: Assertions): void {
+    let direct: Result<int, HexError> = Result.Success(42)
+    let invalid: Result<int, HexError> = Result.Failure(HexError(7, 0, "bad"))
+    checks.assertEqual(42, direct.valueOr(0))
+    checks.assertTrue(invalid.ifFailure(e -> { checks.assertErrorCode(7, e) }))
+    checks.assertFalse(direct.ifFailure(() -> { checks.assertTrue(false) }))
+    let recovered = invalid.ifFailure((e) -> Success<int>(e.code() + 35))
+    checks.assertEqual(42, recovered.valueOr(0))
+    let rejectedResult = direct.ifSuccess((t) -> {
+        return Failure<HexError>(HexError(t, 0, "rejected"))
+    })
+    checks.assertFailureCode(42, rejectedResult)
+    let unchanged = direct.ifFailure((e) -> Success<int>(0))
+    checks.assertEqual(42, unchanged.valueOr(0))
+    let untouched = invalid.ifSuccess((t) -> Failure<HexError>(HexError(99, 0, "unexpected")))
+    checks.assertFailureCode(7, untouched)
+    let decision: Result<Outcome, HexError> = Success(Outcome.Accepted)
+    decision.ifSuccess((s) -> {
+        let code = match s {
+            Outcome.Accepted -> 42,
+            Outcome.Rejected -> 1
+        }
+        checks.assertEqual(42, code)
+    })
+    let accepted = Decision(Outcome.Accepted)
+    let rejected = Decision(Outcome.Rejected)
+    checks.assertEqual(1, rejected.code)
+    let result = load(accepted.code)
+    let calls = [0]
+    let observed = result.ifSuccess((s) -> {
+        checks.assertEqual(42, s)
+        calls[0] = calls[0] + 1
+    })
+    checks.assertTrue(observed)
+    let failed = load(-1)
+    checks.assertFalse(result.ifError(() -> { checks.assertTrue(false) }))
+    checks.assertTrue(failed.ifError(() -> { calls[0] = calls[0] + 1 }))
+    checks.assertFalse(failed.ifSuccess((s) -> { checks.assertTrue(false) }))
+    checks.assertEqual(2, calls[0])
+}
+
 func errorCases(checks: Assertions): void {
     checks.assertFailureCode(42, asError())
     let observed = asError().ifError(e -> {
@@ -88,9 +157,13 @@ func errorCases(checks: Assertions): void {
     })
     checks.assertTrue(observed)
     let completed = validate(true)
+    checks.assertTrue(completed.ifSuccess((_) -> {}))
     let called = completed.ifError(e -> { checks.assertTrue(false) })
     checks.assertFalse(called)
     let onlyError: Failure<HexError> = Failure(HexError(42, 0, "failed"))
+    checks.assertTrue(onlyError.ifError(() -> {}))
+    let onlySuccess = Success<int>(42)
+    checks.assertTrue(onlySuccess.ifSuccess((s) -> { checks.assertEqual(42, s.get()) }))
     checks.assertEqual("failed", onlyError.reason().message())
 }
 
@@ -99,12 +172,13 @@ func main(): int {
     suite.add("infallible and void success", successCases)
     suite.add("propagate and match a value result", valueCases)
     suite.add("propagate and match a void result", voidCases)
+    suite.add("observe an enum decision", observerCases)
     suite.add("interface and concrete errors", errorCases)
     let report = suite.run()
     for index in report.failureCount() {
         Console.printline(report.failureAt(index))
     }
-    if !report.isSuccessful() || report.testCount() != 4 { return 1 }
+    if !report.isSuccessful() || report.testCount() != 5 { return 1 }
     // Exercise propagation at the program entry point as well.
     return propagated(42)!
 }

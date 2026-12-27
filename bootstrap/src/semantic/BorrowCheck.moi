@@ -6,6 +6,7 @@ import mois.compiler.core.callableSignatureIndex
 import mois.compiler.core.genericTypeArg
 import mois.compiler.core.containsValue
 import mois.compiler.core.signatureResult
+import mois.compiler.core.definitelyReturnsStmt
 import mois.compiler.core.callableType
 import mois.compiler.core.typeParameterIndex
 import mois.compiler.codegen.inferGenericType
@@ -22,6 +23,10 @@ import mois.compiler.codegen.matchCheckExhaustive
 import mois.compiler.codegen.matchArmsCatchAll
 import mois.compiler.core.unresolvedType
 import mois.compiler.core.uninitializedPhase
+import mois.compiler.core.optionalProperty
+import mois.compiler.core.missingPropertyPhase
+import mois.compiler.core.unreadablePropertyPhase
+import mois.compiler.core.sourceWord
 import mois.compiler.core.syntaxKindId
 import mois.compiler.core.declarationTokenId
 import mois.compiler.core.emptyArray
@@ -36,8 +41,10 @@ import mois.compiler.codegen.fieldTypeAt
 import mois.compiler.codegen.fieldValue
 import mois.compiler.core.booleanCode
 import mois.compiler.codegen.scopeFindMethod
+import mois.compiler.codegen.checkFieldVisibility
 import mois.compiler.codegen.sourceLine
 import mois.compiler.core.analysisDependentError
+import mois.compiler.core.dependentErrorPhase
 import mois.compiler.core.analysisErrorType
 import mois.compiler.core.arrayOf
 import mois.compiler.core.callResultType
@@ -79,6 +86,8 @@ class LoopEdges {
 }
 
 struct BorrowLocals {
+    public var fieldEnd: int32
+    public var inConstructor: bool
     public var returned: int32
     public var stableNames: int32[]
     public var guardNames: int32[]
@@ -461,6 +470,8 @@ func borrowLambda(src: int32[], bg: CompilerState, cx: CompilerContext, frame: B
         i = i + 1
     }
     let outerLoop = frame.activeLoop
+    let constructorContext = frame.inConstructor
+    frame.inConstructor = false
     let outerResult = frame.returned
     let previousErrors = cx.analysisErrorPhases.len()
     frame.returned = unresolvedType()
@@ -477,6 +488,7 @@ func borrowLambda(src: int32[], bg: CompilerState, cx: CompilerContext, frame: B
     }
     frame.activeLoop = outerLoop
     frame.returned = outerResult
+    frame.inConstructor = constructorContext
     borrowRestore(frame, saved, n)
     return callableType(bg, signatureParameters(bg.signatures[signature]), result)
 }
@@ -539,6 +551,48 @@ func borrowCondition(src: int32[], bg: CompilerState, cx: CompilerContext, frame
     return binaryExprType(bg.na[nd], left, right)
 }
 
+func explicitReceiver(src: int32[], bg: CompilerState, nd: int32): bool {
+    return nd >= 0 && bg.nk[nd] == syntaxKindId(SyntaxKind.Name) && sourceWord(src, bg.na[nd], bg.nb[nd], "this")
+}
+
+// Constructor fields occupy anonymous slots immediately after the receiver.
+// Existing branch, match and loop joins therefore track definite writes too.
+// Store the field id in ns with length zero so normal name lookup skips it.
+func constructorSlot(src: int32[], bg: CompilerState, frame: BorrowLocals, nd: int32): int32 {
+    if frame.fieldEnd <= 1 || nd < 0 { return -1 }
+    var start = bg.na[nd]
+    var length = bg.nb[nd]
+    if bg.nk[nd] == syntaxKindId(SyntaxKind.Field) {
+        let receiver = bg.nb[nd]
+        if explicitReceiver(src, bg, receiver) == false { return -1 }
+        start = bg.nc[nd]
+        length = bg.nd[nd]
+    } else {
+        if bg.nk[nd] != syntaxKindId(SyntaxKind.Name) || borrowFind(src, frame, start, length) >= 0 { return -1 }
+    }
+    var slot = 1
+    while slot < frame.fieldEnd {
+        let field = frame.ns[slot]
+        if spanEq(src, bg.fd_ns[field], bg.fd_nl[field], start, length) { return slot }
+        slot = slot + 1
+    }
+    return -1
+}
+
+func requireInitializedReceiver(src: int32[], bg: CompilerState, cx: CompilerContext, frame: BorrowLocals): void {
+    if cx.failed != 0 { return }
+    var slot = 1
+    while slot < frame.fieldEnd {
+        if plainState(frame, frame.st[slot]) == uninitializedState() {
+            let field = frame.ns[slot]
+            borrowFail(src, cx, missingPropertyPhase(), bg.fd_ns[field])
+            cx.error_end = bg.fd_ns[field] + bg.fd_nl[field]
+            return
+        }
+        slot = slot + 1
+    }
+}
+
 func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: BorrowLocals, nd: int32, consume: int32): int32 {
     if cx.failed != 0 { return 0 }
     if nd < 0 { return 0 }
@@ -550,6 +604,18 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
     }
     if k == syntaxKindId(SyntaxKind.Lambda) {
         return borrowLambda(src, bg, cx, frame, bg.lambdas[bg.nb[nd]])
+    }
+    if frame.fieldEnd > 1 && (k == syntaxKindId(SyntaxKind.Name) || k == syntaxKindId(SyntaxKind.Field)) {
+        // Passing this or invoking a method can expose every field.
+        if explicitReceiver(src, bg, nd) { requireInitializedReceiver(src, bg, cx, frame) }
+        let slot = constructorSlot(src, bg, frame, nd)
+        if slot >= 0 && plainState(frame, frame.st[slot]) == uninitializedState() {
+            var start = bg.na[nd]
+            if k == syntaxKindId(SyntaxKind.Field) { start = bg.nc[nd] }
+            borrowFail(src, cx, unreadablePropertyPhase(), start)
+            cx.error_end = start + bg.fd_nl[frame.ns[slot]]
+            return 0
+        }
     }
     if k == 1 { return numericLiteralType(bg, nd) }
     if k == 2 { return -2 }
@@ -601,6 +667,11 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
     }
     if k == 7 {
         let callee = bg.nb[nd]
+        if frame.fieldEnd > 1 && callee >= 0 && bg.nk[callee] == syntaxKindId(SyntaxKind.Name) &&
+            borrowFind(src, frame, bg.na[callee], bg.nb[callee]) < 0 {
+            let member = scopeFindMethod(src, bg, frame.ty[0] - 1, bg.na[callee], bg.nb[callee])
+            if member >= 0 && bg.fn_static[member] == 0 { requireInitializedReceiver(src, bg, cx, frame) }
+        }
         let pointerResult = borrowPointerCall(src, bg, cx, frame, nd, callee)
         var receiverType = unresolvedType()
         if pointerResult < 0 {
@@ -678,9 +749,11 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
         return elem
     }
     if k == 10 {
-        let recv = borrowExpr(src, bg, cx, frame, bg.nb[nd], 0)
-        if cx.failed != 0 { return 0 }
         let receiver = bg.nb[nd]
+        var recv = unresolvedType()
+        if frame.fieldEnd > 1 && explicitReceiver(src, bg, receiver) { recv = frame.ty[0] }
+        else { recv = borrowExpr(src, bg, cx, frame, receiver, 0) }
+        if cx.failed != 0 { return 0 }
         if receiver >= 0 && bg.nk[receiver] == syntaxKindId(SyntaxKind.Name) && borrowFind(src, frame, bg.na[receiver], bg.nb[receiver]) < 0 {
             let st = findStruct(src, bg, bg.na[receiver], bg.nb[receiver])
             if st >= 0 && bg.st_kind[st] == declaredTypeId(DeclaredType.Enum) { return st + 1 }
@@ -688,6 +761,8 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
         var fieldTy = 0
         if recv > 0 {
             let owner = genericTypeBase(bg, recv)
+            checkFieldVisibility(src, bg, cx, owner, bg.nc[nd], bg.nd[nd])
+            if cx.failed != 0 { return 0 }
             fieldTy = substituteGenericType(bg, owner, fieldTypeAt(src, bg, owner, bg.nc[nd], bg.nd[nd]), recv)
         }
         if consume != 0 && isMovableType(bg, fieldTy) {
@@ -729,6 +804,12 @@ func borrowAssign(src: int32[], bg: CompilerState, cx: CompilerContext, frame: B
     if cx.failed != 0 { return }
     if lhs < 0 {
         borrowExpr(src, bg, cx, frame, rhs, 0)
+        return
+    }
+    let propertySlot = constructorSlot(src, bg, frame, lhs)
+    if propertySlot >= 0 {
+        borrowExpr(src, bg, cx, frame, rhs, 0)
+        if cx.failed == 0 { borrowSetState(frame, propertySlot, 0) }
         return
     }
     if bg.nk[lhs] == 4 {
@@ -780,7 +861,7 @@ func borrowPattern(src: int32[], bg: CompilerState, frame: BorrowLocals, pat: in
             let name = bg.nb[cursor]
             var ty = unresolvedType()
             if variant >= 0 && i < bg.variantOffsets[variant + 1] - bg.variantOffsets[variant] {
-                ty = bg.variantTypes[bg.variantOffsets[variant + 1] - 1 - i]
+                ty = substituteGenericType(bg, genericTypeBase(bg, subject), bg.variantTypes[bg.variantOffsets[variant + 1] - 1 - i], subject)
             }
             if bg.nc[name] != 1 || src[bg.nb[name]] != 95 { borrowPush(frame, bg.nb[name], bg.nc[name], ty) }
             cursor = bg.nc[cursor]
@@ -905,6 +986,14 @@ func borrowWalkCons(src: int32[], bg: CompilerState, cx: CompilerContext, frame:
             recordAnalysisError(cx)
             cx.analysisInvalidNodes.push(item)
             borrowRestore(frame, savedStates, savedCount)
+            // The editor already reports the invalid type on the RHS. Keep
+            // the write for recovery without treating the receiver as absent.
+            var assignment = item
+            if item >= 0 && bg.nk[item] == syntaxKindId(SyntaxKind.ExpressionStatement) { assignment = bg.nb[item] }
+            if frame.fieldEnd > 1 && assignment >= 0 && bg.nk[assignment] == syntaxKindId(SyntaxKind.Assignment) && cx.error_phase == dependentErrorPhase() {
+                let slot = constructorSlot(src, bg, frame, bg.nb[assignment])
+                if slot >= 0 { borrowSetState(frame, slot, 0) }
+            }
             // An invalid return expression still terminates its path.
             // Keep the original error instead of adding a missing return.
             if item >= 0 && bg.nk[item] == syntaxKindId(SyntaxKind.Return) { frame.stopped = true }
@@ -962,6 +1051,7 @@ func borrowStmt(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
             let result = borrowExpr(src, bg, cx, frame, bg.nb[nd], 0)
             if frame.returned == unresolvedType() { frame.returned = result }
         }
+        if frame.inConstructor { requireInitializedReceiver(src, bg, cx, frame) }
         frame.stopped = true
         return
     }
@@ -1049,10 +1139,22 @@ func borrowStmt(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
 }
 
 func borrowCheckFunc(src: int32[], bg: CompilerState, cx: CompilerContext, fi: int32): void {
-    var frame = BorrowLocals { returned: 0, stableNames: [], guardNames: [], onTrue: [], onFalse: [],
+    var frame = BorrowLocals { fieldEnd: 0, inConstructor: false, returned: 0, stableNames: [], guardNames: [], onTrue: [], onFalse: [],
         loops: [], activeLoop: -1, stopped: false, loans: [], initializer: -1, binding: -1, ns: [], nl: [], ty: [], st: [], n: 0 }
     if bg.fn_own[fi] >= 0 && bg.fn_static[fi] == 0 {
         borrowPush(frame, 0, 0, bg.fn_own[fi] + 1)
+        if containsValue(bg.constructors, fi) {
+            frame.inConstructor = true
+            var field = 0
+            while field < bg.fd_st.len() {
+                if bg.fd_st[field] == bg.fn_own[fi] && bg.fd_init[field] < 0 && optionalProperty(src, bg, bg.fd_ty[field]) == false {
+                    borrowPush(frame, field, 0, bg.fd_ty[field])
+                    borrowSetState(frame, frame.n - 1, uninitializedState())
+                }
+                field = field + 1
+            }
+            frame.fieldEnd = frame.n
+        }
     }
     var i = 0
     while i < bg.par_fn.len() {
@@ -1064,6 +1166,7 @@ func borrowCheckFunc(src: int32[], bg: CompilerState, cx: CompilerContext, fi: i
     }
     if bg.fn_body[fi] >= 0 {
         borrowStmt(src, bg, cx, frame, bg.fn_body[fi])
+        if frame.stopped == false { requireInitializedReceiver(src, bg, cx, frame) }
     }
     if cx.failed == 0 && bg.fn_body[fi] >= 0 &&
        bg.fn_return_ty[fi] != 0 && bg.fn_return_ty[fi] != -4 &&
@@ -1073,33 +1176,15 @@ func borrowCheckFunc(src: int32[], bg: CompilerState, cx: CompilerContext, fi: i
     }
 }
 
-// A match arm that transfers to a loop must not count as a function return.
-// The function-level check above uses the live fallthrough state.
-func definitelyReturnsStmt(bg: CompilerState, nd: int32): bool {
-    if nd < 0 { return false }
-    let kind = bg.nk[nd]
-    if kind == syntaxKindId(SyntaxKind.Return) { return true }
-    if kind == syntaxKindId(SyntaxKind.MatchStatement) { return bg.na[nd] == 1 }
-    if kind == syntaxKindId(SyntaxKind.If) {
-        if bg.nd[nd] < 0 { return false }
-        return definitelyReturnsStmt(bg, bg.nc[nd]) && definitelyReturnsStmt(bg, bg.nd[nd])
-    }
-    if kind == syntaxKindId(SyntaxKind.Block) { return definitelyReturnsList(bg, bg.nc[nd]) }
-    return false
-}
-
-func definitelyReturnsList(bg: CompilerState, head: int32): bool {
-    if head < 0 { return false }
-    if definitelyReturnsList(bg, bg.nc[head]) { return true }
-    return definitelyReturnsStmt(bg, bg.nb[head])
-}
-
 func borrowCheck(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     var fi = 0
     var found = 0
     while fi < bg.fn_ns.len() {
         if cx.failed != 0 { return 1 }
+        let savedOwner = cx.decl_owner
+        cx.decl_owner = bg.fn_own[fi]
         borrowCheckFunc(src, bg, cx, fi)
+        cx.decl_owner = savedOwner
         if cx.failed != 0 && cx.analysisMode != 0 {
             recordAnalysisError(cx)
             clearAnalysisError(cx)

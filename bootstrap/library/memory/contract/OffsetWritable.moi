@@ -1,0 +1,9 @@
+package moilang.library.memory.contract
+import moilang.library.core.Result
+import moilang.library.memory.PointerError
+
+/// Write relative to a position without granting read access.
+trait OffsetWritable<T> {
+    /// Failure preserves both storage and position.
+    method writeAt(delta: int32, value: T): Result<void, PointerError>
+}

@@ -1,11 +1,23 @@
 package moilang.library.core
 import moilang.library.core.Result
 
-/// Success() carries no payload and infers Success<void>.
-public class Success<T> : Result<T, void> {
-    private var value: T
-    public constructor(payload: T) { value = payload }
+/// A successful result. Success() infers Success<void>.
+public enum Success<T> {
+    Success(T)
+
+    /// Read the payload of this success.
+    public method get(): T {
+        return match this {
+            Success.Success(payload) -> payload
+        }
+    }
+
+    /// Invoke the observer once with this success.
+    public method ifSuccess(handler: func(Success<T>) -> void): bool {
+        handler(this)
+        return true
+    }
     public method isSuccess(): bool { return true }
-    public method valueOr(fallback: T): T { return value }
+    public method valueOr(fallback: T): T { return this.get() }
     public method errorOr<F>(fallback: F): F { return fallback }
 }

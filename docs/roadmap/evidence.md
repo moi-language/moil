@@ -2,6 +2,44 @@
 
 This file started with no technical results. Entries must record observed facts, not goals.
 
+## 2026-12-26 — Generic enums and bounded pointer offsets (#163, #169, #183, #157, #92)
+
+macOS arm64 working tree based on `b3ede65`. The rebuilt native compiler
+compiled its own project with `moil build`. The VM library suite passed 35
+projects and 138 negative cases. The native run covered `resultMatch`,
+`optionContracts`, `varargs`, `portableLibrary` and `streamBlocks`, with
+102 negative cases. A separate schema 4 analysis of a public generic
+enum with a variadic method returned status `ok`.
+
+The tests exercise opposite-variant transformations, observers, exhaustive
+matches, typed variadic payloads and spread arguments. The pointer suite
+passed 37 cases, including extreme signed offsets, unchanged state after
+rejection, calls through a generic read contract, conflicting loans, moves,
+task captures and expired region slots. The standalone analysis probe
+concatenates packages and checks for the expected diagnostic. It can report
+additional errors in the flattened library. VM and native checks resolve
+the original project imports.
+
+Compiler and library architecture checks passed. Moidoks verified 1,755
+declarations across 303 files and all 12 generator tests passed. The
+preview baseline explicitly records the breaking transition from an open
+Result interface to a closed enum.
+
+## 2026-12-26 — Constructor paths and checked results (#47, #169, #172)
+
+macOS arm64 working tree based on `b3ede65`. The bootstrap build produced
+a native compiler. The self-hosted compiler built `moil.mlbc` with
+`moil build`. The library VM suite passed 35 projects and 126 rejection
+checks. The `resultMatch` and `optionContracts` consumers also ran natively
+with exit 42 and zero live allocations in the memory report.
+
+The cases cover a successful enum payload, exhaustive constructor branches,
+early returns, reading an uninitialized field, optional fields, and observers
+that either discard or inspect an error. Schema 4 analysis of an assignment
+from a parameter with an unknown type reported 4027 without a secondary
+missing-field diagnostic. Moidoks checked 1,696 declarations in 295 files
+and all 11 generator tests passed.
+
 ## 2026-12-26 — Moidoks and maintenance (#86, #109)
 
 Windows x64 working tree based on `a212d72`. Python 3.13.1 ran

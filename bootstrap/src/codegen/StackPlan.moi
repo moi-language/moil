@@ -2,6 +2,7 @@ package mois.compiler.codegen
 import mois.compiler.core
 import mois.compiler.core.emptyArray
 import mois.compiler.core.instanceParameters
+import mois.compiler.core.implementsContract
 import mois.compiler.core.instanceResult
 import mois.compiler.core.isGenericTypeCode
 
@@ -131,7 +132,7 @@ func stackValueType(bg: CompilerState, plan: StackPlan, pos: int32, top: int32):
     }
 }
 
-func stackInputValid(bg: CompilerState, plan: StackPlan, pos: int32, index: int32, ty: int32): bool {
+func stackInputValid(src: int32[], bg: CompilerState, plan: StackPlan, pos: int32, index: int32, ty: int32): bool {
     if ty == 0 { return true }
     let op = plan.kinds[pos]
     if op == 31 || op == 32 || op == 18 { return ty == -2 }
@@ -141,12 +142,13 @@ func stackInputValid(bg: CompilerState, plan: StackPlan, pos: int32, index: int3
         let id = plan.first[pos] - bg.fn_ar.len()
         let expected = instanceParameters(bg.irInstances[id])[plan.second[pos] - index - 1]
         if integerWidth(expected) > 0 { return integerWidth(ty) > 0 }
-        if expected == -2 || expected == -3 || isGenericTypeCode(expected) { return ty == expected }
+        if isGenericTypeCode(expected) { return ty == expected || implementsContract(src, bg, expected, ty) }
+        if expected == -2 || expected == -3 { return ty == expected }
     }
     return true
 }
 
-func stackStep(bg: CompilerState, plan: StackPlan, flow: StackFlow, pos: int32): bool {
+func stackStep(src: int32[], bg: CompilerState, plan: StackPlan, flow: StackFlow, pos: int32): bool {
     let op = plan.kinds[pos]
     let count = stackInputs(op, plan.first[pos], plan.second[pos])
     var head = flow.heads[pos]
@@ -154,7 +156,7 @@ func stackStep(bg: CompilerState, plan: StackPlan, flow: StackFlow, pos: int32):
     var i = 0
     while i < count {
         if head == 0 { return false }
-        let valid = stackInputValid(bg, plan, pos, i, flow.types[head])
+        let valid = stackInputValid(src, bg, plan, pos, i, flow.types[head])
         if !valid { return false }
         head = flow.tails[head]
         i = i + 1
@@ -168,6 +170,12 @@ func stackStep(bg: CompilerState, plan: StackPlan, flow: StackFlow, pos: int32):
         i = i + 1
     }
     if op >= 30 && op <= 32 {
+        if plan.results[pos] != 0 {
+            if head == 0 { return false }
+            flow.types.push(plan.results[pos])
+            flow.tails.push(flow.tails[head])
+            head = flow.types.len() - 1
+        }
         let valid = stackEdge(flow, plan.first[pos], head)
         if !valid { return false }
     }
@@ -175,12 +183,12 @@ func stackStep(bg: CompilerState, plan: StackPlan, flow: StackFlow, pos: int32):
     return stackEdge(flow, pos + 1, head)
 }
 
-func verifyStackPlan(bg: CompilerState, plan: StackPlan, locals: int32): bool {
+func verifyStackPlan(src: int32[], bg: CompilerState, plan: StackPlan, locals: int32): bool {
     var heads: int32[] = []
-    return traceStackPlan(bg,plan,locals,heads)
+    return traceStackPlan(src, bg,plan,locals,heads)
 }
 
-func traceStackPlan(bg: CompilerState, plan: StackPlan, locals: int32, heads: int32[]): bool {
+func traceStackPlan(src: int32[], bg: CompilerState, plan: StackPlan, locals: int32, heads: int32[]): bool {
     let size = plan.kinds.len()
     if size == 0 || plan.first.len() != size || plan.second.len() != size { return false }
     if plan.arities.len() != size || plan.results.len() != size || plan.origins.len() != size { return false }
@@ -196,7 +204,7 @@ func traceStackPlan(bg: CompilerState, plan: StackPlan, locals: int32, heads: in
     stackEdge(flow, 0, 0)
     var cursor = 0
     while cursor < pending.len() {
-        let valid = stackStep(bg, plan, flow, pending[cursor])
+        let valid = stackStep(src, bg, plan, flow, pending[cursor])
         if !valid { return false }
         cursor = cursor + 1
     }
@@ -219,9 +227,9 @@ func stackWidth(op: int32): int32 {
     return 1 + stackArguments(op) * 4
 }
 
-func serializePlan(bg: CompilerState, locals: int32, plan: StackPlan, output: int32[]): bool {
+func serializePlan(src: int32[], bg: CompilerState, locals: int32, plan: StackPlan, output: int32[]): bool {
     var heads: int32[] = []
-    let valid = traceStackPlan(bg,plan,locals,heads)
+    let valid = traceStackPlan(src, bg,plan,locals,heads)
     if !valid { return false }
     // Preserve every branch target. A jump to the next instruction has
     // exactly the effect of fallthrough, even if another edge targets it.

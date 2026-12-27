@@ -7,6 +7,14 @@ import moilang.library.serialization.json.JsonWriter
 import moilang.library.binary.ByteBuffer
 import moilang.library.binary.Octet
 import moilang.library.net.address.IpAddress
+import moilang.library.net.address.Port
+import moilang.library.net.address.SocketAddress
+import moilang.library.net.address.AddressProblem
+import moilang.library.net.address.AddressError
+import moilang.library.core.Result
+import moilang.library.core.Success
+import moilang.library.core.Failure
+import moilang.library.core.Option
 import moilang.library.net.address.Ipv6Address
 import moilang.library.net.address.Ipv4Address
 import moilang.library.net.http.HttpBody
@@ -49,17 +57,47 @@ func bufferCopies(checks: Assertions): void {
     checks.assertFalse(body.initialize(negative))
 }
 
+func endpoint(number: int32): Result<SocketAddress, AddressError> {
+    let ip = IpAddress.v4(127, 0, 0, 1)!
+    let port = Port.fromNumber(number)!
+    return Success(SocketAddress(ip, port))
+}
+
 func parseAddresses(checks: Assertions): void {
     let empty = ByteBuffer([])
     let buffer = ByteBuffer([0, 127, 128, 255])
     let bytes = ByteBuffer([255, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
     let address = Ipv6Address(empty, 0)
-    let ip = IpAddress(0, [])
+    let invalid = IpAddress.v4(300, 0, 0, 1)
+    checks.assertTrue(invalid.ifError((error) -> {
+        let position = error.offset()
+        checks.assertEqual(0, position.valueOr(-1))
+    }))
+    checks.assertFailureCode(2, IpAddress.v6(buffer))
+    checks.assertFailureCode(3, Port.fromNumber(-1))
+    checks.assertFailureCode(3, Port.fromNumber(65536))
+    let local = endpoint(0)
+    checks.assertTrue(local.ifSuccess((success) -> {
+        let socket = success
+        let port = socket.port()
+        checks.assertEqual(0, port.value())
+        let host = socket.address()
+        let zero = host.octetAt(1)
+        let missing = host.octetAt(4)
+        checks.assertEqual(0, zero.valueOr(-1))
+        checks.assertTrue(missing.isNone())
+    }))
+    checks.assertTrue(endpoint(65535).isSuccess())
+    checks.assertFailureCode(3, endpoint(-1))
     checks.assertTrue(address.initialize(bytes))
     checks.assertEqual(255, address.byteAt(0))
-    checks.assertTrue(ip.initializeV6(bytes))
-    checks.assertEqual(128, ip.byteAt(1))
-    checks.assertFalse(ip.initializeV6(buffer))
+    let ipv6 = IpAddress.v6(bytes)
+    checks.assertTrue(ipv6.ifSuccess((success) -> {
+        let ip = success
+        checks.assertEqual(128, ip.byteAt(1))
+        checks.assertFalse(ip.initializeV6(buffer))
+        checks.assertEqual(6, ip.addressFamily())
+    }))
     checks.assertFalse(address.initialize(buffer))
     let v4 = Ipv4Address(0, 0, 0, 0, 0)
     checks.assertEqual<int64>(-1, v4.packed())

@@ -1,0 +1,7 @@
+package memory
+import moilang.library.memory.pointer.SoloPointer
+
+func main(): int {
+    let forged = SoloPointer<int>(42)
+    return *forged
+}

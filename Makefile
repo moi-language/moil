@@ -1056,7 +1056,7 @@ bootstrap-pointers: bootstrap-build
 	@set -e; for source in bootstrap/library/memory/pointer/*.moi; do \
 		name=$${source##*/}; name=$${name%.moi}; \
 		printf '%s\n' "$$name" | grep -Eq '^[A-Z][A-Za-z0-9]*Pointer$$' && \
-		grep -Eq "^class $$name<" "$$source" && \
+		grep -Eq "^public class $$name<" "$$source" && \
 		grep -Eq "^impl Pointer for $$name<" "$$source" || { echo "invalid Pointer declaration in $$source"; exit 1; }; \
 	done
 	@for source in bootstrap/fixtures/memory/*.moi; do \
@@ -1067,16 +1067,16 @@ bootstrap-pointers: bootstrap-build
 		case "$$fixture" in ''|'#'*) continue;; esac; \
 		input=bootstrap/fixtures/memory/$$fixture.moi; prefix=$(BUILD_DIR)/$$fixture; \
 		status=0; $(COMPILER_BUNDLE) run "$$input" > "$$prefix.project.log" 2>&1 || status=$$?; \
-		{ echo 'package memory'; awk '!/^(package|import) /' bootstrap/library/core/Releasable.moi bootstrap/library/memory/contract/*.moi bootstrap/library/core/Option.moi bootstrap/library/core/Some.moi bootstrap/library/core/None.moi bootstrap/library/memory/pointer/*.moi bootstrap/library/memory/Region.moi "$$input"; } > "$$prefix.unit.moi"; \
+		{ echo 'package memory'; awk '!/^(package|import) /' bootstrap/library/core/*.moi bootstrap/library/memory/contract/*.moi bootstrap/library/memory/pointer/*.moi bootstrap/library/memory/*.moi "$$input"; } > "$$prefix.unit.moi"; \
 		case "$$expected" in MOISL*) \
 			test "$$status" = 1 && grep -Fq "error[$$expected]" "$$prefix.project.log" && grep -Fq "source span $$span in " "$$prefix.project.log" || { cat "$$prefix.project.log"; exit 1; }; \
 			status=0; $(COMPILER_BUNDLE) analyze "$$prefix.unit.moi" --schema-version 2 > "$$prefix.analysis.json" || status=$$?; \
 			test "$$status" = 1 && grep -Fq "\"code\":$${expected#MOISL}," "$$prefix.analysis.json" || { echo "analysis disagrees on $$fixture"; exit 1; }; \
-			status=0; $(COMPILER_BUNDLE) "$$prefix.unit.moi" "$$prefix.s" native > "$$prefix.native.log" 2>&1 || status=$$?; \
+			status=0; $(COMPILER_BUNDLE) build "$$input" --emit-asm $(BOOTSTRAP_TRIPLE) -o "$$prefix.s" > "$$prefix.native.log" 2>&1 || status=$$?; \
 			test "$$status" = 1 && grep -Fq "error[$$expected]" "$$prefix.native.log" || { cat "$$prefix.native.log"; exit 1; };; \
 		*) \
 			test "$$status" = "$$expected" || { cat "$$prefix.project.log"; exit 1; }; \
-			$(COMPILER_BUNDLE) "$$prefix.unit.moi" "$$prefix.s" native > "$$prefix.native.log"; \
+			$(COMPILER_BUNDLE) build "$$input" --emit-asm $(BOOTSTRAP_TRIPLE) -o "$$prefix.s" > "$$prefix.native.log"; \
 			$(NATIVE_LINK) || exit 1; \
 			status=0; MOIS_MEMORY_REPORT=1 "$$prefix.native" > "$$prefix.out" 2> "$$prefix.memory" || status=$$?; \
 			test "$$status" = "$$expected"; cmp "$$prefix.project.log" "$$prefix.out"; \

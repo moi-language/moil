@@ -122,7 +122,7 @@ func main(): int {
         tp_ty: [], tp_bound: [], tp_extra_param: [], tp_extra_bound: [], fn_ns: [],
         fn_nl: [], fn_ar: [], fn_ty: [], fn_body: [], fn_off: [],
         fn_len: [], fn_loc: [], par_fn: [], par_ns: [], par_nl: [],
-        par_ty: [], restFunctions: [], spreadArguments: [], pool_b: [], pool_s: [], pool_n: [], allc: [],
+        par_ty: [], restFunctions: [], restVariants: [], spreadArguments: [], pool_b: [], pool_s: [], pool_n: [], allc: [],
         fn_own: [], fn_pulsar: [], fn_static: [], constructors: [], fn_return_ty: [],
         st_kind: [], st_tp_count: [], callExpectations: [], typeApplications: [], ti_base: [], ti_arg_start: [], ti_arg_count: [],
         emittedCfg: 0, emittedRestricted: 0, emittedStack: 0, legacyDispatch: false, emittedDirect: 0, firstDirectStart: -1,
@@ -159,19 +159,19 @@ func verifyStackFixtures(state: CompilerState, plan: StackPlan): int {
     stackArg(plan, 0)
     patchAt(plan, done)
     stackOp(plan, 35)
-    let valid = verifyStackPlan(state, plan, 0)
+    let valid = verifyStackPlan([], state, plan, 0)
     if !valid { return 38 }
     plan.first[branch] = 5
-    if verifyStackPlan(state, plan, 0) { return 39 }
+    if verifyStackPlan([], state, plan, 0) { return 39 }
     plan.first[branch] = 4
     plan.kinds[4] = 4
-    if verifyStackPlan(state, plan, 0) { return 40 }
+    if verifyStackPlan([], state, plan, 0) { return 40 }
     plan.kinds[4] = 1
     plan.kinds[0] = 1
-    if verifyStackPlan(state, plan, 0) { return 41 }
+    if verifyStackPlan([], state, plan, 0) { return 41 }
     plan.kinds[0] = 4
     plan.first[branch] = 6
     var image: int[] = []
-    if serializePlan(state, 0, plan, image) || image.len() != 0 { return 43 }
+    if serializePlan([], state, 0, plan, image) || image.len() != 0 { return 43 }
     return 42
 }

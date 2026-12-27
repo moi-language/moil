@@ -3,7 +3,7 @@ package memory
 import moilang.library.memory.Region
 
 func main(): int {
-    var region = Region<int>([])
+    var region = Region<int>()
     let first = region.create(40)
     let mark = region.checkpoint()
     let second = region.create(2)

@@ -28,3 +28,11 @@ OrbitPointerNestedCapture MOISL5003 300..307
 SoloPointerArgument 42 -
 SoloPointerArgumentMove MOISL5001 256..257
 SoloPointerDuplicate MOISL5001 252..253
+SpanPointerAccess 42 -
+SpanPointerLimits 42 -
+SpanPointerLoan MOISL5005 161..166
+SpanPointerMutLoan MOISL5005 164..169
+SpanPointerMove MOISL5001 161..162
+SpanPointerCapture MOISL5003 195..200
+RegionPointerChecked 42 -
+SoloPointerPrivate MOISL4023 102..113

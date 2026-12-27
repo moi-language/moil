@@ -1,0 +1,79 @@
+package moilang.library.memory.pointer
+import moilang.library.core.Result
+import moilang.library.core.Success
+import moilang.library.memory.PointerBounds
+import moilang.library.memory.PointerError
+import moilang.library.memory.contract.Pointer
+import moilang.library.memory.contract.Exclusive
+import moilang.library.memory.contract.LocalOnly
+import moilang.library.memory.contract.Readable
+import moilang.library.memory.contract.Writable
+import moilang.library.memory.contract.OffsetReadable
+import moilang.library.memory.contract.OffsetWritable
+import moilang.library.memory.pointer.CorePointer
+import moilang.library.memory.pointer.LensPointer
+import moilang.library.memory.pointer.LensMutPointer
+
+/// Local, movable owner of a nonempty sequence of managed cells.
+public class SpanPointer<T> {
+    private var cells: CorePointer<T>[] = []
+    private var index: int32 = 0
+
+    /// Copy the element slots. Reference-valued elements retain their identity.
+    public constructor(first: T, rest: T[]) {
+        cells.push(CorePointer<T>(first))
+        for i in rest.len() { cells.push(CorePointer<T>(rest[i])) }
+    }
+
+    /// Number of elements in this allocation.
+    public method length(): int32 { return cells.len() }
+    /// Zero-based position of the current cell.
+    public method position(): int32 { return index }
+
+    /// Move by a signed element count. Failure leaves the position intact.
+    public method moveBy(delta: int32): Result<void, PointerError> {
+        let target = PointerBounds.resolve(index, cells.len(), delta)!
+        index = target
+        return Success()
+    }
+
+    /// Read the current cell.
+    public method read(): T {
+        let cell = cells[index]
+        return cell.read()
+    }
+
+    /// Update the current cell.
+    public method write(next: T): void {
+        let cell = cells[index]
+        cell.write(next)
+    }
+
+    /// Read a checked relative offset without moving.
+    public method readAt(delta: int32): Result<T, PointerError> {
+        let target = PointerBounds.resolve(index, cells.len(), delta)!
+        let cell = cells[target]
+        return Success<T>(cell.read())
+    }
+
+    /// Write a checked relative offset without moving.
+    public method writeAt(delta: int32, value: T): Result<void, PointerError> {
+        let target = PointerBounds.resolve(index, cells.len(), delta)!
+        let cell = cells[target]
+        cell.write(value)
+        return Success()
+    }
+
+    /// Borrow the current cell for shared reads in this block.
+    public method borrow(): LensPointer<T> { return LensPointer<T>(cells[index]) }
+    /// Borrow the current cell exclusively in this block.
+    public method borrowMut(): LensMutPointer<T> { return LensMutPointer<T>(cells[index]) }
+}
+
+impl Pointer for SpanPointer<T> {}
+impl Exclusive for SpanPointer<T> {}
+impl LocalOnly for SpanPointer<T> {}
+impl Readable<T> for SpanPointer<T> {}
+impl Writable<T> for SpanPointer<T> {}
+impl OffsetReadable<T> for SpanPointer<T> {}
+impl OffsetWritable<T> for SpanPointer<T> {}

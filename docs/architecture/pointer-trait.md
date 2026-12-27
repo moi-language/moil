@@ -50,6 +50,7 @@ declares a method named read and still fails dereference.
 | `OrbitPointer<T>` | Explicit share, per-handle release, non-atomic owner and observer counts |
 | `EchoPointer<T>` | Local observation and promotion to `Option<OrbitPointer<T>>` while the payload is live |
 | `RegionPointer<T>` | Individual slots invalidated by restore or reset, including after reuse of the same allocation depth |
+| `SpanPointer<T>` | Local exclusive cursor with checked relative reads, writes, moves and lexical loans |
 
 For local loans, bind `owner.borrow()` or `owner.borrowMut()` directly
 to a local. The loan lasts to the end of that block. The checker tracks
@@ -73,10 +74,26 @@ empties the payload slot. Taking a promoted value transfers cleanup from
 the option to the receiving local. `LocalOnly` rejects direct task captures
 of the local owner and observer. No capability grants atomicity.
 
-Use `Region<int>([])` to construct the current region. Checkpoints are
+Use `Region<int>()` to construct the current region. Checkpoints are
 allocation depths. Restore rejects depths outside the active range and
 releases slots in reverse order. Reading a stale slot traps with the
-underlying empty-array error. Each slot is a separate managed allocation.
+underlying empty-array error. Use `tryRead()` and `tryWrite(value)` to
+handle expiration as a `PointerError`. Each slot is a separate managed allocation.
+
+## Checked offsets
+
+`SpanPointer<int>(10, [20, 30])` starts at element zero. Calling
+`moveBy(2)` selects 30. A subsequent `readAt(-1)` returns 20 and leaves
+the cursor at 30. Offsets count elements. Every span has a first element.
+The constructor copies slots and preserves the identity of referenced objects.
+
+`PointerBounds` checks the displacement against both ends before addition.
+An invalid move or write returns a failure without changing position or data.
+The cursor implements separate `OffsetReadable<T>` and `OffsetWritable<T>`
+contracts so a reader can depend on just the ability to read. Operations
+return `Result<T, PointerError>` for reads and `Result<void, PointerError>`
+for moves and writes. A shared or mutable loan applies to the owner until
+the loan's block ends. The cursor and its lenses are local to the task.
 
 ## Limits
 

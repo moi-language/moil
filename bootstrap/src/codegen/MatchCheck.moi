@@ -84,7 +84,9 @@ func declaredTypeId(value: DeclaredType): int32 {
 func matchResultType(src: int32[], bg: CompilerState, subjectType: int32): int32 {
     if subjectType <= 0 || genericTypeArgCount(bg, subjectType) != 2 { return 0 }
     let result = genericTypeBase(bg, subjectType)
-    if result < 0 || result >= bg.st_kind.len() || (bg.st_kind[result] != 2 && bg.st_kind[result] != 4) { return 0 }
+    if result < 0 || result >= bg.st_kind.len() { return 0 }
+    if bg.st_kind[result] == declaredTypeId(DeclaredType.Enum) && coreResultVariant(src, bg, result, "Result") { return result + 1 }
+    if bg.st_kind[result] != 2 && bg.st_kind[result] != 4 { return 0 }
     if isWord(src, bg.st_ns[result], bg.st_nl[result], 6, 82, 101, 115, 117, 108, 116, 0, 0, 0, 0, 0, 0) == false { return 0 }
     return result + 1
 }
@@ -248,7 +250,7 @@ func matchCheckExhaustive(src: int32[], bg: CompilerState, cx: CompilerContext, 
         return
     }
     if st < 0 { return }
-    if optional || matchResultType(src, bg, subjectType) > 0 {
+    if optional || (matchResultType(src, bg, subjectType) > 0 && (matchHasResultPattern(bg, arms) || bg.st_kind[st] != declaredTypeId(DeclaredType.Enum))) {
         if matchResultPatternValid(src, bg, arms, optional) == 0 {
             matchFail(src, bg, cx, 58, matchToken)
             return
@@ -265,6 +267,7 @@ func matchCheckExhaustive(src: int32[], bg: CompilerState, cx: CompilerContext, 
         if bg.va_en[variant] == st && matchArmsCover(src, bg, arms, variant) == 0 {
             cx.failed = 1
             cx.error_phase = 7
+            cx.error_line = bg.tl[matchToken]
             cx.error_token = matchToken
             cx.error_start = variant
             return

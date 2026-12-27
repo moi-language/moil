@@ -11,11 +11,11 @@ ROOT = Path(__file__).resolve().parents[1]
 LIBRARY = ROOT / "bootstrap/library"
 REFERENCE = ROOT / "docs/stdlib.md"
 BASELINE = "v0.1.0-preview.12"
-TYPE = re.compile(r"^(public class|interface|trait|enum|private class|class) (\w+)")
+TYPE = re.compile(r"^(public class|public enum|interface|trait|enum|private class|class) (\w+)")
 MEMBER = re.compile(r"public (?:(?:static|pulsar) )?(?:method |constructor\(|var )")
 
 
-def declarations(source):
+def declarations(source, defaults):
     """Read the library's one-line declaration headers, retaining generic bounds."""
     package = owner = kind = ""
     comments = []
@@ -31,6 +31,8 @@ def declarations(source):
             package = line.split()[1]
         elif match := TYPE.match(raw):
             kind, name = match.groups()
+            if kind == "public enum":
+                kind = "enum"
             owner = name if kind in ("public class", "interface", "trait", "enum") else ""
             if owner:
                 yield (package, owner, signature), description
@@ -44,19 +46,21 @@ def declarations(source):
             owner = kind = ""
         elif owner and (MEMBER.match(line) or
                         (kind in ("interface", "trait") and line.startswith("method "))):
+            if defaults is not None and kind == "interface" and "{" in line:
+                defaults.add((package, owner, signature))
             if "(" in signature and signature.count("(") != signature.count(")"):
                 raise ValueError(f"Unsupported multiline declaration in {owner} {signature}")
             yield (package, owner, signature), description
-        elif kind == "enum" and re.fullmatch(r"\w+,?", line):
+        elif kind == "enum" and re.fullmatch(r"    \w+(?:\(.*\))?,?", raw.rstrip()):
             yield (package, owner, line.rstrip(",")), description
         elif line.startswith("public ") and kind not in ("private class", "class"):
             raise ValueError(f"Unsupported public declaration in {package} {signature}")
 
 
-def inventory(sources):
+def inventory(sources, defaults=None):
     result = {}
     for source in sources:
-        for key, description in declarations(source):
+        for key, description in declarations(source, defaults):
             if not key[0] or key in result:
                 raise ValueError(f"Missing package or duplicate declaration {key}")
             result[key] = description
@@ -73,14 +77,46 @@ def previous(revision):
                          if name.endswith(".moi"))
 
 
-def regressions(before, after):
+def result_enum_baseline(before):
+    """Translate the preview's open Result contract to its closed enum API (#169, #183).
+
+    Preserve checks for every existing method, both payloads and their bounds.
+    No third-party implementations are possible after this breaking change.
+    """
+    core = "moilang.library.core"
+    result = (core, "Result")
+    old = (*result, "interface Result<T, E: Error>")
+    if old not in before:
+        return before
+    baseline = dict(before)
+    baseline[(*result, "public enum Result<T, E: Error>")] = baseline.pop(old)
+    for key in before:
+        if key[:2] == result and key[2].startswith("method "):
+            baseline[(*result, "public " + key[2])] = baseline.pop(key)
+    for name, parameters, parent, argument, payload in (
+        ("Success", "T", "T, void", "payload", "T"),
+        ("Failure", "E: Error", "void, E", "reason", "E"),
+    ):
+        owner = core, name
+        header = (*owner, f"public class {name}<{parameters}> : Result<{parent}>")
+        ctor = (*owner, f"public constructor({argument}: {payload})")
+        variant = f"{name}({payload})"
+        baseline[(*result, variant)] = ""
+        if header in baseline and ctor in baseline:
+            baseline[(*owner, f"public enum {name}<{parameters}>")] = baseline.pop(header)
+            baseline[(*owner, variant)] = baseline.pop(ctor)
+    return baseline
+
+
+def regressions(before, after, defaults=()):
+    before = result_enum_baseline(before)
     contracts = {(package, owner) for package, owner, signature in before
                  if signature.startswith(("interface ", "trait "))}
     for key in sorted(before.keys() | after.keys()):
         label = " ".join(key)
         if key not in after:
             yield f"Removed or changed {label}"
-        elif key not in before and key[:2] in contracts and key[2].startswith(("method ", "public method ")):
+        elif key not in before and key not in defaults and key[:2] in contracts and key[2].startswith(("method ", "public method ")):
             yield f"New requirement for existing implementers {label}"
         elif not after[key] and (before.get(key) or
                 (key not in before and key[2].startswith(("public ", "method ", "interface ", "trait ", "enum ")))):
@@ -117,7 +153,8 @@ def main():
     parser.add_argument("--base", help="Also protect declarations on the PR base")
     args = parser.parse_args()
     paths = sorted(LIBRARY.rglob("*.moi"), key=lambda path: path.as_posix())
-    api = inventory(path.read_text(encoding="utf-8") for path in paths)
+    defaults = set()
+    api = inventory((path.read_text(encoding="utf-8") for path in paths), defaults)
     example = (ROOT / "scripts/fixtures/installed.moi").read_text(encoding="utf-8")
     reference = render(api, example)
     if args.write:
@@ -125,7 +162,7 @@ def main():
     elif not REFERENCE.exists() or REFERENCE.read_bytes() != reference.encode():
         raise SystemExit("Stale docs/stdlib.md. Run python3 scripts/moidoks.py --write")
     for revision in filter(None, (BASELINE, args.base)):
-        errors = list(regressions(previous(revision), api))
+        errors = list(regressions(previous(revision), api, defaults))
         if errors:
             raise SystemExit(f"Against {revision}\n" + "\n".join(errors))
     print(f"Moidoks checked {len(api)} declarations across {len(paths)} files")

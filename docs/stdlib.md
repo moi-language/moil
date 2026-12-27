@@ -848,8 +848,8 @@ func main(): int {
 
 ### Failure
 
-- `public class Failure<E: Error> : Result<void, E>` — Failure carries only an error. Its success branch has no payload.
-- `public constructor(reason: E)`
+- `public enum Failure<E: Error>` — Failure carries only an error. Its success branch has no payload.
+- `Failure(E)`
 - `public method isSuccess(): bool`
 - `public method valueOr<T>(fallback: T): T`
 - `public method reason(): E`
@@ -884,11 +884,17 @@ func main(): int {
 
 ### Result
 
-- `interface Result<T, E: Error>` — A Success&lt;T&gt; or Failure&lt;E&gt;. Only the active payload is stored. E must implement Error when the operation can fail.
-- `method isSuccess(): bool`
-- `method valueOr(fallback: T): T`
-- `method errorOr(fallback: E): E`
-- `method ifError(handler: func(E) -> void): bool` — Invoke the handler synchronously once on failure, skipping success. Returns true exactly when the handler ran.
+- `public enum Result<T, E: Error>` — Either a successful value or a typed, recoverable error.
+- `Success(T)`
+- `Failure(E)`
+- `public method isSuccess(): bool` — Test the active variant without extracting its payload.
+- `public method valueOr(fallback: T): T` — Return the successful value or the supplied fallback.
+- `public method errorOr(fallback: E): E` — Return the error or the supplied fallback.
+- `public method ifSuccess(success: (t: T) -> void): bool` — Invoke the observer exactly once on success and report whether it ran.
+- `public method ifFailure(failure: (e: E) -> void): bool` — Invoke the observer exactly once on failure and report whether it ran.
+- `public method ifFailure(failure: (e: E) -> Success): Result<T, E>` — Recover a failure with a success, preserving an existing success.
+- `public method ifSuccess(success: (t: T) -> Failure): Result<T, E>` — Reject a success with a failure, preserving an existing failure.
+- `public method ifError(handler: func(E) -> void): bool` — Compatibility spelling for ifFailure.
 
 ### Some
 
@@ -896,8 +902,10 @@ func main(): int {
 
 ### Success
 
-- `public class Success<T> : Result<T, void>` — Success() carries no payload and infers Success&lt;void&gt;.
-- `public constructor(payload: T)`
+- `public enum Success<T>` — A successful result. Success() infers Success&lt;void&gt;.
+- `Success(T)`
+- `public method get(): T` — Read the payload of this success.
+- `public method ifSuccess(handler: func(Success<T>) -> void): bool` — Invoke the observer once with this success.
 - `public method isSuccess(): bool`
 - `public method valueOr(fallback: T): T`
 - `public method errorOr<F>(fallback: F): F`
@@ -1608,9 +1616,25 @@ func main(): int {
 
 ## moilang.library.memory
 
+### PointerError
+
+- `public class PointerError : Error` — A checked pointer failure independent of the element type.
+- `public constructor(reason: PointerProblem)` — Record the violated constraint.
+- `public method reason(): PointerProblem` — Inspect the failure with an exhaustive match.
+- `public method code(): int32` — Stable codes for diagnostics and external consumers.
+- `public method message(): string` — Describe the invalid operation.
+
+### PointerProblem
+
+- `enum PointerProblem` — Reasons a managed pointer operation can fail before accessing storage.
+- `BeforeStart`
+- `PastEnd`
+- `Expired`
+
 ### Region
 
 - `public class Region<T>`
+- `public constructor()` — Start an empty region with no externally mutable slot list.
 - `public method create(value: T): RegionPointer<T>`
 - `public method checkpoint(): int32`
 - `public method restore(mark: int32): bool`
@@ -1627,6 +1651,16 @@ func main(): int {
 ### LocalOnly
 
 - `trait LocalOnly`
+
+### OffsetReadable
+
+- `trait OffsetReadable<T>` — Read relative to a position without moving it or granting write access.
+- `method readAt(delta: int32): Result<T, PointerError>` — Offsets count elements and may be negative.
+
+### OffsetWritable
+
+- `trait OffsetWritable<T>` — Write relative to a position without granting read access.
+- `method writeAt(delta: int32, value: T): Result<void, PointerError>` — Failure preserves both storage and position.
 
 ### Pointer
 
@@ -1676,6 +1710,7 @@ func main(): int {
 - `impl Pointer for LensMutPointer<T>`
 - `impl Readable<T> for LensMutPointer<T>`
 - `impl Writable<T> for LensMutPointer<T>`
+- `impl LocalOnly for LensMutPointer<T>`
 
 ### LensPointer
 
@@ -1683,6 +1718,7 @@ func main(): int {
 - `public method read(): T`
 - `impl Pointer for LensPointer<T>`
 - `impl Readable<T> for LensPointer<T>`
+- `impl LocalOnly for LensPointer<T>`
 
 ### OrbitPointer
 
@@ -1703,6 +1739,9 @@ func main(): int {
 ### RegionPointer
 
 - `public class RegionPointer<T>`
+- `public constructor(initial: T)` — Own a fresh slot so callers cannot refill an expired view through an array alias.
+- `public method tryRead(): Result<T, PointerError>` — Return an explicit expiry error after release or region rollback.
+- `public method tryWrite(next: T): Result<void, PointerError>` — An expired slot remains empty after a rejected write.
 - `public method isAlive(): bool`
 - `public method read(): T`
 - `public method write(next: T): void`
@@ -1711,6 +1750,7 @@ func main(): int {
 - `impl Readable<T> for RegionPointer<T>`
 - `impl Writable<T> for RegionPointer<T>`
 - `impl Releasable for RegionPointer<T>`
+- `impl LocalOnly for RegionPointer<T>`
 
 ### SoloPointer
 
@@ -1728,6 +1768,27 @@ func main(): int {
 - `impl Exclusive for SoloPointer<T>`
 - `impl Readable<T> for SoloPointer<T>`
 - `impl Writable<T> for SoloPointer<T>`
+
+### SpanPointer
+
+- `public class SpanPointer<T>` — Local, movable owner of a nonempty sequence of managed cells.
+- `public constructor(first: T, rest: T[])` — Copy the element slots. Reference-valued elements retain their identity.
+- `public method length(): int32` — Number of elements in this allocation.
+- `public method position(): int32` — Zero-based position of the current cell.
+- `public method moveBy(delta: int32): Result<void, PointerError>` — Move by a signed element count. Failure leaves the position intact.
+- `public method read(): T` — Read the current cell.
+- `public method write(next: T): void` — Update the current cell.
+- `public method readAt(delta: int32): Result<T, PointerError>` — Read a checked relative offset without moving.
+- `public method writeAt(delta: int32, value: T): Result<void, PointerError>` — Write a checked relative offset without moving.
+- `public method borrow(): LensPointer<T>` — Borrow the current cell for shared reads in this block.
+- `public method borrowMut(): LensMutPointer<T>` — Borrow the current cell exclusively in this block.
+- `impl Pointer for SpanPointer<T>`
+- `impl Exclusive for SpanPointer<T>`
+- `impl LocalOnly for SpanPointer<T>`
+- `impl Readable<T> for SpanPointer<T>`
+- `impl Writable<T> for SpanPointer<T>`
+- `impl OffsetReadable<T> for SpanPointer<T>`
+- `impl OffsetWritable<T> for SpanPointer<T>`
 
 ## moilang.library.meta
 
@@ -1811,13 +1872,33 @@ func main(): int {
 
 ## moilang.library.net.address
 
+### AddressError
+
+- `public class AddressError : Error` — A validation error with an optional zero-based input position.
+- `public constructor(reason: AddressProblem, offset: Option<int32>)` — Supply a position for an individual octet or text error.
+- `public method reason(): AddressProblem` — Inspect the failure using an exhaustive match.
+- `public method offset(): Option<int32>` — A missing position means that the entire input was rejected.
+- `public method code(): int32` — Stable codes independent of enum declaration order.
+- `public method message(): string` — Describe the violated constraint.
+
+### AddressProblem
+
+- `enum AddressProblem` — The input rule that failed while constructing a network value.
+- `InvalidOctet`
+- `InvalidV6`
+- `InvalidPort`
+- `InvalidText`
+
 ### IpAddress
 
-- `public class IpAddress`
+- `public class IpAddress` — An IP address containing exactly four or sixteen network-order octets.
+- `public static method v4(first: int32, second: int32, third: int32, fourth: int32): Result<IpAddress, AddressError>` — Validate all four octets and report the first invalid position.
+- `public static method v6(bytes: ByteBuffer): Result<IpAddress, AddressError>` — Copy a validated sixteen-octet buffer.
 - `public method initializeV4(first: int32, second: int32, third: int32, fourth: int32): bool`
 - `public method initializeV6(bytes: ByteBuffer): bool`
 - `public method addressFamily(): int32`
 - `public method byteCount(): int32`
+- `public method octetAt(index: uint64): Option<int32>` — Read an octet without confusing absence with the value zero.
 - `public method byteAt(index: uint64): int32`
 
 ### Ipv4Address
@@ -1839,14 +1920,16 @@ func main(): int {
 
 ### Port
 
-- `public class Port`
+- `public class Port` — A transport port in the inclusive range 0..65535.
+- `public static method fromNumber(value: int32): Result<Port, AddressError>` — Validate the number before allocating the port. Zero is a valid port.
 - `public method initialize(value: int32): bool`
 - `public method isValid(): bool`
 - `public method value(): int32`
 
 ### SocketAddress
 
-- `public class SocketAddress`
+- `public class SocketAddress` — An endpoint assembled from two validated values.
+- `public constructor(address: IpAddress, portValue: Port)` — Both arguments already satisfy their domain constraints.
 - `public method initialize(address: IpAddress, portValue: Port): bool`
 - `public method address(): IpAddress`
 - `public method port(): Port`

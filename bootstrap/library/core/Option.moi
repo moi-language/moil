@@ -5,7 +5,7 @@ import moilang.library.core.Releasable
 /// Only owned() registers cleanup. Use take() to transfer a promoted handle.
 public class Option<T> {
     private var values: T[] = []
-    private var cleanup: func(T) -> void
+    private var cleanup: func(T) -> void = (item: T) -> {}
     private var owns: bool = false
 
     /// Create an empty option. No cleanup handler is registered.

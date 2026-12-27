@@ -44,7 +44,35 @@ func directCalls(checks: Assertions): void {
     checks.assertEqual("last", words[1])
 }
 
+public enum Batch<T> {
+    First(T)
+    Many(T...)
+    Tagged(string, T...)
+    Empty
+
+    public method count(rest: T...): int {
+        return match this {
+            Batch.First(_) -> rest.len() + 1,
+            Batch.Many(values) -> values.len() + rest.len(),
+            Batch.Tagged(_, values) -> values.len() + rest.len(),
+            Batch.Empty -> rest.len()
+        }
+    }
+}
+
 func dispatch(checks: Assertions): void {
+    let batch = Batch.First("a")
+    let empty: Batch<string> = Batch.Empty
+    checks.assertEqual(1, batch.count())
+    checks.assertEqual(4, batch.count("b", ["c", "d"]...))
+    checks.assertEqual(0, empty.count())
+    let values = [2, 3]
+    let many = Batch.Many(1, values..., 4)
+    let tagged = Batch.Tagged("numbers", [1, 2]..., 3)
+    let none: Batch<int> = Batch.Many()
+    checks.assertEqual(4, many.count())
+    checks.assertEqual(3, tagged.count())
+    checks.assertEqual(0, none.count())
     let concrete = Numbers()
     checks.assertEqual(42, concrete.combine(4, 2))
     let sequence: Sequence<int32> = concrete

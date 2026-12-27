@@ -12,12 +12,14 @@ func callPhase(reason: CallDiagnostic): int32 {
 }
 
 enum GenericDiagnostic {
+    UnsatisfiedBound,
     WrongArity,
     CannotInfer
 }
 
 func genericPhase(reason: GenericDiagnostic): int32 {
     return match reason {
+        GenericDiagnostic.UnsatisfiedBound -> 17,
         GenericDiagnostic.WrongArity -> 46,
         _ -> 47
     }
@@ -206,8 +208,14 @@ func arrayStorageSlot(src: int32[], bg: CompilerState, ty: int32): int32 {
     return -1
 }
 
-// Only the two library variants can widen their absent side. A plain
-// Result<void, E> still cannot substitute for an arbitrary Result<T, E>.
+// Only the canonical optional type has a compiler-known empty constructor.
+// The spelling T? resolves to that same specialization.
+func optionalProperty(src: int32[], bg: CompilerState, ty: int32): bool {
+    if genericTypeArgCount(bg, ty) != 1 { return false }
+    let owner = genericTypeBase(bg, ty)
+    return owner >= 0 && owner < bg.st_ns.len() && coreResultVariant(src, bg, owner, "Option")
+}
+
 func coreResultVariant(src: int32[], bg: CompilerState, st: int32, name: string): bool {
     if sourceWord(src, bg.st_ns[st], bg.st_nl[st], name) == false { return false }
     let file = scopeModuleAt(bg, bg.st_ns[st])
@@ -246,10 +254,21 @@ func implementsContract(src: int32[], bg: CompilerState, contractType: int32, co
     if contractType <= 0 || concreteType <= 0 { return false }
     let contract = genericTypeBase(bg, contractType)
     if contract < 0 || contract >= bg.st_kind.len() { return false }
+    // A narrowed core variant has the same tag and payload as its Result arm.
+    if genericTypeArgCount(bg, contractType) == 2 && coreResultVariant(src, bg, contract, "Result") && genericTypeArgCount(bg, concreteType) == 1 {
+        let variant = genericTypeBase(bg, concreteType)
+        if variant < 0 || variant >= bg.st_kind.len() { return false }
+        let payload = genericTypeArg(bg, concreteType, 0)
+        if coreResultVariant(src, bg, variant, "Success") { return genericTypeArg(bg, contractType, 0) == payload }
+        if coreResultVariant(src, bg, variant, "Failure") {
+            let wanted = genericTypeArg(bg, contractType, 1)
+            return wanted == payload || implementsContract(src, bg, wanted, payload)
+        }
+    }
     if bg.st_kind[contract] != 2 && bg.st_kind[contract] != 4 { return false }
     if isTypeVariable(concreteType) { return declaresTypeBound(bg, concreteType, contractType) }
     let concrete = genericTypeBase(bg, concreteType)
-    if concrete < 0 || concrete >= bg.st_kind.len() || bg.st_kind[concrete] != 1 { return false }
+    if concrete < 0 || concrete >= bg.st_kind.len() || (bg.st_kind[concrete] != 1 && containsValue(bg.dataEnums, concrete) == false) { return false }
     var implementation = 0
     while implementation < bg.impl_owner.len() {
         if bg.impl_owner[implementation] == concrete {
@@ -257,16 +276,7 @@ func implementsContract(src: int32[], bg: CompilerState, contractType: int32, co
             if implemented == contract {
                 let mapped = bg.contractTypes[implementation]
                 if mapped != 0 {
-                    let declared = substituteGenericType(bg, concrete, mapped, concreteType)
-                    if declared == contractType { return true }
-                    if genericTypeArgCount(bg, contractType) != 2 || coreResultVariant(src, bg, contract, "Result") == false { return false }
-                    if coreResultVariant(src, bg, concrete, "Success") {
-                        return genericTypeArg(bg, declared, 1) == -4 && genericTypeArg(bg, declared, 0) == genericTypeArg(bg, contractType, 0)
-                    }
-                    if genericTypeArg(bg, declared, 0) != -4 || coreResultVariant(src, bg, concrete, "Failure") == false { return false }
-                    let expected = genericTypeArg(bg, contractType, 1)
-                    let actual = genericTypeArg(bg, declared, 1)
-                    return actual == expected || implementsContract(src, bg, expected, actual)
+                    return substituteGenericType(bg, concrete, mapped, concreteType) == contractType
                 }
                 return bg.st_tp_count[contract] == 0
             }

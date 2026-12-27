@@ -365,6 +365,7 @@ class TypedCfgFunction {
 // coefficient budget before saturation, even when the exponent is negative.
 func decimalExponentLimit(): int32 { return 82000 }
 func numericRangePhase(): int32 { return 66 }
+func voidTypeCode(): int32 { return -4 }
 func unresolvedType(): int32 { return 0 }
 func uninitializedPhase(): int32 { return 68 }
 func invalidIndexPhase(): int32 { return 69 }
@@ -372,6 +373,8 @@ func invalidVariantPhase(): int32 { return 70 }
 func duplicatePatternPhase(): int32 { return 71 }
 func matchTypePhase(): int32 { return 72 }
 func incompleteMatchPhase(): int32 { return 73 }
+func missingPropertyPhase(): int32 { return 74 }
+func unreadablePropertyPhase(): int32 { return 75 }
 func invalidDeferPhase(): int32 { return 67 }
 func signed128Code(): int32 { return -13 }
 func unsigned128Code(): int32 { return -14 }
@@ -644,6 +647,7 @@ struct CompilerState {
     public var va_ns: int32[]
     public var va_nl: int32[]
     public var va_en: int32[]
+    public var restVariants: int32[]
     public var variantOffsets: int32[]
     public var variantTypes: int32[]
     public var dataEnums: int32[]
@@ -776,9 +780,11 @@ func clearAnalysisError(cx: CompilerContext): void {
 // Outside the concrete, array, parameter and instantiated type-code ranges.
 func analysisErrorType(): int32 { return 6000000 }
 
+func dependentErrorPhase(): int32 { return -1 }
+
 func analysisDependentError(cx: CompilerContext): void {
     cx.failed = 1
-    cx.error_phase = -1
+    cx.error_phase = dependentErrorPhase()
 }
 
 func isBoolType(ty: int32): bool {
@@ -918,8 +924,30 @@ func emptyArray<T>(): T[] {
     return values
 }
 
+// Both borrow analysis and callback selection need the control flow of a block.
+// An arm that transfers to a loop does not count as a function return.
+func definitelyReturnsStmt(bg: CompilerState, nd: int32): bool {
+    if nd < 0 { return false }
+    let kind = bg.nk[nd]
+    if kind == syntaxKindId(SyntaxKind.Return) { return true }
+    if kind == syntaxKindId(SyntaxKind.MatchStatement) { return bg.na[nd] == 1 }
+    if kind == syntaxKindId(SyntaxKind.If) {
+        if bg.nd[nd] < 0 { return false }
+        return definitelyReturnsStmt(bg, bg.nc[nd]) && definitelyReturnsStmt(bg, bg.nd[nd])
+    }
+    if kind == syntaxKindId(SyntaxKind.Block) { return definitelyReturnsList(bg, bg.nc[nd]) }
+    return false
+}
+
+func definitelyReturnsList(bg: CompilerState, head: int32): bool {
+    if head < 0 { return false }
+    if definitelyReturnsList(bg, bg.nc[head]) { return true }
+    return definitelyReturnsStmt(bg, bg.nb[head])
+}
+
 // The seed resolves fields on typed parameters but loses the element type
 // when lowering a field access directly after an array subscript.
+func callableBodyNode(item: CallableBody): int32 { return item.body }
 func setCallableSignature(item: CallableBody, signature: int32): void { item.signature = signature }
 func callableCompiled(item: CallableBody): int32[] { return item.compiled }
 func callableLocals(item: CallableBody): int32 { return item.locals }

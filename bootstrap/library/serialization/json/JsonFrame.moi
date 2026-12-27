@@ -3,10 +3,10 @@ import moilang.library.serialization.json.JsonFrameKind
 
 // Reusable writer scope. configure resets all state between siblings.
 public class JsonFrame {
-    var kind: int32
-    var itemCount: int32
-    var waitingForValue: int32
-    var parent: int32
+    var kind: int32 = 0
+    var itemCount: int32 = 0
+    var waitingForValue: int32 = 0
+    var parent: int32 = 0
 
     public method configure(frameKind: int32, parentIndex: int32): void {
         kind = frameKind

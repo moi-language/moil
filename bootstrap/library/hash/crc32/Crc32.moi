@@ -4,7 +4,7 @@ import moilang.library.hash.Checksum
 
 /// Reflected IEEE CRC-32 (CRC-32/ISO-HDLC) for accidental corruption.
 public class Crc32 : Checksum<int64> {
-    private var state: int64
+    private var state: int64 = 0
 
     public constructor() { state = mask() }
 

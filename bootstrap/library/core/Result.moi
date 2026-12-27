@@ -1,20 +1,62 @@
 package moilang.library.core
 import moilang.library.core.Error
+import moilang.library.core.Success
+import moilang.library.core.Failure
 
-/// A Success<T> or Failure<E>. Only the active payload is stored.
-/// E must implement Error when the operation can fail.
-interface Result<T, E: Error> {
-    method isSuccess(): bool;
-    method valueOr(fallback: T): T;
-    method errorOr(fallback: E): E;
-    /// Invoke the handler synchronously once on failure, skipping success.
-    /// Returns true exactly when the handler ran.
-    method ifError(handler: func(E) -> void): bool {
-        var handled = true
-        match this {
-            Failure(reason) -> handler(reason),
-            _ -> handled = false
-        }
-        return handled
+/// Either a successful value or a typed, recoverable error.
+public enum Result<T, E: Error> {
+    Success(T)
+    Failure(E)
+
+    /// Test the active variant without extracting its payload.
+    public method isSuccess(): bool {
+        return match this { Result.Success(_) -> true, Result.Failure(_) -> false }
     }
+
+    /// Return the successful value or the supplied fallback.
+    public method valueOr(fallback: T): T {
+        return match this { Result.Success(value) -> value, Result.Failure(_) -> fallback }
+    }
+
+    /// Return the error or the supplied fallback.
+    public method errorOr(fallback: E): E {
+        return match this { Result.Failure(reason) -> reason, Result.Success(_) -> fallback }
+    }
+
+    /// Invoke the observer exactly once on success and report whether it ran.
+    public method ifSuccess(success: (t: T) -> void): bool {
+        match this {
+            Result.Success(value) -> { success(value) return true },
+            Result.Failure(_) -> {}
+        }
+        return false
+    }
+
+    /// Invoke the observer exactly once on failure and report whether it ran.
+    public method ifFailure(failure: (e: E) -> void): bool {
+        match this {
+            Result.Failure(reason) -> { failure(reason) return true },
+            Result.Success(_) -> {}
+        }
+        return false
+    }
+
+    /// Recover a failure with a success, preserving an existing success.
+    public method ifFailure(failure: (e: E) -> Success): Result<T, E> {
+        return match this {
+            Result.Failure(reason) -> failure(reason),
+            Result.Success(_) -> this
+        }
+    }
+
+    /// Reject a success with a failure, preserving an existing failure.
+    public method ifSuccess(success: (t: T) -> Failure): Result<T, E> {
+        return match this {
+            Result.Success(value) -> success(value),
+            Result.Failure(_) -> this
+        }
+    }
+
+    /// Compatibility spelling for ifFailure.
+    public method ifError(handler: func(E) -> void): bool { return this.ifFailure(handler) }
 }

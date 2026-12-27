@@ -22,6 +22,7 @@ import mois.compiler.core.arrayOf
 import mois.compiler.core.arrayStorageSlot
 import mois.compiler.core.callResultType
 import mois.compiler.core.classConstructor
+import mois.compiler.core.invalidVariantPhase
 import mois.compiler.core.containsValue
 import mois.compiler.core.elementType
 import mois.compiler.core.fail
@@ -469,6 +470,10 @@ func emitStruct(src: int32[], bg: CompilerState, cx: CompilerContext, code: Stac
         fail(cx)
         return
     }
+    if bg.st_kind[st] == declaredTypeId(DeclaredType.Enum) {
+        typeFail(src, cx, invalidVariantPhase(), ns)
+        return
+    }
     if classConstructor(bg, st) >= 0 { fail(cx); return }
     var resultType = st + 1
     if isGenericTypeCode(bg.nd[nd]) { resultType = bg.nd[nd] }
@@ -501,7 +506,8 @@ func emitStruct(src: int32[], bg: CompilerState, cx: CompilerContext, code: Stac
                     }
                 }
             } else {
-                emitDefault(bg, code, wanted)
+                emitFieldDefault(src, bg, cx, code, i, wanted, ns)
+                if cx.failed != 0 { return }
             }
             nfields = nfields + 1
         }

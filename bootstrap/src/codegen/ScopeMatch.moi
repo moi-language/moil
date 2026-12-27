@@ -282,7 +282,7 @@ func scopeEmitArms(src: int32[], bg: CompilerState, cx: CompilerContext, code: S
         while i < consCount(bg, bg.nd[pat]) {
             let name = scopeArgAt(bg, bg.nd[pat], i)
             if bg.nc[name] != 1 || src[bg.nb[name]] != 95 {
-                let ty = bg.variantTypes[bg.variantOffsets[variant] + i]
+                let ty = substituteGenericType(bg, owner, bg.variantTypes[bg.variantOffsets[variant] + i], subjectType)
                 let local = addLocalWith(bg, cx, bg.nb[name], bg.nc[name], ty, 0)
                 emitTempLoad(code, subj)
                 stackOp(code, fieldReadOp())
@@ -351,6 +351,9 @@ func scopeEmitMatch(src: int32[], bg: CompilerState, cx: CompilerContext, code: 
     }
     var i = 0
     while i < ends.len() {
+        // The arms were checked above. Record their common result on the
+        // outgoing edge so the verifier sees the same type on both paths.
+        if as_value != 0 { code.results[ends[i]] = cx.expr_ty }
         patchAt(code, ends[i])
         i = i + 1
     }

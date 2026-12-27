@@ -122,14 +122,14 @@ func finalizePlan(src: int32[], bg: CompilerState, locals: int32, plan: StackPla
 func finalizeCalls(src: int32[], bg: CompilerState, locals: int32, plan: StackPlan, output: int32[]): int32 {
     let legacy = bg.legacyDispatch
     if !legacy {
-        if serializePlan(bg, locals, plan, output) { return locals }
+        if serializePlan(src, bg, locals, plan, output) { return locals }
         return -1
     }
-    let valid = verifyStackPlan(bg, plan, locals)
+    let valid = verifyStackPlan(src, bg, plan, locals)
     if !valid { return -1 }
     let lowered = newStackPlan()
     let count = lowerLegacy(src, bg, plan, lowered, locals)
     if count < 0 { return -1 }
-    if serializePlan(bg, count, lowered, output) { return count }
+    if serializePlan(src, bg, count, lowered, output) { return count }
     return -1
 }

@@ -145,9 +145,36 @@ if [ -d "$dir" ]; then
 1003|class Example { public var null: int }
 1003|func f(): void { let mut = 42 }
 4007|func f(): Result<void, HexError> { return Success<void>(42) }
+4007|enum Choice<T> { Present(T), Missing } func f(): void { let c: Choice<int> = Choice.Present("bad") }
+4004|enum Choice<T> { Present(T), Missing } func f(): void { let c = Choice.Present(1) let a = match c { Choice.Present(y) -> y } }
+4007|public enum Batch<T> { Many(T...) } func f(): void { let b = Batch.Many(1, "bad") }
+4007|public enum Batch<T> { Many(T...) } func f(): void { let b = Batch.Many(42...) }
+4031|public enum Batch<T> { Many(T...) } func f(): void { let b = Batch.Many() }
+4006|public enum Batch<T> { Tagged(string, T...) } func f(): void { let b = Batch.Tagged() }
+4031|enum Choice<T> { Present(T), Missing } func f(): void { let c = Choice.Missing }
 4011|func f(): Result<int, HexError> { return Success<void>() }
 4011|func f(): Result<int, HexError> { return Success() }
 4016|func f(): Result<int, HexError> { return Failure(1) }
+4055|class Missing { var x: int } func f(): void { let m = Missing() }
+4055|class Partial { var x: int var y: int } func f(): void { let p = Partial { x: 1 } }
+4055|class Box<T> { var value: T } func f(): void { let b = Box<int>() }
+4055|class Missing { var x: int public constructor(flag: bool) { if flag { x = 1 } } }
+4055|class Missing { var x: int public constructor(flag: bool) { if flag { return } x = 1 } }
+4055|class Missing { var x: int public constructor(x: int) { let copy = x } }
+4055|class Missing { var x: int public constructor(n: int) { for i in n { x = i } } }
+4055|enum State { A, B } class Missing { var x: int public constructor(s: State) { match s { State.A -> { x = 1 }, State.B -> {} } } }
+4004|enum State { A, B } class Missing { var x: int public constructor(s: State) { match s { State.A -> { x = 1 } } } }
+4055|class Early { var x: int public constructor() { expose(this) x = 1 } } func expose(item: Early): void {}
+4055|class Early { var x: int public constructor() { x = read() } public method read(): int { return x } }
+4056|class Early { var x: int public constructor() { x = x + 1 } }
+4056|class Early { var x: int public constructor() { let y = this.x this.x = 1 } }
+3001|func f(r: Result<int, HexError>): int { return r.get() }
+4007|func f(r: Result<int, HexError>): void { r.ifSuccess((s: Success<string>) -> {}) }
+4007|func f(r: Result<int, HexError>): void { r.ifFailure(e -> Failure<HexError>(e)) }
+4007|func f(r: Result<int, HexError>): void { r.ifSuccess(t -> Success<int>(t)) }
+4007|func f(r: Result<int, HexError>): void { r.ifFailure((e: int) -> {}) }
+4007|func f(): void { let r: Result<int, HexError> = Result.Success("bad") }
+4007|func f(): void { let r: Result<int, HexError> = Result.Failure(42) }
 3001|func f(): void { Success(42).ifError(e -> {}) }
 4007|func f(r: Result<int, HexError>): void { r.ifError((e: int) -> {}) }
 4037|interface Exclusive {} class Example : Exclusive { private var n: int = 0 public method watch(r: Result<int, HexError>): void { r.ifError(e -> { n = n + 1 }) } }

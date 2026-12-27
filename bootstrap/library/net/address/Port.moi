@@ -1,20 +1,33 @@
 package moilang.library.net.address
+import moilang.library.core.Option
+import moilang.library.core.Result
+import moilang.library.core.Success
+import moilang.library.core.Failure
+import moilang.library.net.address.AddressError
+import moilang.library.net.address.AddressProblem
 
-// A validated transport port in the inclusive range 0..65535.
+/// A transport port in the inclusive range 0..65535.
 public class Port {
-    var number: int32
-    var initialized: int32
+    private var number: int32
+
+    private constructor(value: int32) { number = value }
+
+    /// Validate the number before allocating the port. Zero is a valid port.
+    public static method fromNumber(value: int32): Result<Port, AddressError> {
+        if value < 0 || value > 65535 {
+            return Failure(AddressError(AddressProblem.InvalidPort, Option<int32>()))
+        }
+        return Success(Port(value))
+    }
 
     public method initialize(value: int32): bool {
-        if value < 0 || value > 65535 { return false }
-        number = value
-        initialized = 1
+        match Port.fromNumber(value) {
+            Success(port) -> { number = port.value() },
+            Failure(_) -> { return false }
+        }
         return true
     }
 
-    public method isValid(): bool { return initialized == 1 }
-    public method value(): int32 {
-        if initialized == 1 { return number }
-        return -1
-    }
+    public method isValid(): bool { return true }
+    public method value(): int32 { return number }
 }

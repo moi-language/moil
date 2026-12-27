@@ -1,0 +1,8 @@
+package memory
+import moilang.library.memory.pointer.SpanPointer
+
+func main(): int {
+    var owner = SpanPointer<int>(42, [1])
+    let moved = owner
+    return *owner
+}
