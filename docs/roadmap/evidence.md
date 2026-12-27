@@ -2817,3 +2817,58 @@ Executable SHA-256 values for the two Moi filters follow.
 baseline ae3ac824aff4c39a9e0115a98343ed0994569faf83ec2afd09ad520cf602cb73
 candidate 4301b81a74d3a6263283013a457f909d8218e7f19bf6eee427840c140b518b3c
 ```
+
+### Pulsar transfer checks and integrated compiler 098165a (#144, #208, #210)
+
+Darwin 25.5.0 arm64. The bounded native workers, reactor and VM changes
+were integrated with the reporting and native store optimizations. The
+initial compiler accepted detached launches returning LocalOnly values.
+The isolation fixture now requires both diagnostics in one invocation
+for an annotated and an inferred result, including forward calls. Scalar
+and no-value workers still compile. Unconstrained generic receivers may
+fail conservatively even when a particular caller supplies a safe type.
+
+Native self-compilation converged at stages 2 and 3. Assembly SHA-256
+was `e614bc2f12797270f6b43fd40949f60038829c7462601de89ea7102ea79df82a`
+at both stages. Stage 1 differed. Architecture and numeric checks passed.
+
+The VM replay, isolation and native pool scripts passed. For native
+linking, the local driver used the compiler's Darwin arm64 assembly,
+the system assembler and the system linker with libSystem. Isolation
+ran 25 times each on 1, 2, 8 and 16 workers with zero live blocks at exit.
+The deterministic error tests passed 100 VM seeds and 100 native repeats.
+Loopback HTTP, UDP, timers, file/process I/O and stdin passed the I/O
+script with host network access. The sandbox blocked the UDP case.
+Flow, channel, group, join, MPMC and mutex fixtures returned their expected
+values on VM seeds 0, 1, 13, 777 and 2147483645. This does not establish
+race freedom, native channel support or arbitrary native suspension.
+
+The [30 integrated pairs](../benchmarks/audio-parity-integrated.csv)
+use the same driver and reference versions as the previous comparison.
+All checksums were 4211. Median times in microseconds were 89490.5 for
+Moi, 19249.5 for C, 19787 for Rust and 20021 for Goose. The fastest-reference
+ratio was 4.648978 with 95% interval [4.390153, 4.772541]. The parity
+checker correctly exited 1. Its five control cases passed.
+
+Executable SHA-256 values follow.
+
+```text
+compiler 534a1b157950b9902685b4f7022d1d0553238f90dfd9d29f4be5dab7f3c56156
+moi 81918ba5269cab05aa597ea5041e03e80f1fb6c69aba6650d4203360173a4f9a
+c 6b34a49f441d2f190cab454c29681ac3cb4f842d203b25c92d4be9fb815dfef1
+rust a2b2370a22ec29291c0e74c362996ed600dab062a55043c7f80b6081e0285e80
+goose 5b50342c4608d939691ad27534457eb45466890bbb9f726e9c473ede382926d9
+```
+
+The inner loop in Moi assembly from Lsn0_215 through its back edge
+contains 493 instruction lines, including 113 pair loads/stores, 38
+compares and 23 call sites. This is static code size including slow
+paths, not a count of instructions executed per sample. The corresponding
+Clang -O3 inner loop has 12 instruction lines. It indexes by four bytes
+instead of sixteen and replaces signed division by four with a bias and
+arithmetic shift. Further work should profile the hot path separately.
+
+The stage 2 compiler ran the VM Pulsar benchmark in park mode with
+100,000 tasks. The arrival barrier, ordered values and empty pending set
+passed. One host run took 26.28 seconds with maximum process RSS
+409,010,176 bytes. This includes the interpreter and all support data.
