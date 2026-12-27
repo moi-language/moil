@@ -37,8 +37,3 @@ func emptyStrings(): string[] { var values: string[] = [] return values }
 }
 s/emptyArray<int>\(\)/emptyIntegers()/g
 s/emptyArray<string>\(\)/emptyStrings()/g
-
-# The predecessor only needs the token writer, without the codec interface.
-/^import moilang[.]library[.]serialization[.]Writer$/d
-s/^class JsonWriter : Writer /class JsonWriter /
-/^    public method put(Text|Key).*textBytes/d

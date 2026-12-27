@@ -2,6 +2,17 @@
 
 This file started with no technical results. Entries must record observed facts, not goals.
 
+## 2026-12-27 — Compiler seed dependencies (#196)
+
+On macOS arm64 at `1066aa9`, the workflow's patched v0.4.2 toolchain
+reported two MOISL0100 errors in the staged JsonWriter while building a
+117-file project. The compiler imports neither JsonWriter nor its helpers.
+With fixture-only dependencies separated, the 101-file root passed
+`bootstrap-smoke` using the direct seed path (`BOOTSTRAP_TRIPLE=`).
+`bootstrap-decimal-scale` and `bootstrap-decimal-divide-to-scale` passed
+using separate math projects. The self-hosted VM ran `jsonReader`,
+`portableLibrary` and `codec` with the original JsonWriter field defaults.
+
 ## 2026-12-26 — Generic enums and bounded pointer offsets (#163, #169, #183, #157, #92)
 
 macOS arm64 working tree based on `b3ede65`. The rebuilt native compiler
