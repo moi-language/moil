@@ -1,0 +1,17 @@
+package benchmark.store
+
+import moilang.library.runtime.process.ProcessArguments
+
+func main(): int {
+    var samples = [10, 20, 30]
+    let mode = ProcessArguments.at(0)
+    if mode == "negative" { let before = 0 - 1; samples[before] = 8; return 1 }
+    if mode == "past" { samples[samples.len()] = 8; return 2 }
+    samples[0] = -12
+    samples[samples.len() - 1] = samples[0] * 2
+    if samples[0] != -12 || samples[1] != 20 || samples[2] != -24 { return 3 }
+    var names = ["old", "name"]
+    names[0] = names[0] + names[1]
+    if names[0] != "oldname" { return 4 }
+    return 0
+}

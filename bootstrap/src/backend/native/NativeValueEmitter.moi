@@ -202,8 +202,8 @@ class NativeValueEmitter {
         stack.releaseIfOwned(output, arrayOrigin, stack.stash(21), stack.stash(22))
     }
 
-    // SET_INDEX (41): keep the assigned value on the evaluation stack while
-    // Ownership.storeIndex validates bounds, cycles and element ownership.
+    // SET_INDEX (41): an integer replacing an integer cannot form a cycle
+    // or change an owner count. All other writes use Ownership.storeIndex.
     public method setIndex(output: NativeAssembly, stack: NativeOwnership): void {
         let valueOrigin = stack.popSlot()
         let indexOrigin = stack.popSlot()
@@ -214,14 +214,29 @@ class NativeValueEmitter {
         output.pushRegisters("x0", "x1")
         output.pushRegisters("x2", "x3")
         output.pushRegisters("x4", "x5")
-        output.line("ldp x4, x5, [sp]")
-        output.line("ldp x2, x3, [sp, #16]")
-        output.line("ldp x0, x1, [sp, #32]")
         let validIndexTag = output.newLabel()
         output.line("cmp x3, #1")
         output.line("b.eq " + validIndexTag)
         output.callFail(2, 41)
         output.label(validIndexTag)
+        let checkedStore = output.newLabel()
+        let stored = output.newLabel()
+        output.line("cmp x5, #4")
+        output.line("b.ne " + checkedStore)
+        output.line("cmp x1, #1")
+        output.line("b.ne " + checkedStore)
+        // Unsigned comparison also routes negative indices to the runtime.
+        output.line("ldr x6, [x4]")
+        output.line("cmp x2, x6")
+        output.line("b.hs " + checkedStore)
+        output.line("ldr x6, [x4, #16]")
+        output.line("add x6, x6, x2, lsl #4")
+        output.line("ldr x7, [x6, #8]")
+        output.line("cmp x7, #1")
+        output.line("b.ne " + checkedStore)
+        output.line("str x0, [x6]")
+        output.line("b " + stored)
+        output.label(checkedStore)
         output.beginArguments()
         output.pushInteger("x5")
         output.pushInteger("x4")
@@ -229,6 +244,7 @@ class NativeValueEmitter {
         output.pushInteger("x1")
         output.pushInteger("x0")
         output.callRole(output.roleStoreIndex(), 5)
+        output.label(stored)
         output.popPair("x4", "x5")
         output.popPair("x2", "x3")
         stack.releaseIfOwned(output, indexOrigin, "x2", "x3")
