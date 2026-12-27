@@ -60,7 +60,7 @@ if [ "$mode" = portable ]; then
 
     headerDir="$out/headers"
     mkdir -p "$headerDir/model"
-    printf '%s\n' 'package demo.model;' 'public class User { private id: string }' > "$headerDir/model/User.moi"
+    printf '%s\n' 'package demo.model;' 'public class User { private id: string = "demo" }' > "$headerDir/model/User.moi"
     printf '%s\n' 'package demo;' 'import demo.model.User;' 'func main(): int { let user = User(); return 42 }' > "$headerDir/Main.moi"
     expect header-semicolons 42 - "$compiler" run "$headerDir/Main.moi"
     printf '%s\n' 'package demo' 'import demo.model.' 'func main() {}' > "$headerDir/Bad.moi"
