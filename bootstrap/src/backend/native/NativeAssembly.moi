@@ -23,6 +23,7 @@ class NativeAssembly {
     public var dispatchData: string[]
     public var symbolPrefix: string
     public var targetKind: int32
+    public var optimizeLoops: bool
 
     public method useRoles(roles: NativeRoles): void {
         var role = 0

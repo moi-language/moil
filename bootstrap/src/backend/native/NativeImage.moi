@@ -24,6 +24,8 @@ class NativeImage {
         return u32(offset)
     }
 
+    public method localLoadOpcode(): int32 { return 8 }
+
     public method mainFunction(): int32 {
         return u32(8)
     }

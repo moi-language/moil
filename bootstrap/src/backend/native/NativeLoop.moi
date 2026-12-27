@@ -1,0 +1,239 @@
+package mois.compiler.backend.native
+
+// Version a counted loop on the fallthrough edge. The original header is
+// still the target of every ordinary branch, including the slow back edge.
+// x0..7 hold locals, x8 the invariant limit, x12..17 expression temporaries.
+// No calls or safepoints are moved across the loop boundary.
+class NativeLoop {
+    public var slots: int32[]
+    // First use: 1 integer input, 2 definitely overwritten, 3 array.
+    public var kinds: int32[]
+    public var dirty: int32[]
+    public var used: int32
+
+    private method arrayInput(): int32 { return 3 }
+    private method overwritten(): int32 { return 2 }
+    private method constantOp(): int32 { return 1 }
+    private method storeOp(): int32 { return 9 }
+    private method indexedStoreOp(): int32 { return 41 }
+    private method addOp(): int32 { return 12 }
+    private method subtractOp(): int32 { return 13 }
+    private method multiplyOp(): int32 { return 14 }
+
+    private method bind(slot: int32, kind: int32): int32 {
+        var n = 0
+        while n < used && slots[n] != slot { n = n + 1 }
+        if n == used {
+            if n >= 8 { return -1 }
+            slots[n] = slot
+            kinds[n] = kind
+            used = used + 1
+        } else if (kinds[n] == arrayInput()) != (kind == arrayInput()) { return -1 }
+        if kind == overwritten() { dirty[n] = 1 }
+        return n
+    }
+
+    // Validate the entire straight-line region before emitting anything.
+    // Each expression depth has a dedicated scratch register. Scalar reads
+    // can refer directly to a local until the terminating store + drop.
+    private method lower(image: NativeImage, output: NativeAssembly, first: int32, stop: int32, emitCode: bool): bool {
+        var values = ["","","","","",""]
+        var depth = 0
+        var dest = -1
+        var pos = first
+        while pos < stop {
+            let op = image.byteAt(pos)
+            if op == image.localLoadOpcode() && pos + 5 <= stop && depth < 6 {
+                let slot = image.u32(pos + 1)
+                let indexed = pos + 11 <= stop && image.byteAt(pos + 5) == 8 && image.u32(pos + 6) == slots[0]
+                if indexed && image.byteAt(pos + 10) == 40 {
+                    let arrayReg = bind(slot, arrayInput())
+                    if arrayReg < 0 { return false }
+                    let temp = "x" + output.decimal(12 + depth)
+                    if emitCode { output.line("ldr " + temp + ", [x" + output.decimal(arrayReg) + "]") }
+                    values[depth] = temp
+                    depth = depth + 1
+                    pos = pos + 11
+                } else if indexed && depth == 0 && dest < 0 && image.byteAt(pos + 10) < 12 {
+                    dest = bind(slot, arrayInput())
+                    if dest < 0 { return false }
+                    pos = pos + 10
+                } else {
+                    let inputIndex = bind(slot, 1)
+                    if inputIndex < 0 { return false }
+                    values[depth] = "x" + output.decimal(inputIndex)
+                    depth = depth + 1
+                    pos = pos + 5
+                }
+            } else if op == constantOp() && pos + 9 <= stop && depth < 6 {
+                let literal = image.u32(pos + 1)
+                if image.u32(pos + 5) != 0 || literal < 0 || literal > 65535 { return false }
+                pos = pos + 9
+                if depth > 0 && pos < stop && image.byteAt(pos) == multiplyOp() && literal >= 2 && ((literal - 1) & (literal - 2)) == 0 {
+                    // x * (2^k + 1) fits a single shifted register add.
+                    var bits = 0
+                    var factor = 1
+                    while factor < literal - 1 {
+                        factor = factor * 2
+                        bits = bits + 1
+                    }
+                    let left = values[depth - 1]
+                    let product = "x" + output.decimal(11 + depth)
+                    if emitCode { output.line("add " + product + ", " + left + ", " + left + ", lsl #" + output.decimal(bits)) }
+                    values[depth - 1] = product
+                    pos = pos + 1
+                } else if depth > 0 && pos < stop && image.byteAt(pos) == 15 && literal > 0 {
+                    var shift = 0
+                    var power = 1
+                    while power < literal {
+                        power = power * 2
+                        shift = shift + 1
+                    }
+                    if power != literal || power > 4096 { return false }
+                    let input = values[depth - 1]
+                    let quotient = "x" + output.decimal(11 + depth)
+                    if emitCode {
+                        // Bias negative dividends to round toward zero.
+                        output.line("cmp " + input + ", #0")
+                        output.line("add x11, " + input + ", #" + output.decimal(power - 1))
+                        output.line("csel " + quotient + ", x11, " + input + ", lt")
+                        output.line("asr " + quotient + ", " + quotient + ", #" + output.decimal(shift))
+                    }
+                    values[depth - 1] = quotient
+                    pos = pos + 1
+                } else {
+                    let regName = "x" + output.decimal(12 + depth)
+                    if emitCode { output.loadConstant(regName, literal) }
+                    values[depth] = regName
+                    depth = depth + 1
+                }
+            } else if op >= addOp() && op <= multiplyOp() && depth >= 2 {
+                depth = depth - 1
+                let result = "x" + output.decimal(11 + depth)
+                var mnemonic = "add "
+                if op == subtractOp() { mnemonic = "sub " }
+                if op == multiplyOp() { mnemonic = "mul " }
+                if emitCode { output.line(mnemonic + result + ", " + values[depth - 1] + ", " + values[depth]) }
+                values[depth - 1] = result
+                pos = pos + 1
+            } else if op == storeOp() && pos + 6 <= stop && image.byteAt(pos + 5) == 6 && depth == 1 && dest < 0 {
+                let local = bind(image.u32(pos + 1), overwritten())
+                if local <= 0 { return false }
+                if emitCode { output.line("mov x" + output.decimal(local) + ", " + values[0]) }
+                depth = 0
+                pos = pos + 6
+            } else if op == indexedStoreOp() && pos + 2 <= stop && image.byteAt(pos + 1) == 6 && depth == 1 && dest >= 0 {
+                if emitCode { output.line("str " + values[0] + ", [x" + output.decimal(dest) + "]") }
+                dest = -1
+                depth = 0
+                pos = pos + 2
+            } else { return false }
+        }
+        return depth == 0 && dest < 0
+    }
+
+    public method attempt(image: NativeImage, output: NativeAssembly, fn: int32, base: int32, offset: int32, length: int32): void {
+        let start = base + offset
+        let limit = base + length
+        if start + 20 > limit { return }
+        let indexSlot = image.u32(start + 1)
+        if bind(indexSlot, 1) != 0 { return }
+        dirty[0] = 1
+        var bound = -1
+        var count = 0
+        var p = start + 5
+        if image.byteAt(p) == 8 && image.byteAt(p + 5) == 49 {
+            bound = bind(image.u32(p + 1), arrayInput())
+            if bound < 0 { return }
+            p = p + 6
+        } else if image.byteAt(p) == 1 && image.u32(p + 5) == 0 {
+            count = image.u32(p + 1)
+            if count <= 0 || count > 2147483647 { return }
+            p = p + 9
+        } else { return }
+        if image.byteAt(p) != 26 || image.byteAt(p + 1) != 31 { return }
+        let body = p + 6
+        let distance = image.signed32(p + 2)
+        if distance <= 26 || distance > 256 || body + distance >= limit { return }
+        let stop = body + distance - 26
+        if image.byteAt(stop) != 8 || image.u32(stop + 1) != indexSlot { return }
+        if image.byteAt(stop + 5) != 1 || image.u32(stop + 6) != 1 || image.u32(stop + 10) != 0 { return }
+        if image.byteAt(stop + 14) != 12 || image.byteAt(stop + 15) != 9 || image.u32(stop + 16) != indexSlot { return }
+        if image.byteAt(stop + 20) != 6 || image.byteAt(stop + 21) != 30 || stop + 26 + image.signed32(stop + 22) != start { return }
+        if !lower(image, output, body, stop, false) { return }
+
+        let slow = output.codeLabel(fn, offset)
+        let fast = "Lmois_fast_loop_" + slow
+        var n = 0
+        while n < used {
+            output.localAddress(slots[n])
+            output.line("ldp x" + output.decimal(n) + ", x9, [x10]")
+            if kinds[n] == arrayInput() {
+                output.line("cmp x9, #4")
+                output.line("b.ne " + slow)
+            } else {
+                output.line("cmp x9, #1")
+                if kinds[n] == overwritten() { output.line("b.hi " + slow) }
+                else { output.line("b.ne " + slow) }
+            }
+            n = n + 1
+        }
+        if bound >= 0 { output.line("ldr x8, [x" + output.decimal(bound) + "]") }
+        else { output.loadConstant("x8", count) }
+        output.line("cmp x0, #0")
+        output.line("b.lt " + slow)
+        output.line("cmp x0, x8")
+        output.line("b.ge " + slow)
+        output.line("mov x10, x0")
+        n = 0
+        while n < used {
+            if kinds[n] == arrayInput() {
+                let pointer = "x" + output.decimal(n)
+                output.line("ldr x9, [" + pointer + "]")
+                output.line("cmp x8, x9")
+                output.line("b.hi " + slow)
+                output.line("ldr " + pointer + ", [" + pointer + ", #16]")
+                output.line("add " + pointer + ", " + pointer + ", x0, lsl #4")
+            }
+            n = n + 1
+        }
+        output.label(fast)
+        // Check all tags before the first effect, including overwritten
+        // elements whose old value may require an ownership release.
+        n = 0
+        while n < used {
+            if kinds[n] == arrayInput() {
+                output.line("ldr x9, [x" + output.decimal(n) + ", #8]")
+                output.line("cmp x9, #1")
+                output.line("b.ne " + fast + "_resume")
+            }
+            n = n + 1
+        }
+        lower(image, output, body, stop, true)
+        n = 0
+        while n < used {
+            if kinds[n] == arrayInput() {
+                let cursor = "x" + output.decimal(n)
+                output.line("add " + cursor + ", " + cursor + ", #16")
+            }
+            n = n + 1
+        }
+        output.line("add x0, x0, #1")
+        output.line("cmp x0, x8")
+        output.line("b.lt " + fast)
+        output.label(fast + "_resume")
+        output.line("cmp x0, x10")
+        output.line("b.eq " + slow)
+        output.line("mov x9, #1")
+        n = 0
+        while n < used {
+            if dirty[n] != 0 {
+                output.localAddress(slots[n])
+                output.line("stp x" + output.decimal(n) + ", x9, [x10]")
+            }
+            n = n + 1
+        }
+        output.line("cmp x0, x8")
+        output.line("b.eq " + output.codeLabel(fn, body + distance - base))
+    }
+}

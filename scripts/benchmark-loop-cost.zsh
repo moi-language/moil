@@ -13,12 +13,12 @@ export MOIL_RUNTIME_ROOT=$root MOIL_LIBRARY_ROOT=$root/bootstrap/library
 fixture=benchmarks/loop-cost/Main.moi
 if [[ $(uname -sm) == 'Darwin arm64' ]]; then
     sdk=$(xcrun --show-sdk-version)
-    "$MOIL" build "$fixture" --emit-asm aarch64-apple-darwin -o "$work/loop.s" >&2
+    "$MOIL" build "$fixture" "$@" --emit-asm aarch64-apple-darwin -o "$work/loop.s" >&2
     as -arch arm64 "$work/loop.s" -o "$work/loop.o"
     ld -arch arm64 -platform_version macos "$sdk" "$sdk" -syslibroot "$(xcrun --show-sdk-path)" \
         -lSystem -e _main "$work/loop.o" -o "$work/loop"
 else
-    "$MOIL" build "$fixture" --native -o "$work/loop" >&2
+    "$MOIL" build "$fixture" "$@" --native -o "$work/loop" >&2
 fi
 print -u2 "revision=$(git rev-parse HEAD) host=$(uname -smr) runs=$runs warmups=1"
 shasum -a 256 < "$MOIL" >&2

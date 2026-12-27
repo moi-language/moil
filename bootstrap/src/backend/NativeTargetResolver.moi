@@ -7,6 +7,7 @@ class AssemblyRequest {
     public var destination: string
     public var image: int32[]
     public var wasmRoles: int32[]
+    public var optimizeLoops: bool
 }
 
 // The driver converts each argument once, before matching command words.

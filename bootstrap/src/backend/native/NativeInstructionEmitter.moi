@@ -389,6 +389,10 @@ class NativeInstructionEmitter {    public var functionIndex: int32
         let operandAt = codeStart + offset + 1
         let nextOffset = offset + 1 + image.operandWidth(opcode)
         let label = output.codeLabel(functionIndex, offset)
+        if output.optimizeLoops && !runtimeCode && opcode == image.localLoadOpcode() && stack.depth == 0 && stack.reachable != 0 && stack.isTarget(offset) {
+            let loop = NativeLoop([0,0,0,0,0,0,0,0], [0,0,0,0,0,0,0,0], [0,0,0,0,0,0,0,0], 0)
+            loop.attempt(image, output, functionIndex, codeStart, offset, codeLength)
+        }
         if stack.enter(output, offset) { output.label(label) }
         if opcode == 1 {
             pushConstant(output, stack, image.signed32(operandAt + 4) * 65536 * 65536 + image.u32(operandAt), 1)
