@@ -2828,7 +2828,7 @@ func main(): int {
 ### CalendarPeriod
 
 - `public class CalendarPeriod : DateSpan` — A year count has no elapsed length until applied to a date.
-- `public constructor(years: int64)` — function Object() { [native code] }
+- `public constructor(years: int64)` — Store a signed count of calendar years.
 - `public method calendarYears(): int64` — Return the signed year component, resolved against the target calendar.
 - `public method elapsedMilliseconds(): int64` — Return the fixed elapsed component, excluding calendar years.
 - `public method equals(other: CalendarPeriod): bool` — Check whether both components have the same numeric value.
@@ -2880,7 +2880,7 @@ func main(): int {
 ### DateTimeFormatter
 
 - `public class DateTimeFormatter` — Numeric Gregorian formatting. Pattern errors identify the byte offset.
-- `public constructor(layout: string)` — function Object() { [native code] }
+- `public constructor(layout: string)` — Store the layout for subsequent formatting calls.
 - `public static method ofPattern(layout: string): DateTimeFormatter` — Create a formatter from the supplied layout.
 - `public method format(value: LocalDateTime): Result<string, TextError>` — Apply the layout to a local date and time.
 - `public method formatDate(value: LocalDate): Result<string, TextError>` — Apply the layout to a date without a time or offset.
@@ -2890,7 +2890,7 @@ func main(): int {
 ### Day
 
 - `public class Day : Comparable<Day>, Equatable<Day>` — Day component, valid from 1 through 31 inclusive.
-- `public constructor(value: int32)` — function Object() { [native code] }
+- `public constructor(value: int32)` — Store the Day component without normalization.
 - `public method value(): int32` — Return the original numeric component without normalization.
 - `public method isValid(): bool` — Check the component against its supported range.
 - `public method equals(other: Day): bool` — Check whether both components have the same numeric value.
@@ -2927,7 +2927,7 @@ func main(): int {
 ### Hour
 
 - `public class Hour : Comparable<Hour>, Equatable<Hour>` — Hour component, valid from 0 through 23 inclusive.
-- `public constructor(value: int32)` — function Object() { [native code] }
+- `public constructor(value: int32)` — Store the Hour component without normalization.
 - `public method value(): int32` — Return the original numeric component without normalization.
 - `public method isValid(): bool` — Check the component against its supported range.
 - `public method equals(other: Hour): bool` — Check whether both components have the same numeric value.
@@ -3018,7 +3018,7 @@ func main(): int {
 ### Millisecond
 
 - `public class Millisecond : Comparable<Millisecond>, Equatable<Millisecond>` — Millisecond component, valid from 0 through 999 inclusive.
-- `public constructor(value: int32)` — function Object() { [native code] }
+- `public constructor(value: int32)` — Store the Millisecond component without normalization.
 - `public method value(): int32` — Return the original numeric component without normalization.
 - `public method isValid(): bool` — Check the component against its supported range.
 - `public method equals(other: Millisecond): bool` — Check whether both components have the same numeric value.
@@ -3033,7 +3033,7 @@ func main(): int {
 ### Minute
 
 - `public class Minute : Comparable<Minute>, Equatable<Minute>` — Minute component, valid from 0 through 59 inclusive.
-- `public constructor(value: int32)` — function Object() { [native code] }
+- `public constructor(value: int32)` — Store the Minute component without normalization.
 - `public method value(): int32` — Return the original numeric component without normalization.
 - `public method isValid(): bool` — Check the component against its supported range.
 - `public method equals(other: Minute): bool` — Check whether both components have the same numeric value.
@@ -3047,7 +3047,7 @@ func main(): int {
 ### Month
 
 - `public class Month : Comparable<Month>, Equatable<Month>` — Month component, valid from 1 through 12 inclusive.
-- `public constructor(value: int32)` — function Object() { [native code] }
+- `public constructor(value: int32)` — Store the Month component without normalization.
 - `public method value(): int32` — Return the original numeric component without normalization.
 - `public method isValid(): bool` — Check the component against its supported range.
 - `public method equals(other: Month): bool` — Check whether both components have the same numeric value.
@@ -3075,7 +3075,7 @@ func main(): int {
 ### Second
 
 - `public class Second : Comparable<Second>, Equatable<Second>` — Second component, valid from 0 through 59 inclusive.
-- `public constructor(value: int32)` — function Object() { [native code] }
+- `public constructor(value: int32)` — Store the Second component without normalization.
 - `public method value(): int32` — Return the original numeric component without normalization.
 - `public method isValid(): bool` — Check the component against its supported range.
 - `public method equals(other: Second): bool` — Check whether both components have the same numeric value.
@@ -3103,7 +3103,7 @@ func main(): int {
 ### Year
 
 - `public class Year : Comparable<Year>, Equatable<Year>` — Year component, valid from 1 through 9999 inclusive.
-- `public constructor(value: int32)` — function Object() { [native code] }
+- `public constructor(value: int32)` — Store the Year component without normalization.
 - `public method value(): int32` — Return the original numeric component without normalization.
 - `public method isValid(): bool` — Check the component against its supported range.
 - `public method equals(other: Year): bool` — Check whether both components have the same numeric value.

@@ -7,7 +7,7 @@ import moilang.library.time.Month
 /// Day component, valid from 1 through 31 inclusive.
 public class Day : Comparable<Day>, Equatable<Day> {
     private var number: int32
-    /// function Object() { [native code] }
+    /// Store the Day component without normalization.
     public constructor(value: int32) { number = value }
     /// Return the original numeric component without normalization.
     public method value(): int32 { return number }

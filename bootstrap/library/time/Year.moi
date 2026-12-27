@@ -6,7 +6,7 @@ import moilang.library.time.Gregorian
 /// Year component, valid from 1 through 9999 inclusive.
 public class Year : Comparable<Year>, Equatable<Year> {
     private var number: int32
-    /// function Object() { [native code] }
+    /// Store the Year component without normalization.
     public constructor(value: int32) { number = value }
     /// Return the original numeric component without normalization.
     public method value(): int32 { return number }

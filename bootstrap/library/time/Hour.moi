@@ -5,7 +5,7 @@ import moilang.library.core.comparison.Equatable
 /// Hour component, valid from 0 through 23 inclusive.
 public class Hour : Comparable<Hour>, Equatable<Hour> {
     private var number: int32
-    /// function Object() { [native code] }
+    /// Store the Hour component without normalization.
     public constructor(value: int32) { number = value }
     /// Return the original numeric component without normalization.
     public method value(): int32 { return number }

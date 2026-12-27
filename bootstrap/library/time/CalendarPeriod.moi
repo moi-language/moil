@@ -4,7 +4,7 @@ import moilang.library.time.DateSpan
 /// A year count has no elapsed length until applied to a date.
 public class CalendarPeriod : DateSpan {
     private var count: int64
-    /// function Object() { [native code] }
+    /// Store a signed count of calendar years.
     public constructor(years: int64) { count = years }
     /// Return the signed year component, resolved against the target calendar.
     public method calendarYears(): int64 { return count }

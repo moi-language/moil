@@ -14,7 +14,7 @@ import moilang.library.time.OffsetDateTime
 public class DateTimeFormatter {
     private var pattern: int32[]
 
-    /// function Object() { [native code] }
+    /// Store the layout for subsequent formatting calls.
     public constructor(layout: string) { pattern = textBytes(layout) }
     /// Create a formatter from the supplied layout.
     public static method ofPattern(layout: string): DateTimeFormatter {
