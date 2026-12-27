@@ -1,0 +1,122 @@
+package benchmark.parity
+
+import moilang.library.io.Console
+import moilang.library.runtime.files.Files
+import moilang.library.runtime.process.ProcessArguments
+
+// Each row is one paired run, in microseconds, ordered Moi,C,Rust,Goose.
+// Bounds keep sums of two central samples and decimal remainders in int32.
+func parseRows(data: int[], times: int[]): bool {
+    var value = 0
+    var columns = 0
+    for byte in data {
+        if byte >= 48 && byte <= 57 {
+            if value >= 1000000 { return false }
+            value = value * 10 + byte - 48
+        } else {
+            if value == 0 || (byte != 44 && byte != 10) { return false }
+            columns = columns + 1
+            if (columns == 4) != (byte == 10) { return false }
+            if byte == 10 { columns = 0 }
+            times.push(value)
+            if times.len() > 4000 { return false }
+            value = 0
+        }
+    }
+    return value == 0 && columns == 0 && times.len() >= 120
+}
+
+// In-place selection with a three-way partition for duplicate samples.
+func selectRank(values: int[], rank: int): int {
+    var left = 0
+    var right = values.len() - 1
+    while left < right {
+        let pivot = values[(left + right) / 2]
+        var low = left
+        var high = right
+        var i = left
+        while i <= high {
+            let x = values[i]
+            if x < pivot {
+                values[i] = values[low]
+                values[low] = x
+                low = low + 1
+                i = i + 1
+            } else if x > pivot {
+                values[i] = values[high]
+                values[high] = x
+                high = high - 1
+            } else { i = i + 1 }
+        }
+        if rank < low { right = low - 1 }
+        else if rank > high { left = high + 1 }
+        else { return pivot }
+    }
+    return values[left]
+}
+
+// Ratio rounded up to parts per million without a wide multiplication.
+func ratioPpm(a: int, b: int): int {
+    var result = a / b
+    if result >= 2000 { return 2000000000 }
+    var rest = a % b
+    for digit in 6 {
+        rest = rest * 10
+        result = result * 10 + rest / b
+        rest = rest % b
+    }
+    if rest != 0 { result = result + 1 }
+    return result
+}
+
+func ratio(times: int[], indices: int[], samples: int[]): int {
+    var moiTime = 0
+    var best = 0
+    for column in 4 {
+        for i in indices.len() { samples[i] = times[indices[i] * 4 + column] }
+        let twice = selectRank(samples, samples.len() / 2) + selectRank(samples, (samples.len() - 1) / 2)
+        if column == 0 { moiTime = twice }
+        else if best == 0 || twice < best { best = twice }
+    }
+    return ratioPpm(moiTime, best)
+}
+
+func main(): int {
+    if ProcessArguments.count() != 1 { return 2 }
+    var times: int[] = []
+    if !parseRows(Files.readBytes(ProcessArguments.at(0)), times) { return 2 }
+    let count = times.len() / 4
+    var indices: int[] = []
+    var samples: int[] = []
+    for i in count {
+        indices.push(i)
+        samples.push(0)
+    }
+    Console.print("ratio_ppm=")
+    Console.printline(ratio(times, indices, samples))
+    var estimates: int[] = []
+    var seed = 135
+    // Park-Miller using Schrage's method. Draw whole rows with replacement.
+    let limit = 2147483646 - 2147483646 % count
+    for trial in 10000 {
+        var i = 0
+        while i < count {
+            seed = 16807 * (seed % 127773) - 2836 * (seed / 127773)
+            if seed <= 0 { seed = seed + 2147483647 }
+            if seed <= limit {
+                indices[i] = (seed - 1) % count
+                i = i + 1
+            }
+        }
+        estimates.push(ratio(times, indices, samples))
+    }
+    let lower = selectRank(estimates, 249)
+    let upper = selectRank(estimates, 9749)
+    Console.print("lower_ppm=")
+    Console.printline(lower)
+    Console.print("upper_ppm=")
+    Console.printline(upper)
+    if upper <= 1050000 { return 0 }
+    if lower > 1050000 { return 1 }
+    return 3
+}
