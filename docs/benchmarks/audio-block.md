@@ -32,8 +32,12 @@ checkout's runtime and library for both programs. The script exercises
 integer and string stores, checks for zero live blocks and verifies
 negative and upper-bound traps before timing. Both compilers exited 70
 for both invalid accesses in separate checks. Both reported a misleading
-owner-count overflow because bounds and owner overflow share runtime
-error code 13. This test checks termination independently of the wording.
+owner-count overflow because those versions shared runtime error code 13
+for bounds and owner overflow. The benchmark checks termination independently
+of the wording. The follow-up [#213](https://github.com/moislang/moil/issues/213)
+separates these failures. Run `scripts/test-indexed-store.sh "$NEW_MOIL"`
+to check the exact index reported by the VM and native runtime for direct
+and Pulsar stores, including both signed 32-bit extremes.
 
 Run the command from the repository root. Omit the last two arguments
 to compare only Moi compilers. Each implementation warms up once. The
