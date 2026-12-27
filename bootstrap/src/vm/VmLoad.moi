@@ -95,6 +95,7 @@ func vmErrorText(failureCode: int32): string {
     if failureCode == 11 { return "pop from empty array" }
     if failureCode == 12 { return "method not found for concrete type " }
     if failureCode == 14 { return "division by zero" }
+    if failureCode == vmIndexPastEnd() || failureCode == vmIndexNegative() { return "array index out of bounds: " }
     if failureCode == 18 { return "invalid concurrency configuration or inactive guard" }
     if failureCode == 16 { return "Pulsar deadlock: no runnable task" }
     return "invalid SnBC image"
@@ -105,6 +106,8 @@ func vmReportError(vm: VmState): void {
     if vm.session.json || vm.failed == 19 { return }
     Console.print("runtime error: ")
     Console.print(vmErrorText(vm.failed))
+    if vm.failed == vmIndexNegative() { Console.print(-1 - vm.failureDetail) }
+    if vm.failed == vmIndexPastEnd() { Console.print(vm.failureDetail) }
     if vm.failed == 2 || vm.failed == 4 || vm.failed == 6 || vm.failed == 8 || vm.failed == 12 {
         Console.print(vm.failureDetail)
     }

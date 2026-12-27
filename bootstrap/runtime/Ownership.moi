@@ -169,7 +169,10 @@ class Ownership {
     // SET_INDEX (41): array and value are borrowed from the caller's stack.
     public static method storeIndex(arrayTag: int, array: int, index: int, valueTag: int, value: int): void {
         if arrayTag != 4 || valueTag == 0 { Runtime.fail(2, 41) }
-        if index < 0 || index >= Container.arrayLength(array) { Runtime.fail(13, index) }
+        // Task packets reserve nonpositive words for scheduler state. Encode
+        // a negative index as its complement, including the minimum int.
+        if index < 0 { Runtime.fail(21, -1 - index) }
+        if index >= Container.arrayLength(array) { Runtime.fail(20, index) }
         if Ownership.reaches(valueTag, value, array) { Runtime.fail(10, 41) }
         let slot = Container.slot(array, index)
         let oldPayload = Primitive.load(slot)
