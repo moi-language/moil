@@ -1,12 +1,19 @@
 package moilang.library.net.address
+import moilang.library.net.address.IpAddress
+import moilang.library.net.address.Port
 
-// An IP endpoint. Address and port remain separate value objects.
+/// An endpoint assembled from two validated values.
 public class SocketAddress {
-    var ip: IpAddress
-    var servicePort: Port
+    private var ip: IpAddress
+    private var servicePort: Port
+
+    /// Both arguments already satisfy their domain constraints.
+    public constructor(address: IpAddress, portValue: Port) {
+        ip = address
+        servicePort = portValue
+    }
 
     public method initialize(address: IpAddress, portValue: Port): bool {
-        if isAddressValid(address) == false || isPortValid(portValue) == false { return false }
         ip = address
         servicePort = portValue
         return true
@@ -14,7 +21,4 @@ public class SocketAddress {
 
     public method address(): IpAddress { return ip }
     public method port(): Port { return servicePort }
-
-    private method isAddressValid(value: IpAddress): bool { return value.byteCount() == 4 || value.byteCount() == 16 }
-    private method isPortValid(value: Port): bool { return value.isValid() }
 }

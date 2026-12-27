@@ -588,7 +588,7 @@ func typeParameterCode(src: int32[], bg: CompilerState, scope: int32, s: int32, 
 }
 
 func parseType(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
-    if atTok(bg, cx, DeclarationToken.Function) { return parseCallableType(src, bg, cx) }
+    if atTok(bg, cx, DeclarationToken.Function) || atTok(bg, cx, DeclarationToken.OpenParen) { return parseCallableType(src, bg, cx) }
     if cx.failed != 0 { return 0 }
     if atTok(bg, cx, DeclarationToken.Ampersand) { bump(cx) }
     if atTok(bg, cx, DeclarationToken.Identifier) == false {
@@ -645,17 +645,52 @@ func parseType(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
 }
 
 func parseCallableType(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
-    bump(cx)
+    acceptTok(bg, cx, DeclarationToken.Function)
     expectTok(bg, cx, DeclarationToken.OpenParen)
     var parameters: int32[] = []
     while cx.failed == 0 && atTok(bg, cx, DeclarationToken.CloseParen) == false {
+        // Parameter labels document the signature but are not part of its identity.
+        if atTok(bg, cx, DeclarationToken.Identifier) && bg.tk[cx.pos + 1] == declarationTokenId(DeclarationToken.Colon) {
+            bump(cx)
+            bump(cx)
+        }
         parameters.push(parseType(src, bg, cx))
         if atTok(bg, cx, DeclarationToken.Comma) == false { break }
         bump(cx)
     }
     expectTok(bg, cx, DeclarationToken.CloseParen)
     if atTok(bg, cx, DeclarationToken.Colon) { bump(cx) } else { expectTok(bg, cx, DeclarationToken.Arrow) }
-    return callableType(bg, parameters, parseType(src, bg, cx))
+    return callableType(bg, parameters, callbackReturnType(src, bg, cx))
+}
+
+// Inside an enum, a callback can name a visible generic variant type
+// without repeating the enclosing declaration's payload arguments.
+func callbackReturnType(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
+    let owner = cx.decl_owner
+    if owner >= 0 && atTok(bg, cx, DeclarationToken.Identifier) && peekKind(bg, cx, 1) != declarationTokenId(DeclarationToken.Less) {
+        let start = bg.ts[cx.pos]
+        let length = bg.tn[cx.pos]
+        let variant = variantIndex(src, bg, owner, start, length)
+        let target = findStruct(src, bg, start, length)
+        if variant >= 0 && target >= 0 && bg.st_tp_count[target] > 0 && variant + 1 < bg.variantOffsets.len() {
+            let first = bg.variantOffsets[variant]
+            let end = bg.variantOffsets[variant + 1]
+            if end - first == bg.st_tp_count[target] {
+                var arguments: int32[] = []
+                var index = first
+                while index < end {
+                    arguments.push(bg.variantTypes[index])
+                    index = index + 1
+                }
+                let instance = internGenericType(bg, target, arguments)
+                bg.typeApplications.push(instance)
+                bg.typeApplications.push(start)
+                bump(cx)
+                return scopeTypeSuffix(src, bg, cx, instance)
+            }
+        }
+    }
+    return parseType(src, bg, cx)
 }
 
 func lambdaAhead(bg: CompilerState, start: int32): bool {

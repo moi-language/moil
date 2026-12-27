@@ -14,11 +14,11 @@ public class JsonWriter : Writer {
     public method putText(value: string): bool { return writeString(textBytes(value)) }
     public method putKey(key: string): bool { return writeKey(textBytes(key)) }
 
-    var output: int32[]
-    var frames: JsonFrame[]
-    var currentFrame: int32
-    var rootWritten: int32
-    var valid: int32
+    var output: int32[] = []
+    var frames: JsonFrame[] = []
+    var currentFrame: int32 = 0
+    var rootWritten: int32 = 0
+    var valid: int32 = 0
 
     public method initialize(): void {
         var emptyOutput: int32[] = []

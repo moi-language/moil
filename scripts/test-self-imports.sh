@@ -8,6 +8,9 @@ build=$(cd "$2" && pwd)
 probe="$build/invalid-self-import"
 mkdir -p "$probe"
 cp -R bootstrap "$probe/"
+(cd "$probe" && "$compiler" build && test -s moil.mlbc)
+(cd "$probe" && SNL_OUTPUT="$probe/self.mlbc" "$compiler" --self-build)
+cmp "$probe/moil.mlbc" "$probe/self.mlbc"
 python3 -c 'from pathlib import Path; p=Path(__import__("sys").argv[1]); source=p.read_text(); p.write_bytes(source.replace("package mois.compiler.source\n", "package mois.compiler.source\nimport mois.compiler.missing\n", 1).encode())' "$probe/bootstrap/src/source/SourceJoin.moi"
 if (cd "$probe" && SNL_OUTPUT="$probe/out.mlbc" "$compiler" --self-build > "$probe/output.txt" 2>&1); then
     echo "expected unresolved compiler import failure"

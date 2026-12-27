@@ -17,3 +17,6 @@ Thumbs.db
 
 # Optional external distribution checkout
 /packaging/
+
+# Bytecode from moil build in the compiler checkout
+/moil.mlbc

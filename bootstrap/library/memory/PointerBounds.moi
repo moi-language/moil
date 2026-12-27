@@ -1,0 +1,17 @@
+package moilang.library.memory
+import moilang.library.core.Result
+import moilang.library.core.Success
+import moilang.library.core.Failure
+import moilang.library.memory.PointerError
+import moilang.library.memory.PointerProblem
+
+// Validate before adding. Never negate the displacement, which can be INT_MIN.
+class PointerBounds {
+    public static method resolve(position: int32, length: int32, delta: int32): Result<int32, PointerError> {
+        if position < 0 { return Failure(PointerError(PointerProblem.BeforeStart)) }
+        if position >= length { return Failure(PointerError(PointerProblem.PastEnd)) }
+        if delta < 0 - position { return Failure(PointerError(PointerProblem.BeforeStart)) }
+        if delta >= length - position { return Failure(PointerError(PointerProblem.PastEnd)) }
+        return Success(position + delta)
+    }
+}

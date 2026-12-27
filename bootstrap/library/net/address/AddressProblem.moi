@@ -1,0 +1,9 @@
+package moilang.library.net.address
+
+/// The input rule that failed while constructing a network value.
+enum AddressProblem {
+    InvalidOctet,
+    InvalidV6,
+    InvalidPort,
+    InvalidText
+}

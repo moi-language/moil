@@ -1,0 +1,16 @@
+package example
+import moilang.library.serialization.mon.Mon
+import moilang.library.serialization.mon.MonObject
+import moilang.library.serialization.mon.MonValue
+import moilang.library.runtime.process.ProcessArguments
+import moilang.library.io.FileSystem
+
+func main(): int {
+    if ProcessArguments.count() != 1 { return 1 }
+    let bytes = FileSystem().readBytes(ProcessArguments.at(0))
+    let rate = Mon().decode(bytes).valueOr(MonObject("", 0, [], []))
+    if rate.name != "Rate" || rate.version != 1 { return 2 }
+    let result = rate.invoke("scale", [MonValue(1, 7)]).valueOr(MonValue(1, 0))
+    if result.kind != 1 { return 3 }
+    return result.value
+}

@@ -1,0 +1,37 @@
+package memory
+import moilang.library.memory.pointer.SpanPointer
+import moilang.library.memory.PointerProblem
+import moilang.library.memory.contract.OffsetReadable
+
+func readOnly<T>(source: OffsetReadable<T>, fallback: T): T {
+    return source.readAt(0).valueOr(fallback)
+}
+
+func main(): int {
+    var p = SpanPointer<string>("A", ["B", "C"])
+    let minimum = -2147483647 - 1
+    let before = match p.readAt(minimum) {
+        Failure(reason) -> reason.reason() == PointerProblem.BeforeStart,
+        Success(_) -> false
+    }
+    if !before { return 9 }
+    if p.moveBy(minimum).isSuccess() || p.readAt(-1).isSuccess() { return 1 }
+    if !p.moveBy(2).isSuccess() { return 2 }
+    if p.moveBy(2147483647).isSuccess() || p.writeAt(1, "bad").isSuccess() { return 3 }
+    let after = match p.writeAt(1, "bad") {
+        Failure(reason) -> reason.reason() == PointerProblem.PastEnd,
+        Success(_) -> false
+    }
+    if !after { return 10 }
+    if p.readAt(minimum).isSuccess() || p.position() != 2 || *p != "C" { return 4 }
+    if !p.moveBy(-2).isSuccess() || *p != "A" { return 5 }
+    if !p.moveBy(0).isSuccess() || p.readAt(2).valueOr("") != "C" { return 6 }
+    var single = SpanPointer<int>(42, [])
+    if single.moveBy(1).isSuccess() || single.moveBy(-1).isSuccess() { return 7 }
+    if true {
+        let first = single.borrow()
+        let second = single.borrow()
+        if *first != *second { return 8 }
+    }
+    return readOnly<int>(single, 0)
+}

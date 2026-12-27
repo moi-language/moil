@@ -1,6 +1,12 @@
 package moilang.library.memory.pointer
 
 import moilang.library.memory.contract.Pointer
+import moilang.library.memory.contract.LocalOnly
+import moilang.library.memory.PointerProblem
+import moilang.library.memory.PointerError
+import moilang.library.core.Result
+import moilang.library.core.Success
+import moilang.library.core.Failure
 import moilang.library.memory.contract.Readable
 import moilang.library.core.Releasable
 import moilang.library.memory.contract.Writable
@@ -8,10 +14,27 @@ import moilang.library.memory.contract.Writable
 // A slot is never refilled after release. All views of the same slot
 // observe invalidation, even after new allocations at the same depth.
 public class RegionPointer<T> {
-    private var slot: T[]
+    private var slot: T[] = []
+
+    /// Own a fresh slot so callers cannot refill an expired view through an array alias.
+    public constructor(initial: T) { slot.push(initial) }
+
+    /// Return an explicit expiry error after release or region rollback.
+    public method tryRead(): Result<T, PointerError> {
+        if !isAlive() { return Failure(PointerError(PointerProblem.Expired)) }
+        return Success<T>(slot[0])
+    }
+
+    /// An expired slot remains empty after a rejected write.
+    public method tryWrite(next: T): Result<void, PointerError> {
+        if !isAlive() { return Failure(PointerError(PointerProblem.Expired)) }
+        slot[0] = next
+        return Success()
+    }
+
     public method isAlive(): bool { return slot.len() == 1 }
     // pop is checked on both executors. Indexing an empty array can
-    // produce unit on this bootstrap, which must never pass for a T.
+    // produce void on this bootstrap, which must never pass for a T.
     public method read(): T {
         let value = slot.pop()
         slot.push(value)
@@ -30,3 +53,4 @@ impl Pointer for RegionPointer<T> {}
 impl Readable<T> for RegionPointer<T> {}
 impl Writable<T> for RegionPointer<T> {}
 impl Releasable for RegionPointer<T> {}
+impl LocalOnly for RegionPointer<T> {}

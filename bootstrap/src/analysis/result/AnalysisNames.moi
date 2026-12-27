@@ -4,19 +4,19 @@ import mois.compiler.core.emptyArray
 
 // Source-local name graph. Targets use the declaration symbol index for a
 // global, or globalCount + local index for a local or parameter.
-class AnalysisNames {
-    public var sourceBytes: int32[]
-    public var scopeStarts: int32[]
-    public var scopeEnds: int32[]
-    public var scopeParents: int32[]
-    public var localKinds: int32[]
-    public var localStarts: int32[]
-    public var localLengths: int32[]
-    public var localScopes: int32[]
-    public var useStarts: int32[]
-    public var useLengths: int32[]
-    public var useKinds: int32[]
-    public var useTargets: int32[]
+public class AnalysisNames {
+    public var sourceBytes: int32[] = emptyArray<int32>()
+    public var scopeStarts: int32[] = emptyArray<int32>()
+    public var scopeEnds: int32[] = emptyArray<int32>()
+    public var scopeParents: int32[] = emptyArray<int32>()
+    public var localKinds: int32[] = emptyArray<int32>()
+    public var localStarts: int32[] = emptyArray<int32>()
+    public var localLengths: int32[] = emptyArray<int32>()
+    public var localScopes: int32[] = emptyArray<int32>()
+    public var useStarts: int32[] = emptyArray<int32>()
+    public var useLengths: int32[] = emptyArray<int32>()
+    public var useKinds: int32[] = emptyArray<int32>()
+    public var useTargets: int32[] = emptyArray<int32>()
 
     public method reset(): void {
         sourceBytes = emptyArray<int32>()

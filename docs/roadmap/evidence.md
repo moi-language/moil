@@ -2,6 +2,55 @@
 
 This file started with no technical results. Entries must record observed facts, not goals.
 
+## 2026-12-27 — Compiler seed dependencies (#196)
+
+On macOS arm64 at `1066aa9`, the workflow's patched v0.4.2 toolchain
+reported two MOISL0100 errors in the staged JsonWriter while building a
+117-file project. The compiler imports neither JsonWriter nor its helpers.
+With fixture-only dependencies separated, the 101-file root passed
+`bootstrap-smoke` using the direct seed path (`BOOTSTRAP_TRIPLE=`).
+`bootstrap-decimal-scale` and `bootstrap-decimal-divide-to-scale` passed
+using separate math projects. The self-hosted VM ran `jsonReader`,
+`portableLibrary` and `codec` with the original JsonWriter field defaults.
+
+## 2026-12-26 — Generic enums and bounded pointer offsets (#163, #169, #183, #157, #92)
+
+macOS arm64 working tree based on `b3ede65`. The rebuilt native compiler
+compiled its own project with `moil build`. The VM library suite passed 35
+projects and 138 negative cases. The native run covered `resultMatch`,
+`optionContracts`, `varargs`, `portableLibrary` and `streamBlocks`, with
+102 negative cases. A separate schema 4 analysis of a public generic
+enum with a variadic method returned status `ok`.
+
+The tests exercise opposite-variant transformations, observers, exhaustive
+matches, typed variadic payloads and spread arguments. The pointer suite
+passed 37 cases, including extreme signed offsets, unchanged state after
+rejection, calls through a generic read contract, conflicting loans, moves,
+task captures and expired region slots. The standalone analysis probe
+concatenates packages and checks for the expected diagnostic. It can report
+additional errors in the flattened library. VM and native checks resolve
+the original project imports.
+
+Compiler and library architecture checks passed. Moidoks verified 1,755
+declarations across 303 files and all 12 generator tests passed. The
+preview baseline explicitly records the breaking transition from an open
+Result interface to a closed enum.
+
+## 2026-12-26 — Constructor paths and checked results (#47, #169, #172)
+
+macOS arm64 working tree based on `b3ede65`. The bootstrap build produced
+a native compiler. The self-hosted compiler built `moil.mlbc` with
+`moil build`. The library VM suite passed 35 projects and 126 rejection
+checks. The `resultMatch` and `optionContracts` consumers also ran natively
+with exit 42 and zero live allocations in the memory report.
+
+The cases cover a successful enum payload, exhaustive constructor branches,
+early returns, reading an uninitialized field, optional fields, and observers
+that either discard or inspect an error. Schema 4 analysis of an assignment
+from a parameter with an unknown type reported 4027 without a secondary
+missing-field diagnostic. Moidoks checked 1,696 declarations in 295 files
+and all 11 generator tests passed.
+
 ## 2026-12-26 — Moidoks and maintenance (#86, #109)
 
 Windows x64 working tree based on `a212d72`. Python 3.13.1 ran
@@ -2618,3 +2667,26 @@ status and stdout under QEMU. This checks the fixture path, not native
 hardware. The Windows bootstrap still passed the accented CLI argument
 as single-byte characters, as did the previous Windows SDK. The Linux
 SDK passed the UTF-8 argument test.
+
+## Default builds and class visibility · #28 and #90
+
+Darwin ARM64, working tree based on `9912c1d`. The pinned bootstrap
+toolchain built the native compiler with `make bootstrap-build`.
+From the repository root, the new compiler's `moil build` produced
+the same bytes as `--self-build` and the staged seed's default build.
+The SHA-256 of the three images was
+`ed5d967513e74cfcbe89899781baf2cbb281487c9bf8a79f5415e8c9f06bd012`.
+The new image reported its version and compiled the Hello fixture, which
+printed `mois bootstrap ok`.
+
+The portable project gate, required imports, self imports, host API tests,
+analysis identity and architecture checks passed. The required-imports
+test compares identical class declarations under two package roots and
+checks the application default entry against an explicit file build.
+`make test-analysis-library` passed with the freshly built compiler. An
+external project called the analyzer and the index contained the five
+public classes. The raw bootstrap tree includes dependencies on the
+bootstrap host. The consumer test uses the packaged analysis sources.
+
+These checks cover the local host. They do not qualify other targets or
+a full release build.

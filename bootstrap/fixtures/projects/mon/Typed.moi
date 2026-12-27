@@ -1,0 +1,20 @@
+package example
+import example.contracts.Rate
+import example.contracts.Policy
+
+func main(): int {
+    let rate = Rate()
+    if rate.factor != 6 { return 1 }
+    if rate.scale(32767).isSuccess() { return 2 }
+    if rate.scale(-32768).isSuccess() { return 3 }
+    let policy = Policy()
+    if policy.minimum != -32768 || !policy.enabled { return 4 }
+    if policy.external(7).isSuccess() { return 5 }
+    if !policy.matches(true) { return 6 }
+    if !policy.below(1).valueOr(false) || policy.below(2).valueOr(true) { return 7 }
+    let direct: int32 = policy.identity(-32768)
+    if direct != -32768 || policy.identity(32767) != 32767 { return 8 }
+    if policy.negate(-32768).isSuccess() || policy.negate(7).valueOr(0) != -7 { return 9 }
+    if policy.masked(32767).isSuccess() || policy.masked(1).valueOr(1) != 0 { return 10 }
+    return rate.scale(7).valueOr(0)
+}

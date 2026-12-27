@@ -81,24 +81,31 @@ CHECK
 done
 printf 'package demo\nimport builtinTools.io\nfunc main(): int { return 0 }\n' > "$entry"
 "$compiler" "$entry" "$dir/near.mlbc"
-# Compiler imports must fail even when the declaration is unused.
-for name in mois.compiler mois.compiler.analysis mois.compiler.analysis.AnalysisApi mois.compiler.core.CompilerState mois.compiler.codegen.stackOp; do
-    printf 'package demo\nimport %s\nfunc main(): int { return 0 }\n' "$name" > "$entry"
-    reject MOISL4028
-    if "$compiler" "$entry" "$dir/private.mlbc" > "$dir/raw.log"; then exit 1; fi
-    grep -F 'MOISL4028' "$dir/raw.log"
-    "$compiler" analyze "$entry" --schema-version 4 > "$dir/analysis.json" || test "$?" = 1
-    python3 - "$dir/analysis.json" "$entry" "$name" <<'CHECK'
-import json,sys
-issue, = json.load(open(sys.argv[1]))['diagnostics']
-assert issue['code'] == 4028 and issue['line'] == 2
-assert open(sys.argv[2], 'rb').read()[issue['start']:issue['end']] == sys.argv[3].encode()
-CHECK
-done
-printf 'package demo\nimport mois.compilerTools\nfunc main(): int { return 0 }\n' > "$entry"
-"$compiler" "$entry" "$dir/near.mlbc"
-printf 'package demo\nimport demo.lib.Printer\nfunc main(): int { return 0 }\n' > "$entry"
-printf 'package demo.lib\nimport mois.compiler.core\nclass Printer {}\n' > "$dir/lib/Printer.moi"
-reject MOISL4028
+# A package spelling alone grants no declarations and hides none. Project
+# resolution diagnoses missing imports. Raw analysis has no project graph.
+printf 'package demo\nimport mois.compiler.analysis.AnalysisApi\nfunc main(): int { return 0 }\n' > "$entry"
+reject MOISL6009
+"$compiler" "$entry" "$dir/raw.mlbc"
+"$compiler" analyze "$entry" --schema-version 4 > "$dir/analysis.json"
+python3 -c 'import json,sys; assert not json.load(open(sys.argv[1]))["diagnostics"]' "$dir/analysis.json"
 
+# The same visibility rules apply to the compiler and a user-defined library.
+case "$compiler" in /*) ;; *) compiler=$(command -v "$compiler"); case "$compiler" in /*) ;; *) compiler="$PWD/$compiler";; esac;; esac
+mkdir -p "$dir/client/src" "$dir/provider/analysis"
+printf 'root.package=demo\nsource.dir=src\nlibrary.paths=../provider\n' > "$dir/client/moislang.properties"
+for prefix in mois.compiler sample.tools; do
+    printf 'root.package=%s\n' "$prefix" > "$dir/provider/moislang.properties"
+    printf 'package %s.analysis\nclass Helper { public method value(): int { return 42 } }\n' "$prefix" > "$dir/provider/analysis/Helper.moi"
+    printf 'package %s.analysis\nimport %s.analysis.Helper\npublic class Api { public method value(): int { return Helper().value() } }\n' "$prefix" "$prefix" > "$dir/provider/analysis/Api.moi"
+    entry="$dir/client/src/Main.moi"
+    printf 'package demo\nimport %s.analysis.Api\nfunc main(): int { return Api().value() }\n' "$prefix" > "$entry"
+    (cd "$dir/client" && "$compiler" build)
+    "$compiler" build "$entry" -o "$dir/explicit.mlbc"
+    cmp "$dir/client/src/Main.mlbc" "$dir/explicit.mlbc"
+    "$compiler" index "$entry" > "$dir/exports"
+    grep -F "export $prefix.analysis.Api " "$dir/exports"
+    if grep -F 'Helper' "$dir/exports"; then exit 1; fi
+    printf 'package demo\nimport %s.analysis.Helper\nfunc main(): int { return 0 }\n' "$prefix" > "$entry"
+    reject MOISL6009
+done
 echo 'PASS required imports'

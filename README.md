@@ -2,16 +2,18 @@
 
 This repository develops a Moislang compiler written in Mois. The compiler is the only public piece of the project; the source of the compiler and of its runtime stays in `.moi` and evolves through bootstrap stages.
 
-For a complete development environment, use the [Moi SDK](docs/workflows/releases.md#moi-sdk-format-v1)
-when available. Extract it to a fresh directory and add `moi/bin` to PATH
-to use `moil` and `mpkg` together. The [quick start](https://github.com/moislang/packaging/blob/main/sdk.md)
-includes Windows PowerShell and POSIX shell examples.
+For a complete development environment, choose a [Moilang desktop download](https://github.com/moislang/packaging/releases)
+for your platform. The AppImage, DMG and MSI include `moil`, `mpkg` and
+the standard library. Follow the [installation guide](https://github.com/moislang/packaging/blob/main/desktop.md).
+For an [SDK archive](docs/workflows/releases.md#moi-sdk-format-v1), extract
+the whole archive and add `moi/bin` to PATH.
 
 For standalone Moil, extract the entire CLI archive. Keep the launcher beside its versioned
 `moil-dist` directory so it can find the [standard library](docs/workflows/releases.md#using-the-bundled-library).
 [Moil](https://github.com/moislang/moil) owns the compiler and library.
 Browse the [Moidoks standard library reference](docs/stdlib.md) for package
 signatures, class and method documentation, and a runnable import example.
+See [MON v1](docs/mon.md) for typed MlBC libraries, `mpkg install`, `mpkg run` and portable object contracts.
 
 [Packaging](https://github.com/moislang/packaging) owns SDK assembly and
 installer assets. [mpkg](https://github.com/moislang/mpkg) is the package
@@ -20,6 +22,23 @@ and handles reviewed publication.
 
 See [Using mpkg with Moil](docs/package-registry.md) for workspace commands,
 the preview registry, dependency lock and offline builds.
+
+## Build from the project root
+
+With a compiler built from this revision, run `moil build` in the Moil
+checkout to compile `bootstrap/src/app/Main.moi` and its imports into
+`moil.mlbc`. This uses the same source graph and ordering as `--self-build`.
+Run `moil moil.mlbc run --version` to exercise the bytecode compiler.
+For the first native compiler, use `make bootstrap-build` with the pinned
+bootstrap toolchain. Older releases can require an explicit entry.
+
+In an application, `moil build` uses `Main.moi` under the configured
+`source.dir`, which defaults to the current directory. It writes
+`Main.mlbc` next to the source. Supply an explicit entry to select another
+file or pass build options.
+
+To use the public analysis classes from another project, run `make analysis-library`
+and follow the [analysis library example](docs/architecture/project-source-units.md#use-the-analysis-library).
 
 ## Inspect the CLI
 

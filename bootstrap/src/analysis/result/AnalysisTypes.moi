@@ -22,37 +22,37 @@ func analysisIntegerType(value: TypedIrInteger): int32 { return value.ty }
 
 // Declared and emission-inferred types, copied from the build's compiler state.
 // Type codes are snapshot-local; typeTextBytes gives a stable UTF-8 spelling.
-class AnalysisTypes {
-    public var sourceBytes: int32[]
-    public var structureStarts: int32[]
-    public var structureLengths: int32[]
-    public var parameterTypeStarts: int32[]
-    public var parameterTypeLengths: int32[]
-    public var genericBases: int32[]
-    public var genericArgStarts: int32[]
-    public var genericArgCounts: int32[]
-    public var genericArgs: int32[]
-    public var functionStarts: int32[]
-    public var functionLengths: int32[]
-    public var functionReturns: int32[]
-    public var functionStatic: int32[]
-    public var parameterStarts: int32[]
-    public var parameterLengths: int32[]
-    public var parameterTypes: int32[]
-    public var parameterFunctions: int32[]
-    public var fieldStarts: int32[]
-    public var fieldLengths: int32[]
-    public var fieldTypes: int32[]
-    public var localStarts: int32[]
-    public var localLengths: int32[]
-    public var localTypes: int32[]
-    public var expressionStarts: int32[]
-    public var expressionEnds: int32[]
-    public var expressionTypes: int32[]
-    public var scopeStarts: int32[]
-    public var scopeEnds: int32[]
-    public var localScopes: int32[]
-    public var dotStarts: int32[]
+public class AnalysisTypes {
+    public var sourceBytes: int32[] = emptyArray<int32>()
+    public var structureStarts: int32[] = emptyArray<int32>()
+    public var structureLengths: int32[] = emptyArray<int32>()
+    public var parameterTypeStarts: int32[] = emptyArray<int32>()
+    public var parameterTypeLengths: int32[] = emptyArray<int32>()
+    public var genericBases: int32[] = emptyArray<int32>()
+    public var genericArgStarts: int32[] = emptyArray<int32>()
+    public var genericArgCounts: int32[] = emptyArray<int32>()
+    public var genericArgs: int32[] = emptyArray<int32>()
+    public var functionStarts: int32[] = emptyArray<int32>()
+    public var functionLengths: int32[] = emptyArray<int32>()
+    public var functionReturns: int32[] = emptyArray<int32>()
+    public var functionStatic: int32[] = emptyArray<int32>()
+    public var parameterStarts: int32[] = emptyArray<int32>()
+    public var parameterLengths: int32[] = emptyArray<int32>()
+    public var parameterTypes: int32[] = emptyArray<int32>()
+    public var parameterFunctions: int32[] = emptyArray<int32>()
+    public var fieldStarts: int32[] = emptyArray<int32>()
+    public var fieldLengths: int32[] = emptyArray<int32>()
+    public var fieldTypes: int32[] = emptyArray<int32>()
+    public var localStarts: int32[] = emptyArray<int32>()
+    public var localLengths: int32[] = emptyArray<int32>()
+    public var localTypes: int32[] = emptyArray<int32>()
+    public var expressionStarts: int32[] = emptyArray<int32>()
+    public var expressionEnds: int32[] = emptyArray<int32>()
+    public var expressionTypes: int32[] = emptyArray<int32>()
+    public var scopeStarts: int32[] = emptyArray<int32>()
+    public var scopeEnds: int32[] = emptyArray<int32>()
+    public var localScopes: int32[] = emptyArray<int32>()
+    public var dotStarts: int32[] = emptyArray<int32>()
 
     public method reset(): void {
         sourceBytes = emptyArray<int32>()

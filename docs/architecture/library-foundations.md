@@ -24,9 +24,30 @@ The examples apply the SOLID principles described by Klaus Iglberger in
 | Linux x86-64 native preview | The [evidence log](../roadmap/evidence.md) identifies the executed consumers and memory measurements. |
 | Other native targets and embedded boards | Portable imports are checked statically. Simulated devices exercise queue and clock behavior. Execution and memory use on these targets remain unverified for these additions. |
 
+## Class initialization and optional fields
+
+A class field needs a declaration initializer or a value supplied during
+construction. With an explicit constructor, every path to a return or the
+end of the body must initialize the field. This includes each reachable arm
+of an exhaustive enum match. A loop that may run zero times cannot establish
+initialization alone. Assigning to a parameter with the same name leaves the
+field unchanged. Use `this.name = name` to set it.
+
+Before passing `this` or calling an instance method on it, complete the
+required writes. MOISL4055 reports an incomplete construction. MOISL4056
+identifies a direct read before the field has a value. Without an explicit
+constructor, positional and named construction must supply all required fields.
+
+An omitted `moilang.library.core.Option<T>` field (also spelled `T?`) starts
+as an empty option. Each instance gets its own option. Other wrappers can
+supply an empty state explicitly with a declaration initializer. A
+`Result<T, E>` field needs a real success or failure.
+
 ## Results and error handling
 
-`Success<T>` holds the value and `Failure<E: Error>` holds the error.
+The public enum `Result<T, E: Error>` has two variants, `Success(T)` and
+`Failure(E)`. This closes the previous interface to external implementations.
+`Success<T>` and `Failure<E>` remain available as narrowed types.
 Use `Success()` for a completed operation without a payload. The compiler
 rejects both old two-argument forms with MOISL4030. A function that can
 return either variant declares `Result<T, E>`.
@@ -43,10 +64,33 @@ math.abs(low).ifError(e -> {
 On a `Result`, the callback receives the original error once, synchronously.
 `ifError` returns true when the handler ran and false on success. A concrete
 `Failure` can invoke it directly. A concrete `Success` has no such method.
-The contract supplies the body for calls through `Result`. Abstract methods
-still dispatch to the implementation. Use `match` to compute a replacement,
-`!` to propagate to a compatible caller and `errorOr` only when a real
-fallback error is appropriate.
+Use `!` to propagate to a compatible caller and `errorOr` to supply a fallback.
+
+The observer overloads of `ifFailure` and `ifSuccess` pass the original `E`
+or `T` and return a boolean indicating whether the callback ran. A failure
+observer may omit the argument. When the callback returns the opposite
+variant, the method returns a new `Result<T, E>` on the matching branch
+and preserves the original result on the other branch.
+
+```moi
+let rejected: Result<int, HexError> = Result.Failure(HexError(7, 0, "invalid"))
+let recovered = rejected.ifFailure((e) -> Success<int>(e.code() + 35))
+let checked = recovered.ifSuccess((t) -> Failure<HexError>(HexError(t, 0, "rejected")))
+```
+
+For a `Result<Outcome, Error>` where
+`Outcome` has the variants `Accepted` and `Rejected`, the handler can match the enum.
+
+```moi
+result.ifError(() -> { Console.printline("Erro!") })
+result.ifSuccess((s) -> {
+    let code = match s {
+        Outcome.Accepted -> 42,
+        Outcome.Rejected -> 1
+    }
+    Console.printline(code)
+})
+```
 
 `ErrorGroup<E>` copies the input sequence and retains each error by
 reference in insertion order, including duplicates. Use `ErrorGroup<Error>`

@@ -1,6 +1,7 @@
 package moilang.library.memory.pointer
 
 import moilang.library.memory.contract.Pointer
+import moilang.library.memory.contract.LocalOnly
 import moilang.library.memory.contract.Readable
 import moilang.library.memory.pointer.CorePointer
 
@@ -15,3 +16,4 @@ public class LensPointer<T> {
 
 impl Pointer for LensPointer<T> {}
 impl Readable<T> for LensPointer<T> {}
+impl LocalOnly for LensPointer<T> {}

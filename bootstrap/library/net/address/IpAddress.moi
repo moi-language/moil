@@ -1,35 +1,67 @@
 package moilang.library.net.address
 
 import moilang.library.binary.ByteBuffer
+import moilang.library.binary.Octet
+import moilang.library.core.Option
+import moilang.library.core.Result
+import moilang.library.core.Success
+import moilang.library.core.Failure
+import moilang.library.net.address.AddressError
+import moilang.library.net.address.AddressProblem
 
-// IP value with a family tag and sixteen octets. IPv4 uses the first four.
-// This representation avoids requiring class inheritance for the common type.
+/// An IP address containing exactly four or sixteen network-order octets.
 public class IpAddress {
-    var family: int32
-    var octets: uint8[]
+    private var octets: uint8[]
 
+    private constructor(bytes: ByteBuffer) { octets = bytes.octets() }
+
+    /// Validate all four octets and report the first invalid position.
+    public static method v4(first: int32, second: int32, third: int32, fourth: int32): Result<IpAddress, AddressError> {
+        let values = [first, second, third, fourth]
+        let octet = Octet()
+        for index in 4 {
+            if !octet.valid(values[index]) {
+                return Failure(AddressError(AddressProblem.InvalidOctet, Option.of<int32>(index)))
+            }
+        }
+        return Success(IpAddress(ByteBuffer(values)))
+    }
+
+    /// Copy a validated sixteen-octet buffer.
+    public static method v6(bytes: ByteBuffer): Result<IpAddress, AddressError> {
+        if !bytes.isValid() || bytes.count() != 16 {
+            return Failure(AddressError(AddressProblem.InvalidV6, Option<int32>()))
+        }
+        return Success(IpAddress(bytes))
+    }
+
+    // Compatibility adapters only replace the address after validation.
     public method initializeV4(first: int32, second: int32, third: int32, fourth: int32): bool {
-        if invalid(first) || invalid(second) || invalid(third) || invalid(fourth) { return false }
-        family = 4
-        octets = [uint8(first), uint8(second), uint8(third), uint8(fourth)]
+        return replace(IpAddress.v4(first, second, third, fourth))
+    }
+
+    public method initializeV6(bytes: ByteBuffer): bool { return replace(IpAddress.v6(bytes)) }
+
+    private method replace(result: Result<IpAddress, AddressError>): bool {
+        match result {
+            Success(address) -> { octets = address.octets },
+            Failure(_) -> { return false }
+        }
         return true
     }
 
-    public method initializeV6(bytes: ByteBuffer): bool {
-        if bufferCount(bytes) != 16 || bufferValid(bytes) == false { return false }
-        family = 6
-        octets = bytes.octets()
-        return true
+    public method addressFamily(): int32 {
+        if octets.len() == 4 { return 4 }
+        return 6
     }
-
-    public method addressFamily(): int32 { return family }
     public method byteCount(): int32 { return octets.len() }
+    /// Read an octet without confusing absence with the value zero.
+    public method octetAt(index: uint64): Option<int32> {
+        if index >= octets.len() { return Option<int32>() }
+        return Option.of<int32>(octets[index])
+    }
     public method byteAt(index: uint64): int32 {
         if index >= octets.len() { return -1 }
         return octets[index]
     }
-
-    private method invalid(value: int32): bool { return value < 0 || value > 255 }
-    private method bufferCount(value: ByteBuffer): int32 { return value.count() }
-    private method bufferValid(value: ByteBuffer): bool { return value.isValid() }
 }

@@ -1,0 +1,26 @@
+package moilang.library.serialization.mon
+
+/// MON scalar. Booleans use exactly 0 or 1.
+public class MonValue {
+    /// Scalar tag, 1 for i16 or 2 for bool.
+    public var kind: int32
+    /// Signed number or boolean representation.
+    public var value: int32
+
+    /// Pair a wire tag with an integer payload.
+    public constructor(tag: int32, number: int32) {
+        kind = tag
+        value = number
+    }
+
+    /// Wire type for signed 16-bit values.
+    public static method integerTag(): int32 { return 1 }
+    /// Wire type for boolean values.
+    public static method booleanTag(): int32 { return 2 }
+
+    /// Check both the tag and its permitted range.
+    public method valid(): bool {
+        if kind == MonValue.integerTag() { return value >= -32768 && value <= 32767 }
+        return kind == MonValue.booleanTag() && (value == 0 || value == 1)
+    }
+}

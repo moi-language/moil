@@ -28,10 +28,14 @@ import mois.compiler.vm.validateImage
 // are Mois code in the `mois.compiler.project` package.
 class ProjectCommand {
     public method selfBuild(): int32 {
+        return buildCompiler(Runtime.environment("SNL_OUTPUT"))
+    }
+
+    private method buildCompiler(destination: string): int32 {
         let text = ProjectText("bootstrap/compiler-modules.list")
         let entry = text.bytesOf("bootstrap/src/app/Main.moi")
         let root = text.bytesOf("mois.compiler")
-        let output = text.bytesOf(Runtime.environment("SNL_OUTPUT"))
+        let output = text.bytesOf(destination)
         var image: int32[] = []
         var wasmRoles: int32[] = []
         return execute(6, entry, root, output, 0, text, AssemblyRequest(0, "", image, wasmRoles), 0, 0)
@@ -46,6 +50,15 @@ class ProjectCommand {
         let options = ProjectText("")
         if options.same(verb,textBytes("check")) { command = 8 }
         else if command < 5 || command > 7 { return -1 }
+        if argc == 1 && command == 6 {
+            if options.fileExists(textBytes("bootstrap/src/app/Main.moi")) && options.fileExists(textBytes("bootstrap/compiler-modules.list")) {
+                return buildCompiler("moil.mlbc")
+            }
+            var defaultEntry: int32[] = []
+            var defaultRoot: int32[] = []
+            var defaultOutput: int32[] = []
+            return execute(command, defaultEntry, defaultRoot, defaultOutput, 0, options, assembly, 1, 0)
+        }
         if argc < 2 {
             printCommandUsage()
             return 2
@@ -61,7 +74,11 @@ class ProjectCommand {
         while reading && index < argc {
             let arg = textBytes(Runtime.argument(index))
             let option = resolver.optionKind(arg)
-            if command == 6 && text.same(arg,textBytes("--opt")) && index + 1 < argc {
+            if command == 6 && text.same(arg,textBytes("--emit-mon")) && index + 1 < argc {
+                text.exportRoot = Runtime.argument(index + 1)
+                if text.negate(text.isQualifiedName(text.bytesOf(text.exportRoot))) { return 2 }
+                index = index + 2
+            } else if command == 6 && text.same(arg,textBytes("--opt")) && index + 1 < argc {
                 let mode = textBytes(Runtime.argument(index + 1))
                 if text.same(mode,textBytes("debug")) { profile = 0 }
                 else if text.same(mode,textBytes("balanced")) { profile = 1 }
@@ -100,6 +117,11 @@ class ProjectCommand {
         }
         if (command != 5 && index < argc) || (assembly.targetKind != 0 && output.len() == 0) {
             printCommandUsage()
+            return 2
+        }
+        let portableTarget = 0
+        if text.exportRoot != "" && (assembly.targetKind != portableTarget || output.len() <= 5 || text.negate(text.endsWith(output,textBytes(".mlbc")))) {
+            Console.printline("--emit-mon requires -o <library.mlbc>")
             return 2
         }
         return execute(command, entry, rootFlag, output, index, text, assembly, profile, reporting)
@@ -144,6 +166,18 @@ class ProjectCommand {
         var seen: int32[] = []
         let props = ProjectProperties(0, directory, rootPackage, sourceDir, libraryPaths, projectName, projectVersion, seen)
         let loader = ProjectLoader()
+        if entry.len() == 0 && command == 6 {
+            props.load(textBytes("."), text, report)
+            if report.failed() {
+                describeProjectDiagnostic(report, text)
+                return 1
+            }
+            if props.isFound() {
+                text.appendBytes(entry, text.joinPath(props.sourceRoot(text), textBytes("Main.moi")))
+            } else {
+                text.appendBytes(entry, textBytes("Main.moi"))
+            }
+        }
         let entryFile = loader.load(model, props, entry, rootFlag, command == 7, text, report)
         if report.failed() {
             if (reporting & 8) == 0 { describeProjectDiagnostic(report, text) }
@@ -183,6 +217,24 @@ class ProjectCommand {
         let scope = closure.compilerScope(model, text, storage)
         if scope.compilerBuild == false && assembly.targetKind >= 0 { scope.optimization = profile }
         scope.reporting = reporting
+        if text.exportRoot != "" {
+            scope.reporting = reporting | 16
+            scope.optimization = 0
+        }
+        let portableTarget = 0
+        if command == 5 && (scope.monBindings.len() > 0 || model.hasLockedSources()) {
+            Console.printline("use mpkg run for applications with managed libraries")
+            return 2
+        }
+        if scope.monBindings.len() > 0 && assembly.targetKind < portableTarget {
+            Console.printline("MON/MlBC linking is unavailable for Wasm")
+            return 1
+        }
+        text.attachImages(scope, report)
+        if report.failed() {
+            if (reporting & 8) == 0 { describeProjectDiagnostic(report, text) }
+            return 1
+        }
         let userEnd = storage.len()
         if assembly.targetKind > 0 {
             let files = runtimeFiles()
@@ -197,8 +249,11 @@ class ProjectCommand {
         }
         var failure: int32[] = []
         let analysis = AnalysisResult()
-        if compileForTarget(storage, assembly.image, userEnd, failure, 0, analysis, scope, assembly.targetKind < 0, assembly.wasmRoles) != 0 {
-            if (reporting & 8) == 0 { printLocation(model, failure, text) }
+        let result = compileForTarget(storage, assembly.image, userEnd, failure, 0, analysis, scope, assembly.targetKind < portableTarget, assembly.wasmRoles)
+        if result != 0 {
+            if result == 6025 {
+                Console.printline("MOISL6025: MON dictionary does not match MlBC method table")
+            } else if (reporting & 8) == 0 { printLocation(model, failure, text) }
             return 1
         }
         if validateImage(assembly.image) == 0 {
@@ -222,6 +277,10 @@ class ProjectCommand {
             let source = projectPath.bytes()
             target = text.slice(source, 0, source.len() - 4)
             text.appendBytes(target, [46, 109, 108, 98, 99])
+        }
+        if text.exportRoot != "" {
+            let mon = MonCommand()
+            return mon.dictionary(scope, entryFile, assembly.image, target, text)
         }
         writeImageFile(text.text(target), assembly.image)
         return 0

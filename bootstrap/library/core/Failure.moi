@@ -3,15 +3,15 @@ import moilang.library.core.Result
 import moilang.library.core.Error
 
 /// Failure carries only an error. Its success branch has no payload.
-public class Failure<E: Error> : Result<void, E> {
-    private var error: E
-    public constructor(reason: E) { error = reason }
+public enum Failure<E: Error> {
+    Failure(E)
+
     public method isSuccess(): bool { return false }
     public method valueOr<T>(fallback: T): T { return fallback }
-    public method reason(): E { return error }
-    public method errorOr(fallback: E): E { return error }
+    public method reason(): E { return match this { Failure.Failure(error) -> error } }
+    public method errorOr(fallback: E): E { return this.reason() }
     public method ifError(handler: func(E) -> void): bool {
-        handler(error)
+        handler(this.reason())
         return true
     }
 }

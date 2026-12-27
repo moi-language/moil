@@ -5,7 +5,7 @@ import mois.compiler.pipeline.compileSource
 
 // Public analyzer facade. Analysis executes the same accepted-source pipeline
 // as build and returns structured results instead of an image.
-class AnalysisApi {
+public class AnalysisApi {
     public method analyze(source: int32[], result: AnalysisResult): int32 {
         return analyzeAtPath(source, "", result)
     }

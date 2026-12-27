@@ -1,0 +1,16 @@
+package example
+
+import example.Shop.Cart
+import example.Shop.Box
+import example.Shop.BillError
+
+func main(): int {
+    let box = Box<Cart>(Cart())
+    let cart = box.get()
+    cart.item.price = 8
+    let rejected = cart.total(0, 2)
+    if rejected.isSuccess() { return 1 }
+    let reason = rejected.errorOr(BillError())
+    if reason.code() != 17 || reason.message() != "quantidade inválida" { return 2 }
+    return cart.total(7, 2).valueOr(0)
+}

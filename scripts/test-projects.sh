@@ -60,7 +60,7 @@ if [ "$mode" = portable ]; then
 
     headerDir="$out/headers"
     mkdir -p "$headerDir/model"
-    printf '%s\n' 'package demo.model;' 'public class User { private id: string }' > "$headerDir/model/User.moi"
+    printf '%s\n' 'package demo.model;' 'public class User { private id: string = "demo" }' > "$headerDir/model/User.moi"
     printf '%s\n' 'package demo;' 'import demo.model.User;' 'func main(): int { let user = User(); return 42 }' > "$headerDir/Main.moi"
     expect header-semicolons 42 - "$compiler" run "$headerDir/Main.moi"
     printf '%s\n' 'package demo' 'import demo.model.' 'func main() {}' > "$headerDir/Bad.moi"
@@ -95,8 +95,8 @@ if [ "$mode" = portable ]; then
     done
     printf '%s\n' 'package demo' 'import mois.compiler.codegen.stackOp' 'func main(): int { return 0 }' > "$functions/Main.moi"
     expect compiler-function 1 " --> $functions/Main.moi:2:8" env MOIS_MODULE_MANIFEST="$functions/modules.list" "$compiler" run "$functions/Main.moi"
-    if ! grep -Fq MOISL4028 "$out/compiler-function.txt"; then
-        echo "compiler-function: expected an internal import diagnostic"
+    if ! grep -Fq MOISL6009 "$out/compiler-function.txt"; then
+        echo "compiler-function: expected an unresolved import diagnostic"
         failures=$((failures + 1))
     fi
     homonyms_manifest=$projects/homonyms/modules.list
@@ -180,7 +180,7 @@ if [ "$mode" = portable ]; then
         echo "untyped-result: expected the Error trait bound diagnostic"
         failures=$((failures + 1))
     fi
-    expect usage 2 - "$compiler" build
+    expect usage 2 - "$compiler" build --unknown
 elif [ "$mode" = listing ]; then
     expect app-index 0 - "$compiler" index $projects/app
     if ! tr -d '\r' < "$out/app-index.txt" | cmp -s - $projects/expected/app.index; then

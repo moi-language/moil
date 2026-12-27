@@ -1,0 +1,166 @@
+package moilang.library.serialization.mon
+import moilang.library.serialization.mon.MonObject
+import moilang.library.serialization.mon.MonReader
+import moilang.library.serialization.mon.MonField
+import moilang.library.serialization.mon.MonMethod
+import moilang.library.serialization.mon.MonValue
+import moilang.library.serialization.mon.MonError
+import moilang.library.core.Result
+import moilang.library.core.Success
+import moilang.library.core.Failure
+
+/// MON v1 object codec. Library frames are handled only by the compiler.
+public class Mon {
+    private method block(out: int32[], data: int32[], flags: int32): void {
+        out.push(data.len() + flags)
+        var i = 0
+        while i < data.len() {
+            out.push(data[i])
+            i = i + 1
+        }
+    }
+
+    /// Validate and write a compact MON v1 frame in declaration order.
+    public method encode(obj: MonObject): Result<int32[], MonError> {
+        return this.write(obj, true)
+    }
+
+    /// Write the original scalar layout with checked method signatures.
+    public method encodeChecked(obj: MonObject): Result<int32[], MonError> {
+        return this.write(obj, false)
+    }
+
+    private method write(obj: MonObject, compact: bool): Result<int32[], MonError> {
+        let error = obj.validate()
+        if error.code() != 0 { return Failure<MonError>(error) }
+        var out: int32[] = [77, 79, 78, 1]
+        var layout = 0
+        if compact { layout = 64 }
+        this.block(out, textBytes(obj.name), layout)
+        out.push(obj.version)
+        out.push(obj.fields.len())
+        var i = 0
+        while i < obj.fields.len() {
+            var number = obj.fields[i].data.value
+            let integer = obj.fields[i].data.kind == MonValue.integerTag()
+            var flags = 0
+            if compact {
+                if !integer { flags = 128 + number * 64 }
+                else if number < -128 || number > 127 { flags = 64 }
+            }
+            this.block(out, textBytes(obj.fields[i].name), flags)
+            if !compact { out.push(obj.fields[i].data.kind) }
+            if flags < 128 {
+                if number < 0 { number = number + 65536 }
+                if integer && (!compact || flags == 64) { out.push(number / 256) }
+                out.push(number % 256)
+            }
+            i = i + 1
+        }
+        out.push(obj.methods.len())
+        i = 0
+        while i < obj.methods.len() {
+            this.block(out, textBytes(obj.methods[i].name), 0)
+            if !compact {
+                this.block(out, obj.methods[i].parameters, 0)
+                out.push(obj.methods[i].returns)
+            } else {
+                let count = obj.methods[i].parameters.len()
+                var header = count
+                var mask = 0
+                var p = 0
+                while p < count {
+                    if obj.methods[i].parameters[p] == MonValue.booleanTag() { mask = mask | (1 << p) }
+                    p = p + 1
+                }
+                if obj.methods[i].returns == MonValue.booleanTag() { header = header + 32 }
+                if mask != 0 { header = header + 64 }
+                if obj.methods[i].body.len() > 0 { header = header + 128 }
+                out.push(header)
+                if mask != 0 {
+                    out.push(mask % 256)
+                    if count > 8 { out.push(mask / 256) }
+                }
+            }
+            if !compact || obj.methods[i].body.len() > 0 { this.block(out, obj.methods[i].body, 0) }
+            i = i + 1
+        }
+        return Success<int32[]>(out)
+    }
+
+    /// Check all octets, signatures and bodies without invoking any method.
+    public method decode(input: int32[]): Result<MonObject, MonError> {
+        let reader = MonReader(input)
+        if reader.take() != 77 || reader.take() != 79 || reader.take() != 78 {
+            return Failure<MonError>(MonError(1, reader.pos, "expected MON header"))
+        }
+        let format = reader.take()
+        if format != 1 { return Failure<MonError>(MonError(1, reader.pos, "unsupported MON version")) }
+        let descriptor = reader.take()
+        if descriptor == 0 || descriptor >= 128 { return Failure<MonError>(MonError(1, reader.pos, "expected MON v1 object")) }
+        let compact = descriptor >= 64
+        let name = reader.identifier(descriptor % 64)
+        let version = reader.take()
+        let count = reader.take()
+        if count > 32 { return Failure<MonError>(MonError(3, reader.pos, "too many fields")) }
+        var fields: MonField[] = []
+        while fields.len() < count && !reader.failed {
+            let header = reader.take()
+            var width = header
+            if compact { width = header % 64 }
+            let label = reader.identifier(width)
+            var tag = MonValue.integerTag()
+            var value = 0
+            if !compact { tag = reader.take(); value = reader.take() }
+            else if header >= 128 { tag = MonValue.booleanTag(); value = header / 64 - 2 }
+            else { value = reader.take() }
+            if compact && header < 64 {
+                if value >= 128 { value = value - 256 }
+            } else if tag == MonValue.integerTag() {
+                value = value * 256 + reader.take()
+                if value >= 32768 { value = value - 65536 }
+                if compact && value >= -128 && value <= 127 { return Failure<MonError>(MonError(2, reader.pos, "redundant integer width")) }
+            }
+            fields.push(MonField(label, MonValue(tag, value)))
+        }
+        let size = reader.take()
+        if size > 32 { return Failure<MonError>(MonError(3, reader.pos, "too many methods")) }
+        var methods: MonMethod[] = []
+        while methods.len() < size && !reader.failed {
+            let label = reader.label()
+            var params: int32[] = []
+            var program: int32[] = []
+            var output = MonValue.integerTag()
+            if !compact {
+                params = reader.block()
+                output = reader.take()
+                program = reader.block()
+            } else {
+                let header = reader.take()
+                let arity = header & 31
+                if arity > 16 { return Failure<MonError>(MonError(3, reader.pos, "too many parameters")) }
+                if (header & 32) != 0 { output = MonValue.booleanTag() }
+                var mask = 0
+                if (header & 64) != 0 {
+                    mask = reader.take()
+                    if arity > 8 { mask = mask + 256 * reader.take() }
+                    if mask == 0 || mask >= (1 << arity) { return Failure<MonError>(MonError(2, reader.pos, "invalid parameter bitmap")) }
+                }
+                while params.len() < arity {
+                    if (mask & (1 << params.len())) != 0 { params.push(MonValue.booleanTag()) }
+                    else { params.push(MonValue.integerTag()) }
+                }
+                if (header & 128) != 0 {
+                    program = reader.block()
+                    if program.len() == 0 { return Failure<MonError>(MonError(2, reader.pos, "empty embedded body")) }
+                }
+            }
+            methods.push(MonMethod(label, params, output, program))
+        }
+        if reader.failed || reader.pos != input.len() { return Failure<MonError>(MonError(2, reader.pos, "invalid or trailing MON bytes")) }
+        let obj = MonObject(name, version, fields, methods)
+        let error = obj.validate()
+        if error.code() != 0 { return Failure<MonError>(error) }
+        return Success<MonObject>(obj)
+    }
+}

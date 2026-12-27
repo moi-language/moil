@@ -54,11 +54,38 @@ class MoidoksTests(unittest.TestCase):
                 self.assertEqual(len(errors), 1)
                 self.assertIn("existing implementers", errors[0])
 
+    def testDefaultMethod(self):
+        contract = "interface Clock {\n}"
+        extended = contract.replace("}", "    /// Next tick.\n    method next(): int { return 1 }\n}")
+        defaults = set()
+        api = inventory([SOURCE + extended], defaults)
+        self.assertFalse(list(regressions(inventory([SOURCE + contract]), api, defaults)))
+
     def testAddition(self):
         extra = "    public method get(): T { return item }\n"
         self.assertTrue(self.compare(SOURCE.replace("    /// Internal", extra + "    /// Internal")))
         documented = "    /// Read the item.\n" + extra
         self.assertFalse(self.compare(SOURCE.replace("    /// Internal", documented + "    /// Internal")))
+
+    def testResultEnumMigration(self):
+        before = inventory(["""package moilang.library.core
+interface Result<T, E: Error> {
+    method isSuccess(): bool;
+}
+"""])
+        source = """package moilang.library.core
+/// Result.
+public enum Result<T, E: Error> {
+    Success(T)
+    Failure(E)
+    /// Test the variant.
+    public method isSuccess(): bool {}
+}
+"""
+        self.assertFalse(list(regressions(before, inventory([source]))))
+        for change in ("Success(T)", "Failure(E)", "E: Error", "isSuccess"):
+            changed = inventory([source.replace(change, "Other")])
+            self.assertTrue(list(regressions(before, changed)))
 
     def testScope(self):
         api = inventory(["""package sample

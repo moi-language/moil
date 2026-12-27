@@ -32,14 +32,6 @@ SHA256 = $(shell command -v sha256sum > /dev/null 2>&1 && echo sha256sum || echo
 # adding a module never requires another per-file Makefile entry.
 COMPILER_ROOT := bootstrap/src
 LIBRARY_ROOT := bootstrap/library
-# Keep the predecessor source subset separate from self-hosted contracts.
-# The latter use interface clauses, closures and constructors unsupported by the seed.
-SEED_LIBRARY_FILES = find $(LIBRARY_ROOT) -type f -name '*.moi' \
-    \( \( -path '$(LIBRARY_ROOT)/math/*' ! -path '$(LIBRARY_ROOT)/math/*/*' ! -name Int64.moi ! -name Float64.moi \) \
-    -o -path '$(LIBRARY_ROOT)/serialization/json/JsonWriter.moi' -o -path '$(LIBRARY_ROOT)/serialization/json/JsonFrame.moi' -o -path '$(LIBRARY_ROOT)/serialization/json/JsonFrameKind.moi' -o -path '$(LIBRARY_ROOT)/serialization/json/JsonString.moi' -o -path '$(LIBRARY_ROOT)/io/FileSystem.moi' \
-    -o -path '$(LIBRARY_ROOT)/text/Regex.moi' -o -path '$(LIBRARY_ROOT)/text/Utf8.moi' \
-    -o -path '$(LIBRARY_ROOT)/text/utf8/Utf8Decoder.moi' -o -path '$(LIBRARY_ROOT)/text/format/DecimalDigits.moi' \
-    -o -name HexDigit.moi \) -print
 LIBRARY_FIXTURES := LibrarySearch LibrarySorting LibraryArray LibraryHeap LibraryTree LibraryMap
 ROOT_PROJECT := $(BUILD_DIR)/root-project
 RESULT_PROJECTS := applications jsonReader resultMatch
@@ -51,7 +43,7 @@ RESULT_PROJECTS := applications jsonReader resultMatch
 	bootstrap-native-linux-aarch64-emit bootstrap-native-linux-aarch64-run \
 	bootstrap-cli-linux-x86_64 bootstrap-cli-linux-aarch64 bootstrap-cli-linux-ci \
 	bootstrap-native-linux-aarch64 bootstrap-native-linux-aarch64-ci \
-	bootstrap-root-project bootstrap-toolchain-capabilities bootstrap-architecture compiler-architecture compiler-magic-numbers \
+	bootstrap-root-project bootstrap-decimal-project bootstrap-toolchain-capabilities bootstrap-architecture compiler-architecture compiler-magic-numbers \
 	bootstrap-check bootstrap-build bootstrap-self-host bootstrap-fixed-point \
 	bootstrap-seed-stage bootstrap-seed-fixed-point bootstrap-seed-refresh \
 	bootstrap-smoke bootstrap-diagnostics bootstrap-generics bootstrap-oop bootstrap-legacy-dispatch bootstrap-oop-native \
@@ -121,13 +113,22 @@ compiler-magic-numbers:
 
 bootstrap-root-project:
 	rm -rf $(ROOT_PROJECT)
-	mkdir -p $(ROOT_PROJECT)/library
+	mkdir -p $(ROOT_PROJECT)
 	@find $(COMPILER_ROOT) -type f -name '*.moi' ! -path '$(COMPILER_ROOT)/app/Main.moi' -print | sort | while IFS= read -r source; do target=$(ROOT_PROJECT)/$${source#$(COMPILER_ROOT)/}; mkdir -p "$${target%/*}"; sed -E -f bootstrap/seed/compat/imports.sed "$$source" > "$$target" || exit 1; done
 	@sed -E -f bootstrap/seed/compat/imports.sed $(COMPILER_ROOT)/app/Main.moi > $(ROOT_PROJECT)/Main.moi
 	@case "$$MOIL_BUILD_VERSION" in ''|*[!a-zA-Z0-9.-]*) echo "Invalid MOIL_BUILD_VERSION" >&2; exit 2;; esac; \
 		sed "s/0\.0\.0-dev/$$MOIL_BUILD_VERSION/" $(COMPILER_ROOT)/app/CliVersion.moi > $(ROOT_PROJECT)/app/CliVersion.moi
 	@cp bootstrap/seed/compat/ReadBytes.moi $(ROOT_PROJECT)/runtime/ReadBytes.moi
-	@$(SEED_LIBRARY_FILES) | sort | while IFS= read -r source; do target=$(ROOT_PROJECT)/library/$${source#$(LIBRARY_ROOT)/}; mkdir -p "$${target%/*}"; sed -E -f bootstrap/seed/compat/imports.sed "$$source" > "$$target" || exit 1; done
+
+# Only the decimal fixtures import library math. The predecessor checks every
+# file in a project, including sources unreachable from its entry point.
+bootstrap-decimal-project:
+	rm -rf $(ROOT_PROJECT)
+	mkdir -p $(ROOT_PROJECT)/library/math
+	@for source in $(LIBRARY_ROOT)/math/*.moi; do \
+		case "$${source##*/}" in Int64.moi|Float64.moi) continue;; esac; \
+		sed -E -f bootstrap/seed/compat/imports.sed "$$source" > "$(ROOT_PROJECT)/library/math/$${source##*/}" || exit 1; \
+	done
 
 bootstrap-toolchain-capabilities:
 	mkdir -p $(BUILD_DIR)
@@ -202,7 +203,7 @@ bootstrap-analysis-index:
 	sh scripts/test-analysis-index.sh $(MOIL) $(BUILD_DIR)/analysis-index
 
 bootstrap-decimal-scale:
-	$(MAKE) bootstrap-root-project BUILD_DIR=$(BUILD_DIR)/decimal-scale
+	$(MAKE) bootstrap-decimal-project BUILD_DIR=$(BUILD_DIR)/decimal-scale
 	cp bootstrap/fixtures/DecimalScale.moi $(BUILD_DIR)/decimal-scale/root-project/Main.moi
 	$(MOIL) build --project $(BUILD_DIR)/decimal-scale/root-project -o $(BUILD_DIR)/decimal-scale/decimal-scale
 	@status=0; $(BUILD_DIR)/decimal-scale/decimal-scale || status=$$?; test "$$status" -eq 42
@@ -301,6 +302,8 @@ bootstrap-project: bootstrap-build
 		test "$$status" -eq 1 && grep -Fq 'MOISL2001' $(BUILD_DIR)/split-source.txt && \
 		tr -d '\r' < $(BUILD_DIR)/split-source.txt | grep -Fqx "note: source span 38..38 in $$fixture/left/Item.moi"
 	sh scripts/test-projects.sh portable $(COMPILER_BUNDLE) $(BUILD_DIR)
+	sh scripts/test-mon-import.sh "$(COMPILER_BUNDLE)"
+	sh scripts/test-mon-library.sh "$(COMPILER_BUNDLE)"
 	sh scripts/test-locked-packages.sh "$(COMPILER_BUNDLE)"
 	bash scripts/test-host-apis.sh "$(COMPILER_BUNDLE)"
 	@for fixture in $(RESULT_PROJECTS); do \
@@ -1056,7 +1059,7 @@ bootstrap-pointers: bootstrap-build
 	@set -e; for source in bootstrap/library/memory/pointer/*.moi; do \
 		name=$${source##*/}; name=$${name%.moi}; \
 		printf '%s\n' "$$name" | grep -Eq '^[A-Z][A-Za-z0-9]*Pointer$$' && \
-		grep -Eq "^class $$name<" "$$source" && \
+		grep -Eq "^public class $$name<" "$$source" && \
 		grep -Eq "^impl Pointer for $$name<" "$$source" || { echo "invalid Pointer declaration in $$source"; exit 1; }; \
 	done
 	@for source in bootstrap/fixtures/memory/*.moi; do \
@@ -1067,16 +1070,16 @@ bootstrap-pointers: bootstrap-build
 		case "$$fixture" in ''|'#'*) continue;; esac; \
 		input=bootstrap/fixtures/memory/$$fixture.moi; prefix=$(BUILD_DIR)/$$fixture; \
 		status=0; $(COMPILER_BUNDLE) run "$$input" > "$$prefix.project.log" 2>&1 || status=$$?; \
-		{ echo 'package memory'; awk '!/^(package|import) /' bootstrap/library/core/Releasable.moi bootstrap/library/memory/contract/*.moi bootstrap/library/core/Option.moi bootstrap/library/core/Some.moi bootstrap/library/core/None.moi bootstrap/library/memory/pointer/*.moi bootstrap/library/memory/Region.moi "$$input"; } > "$$prefix.unit.moi"; \
+		{ echo 'package memory'; awk '!/^(package|import) /' bootstrap/library/core/*.moi bootstrap/library/memory/contract/*.moi bootstrap/library/memory/pointer/*.moi bootstrap/library/memory/*.moi "$$input"; } > "$$prefix.unit.moi"; \
 		case "$$expected" in MOISL*) \
 			test "$$status" = 1 && grep -Fq "error[$$expected]" "$$prefix.project.log" && grep -Fq "source span $$span in " "$$prefix.project.log" || { cat "$$prefix.project.log"; exit 1; }; \
 			status=0; $(COMPILER_BUNDLE) analyze "$$prefix.unit.moi" --schema-version 2 > "$$prefix.analysis.json" || status=$$?; \
 			test "$$status" = 1 && grep -Fq "\"code\":$${expected#MOISL}," "$$prefix.analysis.json" || { echo "analysis disagrees on $$fixture"; exit 1; }; \
-			status=0; $(COMPILER_BUNDLE) "$$prefix.unit.moi" "$$prefix.s" native > "$$prefix.native.log" 2>&1 || status=$$?; \
+			status=0; $(COMPILER_BUNDLE) build "$$input" --emit-asm $(BOOTSTRAP_TRIPLE) -o "$$prefix.s" > "$$prefix.native.log" 2>&1 || status=$$?; \
 			test "$$status" = 1 && grep -Fq "error[$$expected]" "$$prefix.native.log" || { cat "$$prefix.native.log"; exit 1; };; \
 		*) \
 			test "$$status" = "$$expected" || { cat "$$prefix.project.log"; exit 1; }; \
-			$(COMPILER_BUNDLE) "$$prefix.unit.moi" "$$prefix.s" native > "$$prefix.native.log"; \
+			$(COMPILER_BUNDLE) build "$$input" --emit-asm $(BOOTSTRAP_TRIPLE) -o "$$prefix.s" > "$$prefix.native.log"; \
 			$(NATIVE_LINK) || exit 1; \
 			status=0; MOIS_MEMORY_REPORT=1 "$$prefix.native" > "$$prefix.out" 2> "$$prefix.memory" || status=$$?; \
 			test "$$status" = "$$expected"; cmp "$$prefix.project.log" "$$prefix.out"; \
@@ -1145,3 +1148,10 @@ library-all: library-architecture library-contracts
 	MOIL_LIBRARY_ROOT="$(abspath $(LIBRARY_ROOT))" MOIL_COLLECTIONS_ROOT="$(abspath $(LIBRARY_ROOT))/collections" MOIL_FLOW_ROOT="$(abspath $(LIBRARY_ROOT))/flow" \
 	MOIL_REFLECTION_ROOT="$(abspath $(LIBRARY_ROOT))/reflection" MOIL_MEMORY_ROOT="$(abspath $(LIBRARY_ROOT))/memory" \
 	python3 scripts/test-reflection-flow.py "$(LIBRARY_CLI)" $(LIBRARY_NATIVE)
+
+.PHONY: analysis-library test-analysis-library
+analysis-library:
+	sh scripts/stage-analysis-library.sh "$(BUILD_DIR)/analysis-library"
+
+test-analysis-library: analysis-library
+	sh scripts/test-analysis-library.sh "$(MOIL)" "$(abspath $(BUILD_DIR)/analysis-library)"

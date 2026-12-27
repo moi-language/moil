@@ -4,21 +4,21 @@ import mois.compiler.core.syntaxKindId
 import mois.compiler.core.emptyArray
 import mois.compiler.core.tokenStart
 
-class AnalysisSyntax {
-    public var symbolRangeStarts: int32[]
-    public var symbolRangeEnds: int32[]
-    public var symbolDocStarts: int32[]
-    public var symbolDocLengths: int32[]
-    public var nodeKinds: int32[]
-    public var nodeStarts: int32[]
-    public var nodeEnds: int32[]
-    public var nodeParents: int32[]
-    public var nodeFirstChildren: int32[]
-    public var nodeNextSiblings: int32[]
+public class AnalysisSyntax {
+    public var symbolRangeStarts: int32[] = emptyArray<int32>()
+    public var symbolRangeEnds: int32[] = emptyArray<int32>()
+    public var symbolDocStarts: int32[] = emptyArray<int32>()
+    public var symbolDocLengths: int32[] = emptyArray<int32>()
+    public var nodeKinds: int32[] = emptyArray<int32>()
+    public var nodeStarts: int32[] = emptyArray<int32>()
+    public var nodeEnds: int32[] = emptyArray<int32>()
+    public var nodeParents: int32[] = emptyArray<int32>()
+    public var nodeFirstChildren: int32[] = emptyArray<int32>()
+    public var nodeNextSiblings: int32[] = emptyArray<int32>()
     // Source byte offsets, including an entry for the line after a trailing LF.
-    public var lineStarts: int32[]
+    public var lineStarts: int32[] = emptyArray<int32>()
     // The token covering each byte, or -1 for whitespace and other gaps.
-    public var offsetTokens: int32[]
+    public var offsetTokens: int32[] = emptyArray<int32>()
 
     public method reset(): void {
         symbolRangeStarts = emptyArray<int32>()

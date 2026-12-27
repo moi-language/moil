@@ -1,0 +1,20 @@
+package memory
+import moilang.library.memory.pointer.SpanPointer
+
+func main(): int {
+    var tail = [20, 30]
+    var p = SpanPointer<int>(10, tail)
+    tail[0] = 0
+    if p.length() != 3 || *p != 10 { return 1 }
+    if !p.moveBy(1).isSuccess() || *p != 20 { return 2 }
+    if !p.writeAt(-1, 12).isSuccess() { return 3 }
+    if p.readAt(-1).valueOr(0) != 12 { return 4 }
+    if p.moveBy(2).isSuccess() || p.position() != 1 { return 5 }
+    if p.writeAt(-2, 99).isSuccess() || *p != 20 { return 6 }
+    if !p.moveBy(1).isSuccess() { return 7 }
+    if true {
+        var edit = p.borrowMut()
+        *edit = *edit + 12
+    }
+    return *p
+}

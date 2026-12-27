@@ -675,6 +675,16 @@ func contextualConstructor(src: int32[], bg: CompilerState, init: int32, expecte
         return
     }
     if init < 0 { return }
+    if bg.nk[init] == syntaxKindId(SyntaxKind.Field) {
+        let receiver = bg.nb[init]
+        if receiver >= 0 && bg.nk[receiver] == syntaxKindId(SyntaxKind.Name) {
+            bg.nc[receiver] = -1
+            if isGenericTypeCode(expected) && findStruct(src, bg, bg.na[receiver], bg.nb[receiver]) == genericTypeBase(bg, expected) {
+                bg.nc[receiver] = expected
+            }
+        }
+        return
+    }
     var call = init
     let propagated = bg.nk[init] == 63
     if propagated { call = bg.na[init] }

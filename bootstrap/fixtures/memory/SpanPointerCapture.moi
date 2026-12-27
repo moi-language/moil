@@ -1,0 +1,11 @@
+package memory
+
+import moilang.library.memory.pointer.SpanPointer
+
+func process(value: SpanPointer<int>): void {}
+
+func main(): int {
+    let owner = SpanPointer<int>(42, [1])
+    pulsar process(owner)
+    return 0
+}

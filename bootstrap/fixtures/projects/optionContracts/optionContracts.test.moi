@@ -28,7 +28,29 @@ func hasValue<T>(item: T?): bool {
     }
 }
 
+class Pending<T> {
+    public var value: Option<T>
+    public var other: int?
+    public var id: int
+    public constructor(id: int) { this.id = id }
+}
+
+class Snapshot {
+    public var value: Option<int>
+    public var version: int = 42
+}
+
 func syntaxCases(checks: Assertions): void {
+    let pending = Pending<string>(42)
+    checks.assertFalse(hasValue(pending.value))
+    checks.assertFalse(hasValue(pending.other))
+    checks.assertEqual(42, pending.id)
+    let snapshot = Snapshot()
+    checks.assertFalse(hasValue(snapshot.value))
+    checks.assertEqual(42, snapshot.version)
+    let named = Snapshot { version: 7 }
+    checks.assertFalse(hasValue(named.value))
+    checks.assertEqual(7, named.version)
     let present: int? = choose(42, true)
     let missing: Option<string> = choose("unused", false)
     let answer = match present {

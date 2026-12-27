@@ -3,6 +3,10 @@ import mois.compiler.core
 import mois.compiler.core.invalidVariantPhase
 import mois.compiler.core.declarationTokenId
 import mois.compiler.core.syntaxKindId
+import mois.compiler.core.callableSignatureIndex
+import mois.compiler.core.signatureParameters
+import mois.compiler.core.signatureResult
+import mois.compiler.core.voidTypeCode
 import mois.compiler.core.routineKeyword
 import mois.compiler.core.visibilityModifier
 import mois.compiler.core.coreResultVariant
@@ -128,6 +132,33 @@ func scopeParameterStart(bg: CompilerState, functionIndex: int32): int32 {
     return bg.par_fn.len()
 }
 
+// A data enum may provide an observer and a transforming callback with
+// identical input types. Calls are direct, with no runtime overload lookup.
+func enumCallbackIndex(bg: CompilerState, methodIndex: int32): int32 {
+    if methodIndex < 0 || bg.fn_ar[methodIndex] != 2 || bg.fn_static[methodIndex] != 0 || bg.fn_pulsar[methodIndex] != 0 { return -1 }
+    if containsValue(bg.dataEnums, bg.fn_own[methodIndex]) == false { return -1 }
+    if containsValue(bg.restFunctions, methodIndex) || containsValue(bg.tp_scope, 0 - methodIndex - 1) { return -1 }
+    let start = scopeParameterStart(bg, methodIndex)
+    if start >= bg.par_ty.len() { return -1 }
+    return callableSignatureIndex(bg.par_ty[start])
+}
+
+func enumCallbackPair(bg: CompilerState, first: int32, second: int32): bool {
+    let left = enumCallbackIndex(bg, first)
+    let right = enumCallbackIndex(bg, second)
+    if left < 0 || right < 0 { return false }
+    let a = signatureParameters(bg.signatures[left])
+    let b = signatureParameters(bg.signatures[right])
+    if a.len() != b.len() { return false }
+    var i = 0
+    while i < a.len() {
+        if a[i] != b[i] { return false }
+        i = i + 1
+    }
+    let observes = signatureResult(bg.signatures[left]) == voidTypeCode()
+    return observes != (signatureResult(bg.signatures[right]) == voidTypeCode())
+}
+
 func scopeSignatureMatches(bg: CompilerState, required: int32, actual: int32, mapped: int32): bool {
     if containsValue(bg.privateMethods, actual) || bg.fn_body[actual] < 0 { return false }
     if bg.fn_pulsar[required] != bg.fn_pulsar[actual] { return false }
@@ -160,7 +191,7 @@ func scopeValidateImplementations(src: int32[], bg: CompilerState, cx: CompilerC
     while implementationIndex < bg.impl_owner.len() && cx.failed == 0 {
         let owner = bg.impl_owner[implementationIndex]
         let interfaceIndex = findStruct(src, bg, bg.impl_ns[implementationIndex], bg.impl_nl[implementationIndex])
-        if owner < 0 || owner >= bg.st_kind.len() || bg.st_kind[owner] != 1 || interfaceIndex < 0 || (bg.st_kind[interfaceIndex] != 2 && bg.st_kind[interfaceIndex] != 4) {
+        if owner < 0 || owner >= bg.st_kind.len() || (bg.st_kind[owner] != 1 && containsValue(bg.dataEnums, owner) == false) || interfaceIndex < 0 || (bg.st_kind[interfaceIndex] != 2 && bg.st_kind[interfaceIndex] != 4) {
             scopeFailContract(src, cx, bg.impl_ns[implementationIndex], bg.impl_nl[implementationIndex])
         } else {
             let mapped = bg.contractTypes[implementationIndex]
@@ -217,7 +248,8 @@ func scopeValidateImplementations(src: int32[], bg: CompilerState, cx: CompilerC
             var previousMethod = 0
             while previousMethod < methodIndex && cx.failed == 0 {
                 if bg.fn_own[previousMethod] == bg.fn_own[methodIndex] &&
-                    spanEq(src, bg.fn_ns[previousMethod], bg.fn_nl[previousMethod], bg.fn_ns[methodIndex], bg.fn_nl[methodIndex]) {
+                    spanEq(src, bg.fn_ns[previousMethod], bg.fn_nl[previousMethod], bg.fn_ns[methodIndex], bg.fn_nl[methodIndex]) &&
+                    enumCallbackPair(bg, previousMethod, methodIndex) == false {
                     scopeFailContract(src, cx, bg.fn_ns[methodIndex], bg.fn_nl[methodIndex])
                     cx.error_phase = 32
                 }
@@ -309,7 +341,7 @@ func scopeParseTypeBody(src: int32[], bg: CompilerState, cx: CompilerContext, st
                 // Contextual declaration. A field named constructor still takes a colon.
                 if atTok(bg, cx, DeclarationToken.Identifier) && cx.pos + 1 < bg.tk.len() && bg.tk[cx.pos + 1] == declarationTokenId(DeclarationToken.OpenParen) &&
                     isWord(src, bg.ts[cx.pos], bg.tn[cx.pos], 11, 99, 111, 110, 115, 116, 114, 117, 99, 116, 111, 114, 0) {
-                    if bg.st_kind[st] != 1 || privateMember || cx.decl_static != 0 || cx.decl_pulsar != 0 || classConstructor(bg, st) >= 0 {
+                    if bg.st_kind[st] != 1 || cx.decl_static != 0 || cx.decl_pulsar != 0 || classConstructor(bg, st) >= 0 {
                         fail(cx)
                         return
                     }
@@ -317,6 +349,7 @@ func scopeParseTypeBody(src: int32[], bg: CompilerState, cx: CompilerContext, st
                     parseRoutine(src, bg, cx, true)
                     if cx.failed != 0 { return }
                     bg.constructors.push(fn)
+                    if privateMember { bg.privateMethods.push(fn) }
                 } else if atTok(bg, cx, DeclarationToken.Method) || atTok(bg, cx, DeclarationToken.Function) {
                     if privateMember { bg.privateMethods.push(bg.fn_ns.len()) }
                     parseFunc(src, bg, cx)
@@ -545,6 +578,10 @@ func scopeParseEnum(src: int32[], bg: CompilerState, cx: CompilerContext): void 
         bg.st_kind.push(3)
         bg.st_tp_count.push(0)
     }
+    scopeParseTypeParameters(src, bg, cx, st)
+    cx.decl_owner = st
+    scopeClassContracts(src, bg, cx, st)
+    if cx.failed != 0 { return }
     expectTok(bg, cx, DeclarationToken.OpenBrace)
     var go = 1
     while go == 1 {
@@ -584,6 +621,15 @@ func scopeParseEnum(src: int32[], bg: CompilerState, cx: CompilerContext): void 
                                     cx.error_phase = invalidVariantPhase()
                                     return
                                 }
+                                if atEllipsis(bg, cx) {
+                                    if acceptsRestElement(field) == false { fail(cx); return }
+                                    bump(cx)
+                                    bump(cx)
+                                    bump(cx)
+                                    bg.restVariants.push(bg.va_en.len() - 1)
+                                    bg.variantTypes.push(arrayOf(field))
+                                    break
+                                }
                                 bg.variantTypes.push(field)
                                 if atTok(bg, cx, DeclarationToken.Comma) == false { break }
                                 bump(cx)
@@ -598,6 +644,7 @@ func scopeParseEnum(src: int32[], bg: CompilerState, cx: CompilerContext): void 
         }
     }
     expectTok(bg, cx, DeclarationToken.CloseBrace)
+    cx.decl_owner = -1
 }
 
 func parseScopeDecl(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
@@ -810,4 +857,3 @@ func parseScopeStmt(src: int32[], bg: CompilerState, cx: CompilerContext): int32
     }
     return -2
 }
-

@@ -4,7 +4,6 @@ import moilang.library.io.Console
 
 func projectDiagnosticMessage(code: int32): string {
     if code == 4033 { return "builtin imports are no longer supported. Use moilang.library.* instead" }
-    if code == 4028 { return "mois.compiler is internal; use a public moilang.library package" }
     if code == 6001 { return "malformed property line" }
     if code == 6002 { return "unknown property key" }
     if code == 6003 { return "duplicate property key" }
@@ -25,6 +24,10 @@ func projectDiagnosticMessage(code: int32): string {
     if code == 6018 { return "duplicate qualified type declaration" }
     if code == 6019 { return "invalid dependencies or stale mod.lock. Run mpkg update" }
     if code == 6020 { return "missing or corrupt package source. Run mpkg fetch" }
+    if code == 6021 { return "invalid MON contract or class name does not match filename" }
+    if code == 6024 { return "invalid libs/mon.lock or missing or corrupt MON dictionary. Reinstall with mpkg" }
+    if code == 6023 { return "missing, invalid or mismatched MlBC companion for MON dictionary" }
+    if code == 6022 { return "corrupt MON v1 library or package root does not match import" }
     return "project error"
 }
 
@@ -66,6 +69,7 @@ public func describeProjectDiagnostic(report: ProjectReport, text: ProjectText):
         Console.print(" in ")
         Console.print(text.text(path))
     }
+    if code == 6021 { Console.print(" near byte "); Console.print(report.diagnosticStart()) }
     Console.printline("")
     if report.diagnosticLine() > 0 && path.len() > 0 {
         showProjectLocation(path, report.diagnosticLine(), report.diagnosticStart(), text)

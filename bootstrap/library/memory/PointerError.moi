@@ -1,0 +1,30 @@
+package moilang.library.memory
+import moilang.library.core.Error
+import moilang.library.memory.PointerProblem
+
+/// A checked pointer failure independent of the element type.
+public class PointerError : Error {
+    private var problem: PointerProblem
+
+    /// Record the violated constraint.
+    public constructor(reason: PointerProblem) { problem = reason }
+
+    /// Inspect the failure with an exhaustive match.
+    public method reason(): PointerProblem { return problem }
+    /// Stable codes for diagnostics and external consumers.
+    public method code(): int32 {
+        return match problem {
+            PointerProblem.BeforeStart -> 1,
+            PointerProblem.PastEnd -> 2,
+            PointerProblem.Expired -> 3
+        }
+    }
+    /// Describe the invalid operation.
+    public method message(): string {
+        return match problem {
+            PointerProblem.BeforeStart -> "offset precedes the first element",
+            PointerProblem.PastEnd -> "offset exceeds the last element",
+            PointerProblem.Expired -> "the region slot has been released"
+        }
+    }
+}

@@ -1,0 +1,13 @@
+package memory
+import moilang.library.memory.Region
+
+func main(): int {
+    let region = Region<int>()
+    let cell = region.create(1)
+    if !cell.tryWrite(42).isSuccess() || cell.tryRead().valueOr(0) != 42 { return 1 }
+    region.reset()
+    let fresh = region.create(42)
+    if cell.tryRead().isSuccess() || cell.tryWrite(1).isSuccess() { return 2 }
+    if cell.isAlive() { return 3 }
+    return *fresh
+}

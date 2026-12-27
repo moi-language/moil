@@ -1,0 +1,28 @@
+package moilang.library.serialization.mon
+
+import moilang.library.core.Error
+
+/// Recoverable MON format, verification or invocation error.
+public class MonError {
+    /// Zero denotes successful validation.
+    public var errorCode: int32
+    /// Cursor, member, argument or instruction index according to the error.
+    public var offset: int32
+    /// Human-readable cause.
+    public var detail: string
+
+    /// Record a failure and its position.
+    public constructor(code: int32, position: int32, description: string) {
+        errorCode = code
+        offset = position
+        detail = description
+    }
+}
+
+/// Expose the category through the standard error trait.
+impl Error for MonError {
+    /// Return the MON error category.
+    public method code(): int32 { return errorCode }
+    /// Describe the failed check.
+    public method message(): string { return detail }
+}

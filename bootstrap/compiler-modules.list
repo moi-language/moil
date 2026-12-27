@@ -58,6 +58,7 @@ bootstrap/src/backend/native/NativeBackend.moi|root|native
 bootstrap/src/source/SourceJoin.moi|root|native
 bootstrap/src/pipeline/CompilationPipeline.moi|root|native
 bootstrap/src/pipeline/ApplicationLink.moi|root|native
+bootstrap/src/pipeline/MonLink.moi|root|native
 bootstrap/src/analysis/AnalysisApi.moi|root|native
 bootstrap/src/analysis/AnalysisCommand.moi|root|native
 bootstrap/src/app/CliVersion.moi|root|native
@@ -72,6 +73,9 @@ bootstrap/src/codegen/Variadic.moi|root|native
 bootstrap/src/semantic/BorrowCheck.moi|root|native
 bootstrap/src/semantic/ErrorInference.moi|root|native
 bootstrap/src/semantic/TypeApplications.moi|root|native
+bootstrap/src/project/MonArchive.moi|root|native
+bootstrap/src/project/MonCommand.moi|root|native
+bootstrap/src/project/MonSource.moi|root|native
 bootstrap/src/project/ProjectText.moi|root|native
 bootstrap/src/project/SourceHeader.moi|root|native
 bootstrap/src/project/PackageName.moi|root|native

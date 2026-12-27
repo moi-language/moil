@@ -1,0 +1,28 @@
+package example.Shop
+
+import example.Shop.Item
+import example.Shop.BillError
+import moilang.library.core.Result
+import moilang.library.core.Failure
+import moilang.library.core.Success
+
+public class Cart {
+    public var item: Item = Item()
+    public constructor() {}
+
+    private method subtotal(count: int32): Result<int32, BillError> {
+        if count <= 0 { return Failure<BillError>(BillError()) }
+        var total = 0
+        var i = 0
+        while i < count {
+            total = total + this.item.price
+            i = i + 1
+        }
+        return Success<int32>(total)
+    }
+
+    public method total(count: int32, discount: int32): Result<int32, BillError> {
+        let base = this.subtotal(count)!
+        return Success<int32>(base - (discount * count + 1) + 1)
+    }
+}

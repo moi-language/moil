@@ -1,0 +1,139 @@
+package example
+import moilang.library.serialization.mon.Mon
+import moilang.library.serialization.mon.MonObject
+import moilang.library.serialization.mon.MonField
+import moilang.library.serialization.mon.MonMethod
+import moilang.library.serialization.mon.MonValue
+
+import moilang.library.serialization.mon.MonOp
+import moilang.library.cli.TestApplication
+import moilang.library.testing.TestRunner
+import moilang.library.testing.assertions.Assertions
+
+func golden(): int32[] {
+    return [77,79,78,1,4,82,97,116,101,1,1,6,102,97,99,116,111,114,1,0,6,1,5,115,99,97,108,101,1,1,1,3,0,16,50]
+}
+
+func compactRate(): int32[] {
+    return [77,79,78,1,68,82,97,116,101,1,1,6,102,97,99,116,111,114,6,1,5,115,99,97,108,101,129,3,0,16,50]
+}
+
+func portable(checks: Assertions): void {
+    let codec = Mon()
+    let factor = MonField("factor", MonValue(1, 6))
+    let scale = MonMethod("scale", [1], 1, [MonOp.argument(0), MonOp.field(0), MonOp.multiply()])
+    let original = MonObject("Rate", 1, [factor], [scale])
+    let bytes = codec.encodeChecked(original).valueOr([])
+    let expected = golden()
+    if !checks.assertEqual(expected.len(), bytes.len()) { return }
+    for i in expected.len() { checks.assertEqual(expected[i], bytes[i]) }
+    let compact = codec.encode(original).valueOr([])
+    let wire = compactRate()
+    if !checks.assertEqual(31, compact.len()) { return }
+    for i in wire.len() { checks.assertEqual(wire[i], compact[i]) }
+    let rate = codec.decode(expected).valueOr(MonObject("", 0, [], []))
+    checks.assertEqual("Rate", rate.name)
+    checks.assertEqual(1, rate.version)
+    checks.assertEqual(42, rate.invoke("scale", [MonValue(1, 7)]).valueOr(MonValue(1, 0)).value)
+    checks.assertFailureWhere(rate.invoke("scale", [MonValue(1, 32767)]), e -> e.code() == 7)
+    checks.assertFailureWhere(rate.invoke("scale", []), e -> e.code() == 6)
+    checks.assertFailureWhere(rate.invoke("scale", [MonValue(2, 1)]), e -> e.code() == 6)
+    checks.assertFailureWhere(rate.invoke("absent", []), e -> e.code() == 5)
+}
+
+func packed(checks: Assertions): void {
+    let codec = Mon()
+    let state = [MonField("a", MonValue(1, -129)), MonField("b", MonValue(1, -128)),
+                 MonField("c", MonValue(1, 127)), MonField("d", MonValue(1, 128)),
+                 MonField("off", MonValue(2, 0)), MonField("on", MonValue(2, 1))]
+    let params = [2,1,1,1,1,1,1,1,2,1,1,1,1,1,1,2]
+    let obj = MonObject("Packed", 1, state, [MonMethod("last", params, 2, [15]), MonMethod("decl", [], 1, [])])
+    let bytes = codec.encode(obj).valueOr([])
+    let old = codec.encodeChecked(obj).valueOr([])
+    checks.assertTrue(bytes.len() < old.len())
+    let parsed = codec.decode(bytes).valueOr(MonObject("", 0, [], []))
+    if !checks.assertEqual(6, parsed.fields.len()) { return }
+    for i in state.len() {
+        checks.assertEqual(state[i].data.value, parsed.fields[i].data.value)
+        checks.assertEqual(state[i].data.kind, parsed.fields[i].data.kind)
+    }
+    if !checks.assertEqual(2, parsed.methods.len()) { return }
+    if !checks.assertEqual(16, parsed.methods[0].parameters.len()) { return }
+    for i in params.len() { checks.assertEqual(params[i], parsed.methods[0].parameters[i]) }
+    checks.assertEqual(0, parsed.methods[1].body.len())
+    let again = codec.encode(parsed).valueOr([])
+    if !checks.assertEqual(bytes.len(), again.len()) { return }
+    for i in bytes.len() { checks.assertEqual(bytes[i], again[i]) }
+}
+
+func invalidCompact(checks: Assertions): void {
+    let codec = Mon()
+    let bytes = compactRate()
+    var prefix: int32[] = []
+    for i in bytes.len() {
+        checks.assertFalse(codec.decode(prefix).isSuccess())
+        prefix.push(bytes[i])
+    }
+    // One parameter, but an empty bitmap or bits outside its range.
+    checks.assertFalse(codec.decode([77,79,78,1,65,65,1,0,1,1,109,65,0]).isSuccess())
+    checks.assertFalse(codec.decode([77,79,78,1,65,65,1,0,1,1,109,65,2]).isSuccess())
+    checks.assertFalse(codec.decode([77,79,78,1,65,65,1,0,1,1,109,128,0]).isSuccess())
+    checks.assertFalse(codec.decode([77,79,78,1,65,65,1,0,1,1,109,17]).isSuccess())
+    checks.assertFalse(codec.decode([77,79,78,1,65,65,1,1,65,120,0,1,0]).isSuccess())
+}
+
+func contracts(checks: Assertions): void {
+    let codec = Mon()
+    let fields = [MonField("min", MonValue(1, -32768)), MonField("enabled", MonValue(2, 1))]
+    let methods = [MonMethod("external", [1], 2, []), MonMethod("same", [2], 2, [0,17,52]),
+                   MonMethod("below", [1], 2, [0,65,48,67,49,64,51])]
+    let data = codec.encode(MonObject("Policy", 2, fields, methods)).valueOr([])
+    let obj = codec.decode(data).valueOr(MonObject("", 0, [], []))
+    if !checks.assertEqual(3, obj.methods.len()) { return }
+    checks.assertEqual(-32768, obj.fields[0].data.value)
+    checks.assertEqual(2, obj.methods[0].returns)
+    checks.assertFailureWhere(obj.invoke("external", [MonValue(1, 2)]), e -> e.code() == 5)
+    checks.assertEqual(1, obj.invoke("same", [MonValue(2, 1)]).valueOr(MonValue(2, 0)).value)
+    checks.assertEqual(1, obj.invoke("below", [MonValue(1, 1)]).valueOr(MonValue(2, 0)).value)
+    checks.assertEqual(0, obj.invoke("below", [MonValue(1, 2)]).valueOr(MonValue(2, 1)).value)
+}
+
+func malformed(checks: Assertions): void {
+    let codec = Mon()
+    let bytes = golden()
+    var prefix: int32[] = []
+    for i in bytes.len() {
+        checks.assertFalse(codec.decode(prefix).isSuccess())
+        prefix.push(bytes[i])
+    }
+    prefix.push(0)
+    checks.assertFalse(codec.decode(prefix).isSuccess())
+    var changed = golden()
+    for op in [53, -1, 256, 1, 17, 64] {
+        changed[34] = op
+        checks.assertFalse(codec.decode(changed).isSuccess())
+    }
+    changed[34] = 50
+    changed[32] = 48
+    checks.assertFalse(codec.decode(changed).isSuccess())
+    changed[32] = 0
+    changed[30] = 2
+    checks.assertFalse(codec.decode(changed).isSuccess())
+    changed[30] = 1
+    changed[3] = 3
+    checks.assertFalse(codec.decode(changed).isSuccess())
+    let duplicate = [MonField("x", MonValue(1, 0)), MonField("x", MonValue(1, 1))]
+    checks.assertFalse(codec.encode(MonObject("A", 1, duplicate, [])).isSuccess())
+    checks.assertFalse(codec.encode(MonObject("A", 1, [MonField("x", MonValue(2, 2))], [])).isSuccess())
+    checks.assertFalse(codec.encode(MonObject("A", 1, [], [MonMethod("m", [2], 1, [0,64,48])])).isSuccess())
+}
+
+func main(): int {
+    let runner = TestRunner()
+    runner.add("MON portable method", portable)
+    runner.add("MON typed contracts", contracts)
+    runner.add("MON malformed input", malformed)
+    runner.add("MON compact field and signature boundaries", packed)
+    runner.add("MON invalid compressed frames", invalidCompact)
+    return TestApplication().runChecked(runner, 5)
+}

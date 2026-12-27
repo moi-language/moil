@@ -4,11 +4,13 @@ import moilang.library.core.Releasable
 import moilang.library.memory.pointer.RegionPointer
 
 public class Region<T> {
-    private var entries: RegionPointer<T>[]
+    private var entries: RegionPointer<T>[] = []
+
+    /// Start an empty region with no externally mutable slot list.
+    public constructor() {}
+
     public method create(value: T): RegionPointer<T> {
-        let slot: T[] = []
-        slot.push(value)
-        let pointer = RegionPointer<T>(slot)
+        let pointer = RegionPointer<T>(value)
         entries.push(pointer)
         return pointer
     }

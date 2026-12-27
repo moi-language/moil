@@ -82,13 +82,13 @@ targets, dependency edges and each locked export's digest.
 
 ## Consume a dependency
 
-The SDK defaults to the preview R2 bucket. Override `MOIL_REGISTRY` with
-an HTTPS root ending in `/v1` or a local registry directory. The development
-bucket may be empty. See [running the Registry](https://github.com/moislang/registry/blob/main/README.md)
-for how to serve and publish packages. For example, after
-publishing the demo.math library in the
-[mpkg guide](https://github.com/moislang/mpkg/blob/048ebbe347d49f4b4b420331d003cb697a9c77cc/README.md#publish-and-consume-two-files-locally),
-run these commands.
+The official registry is `https://mpkg.aggitech.com`. The updated native
+mpkg client sets `MPKG_PROXY` and `MOIL_REGISTRY` to this origin for itself
+and its children, replacing inherited values. It adds `/v1` to API requests.
+Older pinned SDKs may still use the preview registry. See the
+[publication guide](https://github.com/moislang/registry/blob/main/PUBLISHING.md)
+for the review process. Once demo.math is available, the pinned preview
+supports the following commands.
 
 ```sh
 mpkg add demo.math

@@ -33,12 +33,19 @@ declaration in the parent package. Hosts without directory listing need
 `MOIS_MODULE_MANIFEST` for this search. Multiple visible functions of the same
 name produce `MOISL4021`.
 
-Inside the compiler, a consumer of the stack emitter imports
-`mois.compiler.codegen.stackOp`. Applications cannot import that function,
-compiler state or backend types. Use the public reflection queries, library
-collections and runtime APIs. The compiler driver sets the internal build
-mode during self-hosting. Declaring a package or supplying a module manifest
-does not enable it.
+## Class visibility
+
+Classes without a modifier are visible within their defining project.
+A `private class` is file-local. Only a `public class` is exported to
+consumers of a library. The rules also apply to `mois.compiler`. An
+unresolved package or a direct import of a hidden class produces
+`MOISL6009`. Indexing excludes unexported classes. A single-file analysis
+can parse the import but requires a project graph to check its target.
+
+The compiler's public analysis types are `AnalysisApi`, `AnalysisResult`,
+`AnalysisSyntax`, `AnalysisNames` and `AnalysisTypes`. Compiler state,
+backend and command classes stay project-local. A package name or a module
+manifest grants no additional runtime privileges.
 
 ## Diagnostics
 
@@ -78,3 +85,28 @@ imports and an unresolved import's local diagnostic span. Run the corresponding
 `scripts/test-project-source-units.sh` and
 `scripts/test-project-source-bindings.sh` with a compiler built from an
 authorized Git checkout as their first argument.
+
+## Use the analysis library
+
+Run `make analysis-library` in the compiler checkout. Add the resulting
+`build/bootstrap/analysis-library` directory to the consuming project's
+`library.paths` in `moislang.properties`. The package contains the pure
+analysis phases and the text helpers they require. The CLI, VM executor
+and seed host shim remain outside this library. Its implementation phases
+share one source unit so file imports work on hosts without directory
+listing. Moil applies the ordinary project and file visibility rules.
+
+```moi
+package client
+import mois.compiler.analysis.AnalysisApi
+import mois.compiler.analysis.result.AnalysisResult
+
+func main(): int32 {
+    let api = AnalysisApi()
+    let result = AnalysisResult()
+    return api.analyze(textBytes("func main(): int32 { return 42 }"), result)
+}
+```
+
+Use `make test-analysis-library MOIL=moil` with a compiler built from this
+revision to run the external consumer and inspect its exports.

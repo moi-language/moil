@@ -65,6 +65,8 @@ needs a recorded regression probe.
 | `MOISL4052` | Repeated pattern or binding, or arm following a catch-all | Self-hosted | Pattern or binding | `LanguageRejections` |
 | `MOISL4053` | Incompatible arm result, block in a match expression or literal of the wrong type | Self-hosted | Pattern or arm | `LanguageRejections` |
 | `MOISL4054` | Empty match or incomplete boolean match | Self-hosted | Match keyword | `LanguageRejections` |
+| `MOISL4055` | Required class field missing on a construction path | Self-hosted | Field or construction site | `resultMatch` |
+| `MOISL4056` | Class field read before initialization | Self-hosted | Field use | `resultMatch` |
 | `MOISL4043` | Compiler-only operation used in application code | Self-hosted | Operation token | `test-reflection-flow.py` |
 | `MOISL4013` | Reserved for a missing, duplicated, or parameterized entry. Not emitted | No seed diagnostic | â€” | none |
 | `MOISL4014` | Reserved for a duplicate top-level function. Not emitted: phase 16 prints `MOISL3001` | `MOISL0120` | Duplicate name | none |

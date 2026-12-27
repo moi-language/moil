@@ -122,11 +122,11 @@ func main(): int {
         tp_ty: [], tp_bound: [], tp_extra_param: [], tp_extra_bound: [], fn_ns: [],
         fn_nl: [], fn_ar: [], fn_ty: [], fn_body: [], fn_off: [],
         fn_len: [], fn_loc: [], par_fn: [], par_ns: [], par_nl: [],
-        par_ty: [], restFunctions: [], spreadArguments: [], pool_b: [], pool_s: [], pool_n: [], allc: [],
+        par_ty: [], restFunctions: [], restVariants: [], spreadArguments: [], pool_b: [], pool_s: [], pool_n: [], allc: [],
         fn_own: [], fn_pulsar: [], fn_static: [], constructors: [], fn_return_ty: [],
         st_kind: [], st_tp_count: [], callExpectations: [], typeApplications: [], ti_base: [], ti_arg_start: [], ti_arg_count: [],
         emittedCfg: 0, emittedRestricted: 0, emittedStack: 0, legacyDispatch: false, emittedDirect: 0, firstDirectStart: -1,
-        ti_arg: [], impl_owner: [], impl_ns: [], impl_nl: [], fd_init: [], privateFields: [],
+        ti_arg: [], impl_owner: [], impl_ns: [], impl_nl: [], fd_init: [], privateFields: [], privateMethods: [],
         va_ns: [], va_nl: [], va_en: [], lp_id: [], lp_known: [],
         lp_pos: [], loopLocals: [], brk_at: [], brk_lv: [], cont_at: [], cont_lv: [],
         warningCodes: [1], warningLines: [1]
@@ -148,6 +148,7 @@ func main(): int {
 }
 
 func verifyStackFixtures(state: CompilerState, plan: StackPlan): int {
+    var source: int[] = []
     stackOp(plan, 4)
     stackArg(plan, 1)
     let branch = emitJump(plan, 31)
@@ -159,19 +160,19 @@ func verifyStackFixtures(state: CompilerState, plan: StackPlan): int {
     stackArg(plan, 0)
     patchAt(plan, done)
     stackOp(plan, 35)
-    let valid = verifyStackPlan(state, plan, 0)
+    let valid = verifyStackPlan(source, state, plan, 0)
     if !valid { return 38 }
     plan.first[branch] = 5
-    if verifyStackPlan(state, plan, 0) { return 39 }
+    if verifyStackPlan(source, state, plan, 0) { return 39 }
     plan.first[branch] = 4
     plan.kinds[4] = 4
-    if verifyStackPlan(state, plan, 0) { return 40 }
+    if verifyStackPlan(source, state, plan, 0) { return 40 }
     plan.kinds[4] = 1
     plan.kinds[0] = 1
-    if verifyStackPlan(state, plan, 0) { return 41 }
+    if verifyStackPlan(source, state, plan, 0) { return 41 }
     plan.kinds[0] = 4
     plan.first[branch] = 6
     var image: int[] = []
-    if serializePlan(state, 0, plan, image) || image.len() != 0 { return 43 }
+    if serializePlan(source, state, 0, plan, image) || image.len() != 0 { return 43 }
     return 42
 }

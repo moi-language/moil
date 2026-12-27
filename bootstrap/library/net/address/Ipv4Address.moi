@@ -5,11 +5,11 @@ import moilang.library.binary.ByteBuffer
 // IPv4 address value represented as four unsigned octets. Socket operations
 // are intentionally outside this type and await a supported network runtime.
 public class Ipv4Address {
-    var first: uint8
-    var second: uint8
-    var third: uint8
-    var fourth: uint8
-    var initialized: int32
+    var first: uint8 = 0
+    var second: uint8 = 0
+    var third: uint8 = 0
+    var fourth: uint8 = 0
+    var initialized: int32 = 0
 
     public method initialize(octet1: int32, octet2: int32, octet3: int32, octet4: int32): bool {
         if invalid(octet1) || invalid(octet2) || invalid(octet3) || invalid(octet4) { return false }

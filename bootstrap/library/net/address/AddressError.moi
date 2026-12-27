@@ -1,0 +1,41 @@
+package moilang.library.net.address
+import moilang.library.core.Error
+import moilang.library.core.Option
+import moilang.library.net.address.AddressProblem
+
+/// A validation error with an optional zero-based input position.
+public class AddressError : Error {
+    private var problem: AddressProblem
+    private var position: Option<int32>
+
+    /// Supply a position for an individual octet or text error.
+    public constructor(reason: AddressProblem, offset: Option<int32>) {
+        problem = reason
+        position = offset
+    }
+
+    /// Inspect the failure using an exhaustive match.
+    public method reason(): AddressProblem { return problem }
+    /// A missing position means that the entire input was rejected.
+    public method offset(): Option<int32> { return position }
+
+    /// Stable codes independent of enum declaration order.
+    public method code(): int32 {
+        return match problem {
+            AddressProblem.InvalidOctet -> 1,
+            AddressProblem.InvalidV6 -> 2,
+            AddressProblem.InvalidPort -> 3,
+            AddressProblem.InvalidText -> 4
+        }
+    }
+
+    /// Describe the violated constraint.
+    public method message(): string {
+        return match problem {
+            AddressProblem.InvalidOctet -> "IPv4 octet outside 0..255",
+            AddressProblem.InvalidV6 -> "IPv6 requires sixteen valid octets",
+            AddressProblem.InvalidPort -> "port outside 0..65535",
+            AddressProblem.InvalidText -> "expected four dotted decimal octets"
+        }
+    }
+}

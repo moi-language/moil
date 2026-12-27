@@ -11,8 +11,10 @@ import moilang.library.memory.pointer.LensPointer
 public class SoloPointer<T> {
     private var storage: CorePointer<T>
 
+    private constructor(initial: T) { storage = CorePointer<T>(initial) }
+
     public static method new<U>(initial: U): SoloPointer<U> {
-        return SoloPointer<U>(CorePointer<U>(initial))
+        return SoloPointer<U>(initial)
     }
 
     public method borrow(): LensPointer<T> { return LensPointer<T>(storage) }

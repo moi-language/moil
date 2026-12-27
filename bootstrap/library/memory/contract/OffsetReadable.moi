@@ -1,0 +1,9 @@
+package moilang.library.memory.contract
+import moilang.library.core.Result
+import moilang.library.memory.PointerError
+
+/// Read relative to a position without moving it or granting write access.
+trait OffsetReadable<T> {
+    /// Offsets count elements and may be negative.
+    method readAt(delta: int32): Result<T, PointerError>
+}
