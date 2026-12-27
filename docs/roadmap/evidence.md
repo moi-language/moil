@@ -2690,3 +2690,35 @@ bootstrap host. The consumer test uses the packaged analysis sources.
 
 These checks cover the local host. They do not qualify other targets or
 a full release build.
+
+### 2026-12-27 • Native throughput comparison (#135, #136, #210)
+
+At Moil 326b580e5ebf94ef45d82ba5f076c6abd75f8bc5 on Darwin 25.5.0
+arm64, the [four-program harness](../../benchmarks/README.md) recorded
+[30 paired samples](../benchmarks/audio-parity.csv). One warmup and all
+timed processes returned checksum 4211. Host load varied due to concurrent
+builds. These results are development evidence only.
+
+| Program | p50 µs | p95 µs |
+|---|---:|---:|
+| Moi | 246394.5 | 275989 |
+| Apple clang 21.0.0 | 35274 | 45090 |
+| Rust 1.100.1 | 33760.5 | 44319 |
+| Goose v2026.6 | 37286.5 | 42820 |
+
+Goose reported five out of five index checks eliminated. With 10,000
+paired bootstrap draws the median-time ratio was 7.298308 with 95%
+interval [6.686355, 7.643182]. The checker rejected the 1.05 target.
+The boundary, seeded regression, uncertain interval, truncated and
+malformed input tests passed. RSS, individual callback duration and
+deadline misses were not measured.
+
+SHA-256 digests from the driver follow.
+
+```text
+compiler 4a5e44544569c0aea10ae74fb14227bf447220938392d1b5306fe8e056deb50d
+moi 8a42d04d48e7c297ea22b3c87b475bbcc62a98181668c35913673e0a9dc9d1ba
+c 6b34a49f441d2f190cab454c29681ac3cb4f842d203b25c92d4be9fb815dfef1
+rust a2b2370a22ec29291c0e74c362996ed600dab062a55043c7f80b6081e0285e80
+goose 5b50342c4608d939691ad27534457eb45466890bbb9f726e9c473ede382926d9
+```
