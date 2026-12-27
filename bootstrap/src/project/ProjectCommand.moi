@@ -183,6 +183,10 @@ class ProjectCommand {
             if (reporting & 8) == 0 { describeProjectDiagnostic(report, text) }
             return 1
         }
+        if command == 8 || (command == 6 && assembly.targetKind > 0) {
+            let selected = model.filePath(entryFile)
+            text.prepareTest(selected.bytes())
+        }
         if command == 7 {
             let indexer = ProjectIndexer()
             if entryFile >= 0 {

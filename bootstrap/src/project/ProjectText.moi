@@ -433,7 +433,25 @@ class ProjectText {
         return Runtime.fileExists(text(path))
     }
 
+    private var testPath: string = ""
+    private var testBuffer: string = ""
+
+    public method prepareTest(path: int32[]): void {
+        testPath = ""
+        testBuffer = ""
+        if !endsWith(path, bytesOf(".test.moi")) || !fileExists(path) { return }
+        var starts: int32[] = []
+        var counts: int32[] = []
+        var lines: int32[] = []
+        let header = SourceHeader(-1, 0, 0, 0, starts, counts, lines, 0, 0)
+        let source = readFile(path)
+        let adapter = StandaloneTests(header)
+        testBuffer = text(adapter.testSource(source, this))
+        testPath = text(path)
+    }
+
     public method readFile(path: int32[]): int32[] {
+        if testPath != "" && text(path) == testPath { return bytesOf(testBuffer) }
         if virtualUnit(path) {
             var i = 0
             while i < monPaths.len() {

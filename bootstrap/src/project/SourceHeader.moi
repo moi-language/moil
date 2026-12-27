@@ -310,7 +310,7 @@ class SourceHeader {
         return false
     }
 
-    private method skipString(source: int32[], start: int32): int32 {
+    public method skipString(source: int32[], start: int32): int32 {
         var at = start + 1
         while at < source.len() && source[at] != 34 && source[at] != 10 {
             if source[at] == 92 && at + 1 < source.len() { at = at + 2 } else { at = at + 1 }
@@ -319,7 +319,7 @@ class SourceHeader {
         return at
     }
 
-    private method skipTrivia(source: int32[], start: int32): int32 {
+    public method skipTrivia(source: int32[], start: int32): int32 {
         var at = start
         var skipping = true
         while skipping && at < source.len() {
@@ -338,7 +338,7 @@ class SourceHeader {
         return at
     }
 
-    private method isIdentifierStart(code: int32): bool {
+    public method isIdentifierStart(code: int32): bool {
         return (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code == 95
     }
 
@@ -346,13 +346,13 @@ class SourceHeader {
         return isIdentifierStart(code) || (code >= 48 && code <= 57)
     }
 
-    private method identifierEnd(source: int32[], start: int32): int32 {
+    public method identifierEnd(source: int32[], start: int32): int32 {
         var at = start
         while at < source.len() && isIdentifierPart(source[at]) { at = at + 1 }
         return at
     }
 
-    private method wordEquals(source: int32[], start: int32, count: int32, word: int32[]): bool {
+    public method wordEquals(source: int32[], start: int32, count: int32, word: int32[]): bool {
         if count != word.len() || start < 0 || start + count > source.len() { return false }
         var index = 0
         while index < count {

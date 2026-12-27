@@ -138,6 +138,25 @@ moil test --report junit > results.xml
 moil test bootstrap/fixtures/projects/portableBlocks/portableBlocks.test.moi --filter "short writes" --report json
 ```
 
+For a standalone `*.test.moi` file without `main`, declare ordinary top-level
+functions with a `test_` prefix, no parameters and a void return. For example,
+run `moil test User.test.moi --filter test_User` with this file.
+
+```moi
+package example
+import moilang.library.testing.assertions.Assertions
+
+private func test_User() {
+    let checks = Assertions()
+    checks.assertEqual(42, 40 + 2)
+}
+```
+
+The compiler registers cases in source order. Inside each case, direct
+`Assertions()` and `Assertions(0, 0)` calls share that case's counters.
+Pass those counters to helpers to include their results. A file with its
+own `main` keeps its existing registration and filtering behavior.
+
 See [test discovery, fixtures and reporting](docs/architecture/library-foundations.md#running-tests)
 for the manifest format, exit codes and platform support.
 The installed POSIX driver also supports `moil test --native`. PowerShell

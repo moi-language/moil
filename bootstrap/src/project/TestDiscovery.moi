@@ -74,3 +74,112 @@ class TestDiscovery {
         return files
     }
 }
+
+class StandaloneTests {
+    private var header: SourceHeader
+
+    // Use the same trivia and identifier rules as project discovery. This
+    // adapter only runs on the selected test entry when it has no main.
+    private method testParameters(source: int32[], open: int32, text: ProjectText): int32 {
+        if open >= source.len() || source[open] != 40 { return -1 }
+        let close = this.header.skipTrivia(source, open + 1)
+        if close >= source.len() || source[close] != 41 { return -1 }
+        var body = this.header.skipTrivia(source, close + 1)
+        if body < source.len() && source[body] == 58 {
+            let result = this.header.skipTrivia(source, body + 1)
+            let end = this.header.identifierEnd(source, result)
+            if !this.header.wordEquals(source, result, end - result, text.bytesOf("void")) { return -1 }
+            body = this.header.skipTrivia(source, end)
+        }
+        if body >= source.len() || source[body] != 123 { return -1 }
+        return close
+    }
+
+    private method assertionEnd(source: int32[], end: int32): int32 {
+        let open = this.header.skipTrivia(source, end)
+        if open >= source.len() || source[open] != 40 { return -1 }
+        var at = this.header.skipTrivia(source, open + 1)
+        if at < source.len() && source[at] == 48 {
+            at = this.header.skipTrivia(source, at + 1)
+            if at >= source.len() || source[at] != 44 { return -1 }
+            at = this.header.skipTrivia(source, at + 1)
+            if at >= source.len() || source[at] != 48 { return -1 }
+            at = this.header.skipTrivia(source, at + 1)
+        }
+        if at < source.len() && source[at] == 41 { return at + 1 }
+        return -1
+    }
+
+    private method testImport(source: int32[], out: int32[], path: string, text: ProjectText): void {
+        let name = text.bytesOf(path)
+        var i = 0
+        while i < this.header.importCount() {
+            if this.header.wordEquals(source, this.header.importStart(i), this.header.importLength(i), name) { return }
+            i = i + 1
+        }
+        text.appendBytes(out, text.bytesOf(" import " + path + " "))
+    }
+
+    public method testSource(source: int32[], text: ProjectText): int32[] {
+        this.header.scan(source)
+        if this.header.mainLine > 0 { return source }
+        var names: string[] = []
+        var out = text.slice(source, 0, this.header.headerEnd)
+        testImport(source, out, "moilang.library.testing.TestRunner", text)
+        testImport(source, out, "moilang.library.testing.assertions.Assertions", text)
+        testImport(source, out, "moilang.library.cli.TestApplication", text)
+        var copied = this.header.headerEnd
+        var i = this.header.headerEnd
+        var depth = 0
+        var active = false
+        var pulsarFlag = false
+        while i < source.len() {
+            i = this.header.skipTrivia(source, i)
+            if i >= source.len() { break }
+            let c = source[i]
+            if c == 34 { i = this.header.skipString(source, i); continue }
+            if c == 123 { depth = depth + 1 }
+            if c == 125 {
+                depth = depth - 1
+                if depth == 0 { active = false }
+            }
+            if !this.header.isIdentifierStart(c) { i = i + 1; continue }
+            let start = i
+            i = this.header.identifierEnd(source, start)
+            let word = text.text(text.slice(source, start, i - start))
+            if depth == 0 && word == "pulsar" { pulsarFlag = true; continue }
+            if depth == 0 && word == "func" {
+                if pulsarFlag { pulsarFlag = false; continue }
+                let name = this.header.skipTrivia(source, i)
+                let end = this.header.identifierEnd(source, name)
+                if end - name <= 5 || !this.header.wordEquals(source, name, 5, text.bytesOf("test_")) { continue }
+                let close = testParameters(source, this.header.skipTrivia(source, end), text)
+                if close < 0 { continue }
+                names.push(text.text(text.slice(source, name, end - name)))
+                text.appendBytes(out, text.slice(source, copied, close - copied))
+                text.appendBytes(out, text.bytesOf("__moilTestChecks: Assertions"))
+                copied = close
+                i = close
+                active = true
+            } else if active && word == "Assertions" {
+                let end = assertionEnd(source, i)
+                if end < 0 { continue }
+                text.appendBytes(out, text.slice(source, copied, start - copied))
+                text.appendBytes(out, text.bytesOf("__moilTestChecks"))
+                while i < end {
+                    if source[i] == 10 { out.push(10) }
+                    i = i + 1
+                }
+                copied = end
+            }
+        }
+        if names.len() == 0 { return source }
+        text.appendBytes(out, text.slice(source, copied, source.len() - copied))
+        text.appendBytes(out, text.bytesOf("\nfunc main(): int32 {\nlet runner = TestRunner()\n"))
+        for name in names {
+            text.appendBytes(out, text.bytesOf("if !runner.add(\"" + name + "\", " + name + ") { return 1 }\n"))
+        }
+        text.appendBytes(out, text.bytesOf("let app = TestApplication()\nreturn app.run(runner)\n}\n"))
+        return out
+    }
+}
