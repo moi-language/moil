@@ -41,9 +41,9 @@ script reverses program order on even runs and reports one row per
 process launch in [CSV format](audio-block.csv). RSS was not measured.
 
 ```sh
-clang -O3 reference.c -o reference-c
-rustc -C opt-level=3 reference.rs -o reference-rust
-RUNS=15 scripts/benchmark-audio-block.zsh "$BASE_MOIL" "$NEW_MOIL" ./reference-c ./reference-rust
+clang -O3 reference.c -o c
+rustc -C opt-level=3 reference.rs -o rust
+RUNS=15 scripts/benchmark-audio-block.zsh "$BASE_MOIL" "$NEW_MOIL" ./c ./rust
 ```
 
 The recorded executable SHA-256 digests were
@@ -102,3 +102,65 @@ fn main() {
     println!("{}", checksum);
 }
 ```
+
+## Second checkpoint with register forwarding
+
+The backend now forwards a value in x0/x1 directly to an immediately
+following stack consumer. Every jump target still gets an assembly label,
+so forwarding stops at control-flow joins. Borrowed array and index operands
+allow GET_INDEX to return its retained element through x0/x1 without
+saving an array for release. The native filter assembly including the
+runtime has 3,619 x0/x1 pair pushes, down from 5,491 before both changes.
+
+A [second series](audio-forwarding.csv) compared all five executables on
+the same host, again under varying concurrent load. Each ran one warmup
+and 15 trials with alternating order. All 75 checksums were 4211.
+
+| CSV column value | Build | Minimum ms | Median ms | Maximum ms |
+| --- | --- | ---: | ---: | ---: |
+| baseProgram | Original backend | 916.929 | 1181.777 | 2005.334 |
+| baseline | Checked stores only | 179.460 | 318.459 | 413.997 |
+| candidate | Checked stores and register forwarding | 125.844 | 213.256 | 323.243 |
+| c | Apple clang | 25.831 | 33.122 | 57.252 |
+| rust | Rust | 27.040 | 34.442 | 69.874 |
+
+The ratio of medians within this series was 5.54× against the original
+and 1.49× against checked stores alone. C was still 6.44× faster. The
+host load changed between series, so comparisons across series are unreliable.
+
+To rerun on macOS ARM64, set BASE_MOIL to the original compiler,
+STORE_MOIL to the compiler at 783c74b and NEW_MOIL to this branch.
+Use the same C and Rust sources above.
+
+```sh
+export MOIL_RUNTIME_ROOT=$PWD MOIL_LIBRARY_ROOT=$PWD/bootstrap/library
+"$BASE_MOIL" build bootstrap/fixtures/projects/audioBlock/Main.moi --emit-asm aarch64-apple-darwin -o baseProgram.s
+as -arch arm64 baseProgram.s -o baseProgram.o
+sdk=$(xcrun --show-sdk-version)
+ld -arch arm64 -platform_version macos "$sdk" "$sdk" -syslibroot "$(xcrun --show-sdk-path)" -lSystem -e _main baseProgram.o -o baseProgram
+RUNS=15 scripts/benchmark-audio-block.zsh "$STORE_MOIL" "$NEW_MOIL" ./baseProgram ./c ./rust
+```
+
+The C and Rust executable hashes matched the first series. The Moi
+executables had these SHA-256 digests.
+
+| Program | SHA-256 |
+| --- | --- |
+| baseProgram | 951d248b9e859934d79a49ac3dd7d6f3bf3b14d1b665f5312084ed7b4e217bfb |
+| baseline | 2dd4c4a357d9a08d5a3d4778412ccfbecca8bfcac4caadabb6979042c3293ed9 |
+| candidate | 62ac59fee4604cd5cc3dbfa6a638ecedb9f573dfa520f8ccaedb3687adbddbfb |
+
+### Additional checks
+
+The bootstrap toolchain compiled the staged root project. Compiler
+architecture and numeric-category checks passed. The following
+fixtures matched VM output and exit status on Darwin ARM64, with
+`MOIS_MEMORY_REPORT=1` confirming zero live blocks and bytes.
+
+- VmComposite, TypedCfgFlow, TypedIrWhileReturn, VmEquality
+- VmArraySet, VmArrayPopString, VmEnumMatch, TypedCfgArrayOwnership
+- TypedCfgReferences, TypedCfgGenericConstructor, GenericIndexedReceiver
+- Defer and PulsarAlias
+
+The indexedStore fixture also assembled to ELF objects for AArch64 and
+x86-64 Linux. These objects were not executed on Linux.

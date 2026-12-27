@@ -194,6 +194,14 @@ class NativeValueEmitter {
         output.line("ldp x4, x5, [x6]")
         output.label(label + "_loaded")
         stack.retain(output, "x4", "x5")
+        if arrayOrigin >= 0 && indexOrigin >= 0 {
+            // Both operands are borrowed. No release can clobber the result.
+            output.line("mov x0, x4")
+            output.line("mov x1, x5")
+            output.pushPair()
+            stack.pushSlot(-1)
+            return
+        }
         output.pushRegisters("x4", "x5")
         stack.pushSlot(-1)
         output.line("mov " + stack.stash(21) + ", x0")

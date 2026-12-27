@@ -330,8 +330,7 @@ class NativeInstructionEmitter {    public var functionIndex: int32
         let operandAt = codeStart + offset + 1
         let nextOffset = offset + 1 + image.operandWidth(opcode)
         let label = output.codeLabel(functionIndex, offset)
-        stack.enter(output, offset)
-        output.label(label)
+        if stack.enter(output, offset) { output.label(label) }
         if opcode == 1 {
             pushConstant(output, stack, image.signed32(operandAt + 4) * 65536 * 65536 + image.u32(operandAt), 1)
         } else if opcode == 4 {
