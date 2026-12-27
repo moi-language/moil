@@ -1,4 +1,5 @@
 package mois.compiler.analysis.result
+import mois.compiler.core.fixedArrayResizePhase
 import mois.compiler.core.resultMemberPhase
 import mois.compiler.core.constructorConflictPhase
 import mois.compiler.core.missingResultPhase
@@ -498,6 +499,7 @@ public class AnalysisResult {
         if cx.error_phase == missingResultPhase() { code = 4058 }
         if cx.error_phase == constructorConflictPhase() { code = 4059 }
         if cx.error_phase == resultMemberPhase() { code = 4060 }
+        if cx.error_phase == fixedArrayResizePhase() { code = 4061 }
         if cx.error_phase == missingPropertyPhase() { code = 4055 }
         if cx.error_phase == invalidDeferPhase() { code = 4048 }
         if cx.error_phase == 62 { code = 4044 }
@@ -571,6 +573,7 @@ public class AnalysisResult {
         if code == 4058 { return "import moilang.library.core.Result for a fallible constructor" }
         if code == 4059 { return "the generated constructor error enum conflicts with an existing type. Rename that type" }
         if code == 4060 { return "this method is unavailable on Result. Use match to handle both cases or ! to propagate the error before accessing the value" }
+        if code == 4061 { return "array length is fixed. Use MutableList<T> for push and pop" }
         if code == 4055 { return "required property is not initialized on every construction path" }
         if code == 4048 { return "defer expects a zero-parameter function name or a single-statement block" }
         if code == 4047 { return "numeric literal outside the destination range" }

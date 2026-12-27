@@ -1,0 +1,38 @@
+package example
+import moilang.library.collections.array.Array
+import moilang.library.collections.list.MutableList
+import moilang.library.collections.list.ArrayList
+import moilang.library.collections.list.LinkedList
+
+class Item { public var id: int }
+
+func sequence(items: MutableList<int>, alias: MutableList<int>): bool {
+    items.push(1)
+    alias.push(3)
+    if items.insert(1, 2) == false { return false }
+    let snapshot = items.snapshot()
+    if alias.pop() != 3 || items.count() != 2 { return false }
+    if items.pop() != 2 || alias.pop() != 1 { return false }
+    if items.isEmpty() == false || snapshot.len() != 3 || snapshot[2] != 3 { return false }
+    items.push(42)
+    return alias.pop() == 42 && items.isEmpty()
+}
+
+func main(): int {
+    let samples = Array.filled(128, 0)
+    samples[127] = 42
+    if samples.len() != 128 || samples[0] != 0 || samples[127] != 42 { return 4 }
+    if Array.filled(0, false).len() != 0 { return 5 }
+    let array = ArrayList<int>()
+    if sequence(array, array) == false { return 1 }
+    let linked = LinkedList<int>()
+    if sequence(linked, linked) == false { return 2 }
+    let inner = LinkedList<Item>()
+    let outer = ArrayList<LinkedList<Item>>()
+    inner.push(Item(42))
+    outer.push(inner)
+    let restored = outer.pop()
+    let item = restored.pop()
+    if inner.isEmpty() == false || outer.isEmpty() == false { return 3 }
+    return item.id
+}

@@ -995,3 +995,5 @@ func invalidConstructorReturnPhase(): int32 { return 76 }
 func missingResultPhase(): int32 { return 77 }
 func constructorConflictPhase(): int32 { return 78 }
 func resultMemberPhase(): int32 { return 79 }
+
+func fixedArrayResizePhase(): int32 { return 80 }

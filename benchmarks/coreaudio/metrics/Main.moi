@@ -11,9 +11,9 @@ func word(bytes: int[], offset: int): int {
 }
 
 // In-place selection with a three-way partition for duplicate samples.
-func selectRank(values: int[], rank: int): int {
+func selectRank(values: int[], count: int, rank: int): int {
     var left = 0
-    var right = values.len() - 1
+    var right = count - 1
     while left < right {
         let pivot = values[(left + right) / 2]
         var low = left
@@ -54,6 +54,7 @@ func main(): int {
     let blocks = word(bytes, 8)
     let overloads = word(bytes, 12)
     let checksum = word(bytes, 16)
+    let allocated = word(bytes, 20)
     Console.print("mode=")
     Console.printline(mode)
     Console.print("blocks=")
@@ -63,7 +64,8 @@ func main(): int {
     Console.print("checksum=")
     Console.printline(checksum)
     if blocks != target || bytes.len() != 24 + blocks * 16 || overloads < 0 { return 2 }
-    var times: int[] = []
+    // Reuse the consumed prefix. Each record reads 16 words before
+    // storing one duration, so the write cannot overlap unread data.
     var worst = 0
     var maxDelay = 0
     var maxJitter = 0
@@ -89,17 +91,17 @@ func main(): int {
         // instead of adding potentially saturated duration and delay.
         if duration > 2666666 - delay { misses = misses + 1 }
         gaps = gaps + gap
-        times.push(duration)
+        bytes[i] = duration
         i = i + 1
     }
     Console.print("p50_ns=")
-    Console.printline(selectRank(times, (blocks - 1) / 2))
+    Console.printline(selectRank(bytes, blocks, (blocks - 1) / 2))
     Console.print("p95_ns=")
-    Console.printline(selectRank(times, (blocks * 95 - 1) / 100))
+    Console.printline(selectRank(bytes, blocks, (blocks * 95 - 1) / 100))
     Console.print("p99_ns=")
-    Console.printline(selectRank(times, (blocks * 99 - 1) / 100))
+    Console.printline(selectRank(bytes, blocks, (blocks * 99 - 1) / 100))
     Console.print("p999_ns=")
-    Console.printline(selectRank(times, (blocks * 999 - 1) / 1000))
+    Console.printline(selectRank(bytes, blocks, (blocks * 999 - 1) / 1000))
     Console.print("max_ns=")
     Console.printline(worst)
     if physical > 0 {
@@ -112,7 +114,6 @@ func main(): int {
     Console.printline(gaps)
     Console.print("misses=")
     Console.printline(misses)
-    let allocated = word(bytes, 20)
     Console.print("moi_heap_used=")
     Console.printline(allocated)
     if allocated != 0 || checksum != expected || overloads != 0 || gaps != 0 || misses != 0 { return 1 }

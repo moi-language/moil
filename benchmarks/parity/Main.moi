@@ -1,12 +1,13 @@
 package benchmark.parity
 
 import moilang.library.io.Console
+import moilang.library.collections.list.ArrayList
 import moilang.library.runtime.files.Files
 import moilang.library.runtime.process.ProcessArguments
 
 // Each row is one paired run, in microseconds, ordered Moi,C,Rust,Goose.
 // Bounds keep sums of two central samples and decimal remainders in int32.
-func parseRows(data: int[], times: int[]): bool {
+func parseRows(data: int[], times: ArrayList<int>): bool {
     var value = 0
     var columns = 0
     for byte in data {
@@ -18,12 +19,12 @@ func parseRows(data: int[], times: int[]): bool {
             columns = columns + 1
             if (columns == 4) != (byte == 10) { return false }
             if byte == 10 { columns = 0 }
-            times.push(value)
-            if times.len() > 4000 { return false }
+            times.add(value)
+            if times.count() > 4000 { return false }
             value = 0
         }
     }
-    return value == 0 && columns == 0 && times.len() >= 120
+    return value == 0 && columns == 0 && times.count() >= 120
 }
 
 // In-place selection with a three-way partition for duplicate samples.
@@ -83,18 +84,17 @@ func ratio(times: int[], indices: int[], samples: int[]): int {
 
 func main(): int {
     if ProcessArguments.count() != 1 { return 2 }
-    var times: int[] = []
-    if !parseRows(Files.readBytes(ProcessArguments.at(0)), times) { return 2 }
+    let parsed = ArrayList<int>()
+    if !parseRows(Files.readBytes(ProcessArguments.at(0)), parsed) { return 2 }
+    let times = parsed.snapshot()
     let count = times.len() / 4
-    var indices: int[] = []
-    var samples: int[] = []
-    for i in count {
-        indices.push(i)
-        samples.push(0)
-    }
+    let rows = ArrayList<int>()
+    for i in count { rows.add(i) }
+    let indices = rows.snapshot()
+    let samples = rows.snapshot()
     Console.print("ratio_ppm=")
     Console.printline(ratio(times, indices, samples))
-    var estimates: int[] = []
+    let draws = ArrayList<int>()
     var seed = 135
     // Park-Miller using Schrage's method. Draw whole rows with replacement.
     let limit = 2147483646 - 2147483646 % count
@@ -108,8 +108,9 @@ func main(): int {
                 i = i + 1
             }
         }
-        estimates.push(ratio(times, indices, samples))
+        draws.add(ratio(times, indices, samples))
     }
+    let estimates = draws.snapshot()
     let lower = selectRank(estimates, 249)
     let upper = selectRank(estimates, 9749)
     Console.print("lower_ppm=")

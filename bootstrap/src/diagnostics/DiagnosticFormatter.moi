@@ -1,4 +1,5 @@
 package mois.compiler.diagnostics
+import mois.compiler.core.fixedArrayResizePhase
 import mois.compiler.core.resultMemberPhase
 import mois.compiler.core.constructorConflictPhase
 import mois.compiler.core.missingResultPhase
@@ -327,6 +328,16 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         Console.print(cx.error_start)
         Console.print("..")
         Console.printline(cx.error_end)
+        return
+    }
+    if cx.error_phase == fixedArrayResizePhase() {
+        Console.print("error[MOISL4061]: array length is fixed at line ")
+        Console.print(cx.error_line)
+        Console.print(", span ")
+        Console.print(cx.error_start)
+        Console.print("..")
+        Console.printline(cx.error_end)
+        Console.printline("hint: use an indexed assignment or a MutableList<T> such as ArrayList<T> for push and pop")
         return
     }
     if cx.error_phase == 36 {

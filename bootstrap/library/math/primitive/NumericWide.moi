@@ -94,12 +94,12 @@ class NumericWide {
             var y = WideMagnitude.cut(b, width)
             if left { x = NumericWide.negative(a, format) }
             if right { y = NumericWide.negative(b, format) }
-            var rem: int32[] = []
-            let quotient = WideMagnitude.divide(x, y, rem)
             if operation == 38 {
+                let rem = WideMagnitude.remainder(x, y)
                 if left { return NumericWide.negative(rem, format) }
                 return WideMagnitude.cut(rem, width)
             }
+            let quotient = WideMagnitude.quotient(x, y)
             if left != right { return NumericWide.negative(quotient, format) }
             return WideMagnitude.cut(quotient, width)
         }

@@ -1,4 +1,5 @@
 package mois.compiler.codegen
+import mois.compiler.core.fixedArrayResizePhase
 import mois.compiler.core
 import mois.compiler.core.stringCode
 import mois.compiler.core.unresolvedType
@@ -99,6 +100,16 @@ func emitCollectionMethod(src: int32[], bg: CompilerState, cx: CompilerContext, 
     let receiverType = cx.expr_ty
     let ns = bg.nc[callee]
     let nl = bg.nd[callee]
+    // User methods (including MutableList) have already been dispatched.
+    // Keep storage opcodes private to the bootstrap and library builders.
+    if ns < cx.user_end && !bg.compilerBuild && (sourceWord(src, ns, nl, "push") || sourceWord(src, ns, nl, "pop")) {
+        let module = scopeModuleAt(bg, ns)
+        if module < 0 || module >= bg.scopeProjectIds.len() || bg.scopeProjectIds[module] != -2 {
+            typeFail(src, cx, fixedArrayResizePhase(), ns)
+            cx.error_end = ns + nl
+            return
+        }
+    }
     let argc = consCount(bg, args)
     if argc == 0 && (isWord(src, ns, nl, 3, 108, 101, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0) || isWord(src, ns, nl, 6, 108, 101, 110, 103, 116, 104, 0, 0, 0, 0, 0, 0)) {
         stackOp(code, 49)

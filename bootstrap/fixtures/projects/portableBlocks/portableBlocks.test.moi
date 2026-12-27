@@ -1,4 +1,5 @@
 package example
+import moilang.library.collections.list.ArrayList
 import moilang.library.cli.TestApplication
 import moilang.library.testing.TestRunner
 import moilang.library.testing.assertions.Assertions
@@ -23,14 +24,14 @@ class SingleByte : ByteWriter {
 
 class ShortWriter : Writer<int> {
     public var calls: int
-    public var accepted: int[]
+    public var accepted: ArrayList<int>
     public method writeBlock(buffer: int[], offset: int, count: int): int {
         calls = calls + 1
         if calls == 2 { return 0 }
         if calls == 3 { return -2 }
         if calls == 4 { return count + 1 }
         if count == 0 { return 0 }
-        accepted.push(buffer[offset])
+        this.accepted.add(buffer[offset])
         return 1
     }
 }
@@ -106,7 +107,7 @@ func limited(checks: Assertions): void {
 }
 
 func partial(checks: Assertions): void {
-    var sent: int[] = []
+    let sent = ArrayList<int>()
     let output = ShortWriter(0, sent)
     let writer = BufferedBlockWriter(output, 3)
     checks.assertEqual(3, writer.writeBlock([1, 2, 3], 0, 3))
@@ -116,10 +117,10 @@ func partial(checks: Assertions): void {
     checks.assertFalse(writer.flush())
     checks.assertTrue(writer.flush())
     checks.assertTrue(writer.flush())
-    checks.assertEqual(3, sent.len())
-    checks.assertEqual(1, sent[0])
-    checks.assertEqual(2, sent[1])
-    checks.assertEqual(3, sent[2])
+    checks.assertEqual(3, sent.count())
+    checks.assertEqual(1, sent.at(0, -1))
+    checks.assertEqual(2, sent.at(1, -1))
+    checks.assertEqual(3, sent.at(2, -1))
     let sink = MemoryStream(1)
     let adapter = ByteWriterAdapter(sink)
     checks.assertEqual(-2, adapter.writeBlock([256], 0, 1))

@@ -58,7 +58,12 @@ func exchange(index: int, socket: HttpSockets, queue: HttpSockets): int {
 func main(): int {
     let listener = HttpSockets()
     let queue = HttpSockets()
-    var sockets: HttpSockets[] = []
+    let sockets: HttpSockets[] = [
+        HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets(),
+        HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets(),
+        HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets(),
+        HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets(), HttpSockets()
+    ]
     let result = serve(listener, queue, sockets)
     var pos = 0
     while pos < sockets.len() {
@@ -74,8 +79,19 @@ func serve(listener: HttpSockets, queue: HttpSockets, sockets: HttpSockets[]): i
     if listener.listen(18889,64) != 0 || queue.openQueue() != 0 { return 1 }
     if queue.watch(listener,0,false,false) != 0 { return 2 }
     let group = PulsarGroup<int>()
-    var fragments: string[] = []
-    var rounds: int[] = []
+    var fragments: string[] = [
+        "", "", "", "", "", "", "", "",
+        "", "", "", "", "", "", "", "",
+        "", "", "", "", "", "", "", "",
+        "", "", "", "", "", "", "", ""
+    ]
+    var rounds: int[] = [
+        0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0
+    ]
+    var accepted = 0
     var i = 0
     while i < 32 {
         group.add(client(i))
@@ -93,12 +109,11 @@ func serve(listener: HttpSockets, queue: HttpSockets, sockets: HttpSockets[]): i
             if token == 0 {
                 // The array owns the connection across poll iterations.
                 // A local Releasable would close at the end of this block.
-                let next = sockets.len()
-                sockets.push(HttpSockets())
+                if accepted >= sockets.len() { return 4 }
+                let next = accepted
+                accepted = accepted + 1
                 if sockets[next].accept(listener) != 0 { return 4 }
-                fragments.push("")
-                rounds.push(0)
-                if queue.watch(sockets[next],sockets.len(),false,false) != 0 { return 5 }
+                if queue.watch(sockets[next],accepted,false,false) != 0 { return 5 }
             } else {
                 let pos = token - 1
                 // Let the client initiate close so repeated runs do not

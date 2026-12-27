@@ -1,4 +1,5 @@
 package example
+import moilang.library.collections.list.ArrayList
 import moilang.library.concurrency.pulsar.Pulsar
 import moilang.library.concurrency.pulsar.PulsarGroup
 import moilang.library.concurrency.channel.Channel
@@ -55,14 +56,19 @@ pulsar func park(index: int, entered: Sender<int>, gate: Receiver<int>): int {
 
 // A popped slot must be invisible to byte exports and overwritten on reuse.
 func verifyStorage(): int {
-    var bytes: int[] = [65,66,67]
-    if bytes.pop() != 67 || bytesText(bytes) != "AB" { return 7 }
+    let bytes = ArrayList<int>()
+    bytes.push(65)
+    bytes.push(66)
+    bytes.push(67)
+    if bytes.pop() != 67 || bytesText(bytes.snapshot()) != "AB" { return 7 }
     bytes.push(68)
-    if bytesText(bytes) != "ABD" { return 8 }
-    var messages: string[] = ["a","b"]
+    if bytesText(bytes.snapshot()) != "ABD" { return 8 }
+    let messages = ArrayList<string>()
+    messages.push("a")
+    messages.push("b")
     if messages.pop() != "b" || messages.pop() != "a" { return 9 }
     messages.push("c")
-    if messages.len() != 1 || messages[0] != "c" { return 10 }
+    if messages.count() != 1 || messages.at(0, "") != "c" { return 10 }
     return 0
 }
 

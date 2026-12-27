@@ -27,8 +27,7 @@ func thirdOf(item: Record): int {
 }
 
 func build(position: int): Record {
-    var items = [position, position + 1]
-    items.push(position + 2)
+    let items = [position, position + 1, position + 2]
     return Record { label: describe(position) + "!", items: items }
 }
 

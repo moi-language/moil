@@ -1,4 +1,5 @@
 package example
+import moilang.library.collections.list.ArrayList
 import moilang.library.binary.ByteBuffer
 import moilang.library.encoding.base64.Base64
 import moilang.library.encoding.binary.ByteOrder
@@ -40,10 +41,10 @@ func invalidBase64(checks: Assertions): void {
 
 func octetRoundTrip(checks: Assertions): void {
     let codec = Base64()
-    var octets: int[] = []
+    let octets = ArrayList<int>()
     var i = 0
-    while i < 256 { octets.push(i); i = i + 1 }
-    let all = codec.encode(ByteBuffer(octets)).valueOr("")
+    while i < 256 { octets.add(i); i = i + 1 }
+    let all = codec.encode(ByteBuffer(octets.snapshot())).valueOr("")
     let restored = codec.decode(all).valueOr(ByteBuffer([]))
     i = 0
     while i < 256 {

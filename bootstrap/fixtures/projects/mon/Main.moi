@@ -1,4 +1,5 @@
 package example
+import moilang.library.collections.list.ArrayList
 import moilang.library.serialization.mon.Mon
 import moilang.library.serialization.mon.MonObject
 import moilang.library.serialization.mon.MonField
@@ -69,10 +70,10 @@ func packed(checks: Assertions): void {
 func invalidCompact(checks: Assertions): void {
     let codec = Mon()
     let bytes = compactRate()
-    var prefix: int32[] = []
+    let prefix = ArrayList<int32>()
     for i in bytes.len() {
-        checks.assertFalse(codec.decode(prefix).isSuccess())
-        prefix.push(bytes[i])
+        checks.assertFalse(codec.decode(prefix.snapshot()).isSuccess())
+        prefix.add(bytes[i])
     }
     // One parameter, but an empty bitmap or bits outside its range.
     checks.assertFalse(codec.decode([77,79,78,1,65,65,1,0,1,1,109,65,0]).isSuccess())
@@ -101,13 +102,13 @@ func contracts(checks: Assertions): void {
 func malformed(checks: Assertions): void {
     let codec = Mon()
     let bytes = golden()
-    var prefix: int32[] = []
+    let prefix = ArrayList<int32>()
     for i in bytes.len() {
-        checks.assertFalse(codec.decode(prefix).isSuccess())
-        prefix.push(bytes[i])
+        checks.assertFalse(codec.decode(prefix.snapshot()).isSuccess())
+        prefix.add(bytes[i])
     }
-    prefix.push(0)
-    checks.assertFalse(codec.decode(prefix).isSuccess())
+    prefix.add(0)
+    checks.assertFalse(codec.decode(prefix.snapshot()).isSuccess())
     var changed = golden()
     for op in [53, -1, 256, 1, 17, 64] {
         changed[34] = op

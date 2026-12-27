@@ -270,16 +270,18 @@ func main(): int {
 
 - `public class Array<T> : Iterable<T>` — Resizable, zero-based array. Insertion and removal shift later elements. @example let cars = Array&lt;Car&gt;()
 - `public constructor()`
+- `public static method filled<E>(count: int32, value: E): E[]` — Build an indexed array of fixed length. Reference elements share the supplied value. A non-positive count produces an empty array.
 - `public method count(): int32`
 - `public method isEmpty(): bool`
 - `public method append(value: T): void` — Adds one element at the end.
-- `public method appendTo(target: T[]): void` — Append a shallow copy in index order without exposing the backing array.
+- `public method removeLastOrFail(): T` — Removes the final element. Fails on empty storage.
 - `public method at(index: uint64, missing: T): T` — Returns the element at index or missing when out of bounds.
 - `public method put(index: uint64, value: T): bool` — Replaces an existing element and returns whether index was valid.
 - `public method insert(index: uint64, value: T): bool` — Inserts before index. The end position is valid.
 - `public method remove(index: uint64, missing: T): T` — Removes and returns the element or returns missing for an invalid index.
 - `public method removeLast(missing: T): T`
 - `public method swap(first: uint64, second: uint64): bool`
+- `public method takeElements(): T[]` — Transfer the backing array. Subsequent appends use fresh storage.
 - `public method snapshot(): T[]`
 - `public method iterator(): Iterator<T>` — A shallow snapshot isolates traversal from later slot and size changes.
 - `public method mutableIterator(): MutableIterator<T>` — Traverses live slots. Do not insert or remove during traversal.
@@ -349,6 +351,8 @@ func main(): int {
 - `public method isEmpty(): bool`
 - `public method add(value: T): void` — Appends one element to the list.
 - `public method append(value: T): void`
+- `public method push(value: T): void` — Appends a value at the end of this list.
+- `public method pop(): T` — Removes and returns the last value. Fails if the list is empty.
 - `public method get(index: int32, missing: T): T` — Reads a zero-based index, returning missing for an invalid index.
 - `public method at(index: int32, missing: T): T`
 - `public method put(index: int32, value: T): bool`
@@ -369,6 +373,8 @@ func main(): int {
 - `public method insert(index: int32, value: T): bool` — Inserts before index or appends when index equals count.
 - `public method add(value: T): void` — Appends one element without traversing the list.
 - `public method append(value: T): void`
+- `public method push(value: T): void` — Appends a value at the end of this list.
+- `public method pop(): T` — Removes and returns the last value. Fails if the list is empty.
 - `public method discard(index: int32): bool`
 - `public method remove(index: int32, missing: T): T`
 - `public method snapshot(): T[]` — Copies elements in list order.
@@ -389,6 +395,8 @@ func main(): int {
 - `method isEmpty(): bool`
 - `method add(value: T): void` — Appends one element to the list.
 - `method append(value: T): void`
+- `method push(value: T): void` — Appends one element to the end of the list.
+- `method pop(): T` — Removes and returns the final element. Fails on an empty list.
 - `method get(index: int32, missing: T): T` — Returns missing for an invalid zero-based index.
 - `method at(index: int32, missing: T): T`
 - `method put(index: int32, value: T): bool`
@@ -750,6 +758,13 @@ func main(): int {
 - `public method cancelAll(): void`
 - `public method joinAny(): Result<T, PulsarError>`
 - `public method joinAll(): Result<T, PulsarError>[]`
+
+### PulsarScope
+
+- `public class PulsarScope` — Root barrier for native detached jobs. The pool stays available between batches. Typed VM handles retain their own independent join semantics.
+- `public static method supported(): bool` — False inside workers and on runtimes without a native pool.
+- `public static method awaitAll(): bool` — Wait for all descendants. False means unsupported or failed. An unhandled worker failure still reaches the implicit process join.
+- `public static method sleep(milliseconds: int32): bool` — Wait at least the requested duration. A worker can assist queued jobs during the wait. False indicates an invalid duration, host error, interruption or missing timer support.
 
 ### Supervisor
 
@@ -2047,6 +2062,7 @@ func main(): int {
 - `public class TlsClient` — Host HTTPS provider for text GETs. No shell, redirects or curl startup file. Trust store and hostname validation belong to the system provider.
 - `public static method withCaFile(path: string): TlsClient`
 - `public method getWithStatus(url: string): Result<string, NetworkError>` — The final three bytes contain curl's HTTP status. Keep non-2xx responses visible to the HTTP layer. Reject incomplete captures.
+- `public method getBytesWithStatus(url: string): Result<int32[], NetworkError>` — Validated UTF-8 body and three ASCII status digits in one buffer.
 
 ## moilang.library.net.udp
 
@@ -2057,6 +2073,7 @@ func main(): int {
 - `public method send(bytes: int32[]): int32`
 - `public method receive(): int32[]`
 - `public method bytesRead(): int32`
+- `public method waitReadable(timeoutMs: int32): int32` — One for a ready datagram (including zero length), zero on timeout, negative errno on failure. Reuse the registration between packets.
 - `public method close(): int32`
 - `public method release(): void`
 - `impl LocalOnly for UdpSocket`
@@ -2134,6 +2151,9 @@ func main(): int {
 - `public method supportsAtomicReplace(): bool` — Capability probe for native process-scoped locks and sibling rename.
 - `public method lockForProcess(path: string): bool` — Acquire once per process. The OS releases the lock at process exit.
 - `public method replaceNext(path: string): bool` — Atomically rename the already written path.next over path.
+- `public method supportsAtomicMove(): bool` — Reports whether this runtime supports atomic file moves.
+- `public method writeExclusive(path: string, body: string): bool` — Create a private file without following or replacing an existing entry. Publish with replaceFile after validation.
+- `public method replaceFile(source: string, destination: string): bool` — Atomically move a staged file on the same filesystem. Older hosts return false without touching the destination.
 - `public method metadata(path: string): Result<FileMetadata, FileError>`
 - `public method listNames(path: string): Result<string[], FileError>` — The host encodes each entry as a kind followed by a NUL-terminated name.
 - `public method readBytes(path: string): Result<int32[], FileError>`
@@ -2200,8 +2220,10 @@ func main(): int {
 - `public method removeVariable(name: string): Result<bool, ProcessError>`
 - `public method run(path: string, arguments: string[]): Result<int32, ProcessError>` — Wait for a program without shell expansion. Nonzero exits are results.
 - `public method capture(path: string, arguments: string[], input: string): Result<string, ProcessError>` — Return bounded UTF-8 stdout only after a successful program exit. Input travels through stdin and never becomes an argument.
+- `public method captureUtf8(path: string, arguments: string[], input: string): Result<int32[], ProcessError>` — Return validated UTF-8 bytes so protocol consumers can inspect trailers without allocating a second array for the entire response.
 - `public method argument(index: int32): Result<string, ProcessError>`
 - `public method readLine(): Result<string, ProcessError>`
+- `public method readInput(limit: int32): Result<int32[], ProcessError>` — Borrow stdin for at most one block. Never convert binary input to UTF-8. An empty success denotes EOF.
 - `public method writeOut(value: string): Result<int32, ProcessError>`
 - `public method writeError(value: string): Result<int32, ProcessError>`
 - `public method exitStatus(value: int32): Result<int32, ProcessError>` — Validate the value returned by main without exiting the caller.
@@ -2243,6 +2265,12 @@ func main(): int {
 - `LaunchFailure`
 - `Signalled`
 - `Unknown`
+
+### StandardInput
+
+- `public class StandardInput : Reader<int32>` — Borrow standard input for one block at a time. Wrap in BufferedReader for lookahead and keep that reader until all buffered bytes are consumed. A zero-length read never touches the descriptor. Unsupported hosts return -2.
+- `public method readBlock(buffer: int32[], offset: int32, count: int32): int32` — Reads up to count bytes into existing slots, returning -1 at EOF or -2 on error.
+- `impl LocalOnly for StandardInput`
 
 ## moilang.library.runtime.variables
 
@@ -2401,7 +2429,7 @@ func main(): int {
 ### JsonString
 
 - `public class JsonString` — Escapes a prevalidated UTF-8 sequence into an existing output buffer.
-- `public method appendQuoted(output: int32[], value: int32[]): void`
+- `public method appendQuoted(output: Array<int32>, value: int32[]): void` — Appends a quoted JSON string with escaped control characters.
 
 ### JsonValue
 
@@ -2419,6 +2447,7 @@ func main(): int {
 - `public class JsonWriter : Writer`
 - `public method putText(value: string): bool`
 - `public method putKey(key: string): bool`
+- `public constructor()` — Creates a writer with an empty output buffer.
 - `public method initialize(): void` — Start a fresh root, discarding the previous output and any pending frames.
 - `public method writeKey(key: int32[]): bool`
 - `public method writeString(value: int32[]): bool`
@@ -2770,7 +2799,7 @@ func main(): int {
 ### DecimalDigits
 
 - `public class DecimalDigits` — Emit decimal ASCII directly into a caller-owned buffer. Only individual digits are negated, so the minimum signed value needs no special case.
-- `public method append(output: int32[], value: int32): void`
+- `public method append(output: Array<int32>, value: int32): void` — Appends the signed decimal representation to the output buffer.
 
 ### NumberFormatter
 
@@ -2797,7 +2826,7 @@ func main(): int {
 - `public static method isHigh(unitValue: int32): bool`
 - `public static method isLow(unitValue: int32): bool`
 - `public static method decodePair(high: int32, low: int32): int32` — A malformed pair returns -1.
-- `public static method append(units: int32[], point: int32): bool` — Invalid input leaves the destination unchanged.
+- `public static method append(units: Array<int32>, point: int32): bool` — Invalid input leaves the destination unchanged.
 - `public static method encode(text: string): Result<int32[], TextError>` — A malformed input string reports its first invalid or missing byte.
 - `public static method decode(units: int32[]): Result<string, TextError>` — The error offset counts UTF-16 code units, including a missing low surrogate.
 
@@ -2813,7 +2842,7 @@ func main(): int {
 ### Utf8Encoder
 
 - `public class Utf8Encoder` — Append one scalar to a stream. Invalid input leaves the output unchanged.
-- `public method append(output: int32[], value: int32): bool`
+- `public method append(output: Array<int32>, value: int32): bool` — Appends the UTF-8 bytes for one valid Unicode scalar.
 
 ## moilang.library.time
 

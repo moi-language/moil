@@ -1,4 +1,5 @@
 package example
+import moilang.library.collections.list.ArrayList
 import moilang.library.testing.TestRunner
 import moilang.library.testing.assertions.Assertions
 import moilang.library.core.Result
@@ -58,9 +59,9 @@ class TestStatement : PreparedStatement<ByName, User> {
         log.bound = parameters.name
         log.step("query", 3)!
         if parameters.name == "reject" { return Failure<DatabaseError>(DatabaseError("query", 9, "rejected row")) }
-        var rows: User[] = []
-        if parameters.name != "" { rows.push(User(42, parameters.name)) }
-        return Success<User[]>(rows)
+        let rows = ArrayList<User>()
+        if parameters.name != "" { rows.add(User(42, parameters.name)) }
+        return Success<User[]>(rows.snapshot())
     }
 
     public method close(): Result<void, DatabaseError> { return this.trace.step("release", 4) }

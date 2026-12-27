@@ -8,6 +8,10 @@ interface MutableList<T> {
     /// Appends one element to the list.
     method add(value: T): void;
     method append(value: T): void;
+    /// Appends one element to the end of the list.
+    method push(value: T): void;
+    /// Removes and returns the final element. Fails on an empty list.
+    method pop(): T;
     /// Returns missing for an invalid zero-based index.
     method get(index: int32, missing: T): T;
     method at(index: int32, missing: T): T;

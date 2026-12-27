@@ -26,6 +26,7 @@ public class CheckedFiles {
         return invalidPath(path) < 0 && registryIO("R" + path) == "1"
     }
 
+    /// Reports whether this runtime supports atomic file moves.
     public method supportsAtomicMove(): bool { return registryIO("M") == "1" }
 
     /// Create a private file without following or replacing an existing

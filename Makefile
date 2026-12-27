@@ -500,8 +500,9 @@ bootstrap-diagnostics: bootstrap-build bootstrap-language-contracts bootstrap-ty
 	tr '\r' '\n' < $(BUILD_DIR)/constructor-type-error.txt | grep -Fqx "error[MOISL4007]: argument type does not match parameter at line 8, span 98..99"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidMethodArgType.moi $(BUILD_DIR)/invalidMethodArgType.mlbc > $(BUILD_DIR)/method-arg-type-error.txt; then echo "expected method argument type failure"; exit 1; fi
 	tr '\r' '\n' < $(BUILD_DIR)/method-arg-type-error.txt | grep -Fqx "error[MOISL4007]: argument type does not match parameter at line 13, span 236..237"
-	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidPushType.moi $(BUILD_DIR)/invalidPushType.mlbc > $(BUILD_DIR)/push-type-error.txt; then echo "expected push type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/push-type-error.txt | grep -Fqx "error[MOISL4007]: argument type does not match parameter at line 5, span 81..82"
+	@if $(COMPILER_BUNDLE) build bootstrap/fixtures/InvalidPushType.moi -o $(BUILD_DIR)/invalidPushType.mlbc > $(BUILD_DIR)/push-type-error.txt; then echo "expected push type failure"; exit 1; fi
+	tr '\r' '\n' < $(BUILD_DIR)/push-type-error.txt | grep -Fq "error[MOISL4007]: argument type does not match parameter at line "
+	tr '\r' '\n' < $(BUILD_DIR)/push-type-error.txt | grep -Fqx "note: source span 138..139 in bootstrap/fixtures/InvalidPushType.moi"
 	$(COMPILER_BUNDLE) bootstrap/fixtures/Hello.moi $(BUILD_DIR)/hello.s native
 	test -s $(BUILD_DIR)/hello.s
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidArgType.moi $(BUILD_DIR)/invalidArgType.s native > $(BUILD_DIR)/arg-type-native-error.txt; then echo "expected argument type failure in native mode"; exit 1; fi
@@ -558,12 +559,12 @@ bootstrap-diagnostics: bootstrap-build bootstrap-language-contracts bootstrap-ty
 	tr '\r' '\n' < $(BUILD_DIR)/field-move-error.txt | grep -Fqx "error[MOISL5002]: cannot move a value out of a field or array element at line 9, span 156..157"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidElementMove.moi $(BUILD_DIR)/invalidElementMove.mlbc > $(BUILD_DIR)/element-move-error.txt; then echo "expected element move"; exit 1; fi
 	tr '\r' '\n' < $(BUILD_DIR)/element-move-error.txt | grep -Fqx "error[MOISL5002]: cannot move a value out of a field or array element at line 9, span 163..164"
-	$(COMPILER_BUNDLE) bootstrap/fixtures/VmArrayPop.moi $(BUILD_DIR)/vmArrayPop.mlbc
+	$(COMPILER_BUNDLE) build bootstrap/fixtures/VmArrayPop.moi -o $(BUILD_DIR)/vmArrayPop.mlbc
 	@$(COMPILER_BUNDLE) $(BUILD_DIR)/vmArrayPop.mlbc run; test "$$?" -eq 42
-	$(COMPILER_BUNDLE) bootstrap/fixtures/VmArrayPopEmpty.moi $(BUILD_DIR)/vmArrayPopEmpty.mlbc
+	$(COMPILER_BUNDLE) build bootstrap/fixtures/VmArrayPopEmpty.moi -o $(BUILD_DIR)/vmArrayPopEmpty.mlbc
 	@$(COMPILER_BUNDLE) $(BUILD_DIR)/vmArrayPopEmpty.mlbc run > $(BUILD_DIR)/vmArrayPopEmpty.txt; test "$$?" -eq 70
 	tr '\r' '\n' < $(BUILD_DIR)/vmArrayPopEmpty.txt | grep -Fqx "runtime error: pop from empty array"
-	$(COMPILER_BUNDLE) bootstrap/fixtures/VmArrayPopString.moi $(BUILD_DIR)/vmArrayPopString.mlbc
+	$(COMPILER_BUNDLE) build bootstrap/fixtures/VmArrayPopString.moi -o $(BUILD_DIR)/vmArrayPopString.mlbc
 	@output=$$( $(COMPILER_BUNDLE) $(BUILD_DIR)/vmArrayPopString.mlbc run) && test "$$(printf '%s' "$$output" | tr -d '\r')" = "popped"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/WarnMismatch.moi $(BUILD_DIR)/warnMismatch.mlbc > $(BUILD_DIR)/warn-mismatch.txt; then echo "expected comparison type failure"; exit 1; fi
 	tr '\r' '\n' < $(BUILD_DIR)/warn-mismatch.txt | grep -Fqx "error[MOISL4008]: operator cannot be applied to these operand types at line 10, span 171..172"
@@ -733,10 +734,10 @@ bootstrap-native: bootstrap-build
 		echo "native differential ok: $$fixture (exit $$nativeExit)"; \
 	done
 	@for fixture in $(NATIVE_RUNTIME_FIXTURES); do \
-		case "$$fixture" in NativeHostIo|NativeMemory) $(COMPILER_BUNDLE) build bootstrap/fixtures/$$fixture.moi --emit-asm aarch64-apple-darwin -o $(BUILD_DIR)/$$fixture.s ;; *) $(COMPILER_BUNDLE) bootstrap/fixtures/$$fixture.moi $(BUILD_DIR)/$$fixture.s native ;; esac || exit 1; \
+		case "$$fixture" in NativeHostIo|NativeMemory|VmArrayPop|VmArrayPopString|PulsarFailure|PulsarNestedFailure|PulsarMainFailure) $(COMPILER_BUNDLE) build bootstrap/fixtures/$$fixture.moi --emit-asm aarch64-apple-darwin -o $(BUILD_DIR)/$$fixture.s ;; *) $(COMPILER_BUNDLE) bootstrap/fixtures/$$fixture.moi $(BUILD_DIR)/$$fixture.s native ;; esac || exit 1; \
 		$(NATIVE_LINK) || exit 1; \
 		$(BUILD_DIR)/$$fixture.native alpha beta > $(BUILD_DIR)/$$fixture.native.txt; nativeExit=$$?; \
-		case "$$fixture" in NativeHostIo|NativeMemory) $(COMPILER_BUNDLE) build bootstrap/fixtures/$$fixture.moi -o $(BUILD_DIR)/$$fixture.mlbc ;; *) $(COMPILER_BUNDLE) bootstrap/fixtures/$$fixture.moi $(BUILD_DIR)/$$fixture.mlbc ;; esac || exit 1; \
+		case "$$fixture" in NativeHostIo|NativeMemory|VmArrayPop|VmArrayPopString|PulsarFailure|PulsarNestedFailure|PulsarMainFailure) $(COMPILER_BUNDLE) build bootstrap/fixtures/$$fixture.moi -o $(BUILD_DIR)/$$fixture.mlbc ;; *) $(COMPILER_BUNDLE) bootstrap/fixtures/$$fixture.moi $(BUILD_DIR)/$$fixture.mlbc ;; esac || exit 1; \
 		$(COMPILER_BUNDLE) $(BUILD_DIR)/$$fixture.mlbc run alpha beta > $(BUILD_DIR)/$$fixture.vm.txt; vmExit=$$?; \
 		test "$$nativeExit" -eq "$$vmExit" || { echo "$$fixture: native exit $$nativeExit != vm $$vmExit"; exit 1; }; \
 		cmp $(BUILD_DIR)/$$fixture.native.txt $(BUILD_DIR)/$$fixture.vm.txt || exit 1; \
@@ -764,12 +765,12 @@ bootstrap-native: bootstrap-build
 		test -s $(BUILD_DIR)/$$fixture.peak1.txt && cmp $(BUILD_DIR)/$$fixture.peak1.txt $(BUILD_DIR)/$$fixture.peak8.txt || { echo "$$fixture: peak memory grows with iterations"; exit 1; }; \
 		echo "native memory constant: $$(cat $(BUILD_DIR)/$$fixture.peak1.txt) for 20000 and 160000 iterations"
 	@fixture=NativeCycle; \
-		$(COMPILER_BUNDLE) bootstrap/fixtures/$$fixture.moi $(BUILD_DIR)/$$fixture.s native && $(NATIVE_LINK) || exit 1; \
+		$(COMPILER_BUNDLE) build bootstrap/fixtures/$$fixture.moi --emit-asm aarch64-apple-darwin -o $(BUILD_DIR)/$$fixture.s && $(NATIVE_LINK) || exit 1; \
 		$(BUILD_DIR)/$$fixture.native > $(BUILD_DIR)/$$fixture.native.txt; test "$$?" -eq 70 || exit 1; \
 		printf 'tree ok\nruntime error: strong reference cycle rejected for opcode 50\n' | cmp - $(BUILD_DIR)/$$fixture.native.txt || exit 1; \
 		echo "native cycle rejected: $$fixture"
 	@fixture=VmArrayPopEmpty; \
-		$(COMPILER_BUNDLE) bootstrap/fixtures/$$fixture.moi $(BUILD_DIR)/$$fixture.s native && $(NATIVE_LINK) || exit 1; \
+		$(COMPILER_BUNDLE) build bootstrap/fixtures/$$fixture.moi --emit-asm aarch64-apple-darwin -o $(BUILD_DIR)/$$fixture.s && $(NATIVE_LINK) || exit 1; \
 		$(BUILD_DIR)/$$fixture.native > $(BUILD_DIR)/$$fixture.native.txt; test "$$?" -eq 70 || exit 1; \
 		tr '\r' '\n' < $(BUILD_DIR)/$$fixture.native.txt | grep -Fqx "runtime error: pop from empty array"
 

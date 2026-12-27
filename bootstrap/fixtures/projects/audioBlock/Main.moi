@@ -5,10 +5,19 @@ import moilang.library.io.Console
 // Integer high-pass filter on a reused 128-frame buffer. Carry the
 // low-pass state across block boundaries and add a deterministic input.
 func main(): int {
-    var samples: int[] = []
+    var samples: int[] = [
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ]
     var i = 0
-    while i < 128 {
-        samples.push(i * 257 - 16384)
+    while i < samples.len() {
+        samples[i] = i * 257 - 16384
         i = i + 1
     }
     var state = 0

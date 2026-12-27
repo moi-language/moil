@@ -12,17 +12,32 @@ public class Array<T> : Iterable<T> {
 
     public constructor() {}
 
+    /// Build an indexed array of fixed length. Reference elements share the
+    /// supplied value. A non-positive count produces an empty array.
+    public static method filled<E>(count: int32, value: E): E[] {
+        let builder = Array<E>()
+        var i = 0
+        while i < count {
+            builder.append(value)
+            i = i + 1
+        }
+        return builder.takeElements()
+    }
+
     public method count(): int32 { return data.len() }
     public method isEmpty(): bool { return data.len() == 0 }
 
     /// Adds one element at the end.
     public method append(value: T): void { data.push(value) }
 
-    /// Append a shallow copy in index order without exposing the backing array.
-    public method appendTo(target: T[]): void {
+    // Variadic lowering owns the unfinished argument buffer exclusively.
+    private method appendTo(target: T[]): void {
         let count = data.len()
         for index in count { target.push(data[index]) }
     }
+
+    /// Removes the final element. Fails on empty storage.
+    public method removeLastOrFail(): T { return data.pop() }
 
     /// Returns the element at index or missing when out of bounds.
     public method at(index: uint64, missing: T): T {
@@ -74,6 +89,14 @@ public class Array<T> : Iterable<T> {
         data[first] = data[second]
         data[second] = saved
         return true
+    }
+
+    /// Transfer the backing array. Subsequent appends use fresh storage.
+    public method takeElements(): T[] {
+        let result = data
+        var empty: T[] = []
+        data = empty
+        return result
     }
 
     public method snapshot(): T[] { return this.slice(0, data.len()) }

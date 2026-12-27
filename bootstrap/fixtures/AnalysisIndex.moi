@@ -11,16 +11,8 @@ func main(): int {
     if api.analyzeAtPath(source, "fixtures/AnalysisIndexSource.moi", result) != 0 { return 1 }
     let tree = AnalysisSyntax()
     tree.reset()
-    var index = 0
-    while index < result.syntax.lineStarts.len() {
-        tree.lineStarts.push(result.syntax.lineStarts[index])
-        index = index + 1
-    }
-    index = 0
-    while index < result.syntax.offsetTokens.len() {
-        tree.offsetTokens.push(result.syntax.offsetTokens[index])
-        index = index + 1
-    }
+    tree.lineStarts = result.syntax.lineStarts
+    tree.offsetTokens = result.syntax.offsetTokens
     if tree.lineStartOffset(1) != 0 || tree.lineEndOffset(1) != 8 { return 2 }
     if tree.lineStartOffset(2) != 9 || tree.lineEndOffset(2) != 27 { return 3 }
     if tree.lineStartOffset(5) != source.len() { return 4 }
@@ -29,7 +21,7 @@ func main(): int {
     if tree.tokenAt(8) != -1 || tree.tokenAt(-1) != -1 { return 7 }
     if tree.tokenAt(source.len() + 1) != -1 { return 8 }
     var funcToken = -1
-    index = 0
+    var index = 0
     while index < result.tokenKinds.len() {
         if result.tokenStarts[index] == 9 { funcToken = index }
         index = index + 1

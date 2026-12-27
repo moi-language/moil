@@ -1,15 +1,16 @@
 package probe
+import moilang.library.collections.list.ArrayList
 import moilang.library.io.Console
 import moilang.library.runtime.process.ProcessArguments
 
 // The first array backing block and the string cross the separate
 // mapping threshold. Growing the snapshot must unlink that block
 // without detaching the other mappings. "fail" skips normal destruction.
-pulsar func large(data: int[], message: string, fail: bool): void {
+pulsar func large(data: ArrayList<int>, message: string, fail: bool): void {
     data.push(42)
-    if data[5000] == 42 && data[4999] == 4999 && message != "" {
+    if data.at(5000, 0) == 42 && data.at(4999, 0) == 4999 && message != "" {
         if fail {
-            var empty: int[] = []
+            let empty = ArrayList<int>()
             empty.pop()
         }
         Console.printline(42)
@@ -17,7 +18,7 @@ pulsar func large(data: int[], message: string, fail: bool): void {
 }
 
 func main(): int {
-    var values: int[] = []
+    let values = ArrayList<int>()
     var i = 0
     while i < 5000 {
         values.push(i)
@@ -28,6 +29,6 @@ func main(): int {
     while i < 13 { text = text + text; i = i + 1 }
     let fail = ProcessArguments.count() > 0
     large(values, text, fail)
-    values[4999] = 0
+    values.put(4999, 0)
     return 0
 }

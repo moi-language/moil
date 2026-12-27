@@ -8,6 +8,7 @@ import moilang.library.runtime.process.CheckedProcess
 /// for lookahead and keep that reader until all buffered bytes are consumed.
 /// A zero-length read never touches the descriptor. Unsupported hosts return -2.
 public class StandardInput : Reader<int32> {
+    /// Reads up to count bytes into existing slots, returning -1 at EOF or -2 on error.
     public method readBlock(buffer: int32[], offset: int32, count: int32): int32 {
         if !BlockBounds.valid(buffer.len(), offset, count) { return -2 }
         if count == 0 { return 0 }

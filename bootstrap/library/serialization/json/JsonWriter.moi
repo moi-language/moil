@@ -1,4 +1,5 @@
 package moilang.library.serialization.json
+import moilang.library.collections.array.Array
 
 import moilang.library.serialization.json.JsonFrame
 import moilang.library.serialization.json.JsonString
@@ -14,17 +15,18 @@ public class JsonWriter : Writer {
     public method putText(value: string): bool { return writeString(textBytes(value)) }
     public method putKey(key: string): bool { return writeKey(textBytes(key)) }
 
-    var output: int32[] = []
-    var frames: JsonFrame[] = []
+    private var output: Array<int32>
+    /// Creates a writer with an empty output buffer.
+    public constructor() { output = Array<int32>() }
+    private var frames: JsonFrame[] = []
     var currentFrame: int32 = 0
     var rootWritten: int32 = 0
     var valid: int32 = 0
 
     /// Start a fresh root, discarding the previous output and any pending frames.
     public method initialize(): void {
-        var emptyOutput: int32[] = []
         var emptyFrames: JsonFrame[] = []
-        output = emptyOutput
+        output = Array<int32>()
         frames = emptyFrames
         currentFrame = -1
         rootWritten = 0
@@ -43,9 +45,9 @@ public class JsonWriter : Writer {
             valid = 0
             return false
         }
-        if separator == 1 { output.push(44) }
+        if separator == 1 { this.output.append(44) }
         appendQuoted(key)
-        output.push(58)
+        this.output.append(58)
         return true
     }
 
@@ -90,7 +92,7 @@ public class JsonWriter : Writer {
         if nesting >= 64 { valid = 0; return false }
         if beforeValue() {
             nesting = nesting + 1
-            output.push(123)
+            this.output.append(123)
             openFrame(1)
             return true
         }
@@ -99,7 +101,7 @@ public class JsonWriter : Writer {
 
     public method endObject(): bool {
         if canClose(1) {
-            output.push(125)
+            this.output.append(125)
             nesting = nesting - 1
             currentFrame = parentOf(frameAt(currentFrame))
             return true
@@ -111,7 +113,7 @@ public class JsonWriter : Writer {
         if nesting >= 64 { valid = 0; return false }
         if beforeValue() {
             nesting = nesting + 1
-            output.push(91)
+            this.output.append(91)
             openFrame(2)
             return true
         }
@@ -120,7 +122,7 @@ public class JsonWriter : Writer {
 
     public method endArray(): bool {
         if canClose(2) {
-            output.push(93)
+            this.output.append(93)
             nesting = nesting - 1
             currentFrame = parentOf(frameAt(currentFrame))
             return true
@@ -130,29 +132,20 @@ public class JsonWriter : Writer {
 
     /// True only after completing one root within the output limit and closing all frames.
     public method isValid(): bool {
-        if output.len() > 1048576 || valid == 0 || rootWritten == 0 || currentFrame >= 0 { return false }
+        if this.output.count() > 1048576 || valid == 0 || rootWritten == 0 || currentFrame >= 0 { return false }
         return true
     }
 
     /// Transfer the backing array and invalidate this writer until initialize().
     /// Check isValid() first because the transfer itself accepts incomplete output.
     public method takeBytes(): int32[] {
-        let result = output
-        var empty: int32[] = []
-        output = empty
         valid = 0
-        return result
+        return this.output.takeElements()
     }
 
     /// Copy the bytes written so far without changing the writer's state.
     public method bytes(): int32[] {
-        var copy: int32[] = []
-        var index = 0
-        while index < output.len() {
-            copy.push(output[index])
-            index = index + 1
-        }
-        return copy
+        return this.output.snapshot()
     }
 
     // Keep one frame per nesting level, regardless of sibling count.
@@ -164,7 +157,7 @@ public class JsonWriter : Writer {
     }
 
     private method beforeValue(): bool {
-        if output.len() >= 1048576 { valid = 0 }
+        if this.output.count() >= 1048576 { valid = 0 }
         if valid == 0 { return false }
         if currentFrame < 0 {
             if rootWritten != 0 {
@@ -180,7 +173,7 @@ public class JsonWriter : Writer {
             valid = 0
             return false
         }
-        if separator == 1 { output.push(44) }
+        if separator == 1 { this.output.append(44) }
         return true
     }
 
@@ -199,7 +192,7 @@ public class JsonWriter : Writer {
     private method appendAscii(value: int32[]): void {
         var index = 0
         while index < value.len() {
-            output.push(value[index])
+            this.output.append(value[index])
             index = index + 1
         }
     }
