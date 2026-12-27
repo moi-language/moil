@@ -4,5 +4,6 @@ enum CalendarReason {
     InvalidDate,
     OutOfRange,
     InvalidTime,
-    InvalidOffset
+    InvalidOffset,
+    PartialDay
 }

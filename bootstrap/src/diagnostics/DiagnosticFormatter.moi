@@ -1,4 +1,8 @@
 package mois.compiler.diagnostics
+import mois.compiler.core.resultMemberPhase
+import mois.compiler.core.constructorConflictPhase
+import mois.compiler.core.missingResultPhase
+import mois.compiler.core.invalidConstructorReturnPhase
 import mois.compiler.core
 import mois.compiler.core.missingPropertyPhase
 import mois.compiler.core.unreadablePropertyPhase
@@ -252,7 +256,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if (cx.error_phase >= 41 && cx.error_phase <= 64) || cx.error_phase == numericRangePhase() || cx.error_phase == invalidDeferPhase() ||
-       (cx.error_phase >= uninitializedPhase() && cx.error_phase <= unreadablePropertyPhase()) {
+       (cx.error_phase >= uninitializedPhase() && cx.error_phase <= resultMemberPhase()) {
         if cx.error_phase == uninitializedPhase() { Console.print("error[MOISL4049]: local may be read before initialization at line ") }
         if cx.error_phase == invalidIndexPhase() { Console.print("error[MOISL4050]: indexed access requires an array at line ") }
         if cx.error_phase == invalidVariantPhase() { Console.print("error[MOISL4051]: unknown enum variant or incompatible payload pattern at line ") }
@@ -260,6 +264,10 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         if cx.error_phase == matchTypePhase() { Console.print("error[MOISL4053]: incompatible match arm results or pattern type at line ") }
         if cx.error_phase == incompleteMatchPhase() { Console.print("error[MOISL4054]: match does not cover all cases at line ") }
         if cx.error_phase == unreadablePropertyPhase() { Console.print("error[MOISL4056]: property may be read before initialization at line ") }
+        if cx.error_phase == invalidConstructorReturnPhase() { Console.print("error[MOISL4057]: a constructor return must provide an instance implementing Error at line ") }
+        if cx.error_phase == missingResultPhase() { Console.print("error[MOISL4058]: import moilang.library.core.Result for a fallible constructor at line ") }
+        if cx.error_phase == constructorConflictPhase() { Console.print("error[MOISL4059]: the generated constructor error enum conflicts with an existing type. Rename that type at line ") }
+        if cx.error_phase == resultMemberPhase() { Console.print("error[MOISL4060]: this method is unavailable on Result. Use match to handle both cases or ! to propagate the error before accessing the value at line ") }
         if cx.error_phase == missingPropertyPhase() { Console.print("error[MOISL4055]: required property is not initialized on every construction path at line ") }
         if cx.error_phase == invalidDeferPhase() { Console.print("error[MOISL4048]: defer expects a zero-parameter function name or a single-statement block at line ") }
         if cx.error_phase == numericRangePhase() { Console.print("error[MOISL4047]: numeric literal outside the destination range at line ") }
@@ -269,7 +277,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         if cx.error_phase == 61 { Console.print("error[MOISL5006]: conflicting Pulsar accesses to the same file. Join before reusing it at line ") }
         if cx.error_phase == 60 { Console.print("error[MOISL5008]: invalid Pulsar configuration or unsupported execution target at line ") }
         if cx.error_phase == 59 { Console.print("error[MOISL4043]: compiler-only operation. Use a public moilang.library API at line ") }
-        if cx.error_phase == 55 { Console.print("error[MOISL4039]: postfix ! requires a Result<T, E> value at line ") }
+        if cx.error_phase == 55 { Console.print("error[MOISL4039]: postfix ! or !! requires a Result<T, E> value at line ") }
         if cx.error_phase == 56 { Console.print("error[MOISL4040]: propagated error is not accepted by this function's Result error type at line ") }
         if cx.error_phase == 50 { Console.print("error[MOISL4034]: invalid Reflection query. Import moilang.library.reflection.Reflection and check types and arguments at line ") }
         if cx.error_phase == 54 { Console.print("error[MOISL4038]: invalid member reference. Check the public member, receiver and reflection imports at line ") }

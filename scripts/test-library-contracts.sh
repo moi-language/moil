@@ -9,7 +9,7 @@ library=bootstrap/library
 native=false
 selected=
 projects='genericCollections typedCollections decimalContracts portableLibrary jsonReader
-codec mon applications resultMatch telemetry collectionIteration forIteration
+codec mon applications resultMatch fallibleConstructor telemetry collectionIteration forIteration
 foundation streamBlocks textFoundation binaryEncoding integerMath
 cancellationContext structuredLogging calendar databaseContracts jsonNavigation
 hashContracts tarContracts inference dequeContracts errorContracts libraryErrors
@@ -81,6 +81,28 @@ for name in ${selected:-$projects}; do
         }
         cmp "$dir/vm.out" "$dir/native.out"
         grep -q 'live blocks 0, live bytes 0' "$dir/report" || { cat "$dir/report"; exit 1; }
+    fi
+    if [ "$name" = fallibleConstructor ]; then
+        cp "$fixture/ImplicitResult.moi" "$dir/Main.moi"
+        run_consumer "$cli" run "$dir/Main.moi"
+        for panic in LocalPanic MainPanic; do
+            cp "$fixture/$panic.moi" "$dir/Main.moi"
+            expected=main
+            if [ "$panic" = LocalPanic ]; then expected=Reader.value; fi
+            status=0
+            "$cli" run "$dir/Main.moi" > "$dir/panic.log" 2>&1 || status=$?
+            if [ "$status" -ne 70 ] || ! grep -Fq "Panic in $expected [17]: invalid digits" "$dir/panic.log"; then
+                cat "$dir/panic.log"
+                exit 1
+            fi
+            if "$native"; then
+                "$cli" build "$dir/Main.moi" --native -o "$dir/program"
+                status=0
+                "$dir/program" > "$dir/panic.native" 2>&1 || status=$?
+                test "$status" -eq 70
+                cmp "$dir/panic.log" "$dir/panic.native"
+            fi
+        done
     fi
     echo "$name passed"
 done
@@ -169,7 +191,18 @@ if [ -d "$dir" ]; then
 4055|class Partial { var x: int var y: int } func f(): void { let p = Partial { x: 1 } }
 4055|class Box<T> { var value: T } func f(): void { let b = Box<int>() }
 4055|class Missing { var x: int public constructor(flag: bool) { if flag { x = 1 } } }
-4055|class Missing { var x: int public constructor(flag: bool) { if flag { return } x = 1 } }
+4057|class Missing { var x: int public constructor(flag: bool) { if flag { return } x = 1 } }
+4057|class Wrong { public constructor() { return 42 } }
+4057|class Wrong { public constructor() { return "invalid" } }
+4057|class Plain {} class Wrong { public constructor() { return Plain() } }
+4057|class Wrong { public constructor() { return Failure(HexError(1, 0, "invalid")) } }
+4057|class Wrong { public constructor() { return Success(42) } }
+4001|class Bad { public constructor() { return HexError(1, 0, "invalid") } } func test(): void { let bad: Bad = Bad() }
+4060|class Bad { public constructor() { return HexError(1, 0, "invalid") } public method read(): int { return 1 } } func test(): void { let bad = Bad() bad.read() }
+4039|func wrong(): int { return 42!! }
+4057|class Wrong { public constructor() { return HexError(1, 0, "bad") return false } }
+4055|class Missing { var x: int public constructor(flag: bool) { if flag { return HexError(1, 0, "bad") } } }
+4059|class WrongError {} class Wrong { public constructor() { return HexError(1, 0, "bad") } }
 4055|class Missing { var x: int public constructor(x: int) { let copy = x } }
 4055|class Missing { var x: int public constructor(n: int) { for i in n { x = i } } }
 4055|enum State { A, B } class Missing { var x: int public constructor(s: State) { match s { State.A -> { x = 1 }, State.B -> {} } } }
@@ -178,7 +211,7 @@ if [ -d "$dir" ]; then
 4055|class Early { var x: int public constructor() { x = read() } public method read(): int { return x } }
 4056|class Early { var x: int public constructor() { x = x + 1 } }
 4056|class Early { var x: int public constructor() { let y = this.x this.x = 1 } }
-3001|func f(r: Result<int, HexError>): int { return r.get() }
+4060|func f(r: Result<int, HexError>): int { return r.get() }
 4007|func f(r: Result<int, HexError>): void { r.ifSuccess((s: Success<string>) -> {}) }
 4007|func f(r: Result<int, HexError>): void { r.ifFailure(e -> Failure<HexError>(e)) }
 4007|func f(r: Result<int, HexError>): void { r.ifSuccess(t -> Success<int>(t)) }

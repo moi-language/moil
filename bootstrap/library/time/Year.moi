@@ -1,0 +1,31 @@
+package moilang.library.time
+import moilang.library.core.comparison.Comparable
+import moilang.library.core.comparison.Equatable
+import moilang.library.time.Gregorian
+
+/// Year component, valid from 1 through 9999 inclusive.
+public class Year : Comparable<Year>, Equatable<Year> {
+    private var number: int32
+    /// function Object() { [native code] }
+    public constructor(value: int32) { number = value }
+    /// Return the original numeric component without normalization.
+    public method value(): int32 { return number }
+    /// Check the component against its supported range.
+    public method isValid(): bool { return number >= 1 && number <= 9999 }
+    /// Check whether both components have the same numeric value.
+    public method equals(other: Year): bool { return number == other.value() }
+    /// Return a negative number, zero or a positive number in numeric order.
+    public method compareTo(other: Year): int32 {
+        if number < other.value() { return -1 }
+        if number > other.value() { return 1 }
+        return 0
+    }
+
+    /// Check the Gregorian leap-year rule, including century exceptions.
+    public method isLeapYear(): bool { return isValid() && Gregorian().isLeapYear(number) }
+    /// Return 365 or 366 for a valid year and zero otherwise.
+    public method daysInYear(): int32 {
+        if !isValid() { return 0 }
+        return Gregorian().startOfYear(number + 1) - Gregorian().startOfYear(number)
+    }
+}

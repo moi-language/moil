@@ -110,6 +110,18 @@ def result_enum_baseline(before):
 
 def regressions(before, after, defaults=()):
     before = result_enum_baseline(before)
+    # These additions preserve the old interfaces and four-argument call (#204).
+    before = dict(before)
+    for owner, old, suffix in (
+        ("Duration", "public class Duration : Comparable<Duration>, Equatable<Duration>", ", DateSpan"),
+        ("LocalDate", "public class LocalDate", " : Comparable<LocalDate>"),
+        ("LocalTime", "public constructor(hour: int32, minute: int32, second: int32, millisecond: int32)", "..."),
+    ):
+        key = ("moilang.library.time", owner, old)
+        signature = old[:-1] + suffix + ")" if suffix == "..." else old + suffix
+        updated = (*key[:2], signature)
+        if key in before and key not in after and updated in after:
+            before[updated] = before.pop(key)
     contracts = {(package, owner) for package, owner, signature in before
                  if signature.startswith(("interface ", "trait "))}
     for key in sorted(before.keys() | after.keys()):

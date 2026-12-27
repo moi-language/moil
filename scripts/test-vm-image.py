@@ -55,7 +55,7 @@ def main():
 
         # Cover every accepted tag. Validation checks instruction structure
         # independently of whether the runtime implements an operation.
-        for opcode in range(61):
+        for opcode in range(62):
             if opcode in (10, 11, 34, 44):
                 check(image(bytes([opcode]) + bytes(8) + ret), valid=False)
                 continue
@@ -80,7 +80,7 @@ def main():
         check(image(instruction(53, 1, 9) + ret, arity=9), valid=False)
         check(image(b""), valid=False)
         check(image(b"\x00"), valid=False)
-        for bad in (b"\x3d", b"\xff", b"\x04\x02", b"\x2d\x02",
+        for bad in (b"\x3e", b"\xff", b"\x04\x02", b"\x2d\x02",
                     instruction(3, 1), instruction(8, 1), instruction(30, 0xFFFFFFFC),
                     instruction(32, 1), instruction(33, 2, 0), instruction(33, 0, 1),
                     instruction(36, 1, 0), instruction(57, 39, 1), instruction(57, 38, 0), instruction(57, 4, 1),

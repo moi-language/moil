@@ -314,9 +314,10 @@ class NativeInstructionEmitter {    public var functionIndex: int32
         stack.stop()
     }
 
-    private method halt(output: NativeAssembly, stack: NativeOwnership): void {
+    private method halt(output: NativeAssembly, stack: NativeOwnership, panic: bool): void {
         output.beginArguments()
-        output.line("mov x0, #0")
+        if panic { output.line("mov x0, #70") }
+        else { output.line("mov x0, #0") }
         output.pushInteger("x0")
         output.callRole(output.roleExit(), 1)
         stack.stop()
@@ -387,8 +388,8 @@ class NativeInstructionEmitter {    public var functionIndex: int32
             values.setIndex(output, stack)
         } else if opcode == 45 {
             values.display(output, stack, image.byteAt(operandAt))
-        } else if opcode == 46 {
-            halt(output, stack)
+        } else if opcode == 46 || opcode == nativePanicOpcode() {
+            halt(output, stack, opcode == nativePanicOpcode())
         } else if opcode == 47 {
             values.readBytes(output, stack)
         } else if opcode == 48 {
@@ -411,3 +412,4 @@ class NativeInstructionEmitter {    public var functionIndex: int32
         return nextOffset
     }
 }
+func nativePanicOpcode(): int32 { return 61 }

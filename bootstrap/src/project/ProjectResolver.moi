@@ -153,12 +153,16 @@ class ProjectResolver {
         // use scalar indexing only. Automatically importing Numeric64 also
         // pulls in closures that the seed image reader cannot load.
         var mode = 0
-        while text.manifestPath == "" && mode < 2 {
+        while text.manifestPath == "" && mode < 3 {
+            let constructorSupport = mode == 2
             let wide = mode == 1
             mode = mode + 1
-            if header.needsNumericSupport(source, wide) == false { continue }
+            if constructorSupport {
+                if !header.needsConstructorResult(source) { continue }
+            } else if !header.needsNumericSupport(source, wide) { continue }
             var support = text.bytesOf("moilang.library.math.primitive.Numeric64")
             if wide { support = text.bytesOf("moilang.library.math.primitive.NumericWide") }
+            if constructorSupport { support = text.bytesOf("moilang.library.core.Result") }
             addLibraryRoot(model, support, text)
             let dependencies = resolveImport(model, support, path, 1, 0, text, report)
             var dependency = 0

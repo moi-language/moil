@@ -1,5 +1,7 @@
 package mois.compiler.codegen
+import mois.compiler.core.resultMemberPhase
 import mois.compiler.core
+import mois.compiler.core.constructionType
 import mois.compiler.core.invalidVariantPhase
 import mois.compiler.frontend.variantIndex
 import mois.compiler.core.syntaxKindId
@@ -393,9 +395,8 @@ func scopeEmitCtor(src: int32[], bg: CompilerState, cx: CompilerContext, code: S
     stackArg(code, si)
     stackArg(code, nfields)
     if ctor >= 0 {
-        // DUP keeps the object below the receiver and arguments. Drop only
-        // the void result, leaving the initialized object on the stack.
-        stackOp(code, 7)
+        // Only infallible constructors need the caller to retain the receiver.
+        if bg.fn_return_ty[ctor] == voidTypeCode() { stackOp(code, 7) }
         if emptyPayload {
             stackOp(code, 5)
         } else if infer {
@@ -411,7 +412,8 @@ func scopeEmitCtor(src: int32[], bg: CompilerState, cx: CompilerContext, code: S
         }
         if cx.failed != 0 { return }
         specializedCall(bg, cx, code, ctor, bg.fn_ar[ctor], 0, resultType, 0, parenStart)
-        stackOp(code, 6)
+        if bg.fn_return_ty[ctor] == voidTypeCode() { stackOp(code, 6) }
+        else { resultType = constructionType(bg, st, resultType) }
     }
     cx.expr_ty = resultType
 }
@@ -486,7 +488,12 @@ func selectEnumCallback(src: int32[], bg: CompilerState, cx: CompilerContext, fi
 }
 
 func emitInstanceMethod(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32, launch: int32, ty: int32, st: int32, initial: int32, onStack: bool): int32 {
-    let m = selectEnumCallback(src, bg, cx, initial, bg.nc[nd])
+    var m = selectEnumCallback(src, bg, cx, initial, bg.nc[nd])
+    var selected = 0
+    while selected < bg.overloadCalls.len() {
+        if bg.overloadCalls[selected] == nd { m = bg.overloadCalls[selected + 1]; break }
+        selected = selected + 2
+    }
     let callee = bg.nb[nd]
     let args = bg.nc[nd]
     let parenStart = tokenStart(bg, bg.nd[nd])
@@ -692,6 +699,11 @@ func scopeEmitCall(src: int32[], bg: CompilerState, cx: CompilerContext, code: S
                         let methodId = flowOverload(src, bg, cx, st, ns, nl, args, m)
                         if emitNumericFlow(src, bg, cx, code, nd, launch, ty, st, false) { return 1 }
                         if methodId >= 0 { return emitInstanceMethod(src, bg, cx, code, nd, launch, dispatchType, st, methodId, false) }
+                        if coreResultVariant(src, bg, st, "Result") {
+                            typeFail(src, cx, resultMemberPhase(), ns)
+                            cx.error_end = ns + nl
+                            return 1
+                        }
                         let factory = flowFactory(src, bg, ty, ns, nl)
                         if factory >= 0 && args < 0 && launch == 0 {
                             emitExpr(src, bg, cx, code, recv)
@@ -713,6 +725,11 @@ func scopeEmitCall(src: int32[], bg: CompilerState, cx: CompilerContext, code: S
                     let methodId = flowOverload(src, bg, cx, st, ns, nl, args, m)
                     if emitNumericFlow(src, bg, cx, code, nd, launch, ty, st, true) { return 1 }
                     if methodId >= 0 { return emitInstanceMethod(src, bg, cx, code, nd, launch, ty, st, methodId, true) }
+                    if coreResultVariant(src, bg, st, "Result") {
+                        typeFail(src, cx, resultMemberPhase(), ns)
+                        cx.error_end = ns + nl
+                        return 1
+                    }
                     let factory = flowFactory(src, bg, ty, ns, nl)
                     if factory >= 0 && args < 0 && launch == 0 {
                         emitFlowFactory(src, bg, cx, code, factory, ty, ns)
@@ -1132,3 +1149,9 @@ func flowLibraryType(src: int32[], bg: CompilerState, cx: CompilerContext, st: i
     let file = scopeModuleAt(bg, bg.st_ns[st])
     return file < bg.scopePackageStarts.len() && reflectionWord(bg.scopeBytes, bg.scopePackageStarts[file], bg.scopePackageCounts[file], "moilang.library.flow")
 }
+func variantOp(): int32 { return 42 }
+func loadLocalOp(): int32 { return 8 }
+func dynamicCallOp(): int32 { return 59 }
+func printValueOp(): int32 { return 45 }
+func stringConstantOp(): int32 { return 3 }
+func duplicateValueOp(): int32 { return 7 }

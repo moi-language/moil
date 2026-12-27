@@ -242,6 +242,36 @@ class SourceHeader {
         return types
     }
 
+    // A fallible constructor needs the Result implementation even if
+    // callers only use inference. Ignore strings and commented examples.
+    public method needsConstructorResult(source: int32[]): bool {
+        var at = headerEnd
+        var depth = 0
+        var body = -1
+        while at < source.len() {
+            at = skipTrivia(source, at)
+            if at >= source.len() { break }
+            if source[at] == 34 { at = skipString(source, at); continue }
+            if isIdentifierStart(source[at]) {
+                let end = identifierEnd(source, at)
+                if depth == 1 && end - at == 11 && wordEquals(source, at, 11, [99,111,110,115,116,114,117,99,116,111,114]) {
+                    let next = skipTrivia(source, end)
+                    if next < source.len() && source[next] == 40 { body = depth + 1 }
+                }
+                if body >= 0 && depth >= body && end - at == 6 && wordEquals(source, at, 6, [114,101,116,117,114,110]) { return true }
+                at = end
+                continue
+            }
+            if source[at] == 123 { depth = depth + 1 }
+            if source[at] == 125 {
+                if body == depth { body = -1 }
+                depth = depth - 1
+            }
+            at = at + 1
+        }
+        return false
+    }
+
     // Discover implicit numeric support without treating comments, quoted
     // text or the dot in a member access as a floating-point literal.
     public method needsNumericSupport(source: int32[], wide: bool): bool {

@@ -11,15 +11,17 @@ public class ByteBuffer {
         let octet = Octet()
         var index: uint64 = 0
         while index < values.len() {
-            if octet.valid(values[index]) == false { return }
+            if octet.valid(values[index]) == false { break }
             index = index + 1
         }
-        index = 0
-        while index < values.len() {
-            storage.push(uint8(values[index]))
-            index = index + 1
+        if index == values.len() {
+            valid = true
+            index = 0
+            while index < values.len() {
+                storage.push(uint8(values[index]))
+                index = index + 1
+            }
         }
-        valid = true
     }
 
     public method isValid(): bool { return valid }

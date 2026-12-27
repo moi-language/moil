@@ -223,6 +223,12 @@ func coreResultVariant(src: int32[], bg: CompilerState, st: int32, name: string)
     return sourceWord(bg.scopeBytes, bg.scopePackageStarts[file], bg.scopePackageCounts[file], "moilang.library.core")
 }
 
+func constructionType(bg: CompilerState, owner: int32, instance: int32): int32 {
+    let ctor = classConstructor(bg, owner)
+    if ctor < 0 || bg.fn_return_ty[ctor] == voidTypeCode() { return instance }
+    return substituteGenericType(bg, owner, bg.fn_return_ty[ctor], instance)
+}
+
 // The receiver of an unspecialized method still carries its declared
 // parameters. A raw owner would lose them in matches on this.
 func declaredReceiverType(bg: CompilerState, owner: int32): int32 {

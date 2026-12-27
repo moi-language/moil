@@ -1,0 +1,111 @@
+package example
+
+import moilang.library.time.LocalDate
+import moilang.library.core.Error
+import moilang.library.core.Result
+
+class Negative : Error {
+    public constructor() {}
+    public method code(): int32 { return 1 }
+    public method message(): string { return "negative" }
+}
+
+class TooLarge : Error {
+    public constructor() {}
+    public method code(): int32 { return 2 }
+    public method message(): string { return "too large" }
+}
+
+class Score {
+    public var value: int32
+    public constructor(value: int32) {
+        if value < 0 { return Negative() }
+        if value == 0 { return Negative() }
+        if value > 100 { return TooLarge() }
+        this.value = value
+    }
+}
+
+class Checked<T> {
+    public var value: T
+    public constructor(value: T, ok: bool) {
+        if !ok { return Negative() }
+        this.value = value
+    }
+}
+
+class StrictAnniversary {
+    public var cutoff: LocalDate
+    public constructor(now: LocalDate) {
+        this.cutoff = now.minusYears(18)!!
+    }
+}
+
+class Anniversary {
+    public var cutoff: LocalDate
+    public constructor(now: LocalDate) {
+        this.cutoff = now.minusYears(18)!
+    }
+}
+
+class Account {
+    public var birthDate: LocalDate
+    public constructor(birthDate: LocalDate, now: LocalDate) {
+        let eighteenYearsAgo = now.minusYears(18)!
+        if (birthDate.compareTo(eighteenYearsAgo) > 0) {
+            let age = now.minus(birthDate)!
+            return AccountError.Underage(age)
+        }
+        this.birthDate = birthDate
+    }
+}
+
+public enum AccountError : Error {
+    Underage(int32)
+    public method code(): int32 { return 18 }
+    public method message(): string { return "underage" }
+}
+
+func checkAge(birthDate: LocalDate, now: LocalDate): int32 {
+    let result: Result<Account, AccountConstructionError> = Account(birthDate, now)
+    return match result {
+        Result.Success(_) -> 42,
+        Result.Failure(error) -> match error {
+            AccountConstructionError.CalendarError(_) -> -1,
+            AccountConstructionError.AccountError(problem) -> match problem {
+                AccountError.Underage(age) -> age
+            }
+        }
+    }
+}
+
+func main(): int32 {
+    let today = LocalDate(2026, 12, 27)
+    let strict: StrictAnniversary = StrictAnniversary(today)
+    if strict.cutoff.year() != 2008 { return 12 }
+    let failed = Anniversary(LocalDate(1, 1, 1))
+    let original = LocalDate(1, 1, 1).minusYears(18)
+    let expected = match original { Result.Failure(err) -> err.message(), Result.Success(_) -> "" }
+    let actual = match failed { Result.Failure(err) -> err.message(), Result.Success(_) -> "" }
+    if expected == "" || actual != expected { return 10 }
+    if !Anniversary(today).isSuccess() { return 11 }
+    if checkAge(LocalDate(2008, 12, 27), today) != 42 { return 6 }
+    if checkAge(LocalDate(2008, 12, 28), today) != 17 { return 7 }
+    if checkAge(LocalDate(2008, 12, 27), LocalDate(1, 1, 1)) != -1 { return 8 }
+    if checkAge(LocalDate(2025, 2, 29), today) != -1 { return 9 }
+    let checked = Checked<int32>(42, true)
+    if !checked.isSuccess() { return 4 }
+    if Checked<int32>(0, false).isSuccess() { return 5 }
+    let good: Result<Score, ScoreError> = Score(42)
+    let low = Score(-1)
+    let high = Score(101)
+    if low.isSuccess() || high.isSuccess() { return 1 }
+    let code = match low { Result.Success(_) -> 0, Result.Failure(reason) -> match reason {
+        ScoreError.Negative(error) -> error.code(),
+        ScoreError.TooLarge(_) -> 0
+    } }
+    if code != 1 { return 2 }
+    let message = match high { Result.Success(_) -> "", Result.Failure(reason) -> reason.message() }
+    if message != "too large" { return 3 }
+    return match good { Result.Success(score) -> score.value, Result.Failure(_) -> 0 }
+}

@@ -1,0 +1,20 @@
+package example
+import moilang.library.core.Error
+class Invalid : Error {
+ public method code(): int32 { return 1 }
+ public method message(): string { return "invalid" }
+}
+class Box<T> {
+ public var x: T
+ public constructor(x: T, ok: bool) {
+   if !ok { return Invalid() }
+   this.x = x
+ }
+}
+func main(): int32 {
+ let box = Box<int32>(42, true)
+ let failed = Box<string>("", false)
+ if failed.isSuccess() { return 1 }
+ if box.isSuccess() { return 42 }
+ return 0
+}

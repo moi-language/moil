@@ -1,4 +1,11 @@
 package moilang.library.time
+import moilang.library.core.comparison.Comparable
+import moilang.library.time.Year
+import moilang.library.time.Month
+import moilang.library.time.Day
+import moilang.library.time.DateSpan
+import moilang.library.math.integer.Integers
+import moilang.library.time.Duration
 import moilang.library.core.Result
 import moilang.library.core.Success
 import moilang.library.core.Failure
@@ -12,15 +19,61 @@ import moilang.library.time.WallClock
 
 /// Calendar date without a time zone. A directly constructed instance must
 /// pass isValid() before conversion. Invalid dates never silently roll over.
-public class LocalDate {
+public class LocalDate : Comparable<LocalDate> {
     private var y: int32
     private var m: int32
     private var d: int32
 
     public constructor(year: int32, month: int32, day: int32) { y = year; m = month; d = day }
+
+    /// Build a checked value from typed components.
+    public static method of(year: Year, month: Month, day: Day): Result<LocalDate, CalendarError> {
+        let value = LocalDate(year.value(), month.value(), day.value())
+        if !value.isValid() { return Failure(CalendarError.fromReason(CalendarReason.InvalidDate)) }
+        return Success<LocalDate>(value)
+    }
+
+    /// Return the year as a typed component.
+    public method yearPart(): Year { return Year(year()) }
+    /// Return the month as a typed component.
+    public method monthPart(): Month { return Month(month()) }
+    /// Return the day as a typed component.
+    public method dayPart(): Day { return Day(day()) }
+
     public method year(): int32 { return y }
     public method month(): int32 { return m }
     public method day(): int32 { return d }
+    /// Chronological ordering by year, month and day.
+    public method compareTo(other: LocalDate): int32 {
+        if y < other.year() { return -1 }
+        if y > other.year() { return 1 }
+        if m < other.month() { return -1 }
+        if m > other.month() { return 1 }
+        if d < other.day() { return -1 }
+        if d > other.day() { return 1 }
+        return 0
+    }
+
+    /// Check the Gregorian leap-year rule, including century exceptions.
+    public method isLeapYear(): bool { return y >= 1 && y <= 9999 && Gregorian().isLeapYear(y) }
+    /// Return the month length for the supplied Gregorian year.
+    public method daysInMonth(): int32 { return Gregorian().daysInMonth(y, m) }
+
+    /// Keep the month and clamp February 29 to February 28 in common years.
+    public method plusYears(count: int32): Result<LocalDate, CalendarError> {
+        if !isValid() { return Failure(CalendarError.fromReason(CalendarReason.InvalidDate)) }
+        if count < 1 - y || count > 9999 - y { return Failure(CalendarError.fromReason(CalendarReason.OutOfRange)) }
+        let target = y + count
+        let last = Gregorian().daysInMonth(target, m)
+        if d > last { return Success<LocalDate>(LocalDate(target, m, last)) }
+        return Success<LocalDate>(LocalDate(target, m, d))
+    }
+
+    /// Subtract calendar years, clamping to the last valid day of the month.
+    public method minusYears(count: int32): Result<LocalDate, CalendarError> {
+        if count < -9999 || count > 9999 { return Failure(CalendarError.fromReason(CalendarReason.OutOfRange)) }
+        return plusYears(-count)
+    }
     public method isValid(): bool { return d >= 1 && d <= Gregorian().daysInMonth(y, m) }
 
     /// Read the date in the host's local time zone.
@@ -77,5 +130,55 @@ public class LocalDate {
         let day = epochDay()!
         if count < -719162 - day || count > 2932896 - day { return Failure(CalendarError.fromReason(CalendarReason.OutOfRange)) }
         return LocalDate.fromEpochDay(day + count)
+    }
+
+    /// Add the span and report any range error.
+    public method plus(span: DateSpan): Result<LocalDate, CalendarError> {
+        return shift(span, false)
+    }
+
+    /// Subtract the span and report any range error.
+    public method minus(span: DateSpan): Result<LocalDate, CalendarError> {
+        return shift(span, true)
+    }
+
+    /// Signed whole anniversaries. February 29 follows plusYears in common years.
+    public method minus(start: LocalDate): Result<int32, CalendarError> {
+        let first = start.epochDay()!
+        let last = epochDay()!
+        if first > last {
+            let count = start.wholeYears(this, first)!
+            return Success<int32>(-count)
+        }
+        return wholeYears(start, last)
+    }
+
+    private method wholeYears(start: LocalDate, last: int32): Result<int32, CalendarError> {
+        let years = y - start.year()
+        let anniversary = start.plusYears(years)!
+        let boundary = anniversary.epochDay()!
+        if boundary > last { return Success<int32>(years - 1) }
+        return Success<int32>(years)
+    }
+
+    /// A date has no clock fields. Require an exact number of days.
+    private method shift(span: DateSpan, subtract: bool): Result<LocalDate, CalendarError> {
+        let years = span.calendarYears()
+        if years < -9998 || years > 9998 { return Failure(CalendarError.fromReason(CalendarReason.OutOfRange)) }
+        var countYears = Integers().fromInt64(years).valueOr(0)
+        if subtract { countYears = -countYears }
+        let shifted = plusYears(countYears)!
+        let ticks = span.elapsedMilliseconds()
+        if ticks % 86400000 != 0 { return Failure(CalendarError.fromReason(CalendarReason.PartialDay)) }
+        var days = ticks / 86400000
+        if subtract { days = -days }
+        let count = Integers().fromInt64(days)
+        if !count.isSuccess() { return Failure(CalendarError.fromReason(CalendarReason.OutOfRange)) }
+        return shifted.plusDays(count.valueOr(0))
+    }
+
+    /// Move back by the given number of calendar days.
+    public method minusDays(count: int32): Result<LocalDate, CalendarError> {
+        return minus(Duration.days(count))
     }
 }

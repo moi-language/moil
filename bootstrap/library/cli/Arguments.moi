@@ -14,7 +14,7 @@ public class Arguments : Settings {
             let key = textBytes(args[i])
             if key.len() < 3 || key[0] != 45 || key[1] != 45 || i + 1 >= args.len() {
                 invalidIndex = i
-                return
+                break
             }
             names.push(args[i])
             values.push(args[i + 1])

@@ -228,7 +228,7 @@ func compileMeasured(src: int32[], image: int32[], userEnd: int32, failure: int3
         restFunctions: [], spreadArguments: [],
         poolBuckets: [], poolLinks: [], pool_b: [], pool_s: [], pool_n: [],
         allc: [],
-        fn_own: [], fn_pulsar: [], fn_static: [], constructors: [],
+        fn_own: [], fn_pulsar: [], fn_static: [], overloadPairs: [], overloadCalls: [], pendingErrors: [], generatedScopes: [], constructors: [],
         fn_return_ty: [], errorEffectFunction: [], errorEffectType: [], errorCallFrom: [], errorCallTo: [], st_kind: [], st_tp_count: [], callExpectations: [], typeApplications: [], ti_base: [], ti_arg_start: [], ti_arg_count: [], ti_arg: [], impl_owner: [], inlineContract: [], contractTypes: [], impl_ns: [], impl_nl: [], fd_init: [], privateFields: [], privateMethods: [], privateTypes: [], internalTypes: [],
         emittedCfg: 0, emittedRestricted: 0, emittedStack: 0, legacyDispatch: legacy, emittedDirect: 0, firstDirectStart: -1,
         processorRanges: [], macroBindings: [], macroDefinitions: [], macroEnds: [], macroTargets: [], annotationTokens: [], annotationStarts: [], annotationLengths: [],
@@ -328,14 +328,15 @@ func compileUnit(src: int32[], image: int32[], failure: int32[], analysisMode: i
         }
         ownerIndex = ownerIndex + 1
     }
-    checkTypeApplications(src, bg, cx)
+    if bg.pendingErrors.len() == 0 { checkTypeApplications(src, bg, cx) }
     if cx.failed != 0 {
         reportFailure(src, bg, cx)
         recordFailure(src, bg, cx, failure)
         return 1
     }
     let borrowStatus = borrowCheck(src, bg, cx)
-    if borrowStatus != 0 && analysisMode == 0 {
+    if bg.pendingErrors.len() > 0 && cx.failed == 0 { checkTypeApplications(src, bg, cx) }
+    if (borrowStatus != 0 || cx.failed != 0) && analysisMode == 0 {
         reportFailure(src, bg, cx)
         recordFailure(src, bg, cx, failure)
         return 1

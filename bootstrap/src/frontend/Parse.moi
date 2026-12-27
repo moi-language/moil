@@ -418,7 +418,14 @@ func parsePostfix(src: int32[], bg: CompilerState, cx: CompilerContext, lhs: int
             } else if atTok(bg, cx, DeclarationToken.Bang) {
                 let bang = cx.pos
                 bump(cx)
-                cur = node(bg, 63, cur, -1, -1, bang)
+                // Adjacent !! asserts success locally. Whitespace leaves
+                // two independent propagation operators for nested Results.
+                var assertion = -1
+                if atTok(bg, cx, DeclarationToken.Bang) && bg.ts[cx.pos] == bg.ts[bang] + 1 {
+                    assertion = cx.pos
+                    bump(cx)
+                }
+                cur = node(bg, 63, cur, -1, assertion, bang)
             } else if atTok(bg, cx, DeclarationToken.Dot) {
                 if atEllipsis(bg, cx) { return cur }
                 bump(cx)
@@ -605,6 +612,23 @@ func parseType(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     if code == 0 && cx.decl_owner >= 0 {
         code = typeParameterCode(src, bg, cx.decl_owner, s, n)
     }
+    // An annotation may mention the inferred enum before the constructor
+    // body has been checked. Only a visible class can reserve such a name.
+    if code == 0 && n > 5 && sourceWord(src, s + n - 5, 5, "Error") {
+        var owner = findStruct(src, bg, s, n - 5)
+        if owner < 0 && n > 17 && sourceWord(src, s + n - 17, 17, "ConstructionError") {
+            owner = findStruct(src, bg, s, n - 17)
+        }
+        if owner >= 0 && bg.st_kind[owner] == classDeclarationKind() {
+            bg.pendingErrors.push(owner)
+            bg.pendingErrors.push(bg.st_ns.len())
+            bg.st_ns.push(s)
+            bg.st_nl.push(n)
+            bg.st_kind.push(enumDeclarationKind())
+            bg.st_tp_count.push(0)
+            code = bg.st_ns.len()
+        }
+    }
     // An unresolved annotation must never become the unchecked type code 0.
     if code == 0 {
         fail(cx)
@@ -776,3 +800,7 @@ func pointerReceiver(src: int32[], bg: CompilerState, ty: int32): bool {
     }
     return false
 }
+func classDeclarationKind(): int32 { return 1 }
+func interfaceDeclarationKind(): int32 { return 2 }
+func enumDeclarationKind(): int32 { return 3 }
+func traitDeclarationKind(): int32 { return 4 }

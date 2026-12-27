@@ -1,4 +1,6 @@
 package moilang.library.time
+import moilang.library.time.DateSpan
+import moilang.library.time.CalendarPeriod
 import moilang.library.core.comparison.Comparable
 import moilang.library.core.comparison.Equatable
 import moilang.library.core.Result
@@ -8,7 +10,7 @@ import moilang.library.time.TimeError
 import moilang.library.time.Milliseconds
 
 /// Signed elapsed milliseconds. Whole seconds truncate toward zero.
-public class Duration : Comparable<Duration>, Equatable<Duration> {
+public class Duration : Comparable<Duration>, Equatable<Duration>, DateSpan {
     private var ticks: int64
     /// Store a signed interval in milliseconds, including negative intervals.
     public constructor(milliseconds: int64) { ticks = milliseconds }
@@ -35,5 +37,52 @@ public class Duration : Comparable<Duration>, Equatable<Duration> {
         let delta = other.milliseconds()
         if !Milliseconds().canSubtract(ticks, delta) { return Failure(TimeError()) }
         return Success<Duration>(Duration(ticks - delta))
+    }
+
+    /// A signed count of fixed seconds. Widen before multiplying.
+    public static method seconds(count: int32): Duration {
+        let scale: int64 = 1000
+        return Duration(scale * count)
+    }
+
+    /// A signed count of fixed minutes. Widen before multiplying.
+    public static method minutes(count: int32): Duration {
+        let scale: int64 = 60000
+        return Duration(scale * count)
+    }
+
+    /// A signed count of fixed hours. Widen before multiplying.
+    public static method hours(count: int32): Duration {
+        let scale: int64 = 3600000
+        return Duration(scale * count)
+    }
+
+    /// A signed count of fixed days. Widen before multiplying.
+    public static method days(count: int32): Duration {
+        let scale: int64 = 86400000
+        return Duration(scale * count)
+    }
+
+    /// A signed count of fixed weeks. Widen before multiplying.
+    public static method weeks(count: int32): Duration {
+        let scale: int64 = 604800000
+        return Duration(scale * count)
+    }
+
+    /// Return the signed year component, resolved against the target calendar.
+    public method calendarYears(): int64 { return 0 }
+    /// Return the fixed elapsed component, excluding calendar years.
+    public method elapsedMilliseconds(): int64 { return ticks }
+
+    /// Shift the input date by Gregorian years, preserving its month.
+    public static method years(count: int32): CalendarPeriod {
+        let years: int64 = count
+        return CalendarPeriod(years)
+    }
+
+    /// One decade advances ten calendar years in a single step.
+    public static method decades(count: int32): CalendarPeriod {
+        let scale: int64 = 10
+        return CalendarPeriod(scale * count)
     }
 }
