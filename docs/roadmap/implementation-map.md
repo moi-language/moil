@@ -62,7 +62,7 @@ not contain a machine-specific compiler path.
   a dedicated semantic pass; emit multiple independent errors in one function.
 - C2.3: Move remaining semantic diagnostics from emitters into that pass, with
   primary/related byte spans and case-specific messages. Gate that codegen
-  receives only checked input and that normal build still stops at first error.
+  receives only checked input and failed builds report independent errors together.
 
 ### C3 — Complete typed IR and direct backends (partial)
 
@@ -157,7 +157,7 @@ not contain a machine-specific compiler path.
 - A1.2: Recover independent failures within one function and preserve warnings
   alongside errors. Bound collection without infinite recovery loops.
 - A1.3: Add incomplete-call, open-brace and `value.` fixtures and exact JSON;
-  keep the normal build's first-error behavior.
+  verify ordered diagnostics for application builds and runs.
 
 ### A2 — Syntax tree and declaration ranges (usable base, incomplete acceptance)
 

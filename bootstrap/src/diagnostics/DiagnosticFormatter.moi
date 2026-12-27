@@ -23,6 +23,19 @@ import mois.compiler.vm
 import moilang.library.io.Console
 import mois.compiler.vm.printSourceSpan
 
+func reportAdditional(code: int32, message: string, line: int32, start: int32, end: int32): void {
+    Console.print("error[MOISL")
+    Console.print(code)
+    Console.print("]: ")
+    Console.print(message)
+    Console.print(" at line ")
+    Console.print(line)
+    Console.print(", span ")
+    Console.print(start)
+    Console.print("..")
+    Console.printline(end)
+}
+
 func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     // The test driver emits its own machine-readable file status.
     if (bg.reporting & 8) != 0 { return }

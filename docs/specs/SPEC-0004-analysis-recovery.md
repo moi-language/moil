@@ -17,7 +17,16 @@ spans. Schema 2 serializes them as `relatedDiagnostics`.
 nonpositive value selects 100. The collector preserves source order and
 returns at most that many entries. A result has error status when any error is
 present. `moil analyze` keeps schema 1 as its default; `--schema-version 2`
-selects the expanded response. The build path retains its first-error exit.
+selects the expanded response.
+
+For application builds and runs, a rejected compilation triggers a
+diagnostics-only recovery pass. The CLI reports independent errors in source
+order, preserves the primary diagnostic's hints and maps spans to project
+files. Its budget scales with the source byte length, independently of the
+editor limit. A failed compilation exits with status 1 without running the
+application or writing an image. Valid builds take the original single pass.
+Resolution failures, invalid UTF-8 and runtime traps can still stop execution
+before additional diagnostics are available.
 
 ## Recovery
 
