@@ -2780,3 +2780,40 @@ c 6b34a49f441d2f190cab454c29681ac3cb4f842d203b25c92d4be9fb815dfef1
 rust a2b2370a22ec29291c0e74c362996ed600dab062a55043c7f80b6081e0285e80
 goose 5b50342c4608d939691ad27534457eb45466890bbb9f726e9c473ede382926d9
 ```
+
+### Native indexed store spills (#210, #213)
+
+The compiler from 673a031 and a build with the spill change processed
+the same integer audio filter on Darwin 25.5.0 arm64. The indexed store
+keeps the result on the operand stack. Only an owned destination needs
+saving across the runtime call. Every successful index tag check
+establishes that the index is an immediate integer. The signed bounds
+tests and new nested-array owner cases passed in VM and native execution,
+including the native zero-live-block check.
+
+Run `RUNS=60 scripts/benchmark-audio-block.zsh "$BASE" "$CANDIDATE" "$C" "$RUST" "$GOOSE"`
+with the same reference binaries as in the integrated comparison. The
+[60 paired rounds](../benchmarks/audio-index-spills.csv) reversed order
+on even runs after one warmup. All 300 measured executions produced 4211.
+
+| Implementation | Median µs | p95 µs |
+|---|---:|---:|
+| 673a031 | 131022 | 160082 |
+| Reduced spills | 126266 | 157930 |
+| Apple clang 21.0.0 | 25853 | 29558 |
+| Rust 1.100.1 | 26335.5 | 30945 |
+| Goose v2026.6 | 26744.5 | 31937 |
+
+With 10,000 paired draws, the candidate to baseline median time ratio
+was 0.963701 (95% interval 0.924773 to 0.999604). The parity checker
+received the baseline time in all three reference columns for this
+comparison. With the three independent reference times, it returned
+4.883998 (4.747125 to 5.156373), failing the 1.05 target. This batch
+measures throughput including startup. It cannot certify callback deadlines.
+
+Executable SHA-256 values for the two Moi filters follow.
+
+```text
+baseline ae3ac824aff4c39a9e0115a98343ed0994569faf83ec2afd09ad520cf602cb73
+candidate 4301b81a74d3a6263283013a457f909d8218e7f19bf6eee427840c140b518b3c
+```
