@@ -213,8 +213,9 @@ class NativeInstructionEmitter {    public var functionIndex: int32
 
     // JUMP (30), JUMP_IF_FALSE (31), JUMP_IF_TRUE (32): slots that cross the
     // jump are owners, so the target sees the same model on every edge.
-    private method jump(output: NativeAssembly, stack: NativeOwnership, opcode: int32, target: int32): void {
-        let label = output.codeLabel(functionIndex, target)
+    private method jump(output: NativeAssembly, stack: NativeOwnership, opcode: int32, target: int32, forward: bool): void {
+        var label = output.codeLabel(functionIndex, target)
+        if forward && output.optimizeLoops && !runtimeCode { label = label + "_entry" }
         if opcode == 30 {
             stack.upgradeAll(output)
             stack.recordJump(target)
@@ -389,11 +390,18 @@ class NativeInstructionEmitter {    public var functionIndex: int32
         let operandAt = codeStart + offset + 1
         let nextOffset = offset + 1 + image.operandWidth(opcode)
         let label = output.codeLabel(functionIndex, offset)
-        if output.optimizeLoops && !runtimeCode && opcode == image.localLoadOpcode() && stack.depth == 0 && stack.reachable != 0 && stack.isTarget(offset) {
-            let loop = NativeLoop([0,0,0,0,0,0,0,0], [0,0,0,0,0,0,0,0], [0,0,0,0,0,0,0,0], 0)
-            loop.attempt(image, output, functionIndex, codeStart, offset, codeLength)
+        if stack.enter(output, offset) {
+            // Forward jumps (including entry from an else arm) can take the
+            // fast path. Slow back edges bypass the guards after a bailout.
+            if output.optimizeLoops && !runtimeCode {
+                output.label(label + "_entry")
+                if opcode == image.localLoadOpcode() && stack.depth == 0 {
+                    let loop = NativeLoop([0,0,0,0,0,0,0,0], [0,0,0,0,0,0,0,0], [0,0,0,0,0,0,0,0], 0)
+                    loop.attempt(image, output, functionIndex, codeStart, offset, codeLength)
+                }
+            }
+            output.label(label)
         }
-        if stack.enter(output, offset) { output.label(label) }
         if opcode == 1 {
             pushConstant(output, stack, image.signed32(operandAt + 4) * 65536 * 65536 + image.u32(operandAt), 1)
         } else if opcode == 4 {
@@ -425,7 +433,8 @@ class NativeInstructionEmitter {    public var functionIndex: int32
         } else if opcode == 17 || opcode == 18 {
             values.unary(output, stack, opcode, label)
         } else if opcode == 30 || opcode == 31 || opcode == 32 {
-            jump(output, stack, opcode, nextOffset + image.signed32(operandAt))
+            let target = nextOffset + image.signed32(operandAt)
+            jump(output, stack, opcode, target, target > offset && target < codeLength)
         } else if opcode == 54 {
             let callee = output.symbol(image.u32(operandAt))
             if output.targetKind == 1 {

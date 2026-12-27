@@ -1,7 +1,7 @@
 package mois.compiler.backend.native
 
-// Version a counted loop on the fallthrough edge. The original header is
-// still the target of every ordinary branch, including the slow back edge.
+// Version a counted loop on forward edges. The original header is
+// still the target of the slow back edge.
 // x0..7 hold locals, x8 the invariant limit, x12..17 expression temporaries.
 // No calls or safepoints are moved across the loop boundary.
 class NativeLoop {

@@ -4,9 +4,12 @@ func main(): int {
     let values = [4, 8, -2, 32]
     var i = 0
     var sum = 0
-    while i < values.len() {
-        sum = sum + values[i]
-        i = i + 1
+    if values[0] == 0 { return 2 }
+    else {
+        while i < values.len() {
+            sum = sum + values[i]
+            i = i + 1
+        }
     }
     if i != 4 { return 1 }
     return sum

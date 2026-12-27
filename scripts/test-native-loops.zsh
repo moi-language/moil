@@ -54,9 +54,13 @@ for name in nativeLoopSum nativeLoopGuards; do
         print -u2 "unexpected optimized loop with --no-native-loops in $name"
         exit 1
     fi
-    if [[ $name == nativeLoopSum ]] && ! grep -q 'Lmois_fast_loop_' "$work/optimized.s"; then
-        print -u2 "missing optimized loop in $name"
-        exit 1
+    if [[ $name == nativeLoopSum ]]; then
+        header=$(sed -n 's/^Lmois_fast_loop_\(Lsn[0-9]*_[0-9]*\):$/\1/p' "$work/optimized.s")
+        if [[ -z $header ]] || ! grep -Eq " (cbz|cbnz) x[0-9]+, ${header}_entry$" "$work/optimized.s"; then
+            print -u2 "missing forward jump to the optimized loop in $name"
+            exit 1
+        fi
+        grep -q " b ${header}$" "$work/optimized.s"
     fi
     compareCase "$name" 42 '' ''
 done
