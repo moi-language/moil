@@ -86,7 +86,7 @@ class NativeBackend {
         instructions.prologue(output, stack, arity)
         var codeOffset = 0
         while codeOffset < codeLength {
-            codeOffset = instructions.emit(output, stack, values, image, codeStart, codeOffset)
+            codeOffset = instructions.emit(output, stack, values, image, codeStart, codeOffset, codeLength)
             if codeOffset < 0 { return 0 - codeOffset }
         }
         return 0

@@ -186,7 +186,7 @@ class NativeOwnership {
         }
     }
 
-    private method isTarget(offset: int32): bool {
+    public method isTarget(offset: int32): bool {
         var index = 0
         while index < jumpTargets.len() {
             if jumpTargets[index] == offset { return true }

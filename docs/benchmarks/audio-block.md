@@ -164,3 +164,23 @@ fixtures matched VM output and exit status on Darwin ARM64, with
 
 The indexedStore fixture also assembled to ELF objects for AArch64 and
 x86-64 Linux. These objects were not executed on Linux.
+
+### Consuming local assignments (#210)
+
+The native emitter can transfer ownership from an expression directly
+into a local when the next instruction discards that expression and
+cannot be reached by a jump. Borrowed inputs retain their owner first.
+Using the same runtime and the compiler at 7617513 to build both
+compilers, 30 alternating [paired launches](local-transfer.csv) on
+Darwin arm64 produced checksum 4211 every time.
+
+| Compiler | Median ms | p95 ms | Maximum ms |
+|---|---:|---:|---:|
+| Before | 136.5355 | 218.551 | 249.080 |
+| With transfer | 105.446 | 193.351 | 210.289 |
+
+This run measured a 1.29x speedup. Do not compare absolute times across
+sessions with different machine loads. Reproduce with
+`RUNS=30 scripts/benchmark-audio-block.zsh "$BASE_MOIL" "$NEW_MOIL"`.
+Run `MOIL="$NEW_MOIL" scripts/test-native-local-transfer.zsh` for VM and
+native assignment, alias, loop and memory checks.
