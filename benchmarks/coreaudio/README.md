@@ -74,3 +74,24 @@ The synthetic run recorded 675,000 blocks, final state 15478, no Moi heap
 use, median 4,250 ns, p95 4,667 ns, p99 5,459 ns, p99.9 20,875 ns and
 maximum 280,084 ns. An earlier build recorded a 3,734,875 ns outlier
 and failed. Truncated input, mismatched mode and injected faults were detected.
+
+### Startup isolation
+
+Waiting for 20 consecutive 50 ms stable output probes before starting
+alone still gave a 25.815 ms first interval on a quiet host. Requesting
+a future start directly on an inactive output failed. The current adapter
+starts the device timebase without a callback and requests the nearest
+supported future output time before starting the Moi IOProc. Overload
+observation spans both phases. No callback or overload is discarded.
+Timing support is required from the device.
+
+The repeated 375-block run at 128 frames had zero sample discontinuities,
+zero DSP misses, zero Moi heap usage, p50 2,750 ns, p95 3,375 ns,
+p99 8,667 ns, maximum 9,125 ns and maximum jitter 31,542 ns. The one
+overload arrived before the first callback completed. It still counts
+against the gate, which exited 1. The output returned to 512 frames.
+
+The final synthetic repeat under variable host load reported p50 3,542 ns,
+p95 5,709 ns, p99 6,834 ns, p99.9 59,959 ns, max 4,617,292 ns and six
+deadline misses. All trace fault checks passed. The earlier zero-miss
+synthetic result is not reproducible under all loads.

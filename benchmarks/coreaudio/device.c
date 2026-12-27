@@ -22,7 +22,7 @@ typedef struct {
 } Stamp;
 static Stamp stamps[total];
 static mach_timebase_info_data_t scale;
-static atomic_uint count, overloads;
+static atomic_uint count, overloads, startupOverloads;
 static atomic_bool changed;
 static atomic_flag active = ATOMIC_FLAG_INIT;
 static int64_t state;
@@ -32,9 +32,10 @@ _Static_assert(ATOMIC_INT_LOCK_FREE == 2, "callback needs lock-free counters");
 static OSStatus overload(AudioObjectID id, UInt32 n,
                          const AudioObjectPropertyAddress *changes, void *context) {
     for (UInt32 i = 0; i < n; ++i) {
-        if (changes[i].mSelector == kAudioDeviceProcessorOverload)
+        if (changes[i].mSelector == kAudioDeviceProcessorOverload) {
+            if (!atomic_load(&count)) atomic_fetch_add(&startupOverloads,1);
             atomic_fetch_add(&overloads, 1);
-        else atomic_store(&changed, true);
+        } else atomic_store(&changed, true);
     }
     return noErr;
 }
@@ -110,6 +111,18 @@ static int quantum(AudioDeviceID id, UInt32 frames) {
     return 2;
 }
 
+// The HAL can advertise a new size before the device has finished
+// reconfiguring. Require a full second of stable output before starting.
+// No IOProc is installed yet. Every callback after start is measured.
+static int settled(AudioDeviceID device) {
+    AudioDeviceID current;
+    for (unsigned i = 0; i < 20; ++i) {
+        usleep(50000);
+        if (interrupted || probe(&current,0,NULL) || current != device) return 2;
+    }
+    return 0;
+}
+
 static int stream(AudioDeviceID id) {
     AudioDeviceIOProcID proc;
     AudioObjectPropertyAddress watch[] = {
@@ -130,12 +143,22 @@ static int stream(AudioDeviceID id) {
         status = 2;
         goto cleanup;
     }
-    if (AudioDeviceStart(id,proc)) status = 2;
+    // Bring up the hardware timebase without an IOProc. The overload
+    // listener remains armed throughout, including hardware startup.
+    if (AudioDeviceStart(id,NULL)) status = 2;
     else {
-        for (unsigned tick = 0; tick < target / 375 * 10 + 100 && !interrupted
-                && atomic_load(&count) < target && !atomic_load(&changed); ++tick)
-            usleep(100000);
-        if (AudioDeviceStop(id,proc)) status = 2;
+        usleep(250000);
+        AudioTimeStamp start = {.mFlags = kAudioTimeStampHostTimeValid,
+            .mHostTime = mach_absolute_time() + 100000000ULL * scale.denom / scale.numer};
+        if (interrupted || AudioDeviceGetNearestStartTime(id,&start,0)
+            || AudioDeviceStartAtTime(id,proc,&start,0)) status = 2;
+        if (!status) {
+            for (unsigned tick = 0; tick < target / 375 * 10 + 100 && !interrupted
+                    && atomic_load(&count) < target && !atomic_load(&changed); ++tick)
+                usleep(100000);
+            if (AudioDeviceStop(id,proc)) status = 2;
+        }
+        if (AudioDeviceStop(id,NULL)) status = 2;
     }
     if (AudioDeviceDestroyIOProcID(id,proc)) status = 2;
 cleanup:
@@ -148,14 +171,14 @@ cleanup:
 }
 
 static int capture(int negotiate) {
-    AudioDeviceID device, verified;
+    AudioDeviceID device;
     UInt32 frames = 128;
     int result = probe(&device,1,negotiate ? &frames : NULL);
     if (result) return result;
     if (signal(SIGINT,interrupt) == SIG_ERR || signal(SIGTERM,interrupt) == SIG_ERR
         || signal(SIGHUP,interrupt) == SIG_ERR || signal(SIGPIPE,SIG_IGN) == SIG_ERR) return 2;
     if (frames != 128) result = quantum(device,128);
-    if (!result && !interrupted && !probe(&verified,0,NULL) && verified == device)
+    if (!result && !settled(device))
         result = stream(device);
     else result = 2;
     if (frames != 128) {
@@ -187,6 +210,7 @@ int main(int argc, char **argv) {
     if (moiProcess(0,0) != 15428) return 2;
     if (physical) {
         int result = capture(negotiate);
+        printf("overloads_before_first_completion=%u\n",atomic_load(&startupOverloads));
         if (result) return result;
     } else {
         for (unsigned i = 0; i < total; ++i) {
