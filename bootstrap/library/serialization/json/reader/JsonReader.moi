@@ -28,6 +28,8 @@ public class JsonReader {
         return Failure<JsonError>(JsonError(offset, line, reason))
     }
 
+    /// Validate UTF-8 and JSON syntax within the configured byte and depth limits.
+    /// A depth of zero permits scalar roots. Object keys may repeat at this layer.
     public method parse(input: int32[]): Result<JsonToken[], JsonError> {
         if byteLimit < 0 || depthLimit < 0 { return failure(input, 0, "invalid limit") }
         if input.len() > byteLimit { return failure(input, byteLimit, "byte limit") }

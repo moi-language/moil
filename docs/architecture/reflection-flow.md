@@ -48,7 +48,7 @@ func main(): int {
 | `Reflection.methodsOf<T>()` | Public method names excluding constructors |
 | `Reflection.annotationsOf<T>()` | Simple annotation names without arguments |
 | `Reflection.implements<T, U>()` | Boolean from the compiler's contract check |
-| `Reflection.sizeOf<T>()` | Payload width in bytes. Unit is zero, bool is one, integers follow declared width and references are eight on the current 64-bit targets. Excludes tags, alignment and heap contents. |
+| `Reflection.sizeOf<T>()` | Width reported by `reflectedSize` in bytes. Unit yields zero, bool and 8-bit integers one, 16-bit integers two, 32-bit integers four and other representations eight. |
 | `Reflection.hasField<T>("name")` | Constant boolean for a literal public name |
 
 Materialized name lists are fresh string arrays. Mutating a result cannot
@@ -59,6 +59,50 @@ for missing, private or differently typed fields. It accepts scalar results
 including strings. The compiler emits comparisons at each lookup site for
 eligible fields only. No discovery of dynamically loaded classes is provided.
 A missing annotation produces MOISL4035. Invalid queries produce MOISL4034.
+
+### Tracing a named read
+
+In [Reflection.moi](../../bootstrap/src/codegen/Reflection.moi),
+`emitNamedRead` checks the requested result type against each eligible
+field after substituting generic arguments. A literal key can resolve
+directly to an offset. A variable holding the same text takes the dynamic
+path. The generated comparisons use declared names. For serialization keys
+use [field metadata](metaprogramming.md#directional-keys).
+
+```moi
+package example
+
+@Reflect
+class Counter {
+    public var total: int = 0
+    private var hidden: int = 7
+}
+
+func fallback(calls: int[]): int {
+    calls[0] = calls[0] + 1
+    return -1
+}
+
+func main(): int {
+    let counter = Counter()
+    let calls = [0]
+    let key = "total"
+    if counter.get<int>(key, fallback(calls)) != 0 { return 1 }
+    if calls[0] != 1 { return 2 }
+    if counter.get<int>("hidden", -1) != -1 { return 3 }
+    if counter.get<string>("total", "missing") != "missing" { return 4 }
+    return 0
+}
+```
+
+The successful lookup returns zero and still increments the counter in
+`calls`. Avoid a fallback with expensive work or side effects. Remove
+`@Reflect` to reproduce MOISL4035, then replace `key` in the call with
+`"total"` to verify that a literal lookup works without the annotation.
+
+The same compiler module implements `reflectedSize`. For example, it reports
+eight for `int128`. Do not use this query to calculate a serialized length,
+an allocation size or a foreign record layout.
 
 ## Typed member references
 
@@ -105,6 +149,22 @@ instance methods with a result and at most one explicit parameter. That
 parameter acts as the second receiver. They run on each read and may have
 side effects. Private, missing and unsupported members report MOISL4038.
 The descriptors provide read access only.
+
+| Expression in the example | Arguments still required by `get` | Return type |
+| --- | --- | --- |
+| `user::name` | None. The instance is captured. | `string` |
+| `User::name` | A `User` | `string` |
+| `User::label` | A `User` and a `string` suffix | `string` |
+| `label.bind(user)` | A `string` suffix | `string` |
+
+When debugging a reference, start at `emitMemberReference` in
+[Reflection.moi](../../bootstrap/src/codegen/Reflection.moi). Check the
+imports and the number of unbound arguments before inspecting the generated
+reader. The library implements partial binding in
+[`Property2.bind`](../../bootstrap/library/reflection/Property2.moi) and
+[`Property1.bind`](../../bootstrap/library/reflection/Property1.moi).
+Both return a closure over the first argument. For a snapshot of the field
+value, save the result of `get` instead of saving the descriptor.
 
 ## Pipelines
 

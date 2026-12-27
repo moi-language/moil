@@ -1796,23 +1796,23 @@ func main(): int {
 ### Meta
 
 - `public class Meta` — Static queries specialize for the concrete type. Only requested descriptors are materialized, without a runtime type registry.
-- `public static method typeOf<T>(): TypeInfo<T>`
-- `public static method nameOf<T>(): string`
-- `public static method kindOf<T>(): string`
-- `public static method sizeOf<T>(): int32`
-- `public static method argumentsOf<T>(): string[]`
-- `public static method methodsOf<T>(): string[]`
-- `public static method macrosOf<T>(): string[]`
-- `public static method contractsOf<T>(): string[]`
-- `public static method fieldsOf<T>(): FieldInfo[]`
-- `public static method isClass<T>(): bool`
-- `public static method isStruct<T>(): bool`
-- `public static method isTrait<T>(): bool`
-- `public static method isInterface<T>(): bool`
-- `public static method isEnum<T>(): bool`
-- `public static method isGeneric<T>(): bool`
-- `public static method implements<T, U>(): bool`
-- `public static method isAssignable<T, U>(): bool`
+- `public static method typeOf<T>(): TypeInfo<T>` — Builds a new snapshot with the resolved arguments, fields, methods and contracts of T.
+- `public static method nameOf<T>(): string` — Returns the resolved type name, including its concrete generic arguments.
+- `public static method kindOf<T>(): string` — Returns struct, class, trait, enum, interface, primitive or array.
+- `public static method sizeOf<T>(): int32` — Reports the compiler representation width in bytes. Do not use it for wire lengths.
+- `public static method argumentsOf<T>(): string[]` — Lists the names of the immediate type arguments in parameter order.
+- `public static method methodsOf<T>(): string[]` — Lists public method names, excluding constructors.
+- `public static method macrosOf<T>(): string[]` — Lists macro names on the type without their argument values.
+- `public static method contractsOf<T>(): string[]` — Lists the contracts recorded for the declaring type.
+- `public static method fieldsOf<T>(): FieldInfo[]` — Builds descriptors for public fields with concrete types and directional keys.
+- `public static method isClass<T>(): bool` — Tests whether the declaration is a class.
+- `public static method isStruct<T>(): bool` — Tests whether the declaration is a struct.
+- `public static method isTrait<T>(): bool` — Tests whether the declaration is a trait.
+- `public static method isInterface<T>(): bool` — Tests whether the declaration is an interface.
+- `public static method isEnum<T>(): bool` — Tests whether the declaration is an enum.
+- `public static method isGeneric<T>(): bool` — Tests whether T has concrete type arguments.
+- `public static method implements<T, U>(): bool` — Checks the compiler contract relation for T as an implementation of U.
+- `public static method isAssignable<T, U>(): bool` — Checks whether a value of type T can be assigned to a destination of type U.
 
 ### MetaNames
 
@@ -1862,14 +1862,14 @@ func main(): int {
 
 - `public class TypeInfo<T>` — A snapshot for one closed T. Its arrays are local to this query.
 - `public constructor(name: string, kind: string, size: int32, params: string[], fields: FieldInfo[], methods: string[], macros: string[], bases: string[])`
-- `public method name(): string`
-- `public method kind(): string`
-- `public method size(): int32`
-- `public method genericArguments(): string[]`
-- `public method fields(): FieldInfo[]`
-- `public method methods(): string[]`
-- `public method macros(): string[]`
-- `public method contracts(): string[]`
+- `public method name(): string` — Returns the resolved name of this specialization.
+- `public method kind(): string` — Returns the declaration category reported by Meta.kindOf.
+- `public method size(): int32` — Returns the representation width reported by Meta.sizeOf.
+- `public method genericArguments(): string[]` — Returns the stored argument names in parameter order.
+- `public method fields(): FieldInfo[]` — Returns the stored array. Changes to its entries remain visible in this snapshot.
+- `public method methods(): string[]` — Returns the stored list of public method names.
+- `public method macros(): string[]` — Returns the stored macro names without argument values.
+- `public method contracts(): string[]` — Returns the stored contract names.
 
 ## moilang.library.net.address
 
@@ -2097,25 +2097,25 @@ func main(): int {
 
 - `public class Property0<R>` — A bound property such as user::name. Reads the current field value.
 - `public var name: string`
-- `public method get(): R`
-- `public method getter(): func() -> R`
+- `public method get(): R` — Invokes the bound reader each time, so later field updates are visible.
+- `public method getter(): func() -> R` — Returns the bound reader without invoking it.
 
 ### Property1
 
 - `public class Property1<T, R>` — A property such as User::name with one explicit receiver.
 - `public var name: string`
-- `public method get(receiver: T): R`
+- `public method get(receiver: T): R` — Invokes the reader on the supplied receiver.
 - `public method getter(): func(T) -> R` — Use the generated getter as a mapper in a Flow.
-- `public method bind(receiver: T): Property0<R>`
+- `public method bind(receiver: T): Property0<R>` — Captures this receiver for later reads without evaluating the getter.
 
 ### Property2
 
 - `public class Property2<D, E, R>` — A computed property with a dispatch receiver and an extension receiver.
 - `public var name: string`
 - `public constructor(label: string, read: func(D, E) -> R)`
-- `public method get(first: D, second: E): R`
-- `public method getter(): func(D, E) -> R`
-- `public method bind(first: D): Property1<E, R>`
+- `public method get(first: D, second: E): R` — Calls the computed getter with the instance and its explicit argument.
+- `public method getter(): func(D, E) -> R` — Returns the callable with both arguments still required.
+- `public method bind(first: D): Property1<E, R>` — Captures the instance and leaves the second argument to the caller.
 
 ## moilang.library.runtime.environment
 
@@ -2257,8 +2257,8 @@ func main(): int {
 ### Codec
 
 - `public class Codec` — Each concrete T gets a statically compiled traversal.
-- `public static method write<T>(writer: Writer, value: T): void`
-- `public static method read<T>(reader: Reader): T`
+- `public static method write<T>(writer: Writer, value: T): void` — Emit the fields selected for T. Check writer.isValid() after the root closes.
+- `public static method read<T>(reader: Reader): T` — Traverse T using the reader's schema checks. Discard the result if canBuild() is false.
 
 ### Decoder
 
@@ -2333,19 +2333,19 @@ func main(): int {
 ### CsvRecord
 
 - `public class CsvRecord` — One UTF-8 record without its terminating line break. Quoted fields may contain CR/LF. Errors are byte offsets, including EOF for missing quotes.
-- `public method decode(input: int32[]): Result<string[], CsvError>`
+- `public method decode(input: int32[]): Result<string[], CsvError>` — Decode one comma-separated record. Double a quote inside a quoted field. Empty input produces one empty field. A trailing comma adds an empty field.
 - `public method encode(fields: string[]): int32[]` — Quote every field for deterministic output, including empty fields.
 
 ## moilang.library.serialization.json
 
 ### Json
 
-- `public class Json`
-- `public static method parse(text: string): Result<JsonValue, DecodingError>`
-- `public static method encode<T>(value: T): Result<int32[], EncodingError>`
-- `public static method toString<T>(value: T): Result<string, EncodingError>`
-- `public static method decode<T>(data: int32[]): Result<T, DecodingError>`
-- `public static method from<T>(text: string): Result<T, DecodingError>`
+- `public class Json` — JSON documents and typed conversions. The input limit is 1 MiB, 64 nested containers and 1,024 distinct keys per object, after unescaping.
+- `public static method parse(text: string): Result<JsonValue, DecodingError>` — Validate a single root and return a view that retains the source document. Use raw() to preserve the spelling of a number without converting it.
+- `public static method encode<T>(value: T): Result<int32[], EncodingError>` — Serialize T into an owned array of UTF-8 bytes. A failed write yields no buffer.
+- `public static method toString<T>(value: T): Result<string, EncodingError>` — Return JSON text. A string value includes the surrounding JSON quotes.
+- `public static method decode<T>(data: int32[]): Result<T, DecodingError>` — Validate UTF-8 and the complete JSON document, then check the fields of T. Failure offsets count bytes from the start of data.
+- `public static method from<T>(text: string): Result<T, DecodingError>` — Decode JSON text using T as the schema. Supply T explicitly or through a declared Result&lt;T, DecodingError&gt; when inference lacks a target.
 
 ### JsonDocument
 
@@ -2410,16 +2410,16 @@ func main(): int {
 - `public method kind(): string`
 - `public method exists(): bool`
 - `public method raw(): string` — Original UTF-8 spelling including quotes, whitespace within containers and exact decimal and exponent syntax.
-- `public method textOr(fallback: string): string`
-- `public method field(name: string): JsonValue`
-- `public method at(index: int32): JsonValue`
+- `public method textOr(fallback: string): string` — Unescape a string value. Missing, null and all other kinds return fallback.
+- `public method field(name: string): JsonValue` — Look up an unescaped key. A missing key or non-object returns a missing view.
+- `public method at(index: int32): JsonValue` — Select a zero-based array element. Out-of-range and non-array lookups yield a missing view.
 
 ### JsonWriter
 
 - `public class JsonWriter : Writer`
 - `public method putText(value: string): bool`
 - `public method putKey(key: string): bool`
-- `public method initialize(): void`
+- `public method initialize(): void` — Start a fresh root, discarding the previous output and any pending frames.
 - `public method writeKey(key: int32[]): bool`
 - `public method writeString(value: int32[]): bool`
 - `public method writeInteger(value: int32): bool`
@@ -2429,9 +2429,9 @@ func main(): int {
 - `public method endObject(): bool`
 - `public method beginArray(): bool`
 - `public method endArray(): bool`
-- `public method isValid(): bool`
-- `public method takeBytes(): int32[]`
-- `public method bytes(): int32[]`
+- `public method isValid(): bool` — True only after completing one root within the output limit and closing all frames.
+- `public method takeBytes(): int32[]` — Transfer the backing array and invalidate this writer until initialize(). Check isValid() first because the transfer itself accepts incomplete output.
+- `public method bytes(): int32[]` — Copy the bytes written so far without changing the writer's state.
 
 ## moilang.library.serialization.json.reader
 
@@ -2449,7 +2449,7 @@ func main(): int {
 
 - `public class JsonReader` — Validates one JSON root and emits ordered spans. Duplicate keys and numeric lexemes are retained. The caller owns the original bytes.
 - `public constructor(maxBytes: int32, maxDepth: int32)`
-- `public method parse(input: int32[]): Result<JsonToken[], JsonError>`
+- `public method parse(input: int32[]): Result<JsonToken[], JsonError>` — Validate UTF-8 and JSON syntax within the configured byte and depth limits. A depth of zero permits scalar roots. Object keys may repeat at this layer.
 
 ### JsonScanner
 

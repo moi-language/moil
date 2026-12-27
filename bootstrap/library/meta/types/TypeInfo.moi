@@ -23,12 +23,20 @@ public class TypeInfo<T> {
         contracts = bases
     }
 
+    /// Returns the resolved name of this specialization.
     public method name(): string { return label }
+    /// Returns the declaration category reported by Meta.kindOf.
     public method kind(): string { return category }
+    /// Returns the representation width reported by Meta.sizeOf.
     public method size(): int32 { return width }
+    /// Returns the stored argument names in parameter order.
     public method genericArguments(): string[] { return arguments }
+    /// Returns the stored array. Changes to its entries remain visible in this snapshot.
     public method fields(): FieldInfo[] { return properties }
+    /// Returns the stored list of public method names.
     public method methods(): string[] { return operations }
+    /// Returns the stored macro names without argument values.
     public method macros(): string[] { return markers }
+    /// Returns the stored contract names.
     public method contracts(): string[] { return contracts }
 }

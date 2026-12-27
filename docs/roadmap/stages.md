@@ -23,6 +23,21 @@ The [issue priority and dependency graph](stable-issue-priorities.md),
 | P7 — Additional platforms | Port the backend and ABI after the host is stable. | Each target has assemble/link/run when a toolchain is available; limitations separate compilation from execution. |
 | P8 — DDC and maintenance | Independent root, chain of trust and seed update flow. | Explicit root of trust; independent comparison documented. If that is not possible, DDC is marked as unproven. |
 
+## Planned language features
+
+### Extension functions
+
+**Planned** · `extension Tipo.metodo()` will let an author declare an
+operation outside a type and call it with receiver syntax. No release
+or delivery date has been selected. The current Moil preview rejects
+the declaration. See the [compatibility note](subset.md#extension-functions)
+and the [book examples](../book/tipos/extensoes/extensoes.md).
+
+Before marking this feature available, verify receiver lookup across
+imports, visibility, generic substitution and conflicts with existing
+members. Check that the compiler and editor agree on the selected
+declaration and on diagnostics for ambiguous calls.
+
 ## Current state
 
 The Mois seed is integrated in `bootstrap/src/`. There is local evidence of:

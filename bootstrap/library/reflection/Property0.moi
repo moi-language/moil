@@ -5,6 +5,8 @@ public class Property0<R> {
     public var name: string
     private var reader: func() -> R
 
+    /// Invokes the bound reader each time, so later field updates are visible.
     public method get(): R { let read = reader; return read() }
+    /// Returns the bound reader without invoking it.
     public method getter(): func() -> R { return reader }
 }

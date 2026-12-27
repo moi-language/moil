@@ -1,5 +1,21 @@
 # MON v1 · Moilang Object Notation
 
+## Choose a reader
+
+| Producer | Consumer | What happens |
+| --- | --- | --- |
+| `Mon().encode(object)` | `Mon().decode(bytes)` | Validates scalar state and method programs. Only an explicit `invoke` evaluates a method. |
+| A scalar object under the package path | Named type import in Moi | The compiler builds a typed declaration and emits checked or direct operations. |
+| `moil mon pack` | Compiler source import | The archive contains reversible source units. |
+| `moil build --emit-mon` | `mpkg install` and the compiler linker | The dictionary describes the companion MlBC image. Both artifacts are required for installation. |
+
+For a failing read, inspect the frame before changing the model. After
+`4D 4F 4E 01`, a zero descriptor selects a library frame. The
+[scalar decoder](../bootstrap/library/serialization/mon/Mon.moi) rejects it.
+The object revision belongs to the application and is independent of
+the wire version. For a worked example see the
+[MON chapter](book/serializacao/mon/README.md).
+
 ## Distribute a compiled library
 
 These commands require the MON-enabled compiler and the
