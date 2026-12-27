@@ -1,5 +1,7 @@
 # Moil
 
+**Aprenda Moi em português** · [Índice por assunto](docs/book/README.md) · [Índice alfabético](docs/book/indice.md) · [Hello, world!](docs/book/linguagem/programas/hello-world.md) · [Biblioteca padrão](https://moislang.github.io/moidoks/pt-br/reference/)
+
 This repository develops a Moislang compiler written in Mois. The compiler is the only public piece of the project; the source of the compiler and of its runtime stays in `.moi` and evolves through bootstrap stages.
 
 For a complete development environment, choose a [Moilang desktop download](https://github.com/moislang/packaging/releases)

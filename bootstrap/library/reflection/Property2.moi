@@ -11,8 +11,11 @@ public class Property2<D, E, R> {
         reader = read
     }
 
+    /// Calls the computed getter with the instance and its explicit argument.
     public method get(first: D, second: E): R { let read = reader; return read(first, second) }
+    /// Returns the callable with both arguments still required.
     public method getter(): func(D, E) -> R { return reader }
+    /// Captures the instance and leaves the second argument to the caller.
     public method bind(first: D): Property1<E, R> {
         let read = reader
         return Property1<E, R>(name, (second) -> read(first, second))

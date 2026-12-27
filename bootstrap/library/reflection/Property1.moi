@@ -6,9 +6,11 @@ public class Property1<T, R> {
     public var name: string
     private var reader: func(T) -> R
 
+    /// Invokes the reader on the supplied receiver.
     public method get(receiver: T): R { let read = reader; return read(receiver) }
     /// Use the generated getter as a mapper in a Flow.
     public method getter(): func(T) -> R { return reader }
+    /// Captures this receiver for later reads without evaluating the getter.
     public method bind(receiver: T): Property0<R> {
         let read = reader
         return Property0<R>(name, () -> read(receiver))

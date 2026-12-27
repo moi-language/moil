@@ -20,6 +20,7 @@ public class JsonWriter : Writer {
     var rootWritten: int32 = 0
     var valid: int32 = 0
 
+    /// Start a fresh root, discarding the previous output and any pending frames.
     public method initialize(): void {
         var emptyOutput: int32[] = []
         var emptyFrames: JsonFrame[] = []
@@ -127,13 +128,14 @@ public class JsonWriter : Writer {
         return false
     }
 
+    /// True only after completing one root within the output limit and closing all frames.
     public method isValid(): bool {
         if output.len() > 1048576 || valid == 0 || rootWritten == 0 || currentFrame >= 0 { return false }
         return true
     }
 
-    // Transfer the backing array. bytes() remains a snapshot for writers
-    // that need to continue emitting data.
+    /// Transfer the backing array and invalidate this writer until initialize().
+    /// Check isValid() first because the transfer itself accepts incomplete output.
     public method takeBytes(): int32[] {
         let result = output
         var empty: int32[] = []
@@ -142,6 +144,7 @@ public class JsonWriter : Writer {
         return result
     }
 
+    /// Copy the bytes written so far without changing the writer's state.
     public method bytes(): int32[] {
         var copy: int32[] = []
         var index = 0

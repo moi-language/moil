@@ -4,6 +4,8 @@ import moilang.library.serialization.Reader
 
 /// Each concrete T gets a statically compiled traversal.
 public class Codec {
+    /// Emit the fields selected for T. Check writer.isValid() after the root closes.
     public static method write<T>(writer: Writer, value: T): void { codecWrite(writer, value) }
+    /// Traverse T using the reader's schema checks. Discard the result if canBuild() is false.
     public static method read<T>(reader: Reader): T { return codecRead(reader) }
 }
