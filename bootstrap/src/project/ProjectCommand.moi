@@ -70,6 +70,8 @@ class ProjectCommand {
         var index = 2
         var profile = 1
         var reporting = 0
+        // Bits 0..2 are text reports, 3 suppresses diagnostics for tests,
+        // 4 marks MON export, 5 requests stats, 6 JSON, 7 disables folding.
         var reading = true
         while reading && index < argc {
             let arg = textBytes(Runtime.argument(index))
@@ -86,6 +88,22 @@ class ProjectCommand {
                 else if text.same(mode,textBytes("size")) { profile = 3 }
                 else { Console.printline("expected debug, balanced, speed or size"); return 2 }
                 index = index + 2
+            } else if command == 6 && (text.same(arg,textBytes("-O0")) || text.same(arg,textBytes("-O1")) ||
+                       text.same(arg,textBytes("-O2")) || text.same(arg,textBytes("-O3")) || text.same(arg,textBytes("-Os"))) {
+                profile = 1
+                if text.same(arg,textBytes("-O0")) { profile = 0 }
+                if text.same(arg,textBytes("-O3")) { profile = 2 }
+                if text.same(arg,textBytes("-Os")) { profile = 3 }
+                index = index + 1
+            } else if command == 6 && (text.same(arg,textBytes("--stats")) || text.same(arg,textBytes("--optimization-report"))) {
+                reporting = reporting | 32
+                index = index + 1
+            } else if command == 6 && text.same(arg,textBytes("--optimization-report=json")) {
+                reporting = reporting | 64
+                index = index + 1
+            } else if command == 6 && text.same(arg,textBytes("--no-integer-folding")) {
+                reporting = reporting | 128
+                index = index + 1
             } else if command == 6 && text.same(arg,textBytes("--codegen-report")) {
                 reporting = reporting | 1
                 index = index + 1
@@ -115,6 +133,11 @@ class ProjectCommand {
                 reading = false
             }
         }
+        let textReports = 1 | 2 | 4 | 32
+        if (reporting & 64) != 0 && (reporting & textReports) != 0 {
+            Console.printline("JSON optimization report cannot be mixed with text reports")
+            return 2
+        }
         if (command != 5 && index < argc) || (assembly.targetKind != 0 && output.len() == 0) {
             printCommandUsage()
             return 2
@@ -134,6 +157,8 @@ class ProjectCommand {
         var output: int32[] = []
         var roles: int32[] = []
         var reporting = 0
+        // Bits 0..2 are text reports, 3 suppresses diagnostics for tests,
+        // 4 marks MON export, 5 requests stats, 6 JSON, 7 disables folding.
         if json { reporting = 8 }
         return execute(8,entry,root,output,0,text,AssemblyRequest(0,"",image,roles),1,reporting)
     }
@@ -240,7 +265,7 @@ class ProjectCommand {
             return 1
         }
         let userEnd = storage.len()
-        if assembly.targetKind > 0 {
+        if assembly.targetKind > portableTarget {
             let files = runtimeFiles()
             var runtime: int32[] = []
             if appendNativeRuntime(runtime, files, false) == false { return 1 }

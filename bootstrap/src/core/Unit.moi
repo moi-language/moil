@@ -497,6 +497,8 @@ struct CompilerState {
     public var hostModules: int32[]
     public var optimization: int32
     public var reporting: int32
+    public var verifiedInstructions: int32
+    public var foldedOperations: int32
     public var scopeBytes: int32[]
     public var scopeProjectIds: int32[]
     public var scopeModuleStarts: int32[]

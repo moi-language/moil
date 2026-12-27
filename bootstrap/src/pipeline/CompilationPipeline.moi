@@ -212,6 +212,7 @@ func compileForTarget(src: int32[], image: int32[], userEnd: int32, failure: int
 func compileMeasured(src: int32[], image: int32[], userEnd: int32, failure: int32[], analysisMode: int32, analysis: AnalysisResult, scope: CompilerScope, wasm: bool, roles: int32[], coverage: EmissionCoverage, legacy: bool): int32 {
     var bg: CompilerState = CompilerState {
         compilerBuild: scope.compilerBuild, hostModules: scope.hostModules, optimization: scope.optimization, reporting: scope.reporting,
+        verifiedInstructions: 0, foldedOperations: 0,
         scopeBytes: scope.bytes, scopeModuleStarts: scope.moduleStarts, scopeProjectIds: scope.projectIds,
         scopePackageStarts: scope.packageStarts, scopePackageCounts: scope.packageCounts,
         scopeImportFiles: scope.importFiles, scopeImportStarts: scope.importStarts,
@@ -433,7 +434,7 @@ func compileUnit(src: int32[], image: int32[], failure: int32[], analysisMode: i
         analysis.capture(src, bg, cx, lexerCursor, 0)
         return 0
     }
-    reportWarnings(bg)
+    if (bg.reporting & 64) == 0 { reportWarnings(bg) }
     var extra: int32[] = []
     if scope.monBindings.len() > 0 && bindMon(src, bg, cx, scope, extra) == false {
         return 6025

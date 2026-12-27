@@ -267,7 +267,8 @@ func foldedInteger(op: int32, left: int32, right: int32): int32 {
 // Keep the verified plan immutable. A stack of live literal positions models
 // only the constant suffix of a basic block. Calls, joins and all other
 // operations end the suffix, so we never erase an independent branch target.
-func foldStackIntegers(plan: StackPlan, heads: int32[], targets: int32[], values: int32[]): void {
+func foldStackIntegers(plan: StackPlan, heads: int32[], targets: int32[], values: int32[]): int32 {
+    var folded = 0
     var pending: int32[] = []
     var count = 0
     var i = 0
@@ -284,6 +285,7 @@ func foldStackIntegers(plan: StackPlan, heads: int32[], targets: int32[], values
             let right = pending[count - 1]
             let result = foldedInteger(plan.kinds[i], values[left], values[right])
             if result >= 0 {
+                folded = folded + 1
                 values[left] = result
                 heads[right] = -1
                 heads[i] = -1
@@ -292,6 +294,7 @@ func foldStackIntegers(plan: StackPlan, heads: int32[], targets: int32[], values
         } else { count = 0 }
         i = i + 1
     }
+    return folded
 }
 
 // Every constant tree starts with a pair of adjacent literal producers.
@@ -318,7 +321,8 @@ func serializePlan(src: int32[], bg: CompilerState, locals: int32, plan: StackPl
     var position = 0
     var i = 0
     var values: int32[] = []
-    let fold = bg.optimization != 0 && hasLiteralPair(plan)
+    bg.verifiedInstructions = bg.verifiedInstructions + plan.kinds.len()
+    let fold = bg.optimization != 0 && (bg.reporting & 128) == 0 && hasLiteralPair(plan)
     let markTargets = bg.optimization == 3 || fold
     if markTargets {
         // Reuse the offset table for branch marks until offsets are known.
@@ -331,7 +335,7 @@ func serializePlan(src: int32[], bg: CompilerState, locals: int32, plan: StackPl
             i = i + 1
         }
         i = 0
-        if fold { foldStackIntegers(plan, heads, offsets, values) }
+        if fold { bg.foldedOperations = bg.foldedOperations + foldStackIntegers(plan, heads, offsets, values) }
     }
     if bg.optimization == 3 {
         while i + 1 < plan.kinds.len() {
