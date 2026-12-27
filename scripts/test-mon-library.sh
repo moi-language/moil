@@ -2,12 +2,15 @@
 # Run from the Moil root. Optional argument 2 exercises the standalone mpkg.
 set -eu
 cli=$1
-case "$cli" in /*) ;; *) cli="$PWD/$cli" ;; esac
+case "$cli" in /*|?:/*) ;; *) cli="$PWD/$cli" ;; esac
 mpkg=${2:-}
-case "$mpkg" in /*|'') ;; *) mpkg="$PWD/$mpkg" ;; esac
-work=$(mktemp -d)
+case "$mpkg" in /*|?:/*|'') ;; *) mpkg="$PWD/$mpkg" ;; esac
+# Properties and index output use native paths even under Git Bash.
+absolute() { (cd "$1" && (pwd -W 2>/dev/null || pwd -P)); }
+work=$(absolute "$(mktemp -d)")
+export TEMP="$work" TMP="$work"
 trap 'rm -rf "$work"' EXIT
-export HOME="$work/home" MOIL="$cli" MOIL_LIBRARY_ROOT="$PWD/bootstrap/library"
+export HOME="$work/home" MOIL="$cli" MOIL_LIBRARY_ROOT="$(absolute bootstrap/library)"
 mkdir -p "$HOME/.moilang/mlbc" "$work/app" "$work/src"
 cp -R bootstrap/fixtures/projects/monLibrary/. "$work/src/"
 printf 'root.package=example\nlibrary.paths=%s\n' "$MOIL_LIBRARY_ROOT" > "$work/src/moislang.properties"

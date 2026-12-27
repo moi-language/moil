@@ -9,6 +9,7 @@ import moilang.library.database.Row
 import moilang.library.database.RowMapper
 import moilang.library.database.SqlValue
 
+import moilang.library.math.Decimal
 import moilang.library.math.Float64
 import demo.drivers.Probe
 import demo.drivers.FullDriver
@@ -57,6 +58,10 @@ func values(): Result<int, DatabaseError> {
     row.add("amount", SqlValue.float64(amount))
     let decoded = row.getFloat64("amount")!
     if !decoded.equal(amount) { return Success<int>(25) }
+    let exact = Decimal([0, 5, 1], 2, 1, true)
+    let decimal = SqlValue.decimal(exact).asDecimal()!
+    if decimal.compare(exact) != 0 || decimal.scale() != 2 { return Success<int>(28) }
+    if SqlValue.nullValue().asDecimal().isSuccess() || SqlValue.boolean(false).asDecimal().isSuccess() { return Success<int>(29) }
     let clock = SqlValue.time(86399999)!
     if clock.asTime().valueOr(0) != 86399999 || SqlValue.time(86400000).isSuccess() { return Success<int>(26) }
     let date = SqlValue.date(-1)!

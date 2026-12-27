@@ -2,11 +2,14 @@
 # Use a fresh project with no producer source or generated .moi siblings.
 set -eu
 cli=${1:-moil}
-work=$(mktemp -d)
+# Properties and index output use native paths even under Git Bash.
+absolute() { (cd "$1" && (pwd -W 2>/dev/null || pwd -P)); }
+work=$(absolute "$(mktemp -d)")
+export TEMP="$work" TMP="$work"
 trap 'rm -rf "$work"' EXIT
 fixture=bootstrap/fixtures/projects/mon
 mkdir "$work/contracts"
-printf 'root.package=example\nsource.dir=.\nlibrary.paths=%s/bootstrap/library\n' "$PWD" > "$work/moislang.properties"
+printf 'root.package=example\nsource.dir=.\nlibrary.paths=%s/bootstrap/library\n' "$(absolute .)" > "$work/moislang.properties"
 frame="$work/contracts/Rate.mon"
 entry="$work/Main.moi"
 "$cli" run "$fixture/Producer.moi" "$frame"
