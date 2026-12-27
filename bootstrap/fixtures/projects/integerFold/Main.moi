@@ -1,0 +1,14 @@
+package benchmark.fold
+import moilang.library.io.Console
+
+// Integer phase accumulation with constant sample and block ratios.
+func main(): int {
+    var phase = 0
+    var frame = 0
+    while frame < 4000000 {
+        phase = (phase + (48000 / 125) * (32 + 16) + (255 % 16)) % (65536 - 1)
+        frame = frame + 1
+    }
+    Console.printline(phase)
+    return 0
+}
