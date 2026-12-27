@@ -1,0 +1,33 @@
+package probe
+import moilang.library.io.Console
+import moilang.library.runtime.process.ProcessArguments
+
+// The first array backing block and the string cross the separate
+// mapping threshold. Growing the snapshot must unlink that block
+// without detaching the other mappings. "fail" skips normal destruction.
+pulsar func large(data: int[], message: string, fail: bool): void {
+    data.push(42)
+    if data[5000] == 42 && data[4999] == 4999 && message != "" {
+        if fail {
+            var empty: int[] = []
+            empty.pop()
+        }
+        Console.printline(42)
+    }
+}
+
+func main(): int {
+    var values: int[] = []
+    var i = 0
+    while i < 5000 {
+        values.push(i)
+        i = i + 1
+    }
+    var text = "0123456789abcdef"
+    i = 0
+    while i < 13 { text = text + text; i = i + 1 }
+    let fail = ProcessArguments.count() > 0
+    large(values, text, fail)
+    values[4999] = 0
+    return 0
+}

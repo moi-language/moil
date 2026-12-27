@@ -449,7 +449,7 @@ bootstrap-diagnostics: bootstrap-build bootstrap-language-contracts bootstrap-ty
 	@for invalid in Empty Unclosed; do tr -d '\r' < $(BUILD_DIR)/invalid$$invalid.txt | grep -Fqx "error[MOISL1002]: invalid string interpolation at line 4, span 62..64" || exit 1; done
 	tr -d '\r' < $(BUILD_DIR)/invalidType.txt | grep -Fqx "error[MOISL4024]: interpolation requires a string, integer or boolean at line 4, span 64..65"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidPulsarCapture.moi $(BUILD_DIR)/invalidCapture.mlbc > $(BUILD_DIR)/invalidCapture.txt; then exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/invalidCapture.txt | grep -Fqx "error[MOISL5003]: cannot prove pulsar capture is isolated at line 9, span 147..150"
+	tr '\r' '\n' < $(BUILD_DIR)/invalidCapture.txt | grep -Fqx "error[MOISL5003]: cannot prove Pulsar transfer is isolated at line 9, span 147..150"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidPulsarAddress.moi $(BUILD_DIR)/invalidAddress.s native > $(BUILD_DIR)/invalidAddress.txt; then exit 1; fi
 	tr '\r' '\n' < $(BUILD_DIR)/invalidAddress.txt | grep -Fqx "error[MOISL5004]: direct native runtime access bypasses memory isolation at line 4, span 68..73"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidUninitializedBinding.moi $(BUILD_DIR)/invalidUninitializedBinding.mlbc > $(BUILD_DIR)/uninitialized-binding-error.txt; then echo "expected missing binding type failure"; exit 1; fi

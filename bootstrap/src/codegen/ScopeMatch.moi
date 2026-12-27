@@ -483,6 +483,7 @@ func emitIteratorLoop(src: int32[], bg: CompilerState, cx: CompilerContext, code
     stackArg(code, slot)
     stackOp(code, 6)
     let head = code.kinds.len()
+    emitCancellationPoint(src, bg, cx, code)
     stackOp(code, 8)
     stackArg(code, slot)
     if emitIterationCall(src, bg, cx, code, cursor, "advance", start) != -2 {
@@ -536,6 +537,7 @@ func scopeEmitFor(src: int32[], bg: CompilerState, cx: CompilerContext, code: St
     stackArg(code, idx)
     stackOp(code, 6)
     let head = code.kinds.len()
+    emitCancellationPoint(src, bg, cx, code)
     stackOp(code, 8)
     stackArg(code, idx)
     stackOp(code, 8)

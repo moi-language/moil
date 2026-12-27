@@ -1,0 +1,144 @@
+package example
+import moilang.library.concurrency.pulsar.Pulsar
+import moilang.library.concurrency.pulsar.PulsarGroup
+import moilang.library.net.http.HttpSockets
+
+func request(): string { return "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n" }
+func response(): string { return "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nOK" }
+
+func send(socket: HttpSockets, queue: HttpSockets, text: string, token: int): bool {
+    if socket.write(text) != textBytes(text).len() { return false }
+    if !socket.hasPending() { return true }
+    if queue.watch(socket,token,true,true) != 0 { return false }
+    while socket.hasPending() {
+        if queue.poll(5000) <= 0 { return false }
+        let result = socket.flush()
+        if result != 0 && result != -11 { return false }
+    }
+    return queue.watch(socket,token,false,true) == 0
+}
+
+pulsar func client(index: int): int {
+    let socket = HttpSockets()
+    let queue = HttpSockets()
+    let result = exchange(index, socket, queue)
+    socket.close()
+    queue.close()
+    return result
+}
+
+func exchange(index: int, socket: HttpSockets, queue: HttpSockets): int {
+    if socket.connectLoopback(18889) != 0 || queue.openQueue() != 0 { return -1 }
+    if queue.watch(socket,1,true,false) != 0 || queue.poll(5000) != 1 { return -2 }
+    if queue.watch(socket,1,false,true) != 0 { return -3 }
+    var i = 0
+    while i < 32 {
+        if !send(socket,queue,request(),1) { return -4 }
+        var received = ""
+        var count = 0
+        while count < 40 {
+            let part = socket.read(40 - count)
+            let size = socket.bytesRead()
+            if size == -11 {
+                if queue.poll(5000) <= 0 { return -5 }
+            } else {
+                if size <= 0 { return -6 }
+                received = received + part
+                count = count + size
+            }
+        }
+        if received != response() { return -7 }
+        i = i + 1
+    }
+    return index
+}
+
+// One server event loop, 32 clients and 1,024 checked keep-alive requests.
+// Each client owns its descriptors. Only integer results cross task boundaries.
+func main(): int {
+    let listener = HttpSockets()
+    let queue = HttpSockets()
+    var sockets: HttpSockets[] = []
+    let result = serve(listener, queue, sockets)
+    var pos = 0
+    while pos < sockets.len() {
+        sockets[pos].close()
+        pos = pos + 1
+    }
+    listener.close()
+    queue.close()
+    return result
+}
+
+func serve(listener: HttpSockets, queue: HttpSockets, sockets: HttpSockets[]): int {
+    if listener.listen(18889,64) != 0 || queue.openQueue() != 0 { return 1 }
+    if queue.watch(listener,0,false,false) != 0 { return 2 }
+    let group = PulsarGroup<int>()
+    var fragments: string[] = []
+    var rounds: int[] = []
+    var i = 0
+    while i < 32 {
+        group.add(client(i))
+        i = i + 1
+    }
+    var served = 0
+    var finished = 0
+    while finished < 32 {
+        let ready = queue.poll(5000)
+        if ready <= 0 { return 3 }
+        var event = 0
+        while event < ready {
+            let token = queue.tokenAt(event)
+            event = event + 1
+            if token == 0 {
+                // The array owns the connection across poll iterations.
+                // A local Releasable would close at the end of this block.
+                let next = sockets.len()
+                sockets.push(HttpSockets())
+                if sockets[next].accept(listener) != 0 { return 4 }
+                fragments.push("")
+                rounds.push(0)
+                if queue.watch(sockets[next],sockets.len(),false,false) != 0 { return 5 }
+            } else {
+                let pos = token - 1
+                // Let the client initiate close so repeated runs do not
+                // leave the fixed listener port in TIME_WAIT on Linux.
+                if rounds[pos] == 32 {
+                    sockets[pos].read(1)
+                    if sockets[pos].bytesRead() == -11 { continue }
+                    if sockets[pos].bytesRead() != 0 || sockets[pos].close() != 0 { return 11 }
+                    finished = finished + 1
+                    continue
+                }
+                if sockets[pos].hasPending() {
+                    let status = sockets[pos].flush()
+                    if status == -11 { continue }
+                    if status != 0 || queue.watch(sockets[pos],token,false,true) != 0 { return 6 }
+                } else {
+                    let chunk = sockets[pos].read(35 - textBytes(fragments[pos]).len())
+                    if sockets[pos].bytesRead() == -11 { continue }
+                    if sockets[pos].bytesRead() <= 0 { return 7 }
+                    fragments[pos] = fragments[pos] + chunk
+                    if textBytes(fragments[pos]).len() < 35 { continue }
+                    if fragments[pos] != request() { return 8 }
+                    fragments[pos] = ""
+                    if sockets[pos].write(response()) != 40 { return 9 }
+                    if sockets[pos].hasPending() {
+                        if queue.watch(sockets[pos],token,true,true) != 0 { return 10 }
+                        continue
+                    }
+                }
+                served = served + 1
+                rounds[pos] = rounds[pos] + 1
+            }
+        }
+    }
+    let results = group.joinAll()
+    if results.len() != 32 || served != 1024 { return 12 }
+    i = 0
+    while i < 32 {
+        if results[i].valueOr(-1) != i { return 13 }
+        i = i + 1
+    }
+    return 42
+}

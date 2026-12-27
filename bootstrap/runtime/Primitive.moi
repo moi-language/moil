@@ -18,6 +18,12 @@ package mois.runtime
 //   128..223 free-list heads, 224 children, 232 sibling (original envp
 //   on the root while the environment is owned), 240 thread handle,
 //   248 chunks. Worker packets reuse entry slot 256 for the saved frame.
+//   With PulsarScheduler: +112 parent-owned result record on managed
+//   tasks, +224 pending count (root: environment guard),
+//   +232 parent on tasks, +240 executing worker record, +248 chunks,
+//   +256 entry/frame, +264 argc, +272 sequence, +280/+288 failure
+//   sequence/code, +296 task mappings, +304 arguments then the private
+//   allocation region. Result -2 marks the snapshot phase before execution.
 class Primitive {
     // Address of the state block.
     @Native

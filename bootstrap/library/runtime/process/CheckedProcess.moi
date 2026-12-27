@@ -10,12 +10,17 @@ import moilang.library.text.Utf8
 /// Access to the current process. Standard streams remain owned by the host.
 public class CheckedProcess {
     private method decode(data: int32[]): Result<string, ProcessError> {
+        let bytes = validated(data)!
+        return Success<string>(bytesText(bytes))
+    }
+
+    private method validated(data: int32[]): Result<int32[], ProcessError> {
         var bytes = data
         let status = bytes.pop()
         if status != 0 { return Failure<ProcessError>(ProcessError(status)) }
         let utf8 = Utf8()
         if utf8.errorOffset(bytes) >= 0 { return Failure<ProcessError>(ProcessError(6)) }
-        return Success<string>(bytesText(bytes))
+        return Success<int32[]>(bytes)
     }
 
     private method validKey(name: string): bool {
@@ -39,7 +44,10 @@ public class CheckedProcess {
     }
 
     private method validText(value: string): bool {
-        let bytes = textBytes(value)
+        return validBytes(textBytes(value))
+    }
+
+    private method validBytes(bytes: int32[]): bool {
         let utf8 = Utf8()
         if utf8.errorOffset(bytes) >= 0 { return false }
         var i = 0
@@ -72,12 +80,12 @@ public class CheckedProcess {
         var invalid: int32[] = []
         var request = textBytes(path)
         if request.len() == 0 || request.len() > 1048576 || request[0] != 47 { return invalid }
-        if !validText(path) { return invalid }
+        if !validBytes(request) { return invalid }
         var index = 0
         while index < arguments.len() {
             let value = arguments[index]
-            if !validText(value) { return invalid }
             let bytes = textBytes(value)
+            if !validBytes(bytes) { return invalid }
             if request.len() + bytes.len() >= 1048576 { return invalid }
             request.push(0)
             var i = 0
@@ -103,6 +111,13 @@ public class CheckedProcess {
     /// Return bounded UTF-8 stdout only after a successful program exit.
     /// Input travels through stdin and never becomes an argument.
     public method capture(path: string, arguments: string[], input: string): Result<string, ProcessError> {
+        let bytes = captureUtf8(path, arguments, input)!
+        return Success<string>(bytesText(bytes))
+    }
+
+    /// Return validated UTF-8 bytes so protocol consumers can inspect
+    /// trailers without allocating a second array for the entire response.
+    public method captureUtf8(path: string, arguments: string[], input: string): Result<int32[], ProcessError> {
         let command = commandBytes(path, arguments)
         if command.len() == 0 || textBytes(input).len() > 2097152 { return Failure<ProcessError>(ProcessError(10)) }
         var header: int32[] = [67]
@@ -119,7 +134,7 @@ public class CheckedProcess {
         if data.len() == 2 && data[1] == 11 && data[0] > 0 {
             return Failure<ProcessError>(ProcessError.exited(data[0]))
         }
-        return decode(data)
+        return validated(data)
     }
 
     public method argument(index: int32): Result<string, ProcessError> {
@@ -136,6 +151,17 @@ public class CheckedProcess {
 
     public method readLine(): Result<string, ProcessError> {
         return decode(stdinChecked(""))
+    }
+
+    /// Borrow stdin for at most one block. Never convert binary input to
+    /// UTF-8. An empty success denotes EOF.
+    public method readInput(limit: int32): Result<int32[], ProcessError> {
+        if limit < 1 || limit > 65535 { return Failure<ProcessError>(ProcessError(4)) }
+        let response = registryIO(bytesText([73, limit % 256, limit / 256]))
+        var data = textBytes(response)
+        if data.len() == 0 { return Failure<ProcessError>(ProcessError(5)) }
+        if data.len() > limit + 1 || data.pop() != 0 { return Failure<ProcessError>(ProcessError(4)) }
+        return Success<int32[]>(data)
     }
 
     private method write(value: string, descriptor: int32): Result<int32, ProcessError> {

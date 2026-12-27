@@ -28,5 +28,13 @@ func main(): int {
     var names = ["old", "name"]
     names[0] = names[0] + names[1]
     if names[0] != "oldname" { return 4 }
+    // The inner array is an owned temporary from GET_INDEX. Both the
+    // integer fast path and the runtime store must release that owner.
+    let rows = [samples]
+    rows[0][1] = 41
+    if samples[1] != 41 { return 6 }
+    let lines = [names]
+    lines[0][1] = names[0] + names[1]
+    if names[1] != "oldnamename" { return 7 }
     return 0
 }

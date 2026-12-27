@@ -1,0 +1,30 @@
+package moilang.library.runtime.process
+import moilang.library.io.stream.Reader
+import moilang.library.collections.array.BlockBounds
+import moilang.library.memory.contract.LocalOnly
+import moilang.library.runtime.process.CheckedProcess
+
+/// Borrow standard input for one block at a time. Wrap in BufferedReader
+/// for lookahead and keep that reader until all buffered bytes are consumed.
+/// A zero-length read never touches the descriptor. Unsupported hosts return -2.
+public class StandardInput : Reader<int32> {
+    public method readBlock(buffer: int32[], offset: int32, count: int32): int32 {
+        if !BlockBounds.valid(buffer.len(), offset, count) { return -2 }
+        if count == 0 { return 0 }
+        var size = count
+        if size > 65535 { size = 65535 }
+        let result = CheckedProcess().readInput(size)
+        if !result.isSuccess() { return -2 }
+        var empty: int32[] = []
+        let data = result.valueOr(empty)
+        if data.len() == 0 { return -1 }
+        var i = 0
+        while i < data.len() {
+            buffer[offset + i] = data[i]
+            i = i + 1
+        }
+        return i
+    }
+}
+
+impl LocalOnly for StandardInput {}

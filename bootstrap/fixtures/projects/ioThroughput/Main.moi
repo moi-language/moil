@@ -1,0 +1,37 @@
+package example
+import moilang.library.runtime.files.Files
+import moilang.library.runtime.process.ProcessArguments
+import moilang.library.runtime.process.CheckedProcess
+
+// Run in a fresh working directory. Input generation is outside the timed run.
+func main(): int {
+    let mode = ProcessArguments.at(0)
+    let input = Files.readText("input")
+    if input == "" { return 1 }
+    var i = 0
+    while i < 8 {
+        if mode == "file" {
+            if !Files.writeText("output", input) || Files.readText("output") != input { return 2 }
+        } else if mode == "bytes" {
+            if bytesText(textBytes(input)) != input { return 3 }
+        } else if mode == "materialize" {
+            var buffer = textBytes(input)
+            let original = buffer[0]
+            buffer[0] = (original + 1) % 256
+            if bytesText(buffer) == input { return 7 }
+            buffer[0] = original
+            if bytesText(buffer) != input { return 8 }
+        } else if mode == "capture" {
+            let result = CheckedProcess().capture("/bin/cat", ["input"], "")
+            if result.valueOr("") != input { return 4 }
+        } else if mode == "small" {
+            var n = 0
+            while n < 125 {
+                if Files.readText("input") != input { return 5 }
+                n = n + 1
+            }
+        } else { return 6 }
+        i = i + 1
+    }
+    return 0
+}

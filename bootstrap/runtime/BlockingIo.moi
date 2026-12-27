@@ -1,0 +1,284 @@
+package mois.runtime
+
+// The submitting task retains its frame and buffers until completion.
+// Helpers only issue syscalls, without touching the submitter allocator.
+// The scheduler mutex protects the FIFO, completion and shutdown. At most
+// one request per active or assisted frame is outstanding. The root and
+// replay executor run synchronously, as do hosts without the pool ABI.
+class BlockingIo {
+    private static method epollWait(): int { return 16 }
+    private static method keventWait(): int { return 27 }
+    private static method nanosPerMillisecond(): int { return 1000 * 1000 }
+    public static method readOperation(): int { return 1 }
+    public static method writeOperation(): int { return 2 }
+    public static method openOperation(): int { return 3 }
+    public static method directoryOperation(): int { return 4 }
+    public static method metadataOperation(): int { return 5 }
+
+    private static method perform(op: int, a: int, b: int, c: int): int {
+        if op == BlockingIo.readOperation() { return System.read(a, b, c) }
+        if op == BlockingIo.writeOperation() { return System.write(a, b, c) }
+        if op == BlockingIo.openOperation() { return System.open(a, b, c) }
+        if op == BlockingIo.directoryOperation() { return System.entries(a, b, c) }
+        if op == BlockingIo.metadataOperation() { return System.metadata(a, b) }
+        return System.registry(op, a, b, c)
+    }
+
+    private static method helper(pool: int, index: int): int {
+        return pool + 4608 + index * 64
+    }
+
+    // Lazy initialization under the scheduler mutex. Do not create one
+    // helper per operation. Each slot is joined before the pool is unmapped.
+    private static method start(pool: int): int {
+        var count = 0
+        while count < 4 {
+            let slot = BlockingIo.helper(pool, count)
+            Primitive.store(slot, pool)
+            Primitive.store(slot + 8, 0 - count - 1)
+            if PulsarScheduler.startWorker(slot) != 0 { break }
+            count = count + 1
+        }
+        Primitive.store(pool + 4096, count)
+        return count
+    }
+
+    public static method call(op: int, a: int, b: int, c: int): int {
+        let state = Primitive.state()
+        if Primitive.load(state + 120) != -1 || PulsarScheduler.platform(11, 0, 0) != 1 {
+            return BlockingIo.perform(op, a, b, c)
+        }
+        let slot = Primitive.load(state + 240)
+        if slot == 0 { return BlockingIo.perform(op, a, b, c) }
+        let pool = Primitive.load(slot)
+        if Primitive.load(pool + 432) != 0 { return BlockingIo.perform(op, a, b, c) }
+        let job = Heap.allocate(64)
+        Primitive.store(job, op)
+        Primitive.store(job + 8, a)
+        Primitive.store(job + 16, b)
+        Primitive.store(job + 24, c)
+        Primitive.store(job + 32, 0)
+        Primitive.store(job + 40, 0)
+        PulsarScheduler.platform(1, pool, 0)
+        if (op == BlockingIo.epollWait() || op == BlockingIo.keventWait()) && BlockingIo.watch(pool, job) {
+            let ready = BlockingIo.awaitJob(slot, pool, job)
+            if ready == -38 { return BlockingIo.perform(op, a, b, c) }
+            return ready
+        }
+        if Primitive.load(pool + 4096) == 0 && BlockingIo.start(pool) == 0 {
+            PulsarScheduler.platform(2, pool, 0)
+            Heap.free(job)
+            return BlockingIo.perform(op, a, b, c)
+        }
+        let last = Primitive.load(pool + 4112)
+        if last == 0 { Primitive.store(pool + 4104, job) }
+        else { Primitive.store(last + 40, job) }
+        Primitive.store(pool + 4112, job)
+        PulsarScheduler.platform(5, pool + 256, 0)
+        return BlockingIo.awaitJob(slot, pool, job)
+    }
+
+    private static method awaitJob(slot: int, pool: int, job: int): int {
+        while Primitive.load(job + 32) == 0 {
+            if Primitive.load(pool + 392) > 0 {
+                PulsarScheduler.platform(2, pool, 0)
+                let worked = PulsarScheduler.assist(slot)
+                PulsarScheduler.platform(1, pool, 0)
+                if worked || Primitive.load(job + 32) != 0 { continue }
+            }
+            PulsarScheduler.platform(3, pool + 256, pool)
+        }
+        let result = Primitive.load(job + 48)
+        PulsarScheduler.platform(2, pool, 0)
+        Heap.free(job)
+        return result
+    }
+
+    public static method run(slot: int): void {
+        let pool = Primitive.load(slot)
+        if slot == pool + 4992 { BlockingIo.reactor(pool); return }
+        PulsarScheduler.platform(1, pool, 0)
+        while Primitive.load(pool + 424) == 0 {
+            let job = Primitive.load(pool + 4104)
+            if job == 0 {
+                PulsarScheduler.platform(3, pool + 256, pool)
+            } else {
+                let next = Primitive.load(job + 40)
+                Primitive.store(pool + 4104, next)
+                if next == 0 { Primitive.store(pool + 4112, 0) }
+                PulsarScheduler.platform(2, pool, 0)
+                let result = BlockingIo.perform(Primitive.load(job), Primitive.load(job + 8), Primitive.load(job + 16), Primitive.load(job + 24))
+                PulsarScheduler.platform(1, pool, 0)
+                Primitive.store(job + 48, result)
+                Primitive.store(job + 32, 1)
+                PulsarScheduler.platform(5, pool + 256, 0)
+            }
+        }
+        PulsarScheduler.platform(2, pool, 0)
+    }
+
+    // One poller waits on the existing kqueue/epoll descriptors, leaving
+    // the blocking pool available for files and processes. Under the mutex
+    // new requests only append to the active prefix. Only the poller
+    // compacts it. Each owner retains its queue until its job is removed.
+    // +4992 worker, +5056 pipe, +5064..+5088 flags/count, +5104 clock,
+    // +5120 timeout, +6144 jobs, +9216 pollfds (outside the replay area).
+    private static method now(pool: int): int {
+        if System.registry(35, pool + 5104, 0, 0) != 0 { return -1 }
+        return Primitive.load(pool + 5104) * 1000 + Primitive.load(pool + 5112) / BlockingIo.nanosPerMillisecond()
+    }
+
+    private static method closePipe(pool: int): void {
+        let pair = Primitive.load(pool + 5056)
+        System.close(pair & ((1 << 32) - 1))
+        System.close(pair >> 32)
+    }
+
+    private static method startReactor(pool: int): bool {
+        let slot = pool + 4992
+        Primitive.store(slot, pool)
+        Primitive.store(slot + 8, -5)
+        if System.registry(3, pool + 5056, 0, 0) != 0 { return false }
+        let pair = Primitive.load(pool + 5056)
+        if System.registry(8, pair & ((1 << 32) - 1), 2, 1) != 0 ||
+           System.registry(8, pair >> 32, 2, 1) != 0 || PulsarScheduler.startWorker(slot) != 0 {
+            BlockingIo.closePipe(pool)
+            return false
+        }
+        Primitive.store(pool + 5064, 1)
+        return true
+    }
+
+    // Coalesce arrivals into a single byte. The pipe cannot fill because
+    // only the poller resets the flag after consuming that byte.
+    // The caller holds the pool mutex, including cancellation requests.
+    public static method interrupt(pool: int): void {
+        if Primitive.load(pool + 5072) == 0 || Primitive.load(pool + 5080) != 0 { return }
+        let writer = Primitive.load(pool + 5056) >> 32
+        var sent = -4
+        while sent == -4 { sent = System.write(writer, pool + 5072, 1) }
+        if sent != 1 { System.exit(70) }
+        Primitive.store(pool + 5080, 1)
+    }
+
+    private static method watch(pool: int, job: int): bool {
+        let count = Primitive.load(pool + 5088)
+        if count >= 256 { return false }
+        let now = BlockingIo.now(pool)
+        if now < 0 { return false }
+        if Primitive.load(pool + 5064) == 0 && !BlockingIo.startReactor(pool) { return false }
+        var duration = Primitive.load(job + 24)
+        if Primitive.load(job) == BlockingIo.keventWait() {
+            if duration == 0 { duration = -1 }
+            else { duration = Primitive.load(duration) * 1000 + Primitive.load(duration + 8) / BlockingIo.nanosPerMillisecond() }
+        }
+        var deadline = -1
+        if duration >= 0 { deadline = now + duration + 1 }
+        Primitive.store(job + 56, deadline)
+        // Reactor jobs are indexed, so the FIFO link can hold the
+        // parent's record. It outlives this frame and its registration.
+        Primitive.store(job + 40, Primitive.load(Primitive.state() + 112))
+        Primitive.store(pool + 6144 + count * 8, job)
+        Primitive.store(pool + 5088, count + 1)
+        BlockingIo.interrupt(pool)
+        if count == 0 { PulsarScheduler.platform(5, pool + 256, 0) }
+        return true
+    }
+
+    private static method interrupted(job: int): bool {
+        let record = Primitive.load(job + 40)
+        return record != 0 && Primitive.load(record + 48) != 0
+    }
+
+    private static method multiplex(pool: int, count: int): int {
+        let now = BlockingIo.now(pool)
+        if now < 0 { return -38 }
+        let reader = Primitive.load(pool + 5056) & ((1 << 32) - 1)
+        let fds = pool + 9216
+        Primitive.store(fds, reader + (1 << 32))
+        var delay = 2147483647
+        var i = 0
+        while i < count {
+            let job = Primitive.load(pool + 6144 + i * 8)
+            let deadline = Primitive.load(job + 56)
+            if BlockingIo.interrupted(job) { delay = 0 }
+            if deadline >= 0 && deadline - now < delay { delay = deadline - now }
+            Primitive.store(fds + 8 + i * 8, Primitive.load(job + 8) + (1 << 32))
+            i = i + 1
+        }
+        if delay < 0 { delay = 0 }
+        Primitive.store(pool + 5120, delay / 1000)
+        Primitive.store(pool + 5128, (delay % 1000) * BlockingIo.nanosPerMillisecond())
+        Primitive.store(pool + 5136, delay)
+        Primitive.store(pool + 5072, 1)
+        PulsarScheduler.platform(2, pool, 0)
+        let result = System.registry(34, fds, count + 1, pool + 5120)
+        PulsarScheduler.platform(1, pool, 0)
+        Primitive.store(pool + 5072, 0)
+        if Primitive.load(pool + 5080) != 0 {
+            var got = -4
+            while got == -4 { got = System.read(reader, pool + 5144, 1) }
+            if got != 1 { System.exit(70) }
+            Primitive.store(pool + 5080, 0)
+        }
+        return result
+    }
+
+    // A readable queue can still yield no events (e.g. a stale kqueue
+    // filter). Keep the registration and its absolute deadline in that
+    // case. Only this poller touches the pinned event buffer until wakeup.
+    private static method drainReady(pool: int, job: int): int {
+        let operation = Primitive.load(job)
+        var timeout = 0
+        if operation == BlockingIo.keventWait() { timeout = pool + 5160 }
+        return System.registry(operation, Primitive.load(job + 8), Primitive.load(job + 16), timeout)
+    }
+
+    private static method reactor(pool: int): void {
+        PulsarScheduler.platform(1, pool, 0)
+        while Primitive.load(pool + 424) == 0 {
+            let count = Primitive.load(pool + 5088)
+            if count == 0 { PulsarScheduler.platform(3, pool + 256, pool); continue }
+            let status = BlockingIo.multiplex(pool, count)
+            if status == -4 { continue }
+            let now = BlockingIo.now(pool)
+            var i = 0
+            var kept = 0
+            let total = Primitive.load(pool + 5088)
+            while i < total {
+                let job = Primitive.load(pool + 6144 + i * 8)
+                let deadline = Primitive.load(job + 56)
+                var ready = 0
+                if i < count {
+                    let flags = Primitive.load(pool + 9224 + i * 8) >> 48
+                    if BlockingIo.interrupted(job) { ready = -4 }
+                    else if (flags & 32) != 0 || status < 0 || now < 0 { ready = -38 }
+                    else if flags != 0 { ready = BlockingIo.drainReady(pool, job) }
+                }
+                if ready != 0 || (deadline >= 0 && now >= deadline) {
+                    Primitive.store(job + 48, ready)
+                    Primitive.store(job + 32, 1)
+                } else {
+                    Primitive.store(pool + 6144 + kept * 8, job)
+                    kept = kept + 1
+                }
+                i = i + 1
+            }
+            Primitive.store(pool + 5088, kept)
+            if kept < total { PulsarScheduler.platform(5, pool + 256, 0) }
+        }
+        PulsarScheduler.platform(2, pool, 0)
+    }
+
+    public static method finish(pool: int): void {
+        if Primitive.load(pool + 5064) != 0 {
+            if PulsarScheduler.joinWorker(pool + 4992) != 0 { System.exit(70) }
+            BlockingIo.closePipe(pool)
+        }
+        var i = 0
+        while i < Primitive.load(pool + 4096) {
+            if PulsarScheduler.joinWorker(BlockingIo.helper(pool, i)) != 0 { System.exit(70) }
+            i = i + 1
+        }
+    }
+}

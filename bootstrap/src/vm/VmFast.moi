@@ -19,7 +19,7 @@ func cellStoreField(target: VmCell, value: VmCell, vm: VmState, field: int32): b
 }
 
 func cellFromArray(target: VmCell, array: VmArray, index: int32): void {
-    if index < 0 || index >= array.values.len() {
+    if index < 0 || index >= array.length {
         target.tag = 0
         target.value = 0
         return

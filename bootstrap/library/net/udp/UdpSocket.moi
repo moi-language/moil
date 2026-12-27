@@ -15,6 +15,7 @@ public class UdpSocket {
     private var flags: int32 = 0
     private var tokens: int32[] = []
     private var received: int32 = -9
+    private var queue: int32 = -1
 
     public method connectLoopback(localPort: int32, peerPort: int32): int32 {
         if descriptor >= 0 || localPort < 1 || localPort > 65535 || peerPort < 1 || peerPort > 65535 { return -22 }
@@ -57,10 +58,48 @@ public class UdpSocket {
 
     public method bytesRead(): int32 { return received }
 
+    /// One for a ready datagram (including zero length), zero on timeout,
+    /// negative errno on failure. Reuse the registration between packets.
+    public method waitReadable(timeoutMs: int32): int32 {
+        if descriptor < 0 { return -9 }
+        if timeoutMs < -1 { return -22 }
+        let socket = descriptor
+        if queue < 0 {
+            operation = 5
+            queue = vmSocket(this)
+            if queue < 0 { return queue }
+            while tokens.len() < 64 { tokens.push(0) }
+            operation = 6
+            descriptor = queue
+            first = socket
+            second = 1
+            flags = 0
+            let status = vmSocket(this)
+            if status < 0 {
+                operation = 4
+                vmSocket(this)
+                queue = -1
+                descriptor = socket
+                return status
+            }
+        }
+        descriptor = queue
+        operation = 7
+        first = timeoutMs
+        let ready = vmSocket(this)
+        descriptor = socket
+        return ready
+    }
+
     public method close(): int32 {
         if descriptor < 0 { return 0 }
         operation = 4
         let status = vmSocket(this)
+        if queue >= 0 {
+            descriptor = queue
+            vmSocket(this)
+            queue = -1
+        }
         descriptor = -1
         received = -9
         return status

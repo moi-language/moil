@@ -1,0 +1,25 @@
+package example
+import moilang.library.concurrency.pulsar.Pulsar
+import moilang.library.concurrency.pulsar.PulsarScope
+import moilang.library.runtime.files.Files
+
+pulsar func waiter(): int {
+    if !Files.writeText("ready", "1") { return 1 }
+    if PulsarScope.sleep(30000) { return 2 }
+    if !Files.writeText("interrupted", "1") { return 3 }
+    return 0
+}
+
+func main(): int {
+    let handle = waiter()
+    var attempts = 0
+    while !Files.exists("ready") && attempts < 500 {
+        if !PulsarScope.sleep(2) { return 1 }
+        attempts = attempts + 1
+    }
+    if !Files.exists("ready") || !PulsarScope.sleep(20) { return 2 }
+    handle.cancel()
+    if handle.join().isSuccess() || !handle.isCancelled() { return 3 }
+    if Files.readText("interrupted") != "1" { return 4 }
+    return 42
+}

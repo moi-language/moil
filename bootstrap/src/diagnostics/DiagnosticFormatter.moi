@@ -340,13 +340,13 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 35 {
-        Console.print("error[MOISL5003]: cannot prove pulsar capture is isolated at line ")
+        Console.print("error[MOISL5003]: cannot prove Pulsar transfer is isolated at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
         Console.print("..")
         Console.printline(cx.error_end)
-        Console.printline("hint: pass a concrete value whose fields and array elements can be copied into the task")
+        Console.printline("hint: keep LocalOnly resources in their owner and transfer isolated data instead. Check arguments, receiver, captures and return type")
         return
     }
     if cx.error_phase == 34 {

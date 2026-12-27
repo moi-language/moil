@@ -720,6 +720,20 @@ func wrapConstructorResult(bg: CompilerState, code: StackPlan): void {
     stackArg(code, 2)
 }
 
+// Use a normal return edge. The standard lowering runs defers,
+// release bindings and local drops, including on continue paths.
+func emitCancellationPoint(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan): void {
+    if bg.currentTask < 0 || bg.emittingClosure || hasTaskHandles(bg) == false { return }
+    let poll = schedulerEntry(src, bg, cx, "cancelled")
+    if poll < 0 { return }
+    scopeCallOp(bg, code, poll, 0, 0)
+    let proceed = emitJump(code, restOpcode(RestOperation.ExitIfFalse))
+    stackOp(code, nullValueOp())
+    releaseBindings(src, bg, cx, code, cx.firstBinding, -1)
+    stackOp(code, deferOpcode(DeferOperation.Return))
+    patchAt(code, proceed)
+}
+
 func emitStmtAt(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32): void {
     if cx.failed != 0 { return }
     if nd < 0 {
@@ -820,6 +834,10 @@ func emitStmtAt(src: int32[], bg: CompilerState, cx: CompilerContext, code: Stac
             contextualConstructor(src, bg, bg.nb[nd], cx.ret_ty)
             emitExpr(src, bg, cx, code, bg.nb[nd])
             emitImplicit(src,bg,cx,code,cx.ret_ty,exprStart(bg,bg.nb[nd]))
+            if !bg.emittingClosure && cx.ret_ty == unresolvedType() {
+                bg.inferredReturns.push(bg.emittingFunction)
+                bg.inferredReturns.push(cx.expr_ty)
+            }
             if bg.emittingClosure && cx.ret_ty == 0 { cx.ret_ty = cx.expr_ty }
             if checkReturnType(src, bg, cx, nd, cx.expr_ty) != 0 { return }
         } else {
@@ -849,6 +867,7 @@ func emitStmtAt(src: int32[], bg: CompilerState, cx: CompilerContext, code: Stac
     if k == 25 {
         let start = stackPosition(code)
         scopeLoopEnter(bg, cx, start, 1)
+        emitCancellationPoint(src, bg, cx, code)
         emitExpr(src, bg, cx, code, bg.nb[nd])
         if checkBoolCondition(src, bg, cx, bg.nb[nd], cx.expr_ty) != 0 { return }
         let jexit = emitJump(code, 31)
@@ -1096,6 +1115,7 @@ func emitFunc(src: int32[], bg: CompilerState, cx: CompilerContext, fi: int32): 
     cx.water = 0
     cx.loc_base = bg.loc_slot.len()
     cx.expr_ty = 0
+    bg.emittingFunction = fi
     bg.currentTask = -1
     if bg.fn_pulsar[fi] != 0 { bg.currentTask = fi }
     cx.ret_ty = irActiveType(bg, bg.fn_return_ty[fi])

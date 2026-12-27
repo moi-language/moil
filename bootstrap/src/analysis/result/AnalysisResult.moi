@@ -620,7 +620,7 @@ public class AnalysisResult {
         if code == 1003 { return "reserved legacy word. Use pulsar, join(), None() or var" }
         if code == 4023 { return "member is private to its declaring type" }
         if code == 5004 { return "direct native runtime access bypasses memory isolation" }
-        if code == 5003 { return "cannot prove pulsar capture is isolated" }
+        if code == 5003 { return "cannot prove Pulsar transfer is isolated" }
         if code == 5001 { return "use of a moved value" }
         if code == 5002 { return "cannot move a field or array element" }
         return "compiler analysis error"

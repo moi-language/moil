@@ -63,7 +63,24 @@ class Ownership {
         }
     }
 
+    private static method arrayTag(): int { return 4 }
+    private static method objectTag(): int { return 5 }
+    private static method stringTag(): int { return 3 }
+
     public static method taskCopy(source: int, target: int, count: int): void {
+        // Scalars and strings do not participate in the mutable alias graph.
+        let arrayType = Ownership.arrayTag()
+        let objectType = Ownership.objectTag()
+        var index = 0
+        while index < count {
+            let tag = Primitive.load(source + 16 * index + 8)
+            if tag == arrayType || tag == objectType { break }
+            index = index + 1
+        }
+        if index == count {
+            Ownership.copySlots(source, target, count, 0)
+            return
+        }
         let memo = Container.newArray(4)
         Ownership.copySlots(source, target, count, memo)
         Container.freeArray(memo)
@@ -73,7 +90,7 @@ class Ownership {
     // maximum so retain cannot wrap into the negative constant sentinel.
     private static method maxOwnerCount(): int { return 2147483647 }
 
-    private static method isHeapTag(tag: int): bool {
+    public static method isHeapTag(tag: int): bool {
         return tag >= 3 && tag <= 5
     }
 
@@ -103,23 +120,12 @@ class Ownership {
     // frees the blocks. The backend's inline release calls this directly.
     public static method destroy(tag: int, payload: int): void {
         if tag == 4 {
-            let length = Container.arrayLength(payload)
-            var index = 0
-            while index < length {
-                let slot = Container.slot(payload, index)
-                Ownership.release(Primitive.load(slot + 8), Primitive.load(slot))
-                index = index + 1
-            }
-            Heap.free(Primitive.load(payload + 16))
+            let elements = Primitive.load(payload + 16)
+            Ownership.releaseSlots(elements, Container.arrayLength(payload))
+            Heap.free(elements)
         }
         if tag == 5 {
-            let count = Container.fieldCount(payload)
-            var index = 0
-            while index < count {
-                let slot = Container.fieldSlot(payload, index)
-                Ownership.release(Primitive.load(slot + 8), Primitive.load(slot))
-                index = index + 1
-            }
+            Ownership.releaseSlots(payload + 16, Container.fieldCount(payload))
         }
         Heap.free(payload)
     }
@@ -127,10 +133,15 @@ class Ownership {
     // Releases count consecutive slots (payload, tag) starting at address;
     // the backend calls it for the locals of a returning function.
     public static method releaseSlots(address: int, count: int): void {
-        var index = 0
-        while index < count {
-            Ownership.release(Primitive.load(address + 16 * index + 8), Primitive.load(address + 16 * index))
-            index = index + 1
+        var slot = address
+        let end = address + 16 * count
+        let firstHeapTag = Ownership.stringTag()
+        while slot < end {
+            // Scalars cannot own children. Avoid a call and payload load
+            // per byte, while still checking each tag in mixed arrays.
+            let tag = Primitive.load(slot + 8)
+            if tag >= firstHeapTag { Ownership.release(tag, Primitive.load(slot)) }
+            slot = slot + 16
         }
     }
 

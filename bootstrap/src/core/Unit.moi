@@ -529,6 +529,8 @@ struct CompilerState {
     public var closures: CallableBody[]
     // Closed task types and their source spans, checked after closure emission.
     public var taskProofs: int32[]
+    public var emittingFunction: int32
+    public var inferredReturns: int32[]
     public var hasFlowTasks: bool
     public var emittingClosure: bool
     public var irInstances: TypedIrInstance[]

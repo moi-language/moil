@@ -119,7 +119,8 @@ class LinuxX64 {
             code = code + load(out,p[1],"%rax")
             var instruction = "movq %rax, (%rsi)\n"
             if same(raw(p[0]), [115, 116, 114, 98]) { instruction = "movb %al, (%rsi)\n" }
-            if same(raw(p[0]), [115, 116, 108, 114]) { instruction = "movl %eax, (%rsi)\n" }
+            let source = raw(p[1])
+            if same(raw(p[0]), [115, 116, 108, 114]) && source[0] == 119 { instruction = "movl %eax, (%rsi)\n" }
             code = code + instruction
             if pair { code = code + load(out,p[2],"%rax") + "movq %rax, 8(%rsi)\n" }
         }
@@ -141,6 +142,7 @@ class LinuxX64 {
             24 -> 33,
             25 -> 72,
             32 -> 73,
+            35 -> 263,
             38 -> 264,
             56 -> 257,
             57 -> 3,
@@ -148,11 +150,13 @@ class LinuxX64 {
             61 -> 217,
             63 -> 0,
             64 -> 1,
+            73 -> 271, // ppoll
             79 -> 262,
             93 -> 60,
             94 -> 231,
             98 -> 202,
             113 -> 228, // clock_gettime
+            123 -> 204, // sched_getaffinity
             215 -> 11,
             220 -> 56,
             221 -> 59,

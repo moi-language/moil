@@ -1,0 +1,118 @@
+package example
+import moilang.library.concurrency.pulsar.Pulsar
+import moilang.library.concurrency.pulsar.PulsarGroup
+import moilang.library.concurrency.channel.Channel
+import moilang.library.concurrency.channel.Sender
+import moilang.library.concurrency.channel.Receiver
+import moilang.library.concurrency.sync.Mutex
+import moilang.library.runtime.process.ProcessArguments
+import moilang.library.runtime.files.Files
+
+func countOf(value: string): int {
+    let digits = textBytes(value)
+    var count = 0
+    var i = 0
+    while i < digits.len() {
+        if digits[i] < 48 || digits[i] > 57 { return 0 }
+        count = count * 10 + digits[i] - 48
+        if count > 100000 { return 0 }
+        i = i + 1
+    }
+    return count
+}
+
+func work(index: int): int {
+    var value = index
+    var i = 0
+    while i < 100 {
+        value = (value * 31 + i) % 65521
+        i = i + 1
+    }
+    return value
+}
+
+pulsar func create(index: int): int { return index }
+pulsar func compute(index: int): int { return work(index) }
+
+pulsar func mixed(index: int, path: string): int {
+    if Files.readText(path) != "pulsar" { return -1 }
+    return work(index)
+}
+
+pulsar func increment(index: int, shared: Mutex<int>): int {
+    let guard = shared.lock()
+    if guard.set(guard.get() + 1) == false { return -1 }
+    guard.release()
+    return index
+}
+
+// Signal entry before parking. A closed gate must wake every reader.
+pulsar func park(index: int, entered: Sender<int>, gate: Receiver<int>): int {
+    if entered.send(index) == false { return -1 }
+    if gate.receive().isSuccess() { return -1 }
+    return index
+}
+
+// A popped slot must be invisible to byte exports and overwritten on reuse.
+func verifyStorage(): int {
+    var bytes: int[] = [65,66,67]
+    if bytes.pop() != 67 || bytesText(bytes) != "AB" { return 7 }
+    bytes.push(68)
+    if bytesText(bytes) != "ABD" { return 8 }
+    var messages: string[] = ["a","b"]
+    if messages.pop() != "b" || messages.pop() != "a" { return 9 }
+    messages.push("c")
+    if messages.len() != 1 || messages[0] != "c" { return 10 }
+    return 0
+}
+
+func main(): int {
+    let mode = ProcessArguments.at(0)
+    if mode == "storage" { return verifyStorage() }
+    let count = countOf(ProcessArguments.at(1))
+    let path = ProcessArguments.at(2)
+    if count == 0 { return 2 }
+    let group = PulsarGroup<int>()
+    let shared = Mutex<int>(0)
+    let entered = Channel<int>(count)
+    let signal = entered.sender()
+    let arrivals = entered.receiver()
+    let gate = Channel<int>(0)
+    let hold = gate.sender()
+    let wait = gate.receiver()
+    var i = 0
+    while i < count {
+        if mode == "create" { group.add(create(i)) }
+        else if mode == "park" { group.add(park(i,signal,wait)) }
+        else if mode == "cpu" { group.add(compute(i)) }
+        else if mode == "mixed" { group.add(mixed(i,path)) }
+        else if mode == "mutex" { group.add(increment(i,shared)) }
+        else { return 2 }
+        i = i + 1
+    }
+    signal.release()
+    if mode == "park" {
+        i = 0
+        while i < count {
+            if arrivals.receive().valueOr(-1) < 0 { return 3 }
+            i = i + 1
+        }
+        gate.close()
+    }
+    hold.release()
+    let results = group.joinAll()
+    if results.len() != count || group.pendingCount() != 0 { return 4 }
+    i = 0
+    while i < count {
+        var expected = i
+        if mode == "cpu" || mode == "mixed" { expected = work(i) }
+        if results[i].valueOr(-1) != expected { return 5 }
+        i = i + 1
+    }
+    if mode == "mutex" {
+        let guard = shared.lock()
+        if guard.get() != count { return 6 }
+        guard.release()
+    }
+    return 0
+}

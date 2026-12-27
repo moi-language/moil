@@ -4,11 +4,31 @@ package mois.runtime
 // drains stdout while a separate writer feeds stdin. A broken pipe therefore
 // terminates at most the writer, even when the child exits before reading.
 class HostCapture {
+    // Serialize pipe creation through closing the parent's write ends. No
+    // mutex is held across collection, child execution or an assisted wait.
+    public static method forkLock(): int {
+        if PulsarScheduler.platform(11, 0, 0) != 1 { return 0 }
+        let slot = Primitive.load(Primitive.state() + 240)
+        if slot == 0 { return 0 }
+        let pool = Primitive.load(slot)
+        PulsarScheduler.platform(1, pool, 0)
+        return pool
+    }
+
+    public static method forkUnlock(pool: int): void {
+        if pool != 0 { PulsarScheduler.platform(2, pool, 0) }
+    }
+
+    public static method childExit(code: int): void {
+        System.registry(31, code, 0, 0)
+        System.exit(code)
+    }
+
     private static method waitStatus(child: int, scratch: int): int {
         if child <= 0 { return -1 }
         Primitive.store(scratch, 0)
-        var waited = System.registry(7, child, scratch, 0)
-        while waited == -4 { waited = System.registry(7, child, scratch, 0) }
+        var waited = BlockingIo.call(7, child, scratch, 0)
+        while waited == -4 { waited = BlockingIo.call(7, child, scratch, 0) }
         let status = Primitive.load(scratch)
         if waited != child || (status & 127) != 0 { return -1 }
         return (status >> 8) & 255
@@ -17,14 +37,24 @@ class HostCapture {
     private static method collect(descriptor: int): int {
         // Leave space for a trailing result byte. A full buffer is overflow.
         let limit = 2097408
-        let result = Text.create(limit)
+        var capacity = 8168
+        var result = Text.create(capacity)
         var length = 0
         while length < limit {
-            let count = System.read(descriptor, result + 8 + length, limit - length)
+            if length == capacity {
+                capacity = capacity * 2 + 24
+                if capacity > limit { capacity = limit }
+                let grown = Text.create(capacity)
+                Heap.copyBytes(grown + 8, result + 8, length)
+                Heap.free(result)
+                result = grown
+            }
+            let count = BlockingIo.call(BlockingIo.readOperation(), descriptor, result + 8 + length, capacity - length)
             if count == 0 {
                 Primitive.store(result, length)
                 return result
             }
+            if count == -4 { continue }
             if count < 0 { break }
             length = length + count
         }
@@ -33,13 +63,14 @@ class HostCapture {
     }
 
     // Own both pipes. Return an owned text on success or zero on failure.
-    private static method exchange(args: int, data: int, size: int, pipes: int, exitSlot: int): int {
+    private static method exchange(args: int, data: int, size: int, pipes: int, exitSlot: int, pool: int): int {
         let input = Primitive.load(pipes)
         let reader = input & ((1 << 32) - 1)
         let writer = input >> 32
         if System.registry(3, pipes + 8, 0, 0) != 0 {
             System.close(reader)
             System.close(writer)
+            HostCapture.forkUnlock(pool)
             return 0
         }
         let output = Primitive.load(pipes + 8)
@@ -50,15 +81,15 @@ class HostCapture {
             System.close(writer)
             System.close(response)
             if reader != 0 {
-                if System.registry(5, reader, 0, 0) < 0 { System.exit(127) }
+                if System.registry(5, reader, 0, 0) < 0 { HostCapture.childExit(127) }
                 System.close(reader)
             }
             if sender != 1 {
-                if System.registry(5, sender, 1, 0) < 0 { System.exit(127) }
+                if System.registry(5, sender, 1, 0) < 0 { HostCapture.childExit(127) }
                 System.close(sender)
             }
             System.registry(6, Primitive.load(args), args, Primitive.load(Primitive.state() + 16))
-            System.exit(127)
+            HostCapture.childExit(127)
         }
         System.close(reader)
         System.close(sender)
@@ -67,11 +98,12 @@ class HostCapture {
             feeder = System.registry(4, 0, 0, 0)
             if feeder == 0 {
                 System.close(response)
-                if Runtime.output(writer, data, size) == false { System.exit(1) }
-                System.exit(0)
+                if Runtime.output(writer, data, size) == false { HostCapture.childExit(1) }
+                HostCapture.childExit(0)
             }
         }
         System.close(writer)
+        HostCapture.forkUnlock(pool)
         var answer = 0
         if child > 0 { answer = HostCapture.collect(response) }
         System.close(response)
@@ -90,9 +122,10 @@ class HostCapture {
     private static method invokeChecked(args: int, data: int, size: int, exitSlot: int): int {
         let pipes = Heap.allocate(16)
         var result = 0
+        let pool = HostCapture.forkLock()
         if System.registry(3, pipes, 0, 0) == 0 {
-            result = HostCapture.exchange(args, data, size, pipes, exitSlot)
-        }
+            result = HostCapture.exchange(args, data, size, pipes, exitSlot, pool)
+        } else { HostCapture.forkUnlock(pool) }
         Heap.free(pipes)
         return result
     }

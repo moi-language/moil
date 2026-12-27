@@ -52,6 +52,7 @@ bootstrap/src/backend/native/NativeToolchain.moi|root|native
 bootstrap/src/backend/native/NativeValueEmitter.moi|root|native
 bootstrap/src/backend/native/NativeInstructionEmitter.moi|root|native
 bootstrap/src/backend/NativeTargetResolver.moi|root|native
+bootstrap/src/backend/native/NativePulsar.moi|root|native
 bootstrap/src/backend/native/NativeBoundary.moi|root|native
 bootstrap/src/backend/native/LinuxX64.moi|root|native
 bootstrap/src/backend/native/NativeBackend.moi|root|native

@@ -1,5 +1,7 @@
 package mois.compiler.codegen
 import mois.compiler.core
+import mois.compiler.core.recordAnalysisError
+import mois.compiler.core.clearAnalysisError
 import mois.compiler.core.incompleteMatchPhase
 import mois.compiler.core.duplicatePatternPhase
 import mois.compiler.core.matchTypePhase
@@ -876,6 +878,10 @@ func checkReturnType(src: int32[], bg: CompilerState, cx: CompilerContext, nd: i
 // snapshot protocol. Walk instantiated types once, including recursive
 // fields and every possible implementation of a dynamic receiver.
 func taskSnapshotSafe(src: int32[], bg: CompilerState, ty: int32): bool {
+    return taskTransferSafe(src, bg, ty, false)
+}
+
+func taskTransferSafe(src: int32[], bg: CompilerState, ty: int32, nativeScope: bool): bool {
     var types: int32[] = [ty]
     var index = 0
     // Polymorphic recursion can expand to infinitely many distinct types.
@@ -908,6 +914,9 @@ func taskSnapshotSafe(src: int32[], bg: CompilerState, ty: int32): bool {
             } else if current > 0 {
                 let owner = genericTypeBase(bg, current)
                 if owner < 0 || owner >= bg.st_kind.len() { return false }
+                // Native handles are capabilities scoped to their parent.
+                let nominal = owner + 1
+                if nativeScope && nominal == bg.pulsarType { return false }
                 let kind = bg.st_kind[owner]
                 let endpoint = containsValue(bg.hostModules, scopeModuleAt(bg, bg.st_ns[owner])) &&
                     (reflectionWord(src, bg.st_ns[owner], bg.st_nl[owner], "Sender") ||
@@ -938,6 +947,21 @@ func taskSnapshotSafe(src: int32[], bg: CompilerState, ty: int32): bool {
                         }
                         field = field + 1
                     }
+                    // Payloads live outside the field table. Apply the same
+                    // transfer rules to variants on every executor.
+                    if containsValue(bg.dataEnums, owner) {
+                        var variant = 0
+                        while variant < bg.va_en.len() {
+                            if bg.va_en[variant] == owner {
+                                var payload = bg.variantOffsets[variant]
+                                while payload < bg.variantOffsets[variant + 1] {
+                                    types.push(substituteGenericType(bg, owner, bg.variantTypes[payload], current))
+                                    payload = payload + 1
+                                }
+                            }
+                            variant = variant + 1
+                        }
+                    }
                 }
             } else if integerWidth(current) == 0 && current != -2 && current != -3 && current != -4 {
                 return false
@@ -958,11 +982,29 @@ func checkTaskCapture(src: int32[], bg: CompilerState, cx: CompilerContext, ty: 
 func validateTaskProofs(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     var i = 0
     while i < bg.taskProofs.len() && cx.failed == 0 {
-        if taskSnapshotSafe(src, bg, bg.taskProofs[i]) == false {
+        let nativeScope = cx.user_end < src.len()
+        var width = bg.taskProofs[i + 2]
+        var safe = true
+        if width < 0 {
+            // No value returns means there is nothing to transfer. For an
+            // inferred result, prove every return, including forward calls.
+            let fn = -1 - width
+            width = 1
+            var result = 0
+            while result < bg.inferredReturns.len() && safe {
+                if bg.inferredReturns[result] == fn {
+                    safe = taskTransferSafe(src, bg, bg.inferredReturns[result + 1], nativeScope)
+                }
+                result = result + 2
+            }
+        } else { safe = taskTransferSafe(src, bg, bg.taskProofs[i], nativeScope) }
+        if !safe {
             let start = bg.taskProofs[i + 1]
             typeFail(src, cx, 35, start)
-            cx.error_end = start + bg.taskProofs[i + 2]
-            return
+            cx.error_end = start + width
+            if cx.analysisMode == 0 { return }
+            recordAnalysisError(cx)
+            clearAnalysisError(cx)
         }
         i = i + 3
     }

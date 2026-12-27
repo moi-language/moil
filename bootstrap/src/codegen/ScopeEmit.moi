@@ -43,6 +43,7 @@ import mois.compiler.core.isCallableTypeCode
 import mois.compiler.core.isWord
 import mois.compiler.core.scopeModuleAt
 import mois.compiler.core.sourceWord
+import mois.compiler.core.unresolvedType
 import mois.compiler.core.spanEq
 import mois.compiler.core.substituteGenericType
 import mois.compiler.core.tokenStart
@@ -181,6 +182,18 @@ func scopeEmitVariant(src: int32[], bg: CompilerState, code: StackPlan, s: int32
     stackArg(code, 0)
 }
 
+func schedulerEntry(src: int32[], bg: CompilerState, cx: CompilerContext, name: string): int32 {
+    if cx.user_end >= src.len() { return -1 }
+    var index = bg.fn_ns.len() - 1
+    while index >= 0 {
+        let owner = bg.fn_own[index]
+        if bg.fn_ns[index] >= cx.user_end && owner >= 0 && sourceWord(src,bg.st_ns[owner],bg.st_nl[owner],"PulsarScheduler") &&
+           sourceWord(src,bg.fn_ns[index],bg.fn_nl[index],name) { return index }
+        index = index - 1
+    }
+    return -1
+}
+
 func emitTaskHandle(bg: CompilerState, code: StackPlan): void {
     if bg.pulsarType == 0 { stackOp(code, 5); return }
     stackOp(code, 57)
@@ -204,10 +217,32 @@ func scopeCallOp(bg: CompilerState, code: StackPlan, fn: int32, argc: int32, lau
     stackArg(code, argc)
 }
 
+func hasTaskHandles(bg: CompilerState): bool { return bg.pulsarType != unresolvedType() }
+
+// A native join snapshots the result back into the caller's arena. Record
+// the concrete payload at the launch site, after both substitutions.
+func checkTaskResult(bg: CompilerState, fn: int32, receiver: int32, types: int32, start: int32): void {
+    // Detached calls must satisfy the same isolation contract.
+    var payload = bg.fn_return_ty[fn]
+    // A negative width identifies a declaration without a result annotation.
+    // Its return expressions may be emitted after this launch.
+    if payload == unresolvedType() && bg.fn_body[fn] >= 0 {
+        bg.taskProofs.push(payload)
+        bg.taskProofs.push(start)
+        bg.taskProofs.push(-1 - fn)
+        return
+    }
+    if bg.fn_own[fn] >= 0 { payload = substituteGenericType(bg, bg.fn_own[fn], payload, receiver) }
+    bg.taskProofs.push(substituteGenericType(bg, 0 - fn - 1, payload, types))
+    bg.taskProofs.push(start)
+    bg.taskProofs.push(1)
+}
+
 func specializedCall(bg: CompilerState, cx: CompilerContext, code: StackPlan, fn: int32, argc: int32, launch: int32, receiver: int32, types: int32, start: int32): void {
     let target = irInstanceTarget(bg, cx, fn, receiver, types, start)
     if launch != 0 || bg.fn_pulsar[fn] != 0 {
         // A specialized worker has an instance id outside the declaration table.
+        checkTaskResult(bg, fn, receiver, types, start)
         scopeCallOp(bg, code, target, argc, 1)
         return
     }
@@ -560,7 +595,10 @@ func emitInstanceMethod(src: int32[], bg: CompilerState, cx: CompilerContext, co
         if launch != 0 || bg.fn_pulsar[m] != 0 { stackOp(code, 60) } else { stackOp(code, 59) }
         stackArg(code, internSpan(src, ns, nl, bg))
         stackArg(code, bg.fn_ar[m])
-        if launch != 0 || bg.fn_pulsar[m] != 0 { emitTaskHandle(bg, code) }
+        if launch != 0 || bg.fn_pulsar[m] != 0 {
+            checkTaskResult(bg, m, ty, methodInstance, parenStart)
+            emitTaskHandle(bg, code)
+        }
         let result = substituteGenericType(bg, st, callResultType(bg, m), ty)
         cx.expr_ty = substituteGenericType(bg, 0 - m - 1, result, methodInstance)
         return 1
@@ -820,11 +858,11 @@ func scopeEmitCall(src: int32[], bg: CompilerState, cx: CompilerContext, code: S
             if arityMismatch(src, bg, cx, m, consCount(bg, args) + 1, 1, ns) != 0 { return 1 }
             stackOp(code, 8)
             stackArg(code, cx.receiverSlot)
+            let selfType = localTypeOf(bg, cx, cx.receiverSlot)
             if launch != 0 || bg.fn_pulsar[m] != 0 {
-                checkTaskCapture(src, bg, cx, cx.owner + 1, ns, nl)
+                checkTaskCapture(src, bg, cx, selfType, ns, nl)
                 if cx.failed != 0 { return 1 }
             }
-            let selfType = localTypeOf(bg, cx, cx.receiverSlot)
             let types = emitArgsCheckedForInstance(src, bg, cx, code, args, m, parenStart, selfType, launch, 0, nd)
             if cx.failed != 0 { return 1 }
             specializedCall(bg, cx, code, m, bg.fn_ar[m], launch, selfType, types, parenStart)

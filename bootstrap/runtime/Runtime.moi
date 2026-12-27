@@ -7,9 +7,18 @@ class Runtime {
     // Writes length bytes from address to the descriptor, retrying partial
     // writes.
     public static method output(descriptor: int, address: int, length: int): bool {
+        return Runtime.writeAll(descriptor, address, length, false)
+    }
+
+    // The display lock and the fork-to-exec interval cannot run other jobs.
+    // Only independent writes with a pinned source opt into assistance.
+    public static method writeAll(descriptor: int, address: int, length: int, assist: bool): bool {
         var written = 0
         while written < length {
-            let count = System.write(descriptor, address + written, length - written)
+            var count = 0
+            if assist { count = BlockingIo.call(BlockingIo.writeOperation(), descriptor, address + written, length - written) }
+            else { count = System.write(descriptor, address + written, length - written) }
+            if count == -4 { continue }
             if count <= 0 { return false }
             written = written + count
         }

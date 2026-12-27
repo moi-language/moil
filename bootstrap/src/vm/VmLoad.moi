@@ -125,7 +125,7 @@ public func runImage(data: int32[], argumentBase: int32): int32 {
 public func runImageWithSession(data: int32[], argumentBase: int32, session: VmTestSession): int32 {
     var vm = VmState {
         session: session,
-        fibers: [], shared: [], failedChildren: [], leases: [], leaseTypes: [], current: 0, progressed: false, paused: 0, active: 0, lastTask: 0,
+        fibers: [], shared: [], failedChildren: [], leases: [], leaseHeads: [], leaseTypes: [], current: 0, progressed: false, paused: 0, active: 0, lastTask: 0,
         data: data, functionFirst: [], functionLength: [], instructionOpcode: [], instructionOperand: [], instructionSecondOperand: [], functionArity: [], functionLocals: [], functionName: [], functionOrder: [],
         poolHandles: [], strings: [], stringSpans: [], stringBytes: [], stack: [], frames: [], arrays: [],
         resumeFunction: 0, resumeBase: 0, resumeFloor: 0, resumeInstruction: 0,

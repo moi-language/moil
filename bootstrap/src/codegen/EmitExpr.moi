@@ -1,5 +1,6 @@
 package mois.compiler.codegen
 import mois.compiler.core
+import mois.compiler.core.stringCode
 import mois.compiler.core.unresolvedType
 import mois.compiler.core.invalidIndexPhase
 import mois.compiler.core.float64Code
@@ -133,6 +134,8 @@ func emitCollectionMethod(src: int32[], bg: CompilerState, cx: CompilerContext, 
     }
     fail(cx)
 }
+
+func hostConversionOpcode(): int32 { return 57 }
 
 func emitCall(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, call: int32): void {
     let callee = bg.nb[call]
@@ -345,7 +348,12 @@ func emitCall(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackP
                 typeFail(src, cx, 59, ns)
                 return
             }
-            if id != 34 && id != 35 && cx.user_end < src.len() { typeFail(src, cx, 60, ns); return }
+            if id != 34 && id != 35 && cx.user_end < src.len() {
+                // Only enable task handles against the matching appended
+                // runtime. Shared objects still require their own ABI.
+                let available = ((id >= 24 && id <= 29) || id == 37) && schedulerEntry(src, bg, cx, "handle") >= 0
+                if !available { typeFail(src, cx, 60, ns); return }
+            }
             emitForward(src, bg, cx, code, args, 0)
             stackOp(code, 57)
             stackArg(code, id)
@@ -369,9 +377,32 @@ func emitCall(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackP
     if ck == 4 && hostBuiltinId(src, ns, nl) != 0 && findFunc(src, bg, ns, nl) < 0 {
         if consCount(bg, args) != 1 { fail(cx); return }
         let conversion = hostBuiltinId(src, ns, nl)
-        emitExpr(src, bg, cx, code, consFirst(bg, args))
+        let argument = consFirst(bg, args)
+        // Immutable strings are length-delimited. A direct round trip
+        // through a fresh, unobserved byte array is the identity. Keep
+        // normal analysis, resolution of shadowed names and runtime traps.
+        var folded = false
+        if conversion == 11 && cx.analysisMode == 0 && argument >= 0 &&
+           bg.nk[argument] == syntaxKindId(SyntaxKind.Call) {
+            let inner = bg.nb[argument]
+            if inner >= 0 && bg.nk[inner] == syntaxKindId(SyntaxKind.Name) &&
+               consCount(bg, bg.nc[argument]) == 1 {
+                let start = bg.na[inner]
+                let length = bg.nb[inner]
+                if hostBuiltinId(src, start, length) == 10 && findFunc(src, bg, start, length) < 0 &&
+                   findLocal(src, bg, cx, start, length) < 0 {
+                    emitExpr(src, bg, cx, code, consFirst(bg, bg.nc[argument]))
+                    if cx.failed != 0 || cx.expr_ty == stringCode() { return }
+                    stackOp(code, hostConversionOpcode())
+                    stackArg(code, 10)
+                    stackArg(code, 1)
+                    folded = true
+                }
+            }
+        }
+        if folded == false { emitExpr(src, bg, cx, code, argument) }
         if conversion >= 14 && cx.expr_ty != -3 { fail(cx); return }
-        stackOp(code, 57)
+        stackOp(code, hostConversionOpcode())
         stackArg(code, conversion)
         stackArg(code, 1)
         // Checked host operations return a payload and a trailing status.
