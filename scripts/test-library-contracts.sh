@@ -76,7 +76,8 @@ for name in ${selected:-$projects}; do
     fi
     if "$native"; then
         "$cli" build "$dir/$entry" --native -o "$dir/program"
-        MOIS_MEMORY_REPORT=1 run_consumer "$dir/program" > "$dir/native.out" 2> "$dir/report" || {
+        # Darwin sh retains assignments on shell functions. Keep the report out of later panic comparisons.
+        (MOIS_MEMORY_REPORT=1 run_consumer "$dir/program") > "$dir/native.out" 2> "$dir/report" || {
             cat "$dir/report" "$dir/native.out"; exit 1
         }
         cmp "$dir/vm.out" "$dir/native.out"
