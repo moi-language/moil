@@ -102,7 +102,10 @@ def candidateAssets(env, root=Path('.')):
             raise ValueError(f'Missing or empty asset: {archive.name}')
         with archive.open('rb') as stream:
             digest = hashlib.file_digest(stream, 'sha256').hexdigest()
-        if checksum.read_text().split() not in ([digest, archive.name], [digest, 'dist/' + archive.name]):
+        # WiX packaging emits uppercase hex and MSYS sha256sum marks binary files with '*'.
+        fields = checksum.read_text().split()
+        if (len(fields) != 2 or fields[0].lower() != digest or
+                fields[1].removeprefix('*') not in (archive.name, 'dist/' + archive.name)):
             raise ValueError(f'Invalid checksum for {archive.name}')
         if archive.name == f'moil-{version}-linux-x86_64.tar.gz' and digest != expected:
             raise ValueError('Published CLI differs from the one tested by consumers')
