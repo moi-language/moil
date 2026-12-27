@@ -21,6 +21,23 @@ and handles reviewed publication.
 See [Using mpkg with Moil](docs/package-registry.md) for workspace commands,
 the preview registry, dependency lock and offline builds.
 
+## Build from the project root
+
+With a compiler built from this revision, run `moil build` in the Moil
+checkout to compile `bootstrap/src/app/Main.moi` and its imports into
+`moil.mlbc`. This uses the same source graph and ordering as `--self-build`.
+Run `moil moil.mlbc run --version` to exercise the bytecode compiler.
+For the first native compiler, use `make bootstrap-build` with the pinned
+bootstrap toolchain. Older releases can require an explicit entry.
+
+In an application, `moil build` uses `Main.moi` under the configured
+`source.dir`, which defaults to the current directory. It writes
+`Main.mlbc` next to the source. Supply an explicit entry to select another
+file or pass build options.
+
+To use the public analysis classes from another project, run `make analysis-library`
+and follow the [analysis library example](docs/architecture/project-source-units.md#use-the-analysis-library).
+
 ## Inspect the CLI
 
 These commands work outside a project with a compiler built from this revision.

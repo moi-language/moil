@@ -47,6 +47,7 @@ class CliHelp {
     public method topic(name: int32[], text: ProjectText): int32 {
         if text.same(name,textBytes("build")) {
             Console.printline("usage: moil build <entry> [--root-package <name>] [-o <path>]")
+            Console.printline("  With no arguments, build Main.moi under source.dir or produce moil.mlbc in the compiler checkout.")
             Console.printline("  Default: write .mlbc bytecode beside the entry.")
             Console.printline("  --native             Link an executable with the installed native driver.")
             Console.printline("  --emit-asm <triple>  Write assembly. See moil --list-targets. Requires -o.")

@@ -4,7 +4,7 @@ import mois.compiler.core.emptyArray
 
 // Source-local name graph. Targets use the declaration symbol index for a
 // global, or globalCount + local index for a local or parameter.
-class AnalysisNames {
+public class AnalysisNames {
     public var sourceBytes: int32[]
     public var scopeStarts: int32[]
     public var scopeEnds: int32[]

@@ -1145,3 +1145,10 @@ library-all: library-architecture library-contracts
 	MOIL_LIBRARY_ROOT="$(abspath $(LIBRARY_ROOT))" MOIL_COLLECTIONS_ROOT="$(abspath $(LIBRARY_ROOT))/collections" MOIL_FLOW_ROOT="$(abspath $(LIBRARY_ROOT))/flow" \
 	MOIL_REFLECTION_ROOT="$(abspath $(LIBRARY_ROOT))/reflection" MOIL_MEMORY_ROOT="$(abspath $(LIBRARY_ROOT))/memory" \
 	python3 scripts/test-reflection-flow.py "$(LIBRARY_CLI)" $(LIBRARY_NATIVE)
+
+.PHONY: analysis-library test-analysis-library
+analysis-library:
+	sh scripts/stage-analysis-library.sh "$(BUILD_DIR)/analysis-library"
+
+test-analysis-library: analysis-library
+	sh scripts/test-analysis-library.sh "$(MOIL)" "$(abspath $(BUILD_DIR)/analysis-library)"

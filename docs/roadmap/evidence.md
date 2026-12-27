@@ -2618,3 +2618,26 @@ status and stdout under QEMU. This checks the fixture path, not native
 hardware. The Windows bootstrap still passed the accented CLI argument
 as single-byte characters, as did the previous Windows SDK. The Linux
 SDK passed the UTF-8 argument test.
+
+## Default builds and class visibility · #28 and #90
+
+Darwin ARM64, working tree based on `9912c1d`. The pinned bootstrap
+toolchain built the native compiler with `make bootstrap-build`.
+From the repository root, the new compiler's `moil build` produced
+the same bytes as `--self-build` and the staged seed's default build.
+The SHA-256 of the three images was
+`ed5d967513e74cfcbe89899781baf2cbb281487c9bf8a79f5415e8c9f06bd012`.
+The new image reported its version and compiled the Hello fixture, which
+printed `mois bootstrap ok`.
+
+The portable project gate, required imports, self imports, host API tests,
+analysis identity and architecture checks passed. The required-imports
+test compares identical class declarations under two package roots and
+checks the application default entry against an explicit file build.
+`make test-analysis-library` passed with the freshly built compiler. An
+external project called the analyzer and the index contained the five
+public classes. The raw bootstrap tree includes dependencies on the
+bootstrap host. The consumer test uses the packaged analysis sources.
+
+These checks cover the local host. They do not qualify other targets or
+a full release build.

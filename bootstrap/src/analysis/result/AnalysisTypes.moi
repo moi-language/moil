@@ -22,7 +22,7 @@ func analysisIntegerType(value: TypedIrInteger): int32 { return value.ty }
 
 // Declared and emission-inferred types, copied from the build's compiler state.
 // Type codes are snapshot-local; typeTextBytes gives a stable UTF-8 spelling.
-class AnalysisTypes {
+public class AnalysisTypes {
     public var sourceBytes: int32[]
     public var structureStarts: int32[]
     public var structureLengths: int32[]

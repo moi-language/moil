@@ -33,7 +33,7 @@ func snapshotTypeText(graph: AnalysisTypes, id: int32): int32[] { return graph.t
 
 // Versioned, data-only result returned by the public frontend analysis API.
 // Token kinds follow CompilerState's documented token table in Unit.moi.
-class AnalysisResult {
+public class AnalysisResult {
     public var status: int32
     public var maxDiagnostics: int32
     public var tokenKinds: int32[]
@@ -456,7 +456,6 @@ class AnalysisResult {
 
         if cx.error_phase == 41 { code = 4025 }
         if cx.error_phase == 43 { code = 4027 }
-        if cx.error_phase == 44 { code = 4028 }
         if cx.error_phase == genericPhase(GenericDiagnostic.WrongArity) { code = 4030 }
         if cx.error_phase == genericPhase(GenericDiagnostic.CannotInfer) { code = 4031 }
         if cx.error_phase == 48 { code = 4032 }
@@ -563,7 +562,6 @@ class AnalysisResult {
         if code == 4034 { return "Invalid Reflection query. Import moilang.library.reflection.Reflection and check types and arguments" }
         if code == 4035 { return "Runtime field lookup requires @Reflect on the type" }
         if code == 4033 { return "builtin imports are no longer supported. Use moilang.library.* instead" }
-        if code == 4028 { return "mois.compiler is internal; use a public moilang.library package" }
         if code == 4027 { return "unknown type, check its declaration or import" }
         if code == 1001 { return "lexical error" }
         if code == 2001 { return "parse error" }

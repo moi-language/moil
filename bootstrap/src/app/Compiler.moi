@@ -47,6 +47,7 @@ func printUsage(): void {
     Console.printline("  build options --opt debug|balanced|speed|size --codegen-report --macro-report --emit-generated")
     Console.printline("  run <entry> [--root-package <name>] [args...]")
     Console.printline("      Compile and run in the VM. Remaining arguments go to the program.")
+    Console.printline("  build                        Build Main.moi or the compiler in its source tree.")
     Console.printline("  build <entry> [--root-package <name>] [-o <path>]")
     Console.printline("      Write bytecode (.mlbc) beside the entry unless -o is given.")
     Console.printline("  build <entry> --wasm -o <module.wasm>  (standalone scalar preview)")
