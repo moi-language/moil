@@ -437,6 +437,11 @@ class CompilerScope {
     public var optimization: int32
     public var reporting: int32
 
+    // Dictionary records contain source spans on export and module bindings on import.
+    public var monBodies: int32[] = emptyArray<int32>()
+    public var monImages: int32[] = emptyArray<int32>()
+    public var monBindings: int32[] = emptyArray<int32>()
+
     public method store(value: int32[]): int32 {
         let start = bytes.len()
         var index = 0
@@ -576,6 +581,8 @@ struct CompilerState {
     // Declared return type (0 if omitted or unknown). void is -4.
     public var fn_ty: int32[]
     public var fn_body: int32[]
+    public var monBodies: int32[]
+    public var monBindings: int32[]
     public var fn_off: int32[]
     public var fn_len: int32[]
     public var fn_loc: int32[]

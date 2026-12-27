@@ -1,5 +1,6 @@
 package mois.compiler.semantic
 import mois.compiler.core
+import mois.compiler.core.scopeModuleAt
 import mois.compiler.core.arrayStorageSlot
 import mois.compiler.core.signatureParameters
 import mois.compiler.core.callableSignatureIndex
@@ -1183,7 +1184,13 @@ func borrowCheck(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
         if cx.failed != 0 { return 1 }
         let savedOwner = cx.decl_owner
         cx.decl_owner = bg.fn_own[fi]
-        borrowCheckFunc(src, bg, cx, fi)
+        // A compiled unit has signatures only. Its producer checked returns
+        // and constructor initialization before emitting the paired image.
+        var binding = 0
+        while binding < bg.monBindings.len() && bg.monBindings[binding] != scopeModuleAt(bg, bg.fn_ns[fi]) {
+            binding = binding + 4
+        }
+        if binding == bg.monBindings.len() { borrowCheckFunc(src, bg, cx, fi) }
         cx.decl_owner = savedOwner
         if cx.failed != 0 && cx.analysisMode != 0 {
             recordAnalysisError(cx)

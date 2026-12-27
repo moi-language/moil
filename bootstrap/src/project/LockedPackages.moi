@@ -12,6 +12,34 @@ class LockedPackages {
         if Runtime.fileExists(path) { return bytesText(readBytes(path)) }
         return ""
     }
+    // mpkg owns the index and the two caches. Resolve pins offline even on
+    // hosts where directory enumeration is unavailable.
+    public method loadDictionaries(model: Project, directory: int32[], text: ProjectText, report: ProjectReport): void {
+        let folder = text.joinPath(directory, textBytes("libs"))
+        let lock = text.joinPath(folder, textBytes("mon.lock"))
+        if text.negate(text.fileExists(lock)) { return }
+        let pins = text.readFile(lock)
+        let digest = PackageDigest()
+        var i = 0
+        while i < pins.len() {
+            if i + 65 > pins.len() || pins[i + 64] != 10 { report.fail(6024, lock, 0, i, i); return }
+            let hash = text.slice(pins, i, 64)
+            if text.negate(text.validDigest(hash)) { report.fail(6024, lock, 0, i, i); return }
+            let path = text.joinPath(folder, textBytes(bytesText(hash) + ".mon"))
+            if text.negate(text.fileExists(path)) { report.fail(6024, path, 0, 0, 0); return }
+            let data = text.readFile(path)
+            if text.negate(text.same(hash, textBytes(digest.digest(data)))) || data.len() < 77 || (data[5] != 2 && data[5] != 3) {
+                report.fail(6024, path, 0, 0, 0)
+                return
+            }
+            let pkg = PackageName(textBytes(text.registerBytes(path, data, report)))
+            if report.failed() { return }
+            if model.findRoot(pkg, text) >= 0 { report.fail(6012, path, 0, 0, 0); return }
+            model.addRoot(pkg, ProjectPath(path), rootSourceId(RootSource.Archive))
+            i = i + 65
+        }
+    }
+
     public method loadLocked(model: Project, directory: int32[], text: ProjectText, report: ProjectReport): void {
         if directory.len() == 0 { return }
         let manifest = text.joinPath(directory,textBytes("mod.deps"))

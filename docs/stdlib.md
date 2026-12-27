@@ -95,6 +95,7 @@ func main(): int {
 - [moilang.library.serialization.csv](#moilanglibraryserializationcsv)
 - [moilang.library.serialization.json](#moilanglibraryserializationjson)
 - [moilang.library.serialization.json.reader](#moilanglibraryserializationjsonreader)
+- [moilang.library.serialization.mon](#moilanglibraryserializationmon)
 - [moilang.library.testing](#moilanglibrarytesting)
 - [moilang.library.testing.assertions](#moilanglibrarytestingassertions)
 - [moilang.library.testing.property](#moilanglibrarytestingproperty)
@@ -2469,6 +2470,88 @@ func main(): int {
 - `public method kind(): string`
 - `public method start(): int32`
 - `public method end(): int32`
+
+## moilang.library.serialization.mon
+
+### Mon
+
+- `public class Mon` — MON v1 object codec. Library frames are handled only by the compiler.
+- `public method encode(obj: MonObject): Result<int32[], MonError>` — Validate and write a compact MON v1 frame in declaration order.
+- `public method encodeChecked(obj: MonObject): Result<int32[], MonError>` — Write the original scalar layout with checked method signatures.
+- `public method decode(input: int32[]): Result<MonObject, MonError>` — Check all octets, signatures and bodies without invoking any method.
+
+### MonError
+
+- `public class MonError` — Recoverable MON format, verification or invocation error.
+- `public var errorCode: int32` — Zero denotes successful validation.
+- `public var offset: int32` — Cursor, member, argument or instruction index according to the error.
+- `public var detail: string` — Human-readable cause.
+- `public constructor(code: int32, position: int32, description: string)` — Record a failure and its position.
+- `impl Error for MonError` — Expose the category through the standard error trait.
+- `public method code(): int32` — Return the MON error category.
+- `public method message(): string` — Describe the failed check.
+
+### MonField
+
+- `public class MonField` — Named scalar state accessible by its zero-based declaration index.
+- `public var name: string` — Unique member identifier.
+- `public var data: MonValue` — Typed scalar stored in the object.
+- `public constructor(label: string, scalar: MonValue)` — Pair an identifier with its value.
+
+### MonMethod
+
+- `public class MonMethod` — Typed method declaration with an optional straight-line expression.
+- `public var name: string` — Identifier used for dispatch.
+- `public var parameters: int32[]` — Ordered scalar tags for up to sixteen arguments.
+- `public var returns: int32` — Expected scalar tag of the single result.
+- `public var body: int32[]` — Up to 255 instructions. Empty means declaration only.
+- `public constructor(label: string, inputs: int32[], output: int32, program: int32[])` — Bind a signature to a portable expression.
+- `public method verify(fields: MonField[]): MonError` — Verification follows the same stack rules but never evaluates arithmetic.
+- `public method invoke(fields: MonField[], args: MonValue[]): Result<MonValue, MonError>` — Invoke with explicit state and checked arguments, rejecting overflow.
+
+### MonObject
+
+- `public class MonObject` — One versioned contract with ordered fields and methods.
+- `public var name: string` — Contract identifier.
+- `public var version: int32` — Application revision from 1 through 255.
+- `public var fields: MonField[]` — State in instruction index order.
+- `public var methods: MonMethod[]` — Declared operations, including signatures without bodies.
+- `public constructor(label: string, revision: int32, state: MonField[], operations: MonMethod[])` — Assemble a contract for validation or encoding.
+- `public method invoke(label: string, args: MonValue[]): Result<MonValue, MonError>` — Dispatch a checked expression by exact name.
+- `public method validate(): MonError` — Check identifiers, limits, uniqueness, types and method bodies.
+
+### MonOp
+
+- `public class MonOp` — Single-byte instructions. Invalid operands produce a rejected opcode.
+- `public static method argument(index: int32): int32` — Load a zero-based argument slot.
+- `public static method field(index: int32): int32` — Load a zero-based state slot.
+- `public static method literal(number: int32): int32` — Push an unsigned constant from 0 through 191 as an i16.
+- `public static method add(): int32` — Add two signed integers.
+- `public static method subtract(): int32` — Subtract the top integer from its predecessor.
+- `public static method multiply(): int32` — Multiply two signed integers.
+- `public static method less(): int32` — Compare two integers in source order.
+- `public static method equal(): int32` — Compare two scalars of the same type.
+
+### MonReader
+
+- `public class MonReader` — Length-prefixed slices. A short read is sticky, including at exact EOF.
+- `public var pos: int32 = 0` — Index of the next octet.
+- `public var failed: bool = false` — Sticky failure flag. Discard the current frame on failure.
+- `public constructor(input: int32[])` — Begin at the first octet.
+- `public method take(): int32` — Read one octet or flag an invalid read.
+- `public method block(): int32[]` — Read a block prefixed by its octet length.
+- `public method label(): string` — Read a non-NUL ASCII block for identifier validation.
+- `public method identifier(size: int32): string` — Read the name after unpacking its length from a MON field header.
+
+### MonValue
+
+- `public class MonValue` — MON scalar. Booleans use exactly 0 or 1.
+- `public var kind: int32` — Scalar tag, 1 for i16 or 2 for bool.
+- `public var value: int32` — Signed number or boolean representation.
+- `public constructor(tag: int32, number: int32)` — Pair a wire tag with an integer payload.
+- `public static method integerTag(): int32` — Wire type for signed 16-bit values.
+- `public static method booleanTag(): int32` — Wire type for boolean values.
+- `public method valid(): bool` — Check both the tag and its permitted range.
 
 ## moilang.library.testing
 

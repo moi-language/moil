@@ -1,12 +1,13 @@
 package mois.compiler.project
 
-enum RootSource { Application, Library, Locked, Standard }
+enum RootSource { Application, Library, Locked, Standard, Archive }
 
 func rootSourceId(source: RootSource): int32 {
     return match source {
         RootSource.Application -> 0,
         RootSource.Library -> 1,
         RootSource.Locked -> 2,
+        RootSource.Archive -> 4,
         _ -> 3
     }
 }
@@ -77,6 +78,10 @@ class Project {
         return ProjectPath(bytesAt(rootDirStart[root], rootDirCount[root]))
     }
 
+    public method isArchive(root: int32): bool {
+        return rootLibrary[root] == rootSourceId(RootSource.Archive)
+    }
+
     public method isLibrary(root: int32): bool {
         return rootLibrary[root] != rootSourceId(RootSource.Application)
     }
@@ -86,6 +91,15 @@ class Project {
     public method projectId(root: int32): int32 {
         if root >= 0 && rootLibrary[root] == rootSourceId(RootSource.Standard) { return -2 }
         return root
+    }
+
+    public method hasLockedSources(): bool {
+        var i = 0
+        while i < rootLibrary.len() {
+            if isLockedSource(i) { return true }
+            i = i + 1
+        }
+        return false
     }
 
     public method isLockedSource(root: int32): bool {

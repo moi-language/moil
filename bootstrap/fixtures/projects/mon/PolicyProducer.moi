@@ -1,0 +1,29 @@
+package example
+import moilang.library.serialization.mon.Mon
+import moilang.library.serialization.mon.MonObject
+import moilang.library.serialization.mon.MonField
+import moilang.library.serialization.mon.MonMethod
+import moilang.library.serialization.mon.MonValue
+
+import moilang.library.serialization.mon.MonOp
+import moilang.library.runtime.process.ProcessArguments
+import moilang.library.io.FileSystem
+
+func main(): int {
+    if ProcessArguments.count() != 1 { return 1 }
+    let minimum = MonField("minimum", MonValue(1, -32768))
+    let enabled = MonField("enabled", MonValue(2, 1))
+    let external = MonMethod("external", [1], 2, [])
+    let matches = MonMethod("matches", [2], 2, [MonOp.argument(0), MonOp.field(1), MonOp.equal()])
+    let below = MonMethod("below", [1], 2, [MonOp.argument(0), MonOp.literal(1), MonOp.add(),
+        MonOp.literal(3), MonOp.subtract(), MonOp.literal(0), MonOp.less()])
+    let identity = MonMethod("identity", [1], 1, [MonOp.argument(0), MonOp.literal(1), MonOp.multiply()])
+    let negate = MonMethod("negate", [1], 1, [MonOp.literal(0), MonOp.argument(0), MonOp.subtract()])
+    let masked = MonMethod("masked", [1], 1, [MonOp.argument(0), MonOp.literal(2), MonOp.multiply(),
+        MonOp.literal(0), MonOp.multiply()])
+    let policy = MonObject("Policy", 2, [minimum, enabled], [external, matches, below, identity, negate, masked])
+    let bytes = Mon().encode(policy).valueOr([])
+    if bytes.len() == 0 { return 2 }
+    FileSystem().writeBytes(ProcessArguments.at(0), bytes)
+    return 0
+}

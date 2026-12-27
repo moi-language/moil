@@ -1,0 +1,30 @@
+package moilang.library.serialization.mon
+
+/// Single-byte instructions. Invalid operands produce a rejected opcode.
+public class MonOp {
+    /// Load a zero-based argument slot.
+    public static method argument(index: int32): int32 {
+        if index < 0 || index >= 16 { return -1 }
+        return index
+    }
+    /// Load a zero-based state slot.
+    public static method field(index: int32): int32 {
+        if index < 0 || index >= 32 { return -1 }
+        return 16 + index
+    }
+    /// Push an unsigned constant from 0 through 191 as an i16.
+    public static method literal(number: int32): int32 {
+        if number < 0 || number > 191 { return -1 }
+        return 64 + number
+    }
+    /// Add two signed integers.
+    public static method add(): int32 { return 48 }
+    /// Subtract the top integer from its predecessor.
+    public static method subtract(): int32 { return 49 }
+    /// Multiply two signed integers.
+    public static method multiply(): int32 { return 50 }
+    /// Compare two integers in source order.
+    public static method less(): int32 { return 51 }
+    /// Compare two scalars of the same type.
+    public static method equal(): int32 { return 52 }
+}

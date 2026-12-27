@@ -1,0 +1,77 @@
+package moilang.library.serialization.mon
+import moilang.library.serialization.mon.MonField
+import moilang.library.serialization.mon.MonMethod
+import moilang.library.serialization.mon.MonValue
+import moilang.library.serialization.mon.MonError
+import moilang.library.core.Result
+import moilang.library.core.Failure
+
+/// One versioned contract with ordered fields and methods.
+public class MonObject {
+    /// Contract identifier.
+    public var name: string
+    /// Application revision from 1 through 255.
+    public var version: int32
+    /// State in instruction index order.
+    public var fields: MonField[]
+    /// Declared operations, including signatures without bodies.
+    public var methods: MonMethod[]
+
+    /// Assemble a contract for validation or encoding.
+    public constructor(label: string, revision: int32, state: MonField[], operations: MonMethod[]) {
+        name = label
+        version = revision
+        fields = state
+        methods = operations
+    }
+
+    /// Dispatch a checked expression by exact name.
+    public method invoke(label: string, args: MonValue[]): Result<MonValue, MonError> {
+        var i = 0
+        while i < methods.len() {
+            if methods[i].name == label { return methods[i].invoke(fields, args) }
+            i = i + 1
+        }
+        return Failure<MonError>(MonError(5, 0, "unknown method"))
+    }
+
+    private method unique(label: string, names: string[]): bool {
+        let bytes = textBytes(label)
+        if bytes.len() == 0 || bytes.len() > 63 { return false }
+        var i = 0
+        while i < bytes.len() {
+            let c = bytes[i]
+            if !(c == 95 || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (i > 0 && c >= 48 && c <= 57)) { return false }
+            i = i + 1
+        }
+        i = 0
+        while i < names.len() {
+            if names[i] == label { return false }
+            i = i + 1
+        }
+        return true
+    }
+
+    /// Check identifiers, limits, uniqueness, types and method bodies.
+    public method validate(): MonError {
+        var names: string[] = []
+        if !this.unique(name, names) || version < 1 || version > 255 || fields.len() > 32 || methods.len() > 32 {
+            return MonError(3, 0, "invalid object name, revision or member count")
+        }
+        var i = 0
+        while i < fields.len() {
+            if !this.unique(fields[i].name, names) || !fields[i].data.valid() { return MonError(3, i, "invalid or duplicate field") }
+            names.push(fields[i].name)
+            i = i + 1
+        }
+        i = 0
+        while i < methods.len() {
+            if !this.unique(methods[i].name, names) { return MonError(3, i, "invalid or duplicate method") }
+            names.push(methods[i].name)
+            let error = methods[i].verify(fields)
+            if error.code() != 0 { return error }
+            i = i + 1
+        }
+        return MonError(0, 0, "")
+    }
+}

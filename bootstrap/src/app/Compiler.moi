@@ -69,6 +69,9 @@ func printUsage(): void {
     Console.printline("  moil <file.moi> <file.mlbc>                  Compile one source file")
     Console.printline("  moil <file.mlbc>                             Validate bytecode")
     Console.printline("  moil <file.mlbc> run [args...]               Execute bytecode")
+    Console.printline("  moil build <entry.moi> --emit-mon <root.package> -o <library.mlbc>")
+    Console.printline("  moil mon pack <root.package> <file.moi>... -o <library.mon>")
+    Console.printline("  moil mon inspect <library.mon>")
     Console.printline("  moil bundle <file.mlbc> -o <directory>       Include this host's VM")
     Console.printline("  moil <file.moi> <file.s> native [<triple>]   Emit assembly (default Darwin)")
     Console.printline("  moil <file.moi> <file.s> [native] --target <triple>")
@@ -167,6 +170,10 @@ func compilerMain(): int32 {
         return reportIrCoverage(Runtime.argument(1))
     }
     let text = ProjectText("")
+    if text.same(first, textBytes("mon")) {
+        let mon = MonCommand()
+        return mon.run(argc, text)
+    }
     if argc == 3 && text.same(first,textBytes("--stage-bundle")) {
         return stageBundle(Runtime.argument(1), Runtime.argument(2))
     }

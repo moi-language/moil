@@ -1,0 +1,24 @@
+package example
+import moilang.library.serialization.mon.Mon
+import moilang.library.serialization.mon.MonObject
+import moilang.library.serialization.mon.MonField
+import moilang.library.serialization.mon.MonMethod
+import moilang.library.serialization.mon.MonValue
+
+func main(): int {
+    let codec = Mon()
+    let factor = MonField("factor", MonValue(1, 6))
+    let scale = MonMethod("scale", [1], 1, [0, 16, 50])
+    let obj = MonObject("Rate", 1, [factor], [scale])
+    let bytes = codec.encode(obj).valueOr([])
+    if bytes.len() != 31 { return 2 }
+    let rate = codec.decode(bytes).valueOr(MonObject("", 0, [], []))
+    let args = [MonValue(1, 7)]
+    let fallback = MonValue(1, 0)
+    var i = 0
+    while i < 1000000 {
+        if rate.invoke("scale", args).valueOr(fallback).value != 42 { return 1 }
+        i = i + 1
+    }
+    return 0
+}

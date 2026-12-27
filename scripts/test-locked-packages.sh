@@ -71,7 +71,11 @@ grep -Fq 'export demo.math.Answer ' exports
 "$cli" build src/Main.moi -o second.mlbc
 cmp first.mlbc second.mlbc
 status=0
-"$cli" run src/Main.moi || status=$?
+"$cli" run src/Main.moi >diagnostic || status=$?
+test "$status" = 2
+grep -q 'mpkg run' diagnostic
+status=0
+"$cli" first.mlbc run || status=$?
 test "$status" = 42
 printf 'corrupt' >".moil-$base-Base.moipkg"
 reject 6020

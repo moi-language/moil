@@ -9,7 +9,7 @@ library=bootstrap/library
 native=false
 selected=
 projects='genericCollections typedCollections decimalContracts portableLibrary jsonReader
-codec applications resultMatch telemetry collectionIteration forIteration
+codec mon applications resultMatch telemetry collectionIteration forIteration
 foundation streamBlocks textFoundation binaryEncoding integerMath
 cancellationContext structuredLogging calendar databaseContracts jsonNavigation
 hashContracts tarContracts inference dequeContracts errorContracts libraryErrors
@@ -64,6 +64,16 @@ for name in ${selected:-$projects}; do
         printf 'library.paths = %s\n' "$library"
     } > "$dir/moislang.properties"
     run_consumer "$cli" run "$dir/$entry" > "$dir/vm.out" || { cat "$dir/vm.out"; exit 1; }
+    if [ "$name" = mon ]; then
+        for role in Producer Consumer; do
+            mkdir "$work/$role"
+            cp "$dir/moislang.properties" "$work/$role/"
+            cp "$fixture/$role.moi" "$work/$role/Main.moi"
+        done
+        "$cli" run "$work/Producer/Main.moi" "$work/rate.mon"
+        test "$(wc -c < "$work/rate.mon")" -eq 31
+        run_consumer "$cli" run "$work/Consumer/Main.moi" "$work/rate.mon"
+    fi
     if "$native"; then
         "$cli" build "$dir/$entry" --native -o "$dir/program"
         MOIS_MEMORY_REPORT=1 run_consumer "$dir/program" > "$dir/native.out" 2> "$dir/report" || {

@@ -1,0 +1,6 @@
+package example.Shop
+
+public class Item {
+    public var price: int32 = 5
+    public constructor() {}
+}
