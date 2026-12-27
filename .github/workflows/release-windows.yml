@@ -71,7 +71,7 @@ jobs:
     needs: plan
     name: Build and test MSI (x64)
     runs-on: windows-2025
-    timeout-minutes: 25
+    timeout-minutes: 45
     defaults:
       run:
         shell: msys2 {0}
