@@ -20,6 +20,7 @@ import mois.compiler.core.definitelyReturnsStmt
 import mois.compiler.core.callableType
 import mois.compiler.core.typeParameterIndex
 import mois.compiler.codegen.inferGenericType
+import mois.compiler.codegen.mappingReadsOnly
 import mois.compiler.codegen.contextualConstructor
 import mois.compiler.core.isTypeVariable
 import mois.compiler.codegen.paramTypeAt
@@ -605,6 +606,12 @@ func requireInitializedReceiver(src: int32[], bg: CompilerState, cx: CompilerCon
 }
 
 func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: BorrowLocals, nd: int32, consume: int32): int32 {
+    return borrowExprForTarget(src, bg, cx, frame, nd, consume, unresolvedType())
+}
+
+// A local's destination type applies to the whole RHS only. Never pass
+// it to nested calls, receiver expressions or unrelated subexpressions.
+func borrowExprForTarget(src: int32[], bg: CompilerState, cx: CompilerContext, frame: BorrowLocals, nd: int32, consume: int32, targetType: int32): int32 {
     if cx.failed != 0 { return 0 }
     if nd < 0 { return 0 }
     let k = bg.nk[nd]
@@ -657,9 +664,13 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
             borrowFail(src, cx, 20, bg.na[nd])
             return 0
         }
-        checkLoanAccess(src, bg, cx, frame, nd, idx, consume)
+        var access = consume
+        if consume == 1 && mappingReadsOnly(src, bg, frame.ty[idx], targetType) && exclusiveArgument(src, bg, frame, nd) == false {
+            access = 3
+        }
+        checkLoanAccess(src, bg, cx, frame, nd, idx, access)
         if cx.failed != 0 { return 0 }
-        if consume == 1 && isMovableType(bg, frame.ty[idx]) {
+        if access == 1 && isMovableType(bg, frame.ty[idx]) {
             borrowSetState(frame, idx, 1)
         }
         return frame.ty[idx]
@@ -668,7 +679,7 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
         borrowExpr(src, bg, cx, frame, bg.nb[nd], 0)
         return unresolvedType()
     }
-    if k == 5 {
+    if k == syntaxKindId(SyntaxKind.Unary) {
         if bg.na[nd] == 36 {
             borrowExpr(src, bg, cx, frame, bg.nb[nd], 3)
             return 0
@@ -678,14 +689,14 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
         if bg.na[nd] == 42 { return -2 }
         return operand
     }
-    if k == 6 {
+    if k == syntaxKindId(SyntaxKind.Binary) {
         if shortCircuit(bg, nd) { return borrowCondition(src, bg, cx, frame, nd, newConditionFacts()) }
         let left = borrowExpr(src, bg, cx, frame, bg.nb[nd], 0)
         if cx.failed != 0 { return 0 }
         let right = borrowExpr(src, bg, cx, frame, bg.nc[nd], 0)
         return binaryExprType(bg.na[nd], left, right)
     }
-    if k == 7 {
+    if k == syntaxKindId(SyntaxKind.Call) {
         let callee = bg.nb[nd]
         if frame.fieldEnd > 1 && callee >= 0 && bg.nk[callee] == syntaxKindId(SyntaxKind.Name) &&
             borrowFind(src, frame, bg.na[callee], bg.nb[callee]) < 0 {
@@ -701,7 +712,7 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
         }
         if cx.failed != 0 { return 0 }
         var swapping = false
-        if callee >= 0 && bg.nk[callee] == 10 &&
+        if callee >= 0 && bg.nk[callee] == syntaxKindId(SyntaxKind.Field) &&
            isWord(src, bg.nc[callee], bg.nd[callee], 4, 115, 119, 97, 112, 0, 0, 0, 0, 0, 0, 0, 0) {
             swapping = exclusiveArgument(src, bg, frame, bg.nb[callee])
         }
@@ -709,7 +720,7 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
         borrowArguments(src, bg, cx, frame, bg.nc[nd], swapping, arguments)
         if cx.failed != 0 { return 0 }
         if pointerResult >= 0 { return pointerResult }
-        if callee >= 0 && bg.nk[callee] == 4 {
+        if callee >= 0 && bg.nk[callee] == syntaxKindId(SyntaxKind.Name) {
             let slot = borrowFind(src, frame, bg.na[callee], bg.nb[callee])
             if slot >= 0 {
                 let signature = callableSignatureIndex(frame.ty[slot])
@@ -751,7 +762,7 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
                 }
             }
             let receiver = bg.nb[callee]
-            if receiver >= 0 && bg.nk[receiver] == 4 && borrowFind(src, frame, bg.na[receiver], bg.nb[receiver]) < 0 {
+            if receiver >= 0 && bg.nk[receiver] == syntaxKindId(SyntaxKind.Name) && borrowFind(src, frame, bg.na[receiver], bg.nb[receiver]) < 0 {
                 let owner = findStruct(src, bg, bg.na[receiver], bg.nb[receiver])
                 if owner >= 0 {
                     if bg.st_kind[owner] == declaredTypeId(DeclaredType.Enum) { return owner + 1 }
@@ -764,23 +775,23 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
         }
         return 0
     }
-    if k == 8 {
+    if k == syntaxKindId(SyntaxKind.ArrayLiteral) {
         return arrayLiteralType(src, bg, cx, frame, bg.nc[nd])
     }
-    if k == 9 {
+    if k == syntaxKindId(SyntaxKind.Index) {
         let recv = borrowExpr(src, bg, cx, frame, bg.nb[nd], 0)
         if cx.failed != 0 { return 0 }
         borrowExpr(src, bg, cx, frame, bg.nc[nd], 0)
         if cx.failed != 0 { return 0 }
         var elem = elementType(recv)
         if arrayStorageSlot(src, bg, recv) >= 0 { elem = genericTypeArg(bg, recv, 0) }
-        if consume != 0 && isMovableType(bg, elem) {
+        if consume != 0 && isMovableType(bg, elem) && mappingReadsOnly(src, bg, elem, targetType) == false {
             borrowFail(src, cx, 21, tokenStart(bg, bg.nd[nd]))
             return 0
         }
         return elem
     }
-    if k == 10 {
+    if k == syntaxKindId(SyntaxKind.Field) {
         let receiver = bg.nb[nd]
         var recv = unresolvedType()
         if frame.fieldEnd > 1 && explicitReceiver(src, bg, receiver) { recv = frame.ty[0] }
@@ -797,13 +808,13 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
             if cx.failed != 0 { return 0 }
             fieldTy = substituteGenericType(bg, owner, fieldTypeAt(src, bg, owner, bg.nc[nd], bg.nd[nd]), recv)
         }
-        if consume != 0 && isMovableType(bg, fieldTy) {
+        if consume != 0 && isMovableType(bg, fieldTy) && mappingReadsOnly(src, bg, fieldTy, targetType) == false {
             borrowFail(src, cx, 21, fieldDotStart(src, bg.nc[nd]))
             return 0
         }
         return fieldTy
     }
-    if k == 11 {
+    if k == syntaxKindId(SyntaxKind.ObjectLiteral) {
         let st = findStruct(src, bg, bg.na[nd], bg.nb[nd])
         // emitStruct evaluates named values in declaration order.
         var i = 0
@@ -817,7 +828,7 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
         if st >= 0 { return st + 1 }
         return 0
     }
-    if k == 12 {
+    if k == syntaxKindId(SyntaxKind.Assignment) {
         borrowAssign(src, bg, cx, frame, bg.nb[nd], bg.nc[nd])
         let lhs = bg.nb[nd]
         if lhs >= 0 && bg.nk[lhs] == syntaxKindId(SyntaxKind.Name) {
@@ -826,7 +837,7 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
         }
         return 0
     }
-    if k == 17 || k == 30 {
+    if k == syntaxKindId(SyntaxKind.MatchExpression) || k == syntaxKindId(SyntaxKind.MatchStatement) {
         return borrowMatch(src, bg, cx, frame, nd, consume)
     }
     return 0
@@ -845,9 +856,11 @@ func borrowAssign(src: int32[], bg: CompilerState, cx: CompilerContext, frame: B
         return
     }
     if bg.nk[lhs] == 4 {
-        let got = borrowExpr(src, bg, cx, frame, rhs, 1)
-        if cx.failed != 0 { return }
         let idx = borrowFind(src, frame, bg.na[lhs], bg.nb[lhs])
+        var targetType = unresolvedType()
+        if idx >= 0 { targetType = frame.ty[idx] }
+        let got = borrowExprForTarget(src, bg, cx, frame, rhs, 1, targetType)
+        if cx.failed != 0 { return }
         if idx < 0 { return }
         checkLoanAccess(src, bg, cx, frame, lhs, idx, 0)
         if cx.failed != 0 { return }
@@ -1071,7 +1084,7 @@ func borrowStmt(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
             frame.initializer = bg.nc[nd]
             frame.binding = bg.na[nd]
             if bg.nk[bg.nc[nd]] == syntaxKindId(SyntaxKind.Lambda) { contextualConstructor(src, bg, bg.nc[nd], ty) }
-            let got = borrowExpr(src, bg, cx, frame, bg.nc[nd], 1)
+            let got = borrowExprForTarget(src, bg, cx, frame, bg.nc[nd], 1, ty)
             frame.initializer = -1
             if cx.failed != 0 { return }
             if ty == 0 { ty = got }

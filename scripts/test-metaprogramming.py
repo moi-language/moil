@@ -151,11 +151,56 @@ func main(): int {
  return 0
 }
 ''', '{"name":"Yuri"}')
-    run('''
+    projection = '''
 class Box<T> { public var value: T }
 @From(Box<T>) @Implicit class Response<T> { public var value: T }
-func main(): int { let x = Box<int>(42); let r: Response<int> = x; return r.value }
+'''
+    run(projection + '''
+func main(): int {
+ let x = Box<int>(42)
+ var r: Response<int> = x
+ r = x
+ if r.value != x.value { return 1 }
+ let items = [x]
+ let projected: Response<int> = items[0]
+ return projected.value
+}
 ''')
+    run('''
+class User { public var id: int public var history: int[] }
+@From(User) @Implicit class Id { public var id: int }
+class Record { public var user: User }
+func main(): int {
+ let original = User(42, [1])
+ let first: Id = original
+ let record = Record(original)
+ let second: Id = record.user
+ if first.id != second.id { return 1 }
+ return record.user.id
+}
+''')
+    reject(projection + '''
+func moved(): int {
+ let source = Box<int>(42)
+ let other = source
+ let result: Response<int> = source
+ return result.value
+}
+''', "MOISL5001")
+    reject(projection + '''
+func retained(): int {
+ let source = Box<int[]>([42])
+ let result: Response<int[]> = source
+ return source.value[0]
+}
+''', "MOISL5001")
+    reject(projection + '''
+func extracted(): int {
+ let items = [Box<int[]>([42])]
+ let result: Response<int[]> = items[0]
+ return result.value[0]
+}
+''', "MOISL5002")
     run('''
 class Id { public var value: int
  @Implicit @Convert public static method from(value: int): Id { return Id(value) }
@@ -177,10 +222,9 @@ func main(): int {
  if info.kind() != "class" || info.size() != 8 { return 1 }
  let fields = info.fields()
  if fields.len() != 1 { return 2 }
- let f = fields[0]
- if f.name != "value" || f.typeName != "string" { return 3 }
- if f.produce != "payload" || f.receive != "data" { return 4 }
- if f.macros[0] != "Field" || info.macros()[0] != "Codec" { return 5 }
+ if fields[0].name != "value" || fields[0].typeName != "string" { return 3 }
+ if fields[0].produce != "payload" || fields[0].receive != "data" { return 4 }
+ if fields[0].macros[0] != "Field" || info.macros()[0] != "Codec" { return 5 }
  if info.methods()[0] != "get" || info.genericArguments()[0] != "string" { return 6 }
  if Meta.isClass<Box<string>>() && Meta.isGeneric<Box<int>>() && Meta.isAssignable<int,int>() { return 42 }
  return 7

@@ -8,9 +8,11 @@ import mois.compiler.core.genericTypeArg
 import mois.compiler.core.genericTypeArgCount
 import mois.compiler.core.genericTypeBase
 import mois.compiler.core.internGenericType
+import mois.compiler.core.isBoolType
 import mois.compiler.core.sourceWord
 import mois.compiler.core.spanEq
 import mois.compiler.core.substituteGenericType
+import mois.compiler.core.unresolvedType
 
 func derivedSource(src: int32[], bg: CompilerState, index: int32): int32 {
     let name = macroArgument(src,bg,index)
@@ -218,6 +220,28 @@ func emitMapping(src: int32[], bg: CompilerState, cx: CompilerContext, code: Sta
     codecOp(code,36,internSpan(src,bg.st_ns[owner],bg.st_nl[owner],bg))
     stackArg(code,count)
     cx.expr_ty = ty
+}
+
+// validateMapping has already checked field correspondence and literal
+// defaults. Only values projected into the destination can escape the read.
+func mappingReadsOnly(src: int32[], bg: CompilerState, sourceType: int32, targetType: int32): bool {
+    if bg.macroTargets.len() == 0 || targetType <= unresolvedType() || sourceType <= unresolvedType() || sourceType == targetType { return false }
+    let owner = genericTypeBase(bg,targetType)
+    if owner < 0 || owner >= bg.st_ns.len() { return false }
+    let name = bg.st_ns[owner]
+    if macroAt(src,bg,name,"Implicit") < 0 { return false }
+    let mapping = macroAt(src,bg,name,"From")
+    if mapping < 0 || derivedSource(src,bg,mapping) != genericTypeBase(bg,sourceType) { return false }
+    if derivedType(bg,owner,sourceType) != targetType { return false }
+    var field = 0
+    while field < bg.fd_st.len() {
+        if bg.fd_st[field] == owner {
+            let ty = substituteGenericType(bg,owner,bg.fd_ty[field],targetType)
+            if isIntType(ty) == false && isBoolType(ty) == false && isStringType(ty) == false { return false }
+        }
+        field = field + 1
+    }
+    return true
 }
 
 func emitImplicit(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, ty: int32, at: int32): void {
