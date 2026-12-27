@@ -158,8 +158,8 @@ class ProjectResolver {
             let wide = mode == 1
             mode = mode + 1
             if constructorSupport {
-                if !header.needsConstructorResult(source) { continue }
-            } else if !header.needsNumericSupport(source, wide) { continue }
+                if header.needsConstructorResult(source) == false { continue }
+            } else if header.needsNumericSupport(source, wide) == false { continue }
             var support = text.bytesOf("moilang.library.math.primitive.Numeric64")
             if wide { support = text.bytesOf("moilang.library.math.primitive.NumericWide") }
             if constructorSupport { support = text.bytesOf("moilang.library.core.Result") }

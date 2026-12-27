@@ -718,13 +718,13 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
             let fn = findFunc(src, bg, bg.na[callee], bg.nb[callee])
             if fn < 0 && slot < 0 {
                 let owner = findStruct(src, bg, bg.na[callee], bg.nb[callee])
-                if owner >= 0 { return owner + 1 }
+                if owner >= 0 { return constructionType(bg, owner, owner + 1) }
             }
             return borrowCallResult(src, bg, fn, callResultType(bg, fn), arguments)
         }
         if callee >= 0 && bg.nk[callee] == syntaxKindId(SyntaxKind.GenericName) {
             let instance = bg.nc[callee]
-            if genericTypeBase(bg, instance) >= 0 { return instance }
+            if genericTypeBase(bg, instance) >= 0 { return constructionType(bg, genericTypeBase(bg, instance), instance) }
             let fn = findFunc(src, bg, bg.na[callee], bg.nb[callee])
             if fn >= 0 { return substituteGenericType(bg, 0 - fn - 1, callResultType(bg, fn), instance) }
         }
@@ -735,7 +735,7 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
                 if arguments.len() == 1 {
                     var pair = 0
                     while pair < bg.overloadPairs.len() {
-                        if bg.overloadPairs[pair] == methodId && paramTypeAt(bg, bg.overloadPairs[pair + 1], 0) == arguments[0] {
+                        if bg.overloadPairs[pair] == methodId && paramTypeAt(bg, bg.overloadPairs[pair + 1], 0) == singleArgumentType(arguments) {
                             methodId = bg.overloadPairs[pair + 1]
                             bg.overloadCalls.push(nd)
                             bg.overloadCalls.push(methodId)
@@ -1365,3 +1365,4 @@ func borrowCheck(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     }
     return found
 }
+func singleArgumentType(types: int32[]): int32 { return types[0] }
