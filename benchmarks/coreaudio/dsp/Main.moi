@@ -1,0 +1,19 @@
+package benchmark.audio.dsp
+
+// Keep the recursive dependency across callbacks. A deterministic input
+// avoids microphone access. The device output always remains silent.
+func process(state: int, block: int): int {
+    var low = state
+    var i = 0
+    let input = block % 113 - 56
+    while i < 128 {
+        let sample = i * 257 - 16384 + input
+        low = (low * 3 + sample) / 4
+        i = i + 1
+    }
+    return low
+}
+
+func main(): int {
+    return process(0, 0)
+}
