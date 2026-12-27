@@ -253,7 +253,15 @@ class ProjectCommand {
         if result != 0 {
             if result == 6025 {
                 Console.printline("MOISL6025: MON dictionary does not match MlBC method table")
-            } else if (reporting & 8) == 0 { printLocation(model, failure, text) }
+            } else if (reporting & 8) == 0 {
+                var offset = 0
+                while offset + 2 < failure.len() {
+                    var location = [failure[offset], failure[offset + 1], failure[offset + 2]]
+                    if offset + 3 < failure.len() && failure[offset + 3] >= 0 { location.push(failure[offset + 3]) }
+                    printLocation(model, location, text)
+                    offset = offset + 4
+                }
+            }
             return 1
         }
         if validateImage(assembly.image) == 0 {

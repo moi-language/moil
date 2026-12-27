@@ -130,6 +130,8 @@ public class AnalysisResult {
         reset()
         maxDiagnostics = requestedLimit
         status = failure
+        // Failed CLI builds need diagnostics only, without the editor graphs.
+        if cx.analysisMode == 2 { captureDiagnostics(source, bg, cx, failure); return }
         var index = 0
         while index < bg.tk.len() {
             tokenKinds.push(bg.tk[index])
@@ -231,6 +233,11 @@ public class AnalysisResult {
         typeGraph.capture(source, bg)
         types = typeGraph
 
+        captureDiagnostics(source, bg, cx, failure)
+    }
+
+    private method captureDiagnostics(source: int32[], bg: CompilerState, cx: CompilerContext, failure: int32): void {
+        var index = 0
         let pendingPhase = cx.error_phase
         let pendingToken = cx.error_token
         let pendingStart = cx.error_start
@@ -425,7 +432,7 @@ public class AnalysisResult {
         return -1
     }
 
-    private method addFailure(source: int32[], bg: CompilerState, cx: CompilerContext): void {
+    public method addFailure(source: int32[], bg: CompilerState, cx: CompilerContext): void {
         if diagnosticCodes.len() >= maxDiagnostics { return }
         var code = 3001
         if cx.error_phase == 1 { code = 1001 }

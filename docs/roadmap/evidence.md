@@ -2,6 +2,23 @@
 
 This file started with no technical results. Entries must record observed facts, not goals.
 
+## 2026-12-27 — Application diagnostics (#209)
+
+On macOS arm64, the working tree based on `0b12218` passed
+`make bootstrap-analysis-recovery` and the extended
+`scripts/test-analysis-recovery.py` with the predecessor-built and
+self-hosted compilers. An imported file and the entry file each produced
+one error at local line 4, column 6. The reports from `build` and `run`
+matched byte for byte. A separate input produced all 105 annotation errors.
+The native compiler rejected all 79 standalone `Invalid*.moi` fixtures.
+
+The focused `bootstrap-type-applications` and `bootstrap-diagnostics`
+recipes passed using the prebuilt compiler. For `AnalysisIndependentSource`,
+assembly requests targeting Darwin arm64 and Linux arm64 and x86-64
+returned 1 with the same three diagnostics and no assembly artifact.
+Two successive native self-builds produced identical assembly with
+SHA-256 `052ab421f750635d77e051f54e4cc819288f38e52fd613068eb43dd86e872af2`.
+
 ## 2026-12-27 — Compiler seed dependencies (#196)
 
 On macOS arm64 at `1066aa9`, the workflow's patched v0.4.2 toolchain
