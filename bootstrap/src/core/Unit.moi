@@ -603,6 +603,10 @@ struct CompilerState {
     public var fn_pulsar: int32[]
     // 1 for `static` methods: no implicit self parameter
     public var fn_static: int32[]
+    public var overloadPairs: int32[]
+    public var overloadCalls: int32[]
+    public var pendingErrors: int32[]
+    public var generatedScopes: int32[]
     public var constructors: int32[]
     public var fn_return_ty: int32[]
     // Inferred recoverable error effects (function/type pairs) and explicit
@@ -862,6 +866,9 @@ func spanEq(src: int32[], a: int32, an: int32, b: int32, bn: int32): bool {
     return true
 }
 
+// Terminal SnBC instruction after reporting an unhandled error at main.
+public func panicOpcode(): int32 { return 61 }
+
 func classConstructor(bg: CompilerState, owner: int32): int32 {
     var i = 0
     while i < bg.constructors.len() {
@@ -980,3 +987,7 @@ class StackPlan {
     public var origin: int32
     public var deferredSites: int32[]
 }
+func invalidConstructorReturnPhase(): int32 { return 76 }
+func missingResultPhase(): int32 { return 77 }
+func constructorConflictPhase(): int32 { return 78 }
+func resultMemberPhase(): int32 { return 79 }

@@ -202,6 +202,11 @@ func cfgMethodAllowed(bg: CompilerState, callerType: int32, target: int32, start
 }
 
 func cfgMethodCall(src: int32[], bg: CompilerState, env: CfgBuildEnv, block: int32, node: int32): int32 {
+    var selected = 0
+    while selected < bg.overloadCalls.len() {
+        if bg.overloadCalls[selected] == node { env.failed = 1; return 0 }
+        selected = selected + 2
+    }
     let callee = bg.nb[node]
     var start = bg.na[callee]
     var length = bg.nb[callee]

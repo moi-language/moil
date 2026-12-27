@@ -13,6 +13,10 @@ public class StringView {
     public constructor(input: ByteBuffer, first: int32, end: int32) {
         source = input
         start = first
+        validate(first, end)
+    }
+
+    private method validate(first: int32, end: int32): void {
         if this.source.isValid() == false || first < 0 || end < first || end > this.source.count() {
             problem = 0
             return

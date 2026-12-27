@@ -2825,6 +2825,14 @@ func main(): int {
 - `public method code(): int32`
 - `public method message(): string`
 
+### CalendarPeriod
+
+- `public class CalendarPeriod : DateSpan` — A year count has no elapsed length until applied to a date.
+- `public constructor(years: int64)` — Store a signed count of calendar years.
+- `public method calendarYears(): int64` — Return the signed year component, resolved against the target calendar.
+- `public method elapsedMilliseconds(): int64` — Return the fixed elapsed component, excluding calendar years.
+- `public method equals(other: CalendarPeriod): bool` — Check whether both components have the same numeric value.
+
 ### CalendarReason
 
 - `enum CalendarReason`
@@ -2832,6 +2840,7 @@ func main(): int {
 - `OutOfRange`
 - `InvalidTime`
 - `InvalidOffset`
+- `PartialDay`
 
 ### Clock
 
@@ -2862,9 +2871,35 @@ func main(): int {
 - `public method instant(): Instant`
 - `public method offset(): ZoneOffset`
 
+### DateSpan
+
+- `interface DateSpan` — A civil shift applies calendar years first, then elapsed milliseconds.
+- `method calendarYears(): int64` — Return the signed year component, resolved against the target calendar.
+- `method elapsedMilliseconds(): int64` — Return the fixed elapsed component, excluding calendar years.
+
+### DateTimeFormatter
+
+- `public class DateTimeFormatter` — Numeric Gregorian formatting. Pattern errors identify the byte offset.
+- `public constructor(layout: string)` — Store the layout for subsequent formatting calls.
+- `public static method ofPattern(layout: string): DateTimeFormatter` — Create a formatter from the supplied layout.
+- `public method format(value: LocalDateTime): Result<string, TextError>` — Apply the layout to a local date and time.
+- `public method formatDate(value: LocalDate): Result<string, TextError>` — Apply the layout to a date without a time or offset.
+- `public method formatTime(value: LocalTime): Result<string, TextError>` — Apply the layout to a time without a date or offset.
+- `public method formatOffset(value: OffsetDateTime): Result<string, TextError>` — Apply the layout using the supplied date, time and UTC offset.
+
+### Day
+
+- `public class Day : Comparable<Day>, Equatable<Day>` — Day component, valid from 1 through 31 inclusive.
+- `public constructor(value: int32)` — Store the Day component without normalization.
+- `public method value(): int32` — Return the original numeric component without normalization.
+- `public method isValid(): bool` — Check the component against its supported range.
+- `public method equals(other: Day): bool` — Check whether both components have the same numeric value.
+- `public method compareTo(other: Day): int32` — Return a negative number, zero or a positive number in numeric order.
+- `public method isValidFor(year: Year, month: Month): bool` — Check this day of the month against a particular Gregorian date.
+
 ### Duration
 
-- `public class Duration : Comparable<Duration>, Equatable<Duration>` — Signed elapsed milliseconds. Whole seconds truncate toward zero.
+- `public class Duration : Comparable<Duration>, Equatable<Duration>, DateSpan` — Signed elapsed milliseconds. Whole seconds truncate toward zero.
 - `public constructor(milliseconds: int64)` — Store a signed interval in milliseconds, including negative intervals.
 - `public method milliseconds(): int64` — Return the exact signed interval without rounding.
 - `public method wholeSeconds(): int64` — Discard fractional seconds toward zero. For example, -1500 ms gives -1.
@@ -2872,6 +2907,15 @@ func main(): int {
 - `public method compareTo(other: Duration): int32` — Return -1 for a shorter interval, 0 for equality and 1 for a longer one.
 - `public method plus(other: Duration): Result<Duration, TimeError>` — Return a new sum or a TimeError if the signed millisecond count overflows.
 - `public method minus(other: Duration): Result<Duration, TimeError>` — Return a new difference or a TimeError if subtraction would overflow.
+- `public static method seconds(count: int32): Duration` — A signed count of fixed seconds. Widen before multiplying.
+- `public static method minutes(count: int32): Duration` — A signed count of fixed minutes. Widen before multiplying.
+- `public static method hours(count: int32): Duration` — A signed count of fixed hours. Widen before multiplying.
+- `public static method days(count: int32): Duration` — A signed count of fixed days. Widen before multiplying.
+- `public static method weeks(count: int32): Duration` — A signed count of fixed weeks. Widen before multiplying.
+- `public method calendarYears(): int64` — Return the signed year component, resolved against the target calendar.
+- `public method elapsedMilliseconds(): int64` — Return the fixed elapsed component, excluding calendar years.
+- `public static method years(count: int32): CalendarPeriod` — Shift the input date by Gregorian years, preserving its month.
+- `public static method decades(count: int32): CalendarPeriod` — One decade advances ten calendar years in a single step.
 
 ### Gregorian
 
@@ -2879,6 +2923,15 @@ func main(): int {
 - `public method isLeapYear(year: int32): bool`
 - `public method daysInMonth(year: int32, month: int32): int32`
 - `public method startOfYear(year: int32): int32` — Offset of January 1 relative to 1970-01-01.
+
+### Hour
+
+- `public class Hour : Comparable<Hour>, Equatable<Hour>` — Hour component, valid from 0 through 23 inclusive.
+- `public constructor(value: int32)` — Store the Hour component without normalization.
+- `public method value(): int32` — Return the original numeric component without normalization.
+- `public method isValid(): bool` — Check the component against its supported range.
+- `public method equals(other: Hour): bool` — Check whether both components have the same numeric value.
+- `public method compareTo(other: Hour): int32` — Return a negative number, zero or a positive number in numeric order.
 
 ### Instant
 
@@ -2889,6 +2942,7 @@ func main(): int {
 - `public method compareTo(other: Instant): int32`
 - `public method plus(span: Duration): Result<Instant, TimeError>`
 - `public method until(end: Instant): Result<Duration, TimeError>`
+- `public method minus(span: Duration): Result<Instant, TimeError>` — Subtract the span and report any range error.
 
 ### Interval
 
@@ -2898,11 +2952,20 @@ func main(): int {
 
 ### LocalDate
 
-- `public class LocalDate` — Calendar date without a time zone. A directly constructed instance must pass isValid() before conversion. Invalid dates never silently roll over.
+- `public class LocalDate : Comparable<LocalDate>` — Calendar date without a time zone. A directly constructed instance must pass isValid() before conversion. Invalid dates never silently roll over.
 - `public constructor(year: int32, month: int32, day: int32)`
+- `public static method of(year: Year, month: Month, day: Day): Result<LocalDate, CalendarError>` — Build a checked value from typed components.
+- `public method yearPart(): Year` — Return the year as a typed component.
+- `public method monthPart(): Month` — Return the month as a typed component.
+- `public method dayPart(): Day` — Return the day as a typed component.
 - `public method year(): int32`
 - `public method month(): int32`
 - `public method day(): int32`
+- `public method compareTo(other: LocalDate): int32` — Chronological ordering by year, month and day.
+- `public method isLeapYear(): bool` — Check the Gregorian leap-year rule, including century exceptions.
+- `public method daysInMonth(): int32` — Return the month length for the supplied Gregorian year.
+- `public method plusYears(count: int32): Result<LocalDate, CalendarError>` — Keep the month and clamp February 29 to February 28 in common years.
+- `public method minusYears(count: int32): Result<LocalDate, CalendarError>` — Subtract calendar years, clamping to the last valid day of the month.
 - `public method isValid(): bool`
 - `public static method now(): Result<LocalDate, ClockError>` — Read the date in the host's local time zone.
 - `public static method nowWith(clock: WallClock): Result<LocalDate, ClockError>`
@@ -2910,6 +2973,10 @@ func main(): int {
 - `public static method fromEpochDay(days: int32): Result<LocalDate, CalendarError>`
 - `public method dayOfWeek(): int32` — ISO weekday, Monday 1 through Sunday 7. Invalid dates return zero.
 - `public method plusDays(count: int32): Result<LocalDate, CalendarError>`
+- `public method plus(span: DateSpan): Result<LocalDate, CalendarError>` — Add the span and report any range error.
+- `public method minus(span: DateSpan): Result<LocalDate, CalendarError>` — Subtract the span and report any range error.
+- `public method minus(start: LocalDate): Result<int32, CalendarError>` — Signed whole anniversaries. February 29 follows plusYears in common years.
+- `public method minusDays(count: int32): Result<LocalDate, CalendarError>` — Move back by the given number of calendar days.
 
 ### LocalDateTime
 
@@ -2920,11 +2987,22 @@ func main(): int {
 - `public method isValid(): bool`
 - `public static method now(): Result<LocalDateTime, ClockError>` — Read the host's local date and time together.
 - `public static method nowWith(clock: WallClock): Result<LocalDateTime, ClockError>`
+- `public method plus(span: DateSpan): Result<LocalDateTime, CalendarError>` — Add the span and report any range error.
+- `public method minus(span: DateSpan): Result<LocalDateTime, CalendarError>` — Subtract the span and report any range error.
+- `public method minus(start: LocalDateTime): Result<Duration, CalendarError>` — Elapsed time from start to this value.
+- `public method until(end: LocalDateTime): Result<Duration, CalendarError>` — Return the signed elapsed duration from this value to the end.
+- `public method plusYears(count: int32): Result<LocalDateTime, CalendarError>` — Add calendar years, clamping to the last valid day of the month.
+- `public method minusYears(count: int32): Result<LocalDateTime, CalendarError>` — Subtract calendar years, clamping to the last valid day of the month.
 
 ### LocalTime
 
 - `public class LocalTime` — Local wall time with millisecond precision. Leap seconds are excluded.
-- `public constructor(hour: int32, minute: int32, second: int32, millisecond: int32)`
+- `public constructor(hour: int32, minute: int32, second: int32, millisecond: int32...)` — Omit milliseconds for whole seconds. More than one makes the time invalid.
+- `public static method of(hour: Hour, minute: Minute, second: Second, millisecond: Millisecond...): Result<LocalTime, CalendarError>` — Build a checked time with zero or one millisecond component.
+- `public method hourPart(): Hour` — Return the hour as a typed component.
+- `public method minutePart(): Minute` — Return the minute as a typed component.
+- `public method secondPart(): Second` — Return the second as a typed component.
+- `public method millisecondPart(): Millisecond` — Return the millisecond as a typed component.
 - `public method hour(): int32`
 - `public method minute(): int32`
 - `public method second(): int32`
@@ -2934,6 +3012,17 @@ func main(): int {
 - `public static method nowWith(clock: WallClock): Result<LocalTime, ClockError>`
 - `public method millisecondsOfDay(): Result<int32, CalendarError>`
 - `public static method fromMillisecondsOfDay(value: int32): Result<LocalTime, CalendarError>`
+- `public method plus(span: Duration): Result<LocalTime, CalendarError>` — Add the span and report any range error.
+- `public method minus(span: Duration): Result<LocalTime, CalendarError>` — Subtract the span and report any range error.
+
+### Millisecond
+
+- `public class Millisecond : Comparable<Millisecond>, Equatable<Millisecond>` — Millisecond component, valid from 0 through 999 inclusive.
+- `public constructor(value: int32)` — Store the Millisecond component without normalization.
+- `public method value(): int32` — Return the original numeric component without normalization.
+- `public method isValid(): bool` — Check the component against its supported range.
+- `public method equals(other: Millisecond): bool` — Check whether both components have the same numeric value.
+- `public method compareTo(other: Millisecond): int32` — Return a negative number, zero or a positive number in numeric order.
 
 ### Milliseconds
 
@@ -2941,10 +3030,29 @@ func main(): int {
 - `public method canAdd(left: int64, right: int64): bool`
 - `public method canSubtract(left: int64, right: int64): bool`
 
+### Minute
+
+- `public class Minute : Comparable<Minute>, Equatable<Minute>` — Minute component, valid from 0 through 59 inclusive.
+- `public constructor(value: int32)` — Store the Minute component without normalization.
+- `public method value(): int32` — Return the original numeric component without normalization.
+- `public method isValid(): bool` — Check the component against its supported range.
+- `public method equals(other: Minute): bool` — Check whether both components have the same numeric value.
+- `public method compareTo(other: Minute): int32` — Return a negative number, zero or a positive number in numeric order.
+
 ### MonotonicClock
 
 - `interface MonotonicClock` — Nonnegative, nondecreasing milliseconds within one clock lifetime.
 - `method milliseconds(): int32`
+
+### Month
+
+- `public class Month : Comparable<Month>, Equatable<Month>` — Month component, valid from 1 through 12 inclusive.
+- `public constructor(value: int32)` — Store the Month component without normalization.
+- `public method value(): int32` — Return the original numeric component without normalization.
+- `public method isValid(): bool` — Check the component against its supported range.
+- `public method equals(other: Month): bool` — Check whether both components have the same numeric value.
+- `public method compareTo(other: Month): int32` — Return a negative number, zero or a positive number in numeric order.
+- `public method daysInMonth(year: Year): int32` — Zero indicates an invalid month or year.
 
 ### OffsetDateTime
 
@@ -2957,6 +3065,21 @@ func main(): int {
 - `public static method nowWith(clock: WallClock): Result<OffsetDateTime, ClockError>` — A single reading supplies all civil fields, including the offset.
 - `public method toInstant(): Result<Instant, CalendarError>`
 - `public static method fromInstant(value: Instant, offset: ZoneOffset): Result<OffsetDateTime, CalendarError>`
+- `public method plus(span: DateSpan): Result<OffsetDateTime, CalendarError>` — Add the span and report any range error.
+- `public method minus(span: DateSpan): Result<OffsetDateTime, CalendarError>` — Subtract the span and report any range error.
+- `public method minus(start: OffsetDateTime): Result<Duration, CalendarError>` — Elapsed time from start to this value.
+- `public method until(end: OffsetDateTime): Result<Duration, CalendarError>` — Return the signed elapsed duration from this value to the end.
+- `public method plusYears(count: int32): Result<OffsetDateTime, CalendarError>` — Add calendar years, clamping to the last valid day of the month.
+- `public method minusYears(count: int32): Result<OffsetDateTime, CalendarError>` — Subtract calendar years, clamping to the last valid day of the month.
+
+### Second
+
+- `public class Second : Comparable<Second>, Equatable<Second>` — Second component, valid from 0 through 59 inclusive.
+- `public constructor(value: int32)` — Store the Second component without normalization.
+- `public method value(): int32` — Return the original numeric component without normalization.
+- `public method isValid(): bool` — Check the component against its supported range.
+- `public method equals(other: Second): bool` — Check whether both components have the same numeric value.
+- `public method compareTo(other: Second): int32` — Return a negative number, zero or a positive number in numeric order.
 
 ### SystemClock
 
@@ -2976,6 +3099,17 @@ func main(): int {
 
 - `interface WallClock` — A fallible civil clock. The offset and instant must be sampled together.
 - `method read(): Result<ClockReading, ClockError>`
+
+### Year
+
+- `public class Year : Comparable<Year>, Equatable<Year>` — Year component, valid from 1 through 9999 inclusive.
+- `public constructor(value: int32)` — Store the Year component without normalization.
+- `public method value(): int32` — Return the original numeric component without normalization.
+- `public method isValid(): bool` — Check the component against its supported range.
+- `public method equals(other: Year): bool` — Check whether both components have the same numeric value.
+- `public method compareTo(other: Year): int32` — Return a negative number, zero or a positive number in numeric order.
+- `public method isLeapYear(): bool` — Check the Gregorian leap-year rule, including century exceptions.
+- `public method daysInYear(): int32` — Return 365 or 366 for a valid year and zero otherwise.
 
 ## moilang.library.time.timezone
 

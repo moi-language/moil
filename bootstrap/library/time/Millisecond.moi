@@ -1,0 +1,22 @@
+package moilang.library.time
+import moilang.library.core.comparison.Comparable
+import moilang.library.core.comparison.Equatable
+
+/// Millisecond component, valid from 0 through 999 inclusive.
+public class Millisecond : Comparable<Millisecond>, Equatable<Millisecond> {
+    private var number: int32
+    /// Store the Millisecond component without normalization.
+    public constructor(value: int32) { number = value }
+    /// Return the original numeric component without normalization.
+    public method value(): int32 { return number }
+    /// Check the component against its supported range.
+    public method isValid(): bool { return number >= 0 && number <= 999 }
+    /// Check whether both components have the same numeric value.
+    public method equals(other: Millisecond): bool { return number == other.value() }
+    /// Return a negative number, zero or a positive number in numeric order.
+    public method compareTo(other: Millisecond): int32 {
+        if number < other.value() { return -1 }
+        if number > other.value() { return 1 }
+        return 0
+    }
+}

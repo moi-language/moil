@@ -1,5 +1,8 @@
 package mois.compiler.codegen
+import mois.compiler.core.voidTypeCode
+import mois.compiler.core.invalidConstructorReturnPhase
 import mois.compiler.core
+import mois.compiler.runtime.textBytes
 import mois.compiler.core.unresolvedType
 import mois.compiler.core.isTypeVariable
 import mois.compiler.core.genericTypeArgCount
@@ -705,6 +708,18 @@ func contextualConstructor(src: int32[], bg: CompilerState, init: int32, expecte
     }
 }
 
+func constructorTag(bg: CompilerState, code: StackPlan, name: string): void {
+    stackOp(code, variantOp())
+    stackArg(code, internBytes(textBytes(name), bg))
+    stackArg(code, 0)
+}
+
+func wrapConstructorResult(bg: CompilerState, code: StackPlan): void {
+    stackOp(code, enumObjectOp())
+    stackArg(code, internBytes(textBytes("Result"), bg))
+    stackArg(code, 2)
+}
+
 func emitStmtAt(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32): void {
     if cx.failed != 0 { return }
     if nd < 0 {
@@ -784,7 +799,24 @@ func emitStmtAt(src: int32[], bg: CompilerState, cx: CompilerContext, code: Stac
         return
     }
     if k == 23 {
-        if bg.nb[nd] >= 0 {
+        if bg.na[nd] > 0 && bg.emittingClosure == false && genericTypeArgCount(bg, cx.ret_ty) == 2 {
+            let errorType = genericTypeBase(bg, bg.na[nd])
+            let sum = genericTypeArg(bg, cx.ret_ty, 1) - 1
+            constructorTag(bg, code, "Failure")
+            scopeEmitVariant(src, bg, code, bg.st_ns[errorType], bg.st_nl[errorType])
+            emitExpr(src, bg, cx, code, bg.nb[nd])
+            if cx.failed != 0 { return }
+            // A forward constructor call may itself resolve to a Result.
+            // Never put that wrapper into a variant expecting a bare error.
+            if cx.expr_ty != irActiveType(bg, bg.na[nd]) {
+                typeFail(src, cx, invalidConstructorReturnPhase(), tokenStart(bg, bg.nd[nd]))
+                return
+            }
+            stackOp(code, enumObjectOp())
+            stackArg(code, internSpan(src, bg.st_ns[sum], bg.st_nl[sum], bg))
+            stackArg(code, 2)
+            wrapConstructorResult(bg, code)
+        } else if bg.nb[nd] >= 0 {
             contextualConstructor(src, bg, bg.nb[nd], cx.ret_ty)
             emitExpr(src, bg, cx, code, bg.nb[nd])
             emitImplicit(src,bg,cx,code,cx.ret_ty,exprStart(bg,bg.nb[nd]))
@@ -1167,7 +1199,12 @@ func emitFunc(src: int32[], bg: CompilerState, cx: CompilerContext, fi: int32): 
         cx.owner = -1
         return
     }
-    stackOp(code, 5)
+    if containsValue(bg.constructors, fi) && cx.ret_ty != voidTypeCode() {
+        constructorTag(bg, code, "Success")
+        stackOp(code, loadLocalOp())
+        stackArg(code, 0)
+        wrapConstructorResult(bg, code)
+    } else { stackOp(code, 5) }
     stackOp(code, 35)
     cx.owner = -1
     let off = bg.allc.len()

@@ -1,4 +1,6 @@
 package mois.compiler.codegen
+import mois.compiler.core.unresolvedType
+import mois.compiler.core.panicOpcode
 import mois.compiler.core
 import mois.compiler.core.matchTypePhase
 import mois.compiler.core.invalidVariantPhase
@@ -47,6 +49,59 @@ func errorPropagationCaller(bg: CompilerState, sourceOffset: int32): int32 {
     return owner
 }
 
+func emitErrorMember(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, reason: int32, name: string, start: int32): void {
+    let owner = genericTypeBase(bg, reason)
+    if owner >= 0 && owner < bg.st_kind.len() {
+        let member = methodNamed(src, bg, owner, name)
+        if member >= 0 && bg.fn_body[member] >= 0 {
+            specializedCall(bg, cx, code, member, 1, 0, reason, 0, start)
+            return
+        }
+    }
+    stackOp(code, dynamicCallOp())
+    stackArg(code, internBytes(textBytes(name), bg))
+    stackArg(code, 1)
+}
+
+// The outermost propagation has no Result consumer. Print the original
+// error through its contract before terminating the runtime with status 70.
+func emitUnhandledError(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, caller: int32, reason: int32, start: int32): void {
+    stackOp(code, fieldReadOp())
+    stackArg(code, 1)
+    emitTextConstant(bg, code, textBytes("Panic in "))
+    stackOp(code, printValueOp())
+    stackArg(code, 0)
+    if caller >= 0 {
+        let owner = bg.fn_own[caller]
+        if owner >= 0 {
+            stackOp(code, stringConstantOp())
+            stackArg(code, internSpan(src, bg.st_ns[owner], bg.st_nl[owner], bg))
+            stackOp(code, printValueOp())
+            stackArg(code, 0)
+            emitTextConstant(bg, code, textBytes("."))
+            stackOp(code, printValueOp())
+            stackArg(code, 0)
+        }
+        stackOp(code, stringConstantOp())
+        stackArg(code, internSpan(src, bg.fn_ns[caller], bg.fn_nl[caller], bg))
+    } else { emitTextConstant(bg, code, textBytes("<expression>")) }
+    stackOp(code, printValueOp())
+    stackArg(code, 0)
+    emitTextConstant(bg, code, textBytes(" ["))
+    stackOp(code, printValueOp())
+    stackArg(code, 0)
+    stackOp(code, duplicateValueOp())
+    emitErrorMember(src, bg, cx, code, reason, "code", start)
+    stackOp(code, printValueOp())
+    stackArg(code, 0)
+    emitTextConstant(bg, code, textBytes("]: "))
+    stackOp(code, printValueOp())
+    stackArg(code, 0)
+    emitErrorMember(src, bg, cx, code, reason, "message", start)
+    stackOp(code, printValueOp())
+    stackArg(code, 1)
+}
+
 func scopeEmitErrorPropagation(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32): void {
     let expression = bg.na[nd]
     emitExpr(src, bg, cx, code, expression)
@@ -68,19 +123,21 @@ func scopeEmitErrorPropagation(src: int32[], bg: CompilerState, cx: CompilerCont
     // Validate its resolved error type here as well as during effect inference.
     let caller = errorPropagationCaller(bg, tokenStart(bg, bangToken))
     let accepted = errorResultType(src, bg, cx.ret_ty)
-    if errorType == 0 || (caller != cx.main_idx && (accepted == 0 ||
+    let constructing = bg.nb[nd] == errorType && errorType > unresolvedType() && accepted > 0 && containsValue(bg.constructors, caller)
+    let panicHere = bg.nc[nd] >= 0 || caller == cx.main_idx
+    if errorType == 0 || (!panicHere && !constructing && (accepted == 0 ||
        (accepted != errorType && implementsContract(src, bg, accepted, errorType) == false))) {
         cx.failed = 1
         cx.error_phase = 55
         if errorType != 0 { cx.error_phase = 56 }
         cx.error_start = tokenStart(bg, bangToken)
         cx.error_end = cx.error_start + 1
+        if bg.nc[nd] >= 0 { cx.error_end = cx.error_end + 1 }
         cx.error_line = sourceLine(src, cx.error_start, cx.user_end)
         return
     }
 
-    // Keep the original result below the predicate. Failure returns it
-    // unchanged; Success calls valueOr with a null fallback that is ignored.
+    // Preserve the result until the active branch extracts its payload.
     stackOp(code, 7)
     stackOp(code, 59)
     stackArg(code, internBytes(textBytes("isSuccess"), bg))
@@ -93,13 +150,26 @@ func scopeEmitErrorPropagation(src: int32[], bg: CompilerState, cx: CompilerCont
     let done = emitJump(code, 30)
 
     patchAt(code, failure)
-    if caller == cx.main_idx {
-        stackOp(code, 6)
-        stackOp(code, 1)
+    if constructing {
+        // A constructor returns its own sum, including the original error.
+        let slot = addLocal(bg, cx, 0, 0, 0)
+        emitTempStore(code, slot)
+        let base = genericTypeBase(bg, errorType)
+        constructorTag(bg, code, "Failure")
+        scopeEmitVariant(src, bg, code, bg.st_ns[base], bg.st_nl[base])
+        emitTempLoad(code, slot)
+        stackOp(code, fieldReadOp())
         stackArg(code, 1)
+        stackOp(code, enumObjectOp())
+        stackArg(code, internSpan(src, bg.st_ns[accepted - 1], bg.st_nl[accepted - 1], bg))
+        stackArg(code, 2)
+        wrapConstructorResult(bg, code)
+    } else if panicHere {
+        emitUnhandledError(src, bg, cx, code, caller, errorType, tokenStart(bg, bangToken))
     }
     releaseBindings(src, bg, cx, code, cx.firstBinding, -1)
-    stackOp(code, 35)
+    if panicHere { stackOp(code, panicOpcode()) }
+    else { stackOp(code, 35) }
     patchAt(code, done)
     cx.expr_ty = valueType
 }

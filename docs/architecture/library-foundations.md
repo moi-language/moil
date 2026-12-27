@@ -27,8 +27,8 @@ The examples apply the SOLID principles described by Klaus Iglberger in
 ## Class initialization and optional fields
 
 A class field needs a declaration initializer or a value supplied during
-construction. With an explicit constructor, every path to a return or the
-end of the body must initialize the field. This includes each reachable arm
+construction. With an explicit constructor, every successful path to the end
+of the body must initialize the field. This includes each reachable arm
 of an exhaustive enum match. A loop that may run zero times cannot establish
 initialization alone. Assigning to a parameter with the same name leaves the
 field unchanged. Use `this.name = name` to set it.
@@ -42,6 +42,24 @@ An omitted `moilang.library.core.Option<T>` field (also spelled `T?`) starts
 as an empty option. Each instance gets its own option. Other wrappers can
 supply an empty state explicitly with a declaration initializer. A
 `Result<T, E>` field needs a real success or failure.
+
+### Fallible constructors
+
+A constructor without an explicit return or fallible propagation produces the instance. A return inside
+a nested callback belongs to that callback. Import `moilang.library.core.Error` to implement the error contract.
+The compiler loads Result for fallible construction. Import
+`moilang.library.core.Result` when naming it explicitly, including in patterns.
+Each explicit return must supply an error instance (MOISL4057). Failure can
+precede field initialization. Falling through wraps the initialized receiver
+in `Result.Success`.
+
+For a class named `Score`, the inferred type is `Result<Score, ScoreError>`.
+The compiler creates one variant per distinct error type, such as
+`ScoreError.Negative(reason)`. The enum forwards `code()` and `message()` to
+the original payload. A propagated `!` adds the error type of the expression
+to this same enum, even when the constructor has no explicit return. If the
+constructor itself returns an existing `ScoreError`, its generated sum is
+named `ScoreConstructionError`. Other naming collisions report MOISL4059.
 
 ## Results and error handling
 
@@ -65,6 +83,15 @@ On a `Result`, the callback receives the original error once, synchronously.
 `ifError` returns true when the handler ran and false on success. A concrete
 `Failure` can invoke it directly. A concrete `Success` has no such method.
 Use `!` to propagate to a compatible caller and `errorOr` to supply a fallback.
+A failure propagated out of `main` panics. Use adjacent `!!` to assert success
+locally. It unwraps one result, adds no error to the enclosing signature and
+panics immediately on failure. A panic reports the method, error code and
+message, then terminates with status 70.
+
+```moi
+let checked = now.minusYears(18)!
+let asserted = now.minusYears(18)!!
+```
 
 The observer overloads of `ifFailure` and `ifSuccess` pass the original `E`
 or `T` and return a boolean indicating whether the callback ran. A failure
@@ -306,6 +333,29 @@ required capability returns `FileError` code 5.
   a wall time. `OffsetDateTime.fromInstant(value, offset)` and `toInstant()`
   use a fixed `time.timezone.ZoneOffset` in minutes east of UTC (−1080 to
   1080). The calendar range applies after shifting into local time.
+- Typed components in `moilang.library.time` expose `value()`, `isValid()`,
+  `equals(other)` and `compareTo(other)`. Import each component you use.
+
+  ```moi
+  let year = Year(2024)
+  let month = Month(2)
+  let day = Day(29)
+  let date = LocalDate.of(year, month, day)
+  let whole = LocalTime.of(Hour(23), Minute(59), Second(58))
+  let time = LocalTime.of(Hour(23), Minute(59), Second(58), Millisecond(7))
+  ```
+
+  Both factories return a Result with CalendarError. Omitting the last
+  component defaults milliseconds to zero, including in `LocalTime(23, 59, 58)`.
+  The final parameter is variadic. More than one millisecond component
+  produces InvalidTime in the factory and an invalid value in the constructor.
+  Day accepts 1 through
+  31. Use `day.isValidFor(year, month)` to check a specific date. The year
+  exposes `isLeapYear()` and `daysInYear()`. For invalid arguments,
+  `daysInYear()` and `month.daysInMonth(year)` return zero.
+  On a LocalDate or LocalTime, use `yearPart()`, `monthPart()`, `dayPart()`,
+  `hourPart()`, `minutePart()`, `secondPart()` or `millisecondPart()` for
+  typed components. Existing numeric accessors still return int32.
 - `LocalDate.now()`, `LocalTime.now()`, `LocalDateTime.now()` and
   `OffsetDateTime.now()` return `Result<T, ClockError>`. Each call samples
   the instant and its local offset together. Read one offset date-time if
@@ -319,6 +369,73 @@ required capability returns `FileError` code 5.
   Windows dynamic time-zone rules. This uses the system zone regardless of `TZ`.
   Earlier seeds and hosts without that conversion report `UnsupportedPlatform`.
   Selecting a zone or querying transitions is outside the `now()` contract.
+- Create signed intervals with `Duration.seconds(n)`, `minutes(n)`, `hours(n)`,
+  `days(n)` or `weeks(n)`. Each takes an int32 count. A day is exactly 24 hours.
+  Inside a function returning a result with `ClockError`, read the clock first.
+
+  ```moi
+  let current = LocalDateTime.now()!
+  let previous = current.minus(Duration.days(7))
+  ```
+
+  Handle `previous` as a `Result<LocalDateTime, CalendarError>`. Both `plus`
+  and `minus` accept a duration. Local times wrap at midnight. Local dates
+  require whole days (error 5 for a fractional day). LocalDate exposes
+  `isLeapYear()` and `daysInMonth()`. Calendar shifts with `plusYears(n)` and
+  `minusYears(n)` clamp February 29 to February 28 in a common year. They
+  preserve the local time and any fixed offset. Use `start.until(end)` for
+  the signed duration between local date-times or offset date-times.
+  Instant arithmetic uses `TimeError` for overflow.
+- `Duration.years(n)` and `Duration.decades(n)` accept signed int32 counts
+  and return a `CalendarPeriod`. A decade shifts ten Gregorian years.
+  LocalDate, LocalDateTime and OffsetDateTime accept both CalendarPeriod
+  and Duration through DateSpan. The target year is calculated in one step
+  before the day is clamped. February 29, 2024 plus four years is February
+  29, 2028. Adding a year to March 1, 2023 crosses 366 days.
+  Years outside 1–9999 return an error. LocalTime and Instant accept only
+  elapsed durations. To shift an instant by calendar years, first project
+  it into an OffsetDateTime with the desired offset.
+
+  ```moi
+  let sevenYearsAgo = current.minus(Duration.years(7))
+  let later = current.plus(Duration.decades(7))
+  ```
+- Subtracting two local dates returns signed whole calendar years. The
+  anniversary of February 29 falls on February 28 in common years.
+  Subtracting two local date-times or two offset date-times returns elapsed
+  duration. A date span still shifts the receiver.
+
+  ```moi
+  let now = LocalDate(2025, 2, 28)
+  let birthDate = LocalDate(2000, 2, 29)
+  let age = match now.minus(birthDate) {
+      Result.Success(years) -> years,
+      Result.Failure(_) -> -1
+  }
+  ```
+
+- Import `moilang.library.time.DateTimeFormatter` to format civil values.
+
+  ```moi
+  let fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm:ss")
+  let text = fmt.format(current)
+  ```
+
+  Use `format` for LocalDateTime, `formatDate` for LocalDate, `formatTime`
+  for LocalTime and `formatOffset` for OffsetDateTime. All return
+  `Result<string, TextError>`. A malformed pattern reports its zero-based
+  byte offset. Invalid values and missing fields also return failures.
+
+  | Pattern | Meaning |
+  | --- | --- |
+  | `yyyy`, `yy` | Four-digit year or its last two digits |
+  | `M`, `d`, `H`, `m`, `s` | Month, day, 24-hour clock hour, minute, second. Double the letter to pad with zero. |
+  | `S`, `SS`, `SSS` | First one, two or three fractional second digits |
+  | `X`, `XX`, `XXX` | Offset as ±HH with optional minutes, ±HHmm or ±HH:mm. UTC renders as Z. |
+  | `'text'`, `''` | Literal text or a single apostrophe |
+
+  Formatting is numeric and locale independent. Quote literal ASCII letters,
+  including the T in `yyyy-MM-dd'T'HH:mm:ss.SSSXXX`.
 - [Cooperative cancellation](../../bootstrap/fixtures/projects/cancellationContext/Main.moi)
   uses `concurrency.context.CancellationSource.token()`, `Deadline(clock, ms)`
   and `Context(parent, deadline)`. Poll `check()` at interruptible boundaries.

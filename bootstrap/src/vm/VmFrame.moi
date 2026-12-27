@@ -211,6 +211,8 @@ func vmOther(vm: VmState, opcode: int32, operand: int32, secondOperand: int32, f
         vmPush(vm, 6, 0)
     } else if opcode == 46 {
         vm.halted = 1
+    } else if opcode == imagePanicOpcode() {
+        vmFail(vm, vmPanicFailure(), functionIndex)
     } else if opcode == 52 {
         vmFail(vm, 5, functionIndex)
     } else if opcode == 42 {
@@ -507,3 +509,4 @@ func borrowVmArray(item: VmArray): VmArray { return item }
 func borrowVmCellList(items: VmCell[]): VmCell[] { return items }
 
 func borrowVmFrameRecordList(items: VmFrameRecord[]): VmFrameRecord[] { return items }
+func vmPanicFailure(): int32 { return 19 }

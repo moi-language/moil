@@ -11,6 +11,17 @@ import moilang.library.testing.assertions.Assertions
 import moilang.library.time.ClockError
 import moilang.library.time.ClockErrorKind
 import moilang.library.time.ClockReading
+import moilang.library.time.CalendarError
+import moilang.library.time.DateTimeFormatter
+import moilang.library.time.CalendarPeriod
+import moilang.library.time.Year
+import moilang.library.time.Month
+import moilang.library.time.Day
+import moilang.library.time.Hour
+import moilang.library.time.Minute
+import moilang.library.time.Second
+import moilang.library.time.Millisecond
+import moilang.library.time.Duration
 import moilang.library.time.Instant
 import moilang.library.time.LocalDate
 import moilang.library.time.LocalTime
@@ -105,18 +116,26 @@ func decoding(checks: Assertions): void {
     }
 }
 
+func sevenDaysAgo(): Result<Result<LocalDateTime, CalendarError>, ClockError> {
+    let current = LocalDateTime.now()!
+    let previous = current.minus(Duration.days(7))
+    return Success<Result<LocalDateTime, CalendarError>>(previous)
+}
+
 func hostClock(checks: Assertions): void {
     let requireClock = EnvironmentVariables.get("MOIS_TEST_CIVIL_CLOCK") == "1"
     let host = SystemClock().read()
     if !host.isSuccess() {
         checks.assertTrue(!requireClock)
         checks.assertFailureWhere(host, e -> e.reason() == ClockErrorKind.UnsupportedPlatform)
+        checks.assertFailureCode(5, sevenDaysAgo())
         checks.assertFailureCode(5, LocalDate.now())
         checks.assertFailureCode(5, LocalTime.now())
         checks.assertFailureCode(5, LocalDateTime.now())
         checks.assertFailureCode(5, OffsetDateTime.now())
         return
     }
+    checks.assertTrue(sevenDaysAgo().valueOr(Failure(CalendarError(2))).isSuccess())
     // Independent calls can straddle midnight or an offset transition.
     let date = LocalDate(0, 0, 0)
     let time = LocalTime(-1, 0, 0, 0)
@@ -136,12 +155,198 @@ func hostClock(checks: Assertions): void {
     }
 }
 
+func anniversaries(checks: Assertions): void {
+    let now = LocalDate(2025, 2, 28)
+    let birthDate = LocalDate(2000, 2, 29)
+    let age = match now.minus(birthDate) {
+        Result.Success(years) -> years,
+        Result.Failure(_) -> -1
+    }
+    checks.assertEqual(25, age)
+    checks.assertEqual(24, LocalDate(2025, 2, 27).minus(birthDate).valueOr(-1))
+    checks.assertEqual(23, LocalDate(2024, 2, 28).minus(birthDate).valueOr(-1))
+    checks.assertEqual(-25, birthDate.minus(now).valueOr(0))
+    checks.assertFalse(now.minus(LocalDate(1900, 2, 29)).isSuccess())
+    let midnight = LocalTime(0, 0, 0)
+    let first = LocalDateTime(LocalDate(2024, 2, 28), midnight)
+    let last = LocalDateTime(LocalDate(2024, 3, 1), midnight)
+    checks.assertTrue(last.minus(first).valueOr(Duration.days(0)).wholeSeconds() == 172800)
+    let earlier = OffsetDateTime(first, ZoneOffset(0))
+    let later = OffsetDateTime(last, ZoneOffset(60))
+    checks.assertTrue(later.minus(earlier).valueOr(Duration.days(0)).wholeSeconds() == 169200)
+}
+
+func arithmetic(checks: Assertions): void {
+    let date = LocalDate(2024, 3, 7)
+    let time = LocalTime(0, 0, 0, 123)
+    let start = LocalDateTime(date, time)
+    let leap = LocalDate(2000, 2, 29)
+    checks.assertTrue(leap.isLeapYear())
+    checks.assertEqual(29, leap.daysInMonth())
+    checks.assertFalse(LocalDate(1900, 2, 1).isLeapYear())
+    checks.assertFalse(LocalDate(2100, 2, 1).isLeapYear())
+    checks.assertEqual(28, LocalDate(1900, 3, 1).minusDays(1).valueOr(date).day())
+    checks.assertEqual(29, LocalDate(2000, 3, 1).minusDays(1).valueOr(date).day())
+    checks.assertEqual(28, LocalDate(2100, 3, 1).minusDays(1).valueOr(date).day())
+    checks.assertEqual(28, leap.plusYears(1).valueOr(date).day())
+    checks.assertEqual(28, leap.minusYears(1).valueOr(date).day())
+    checks.assertEqual(29, leap.plusYears(4).valueOr(date).day())
+    checks.assertFailureCode(2, leap.plusYears(2147483647))
+    let week = Duration.days(7)
+    let prior = start.minus(week).valueOr(start)
+    checks.assertEqual(29, prior.date().day())
+    checks.assertEqual(2, prior.date().month())
+    checks.assertEqual(123, prior.time().millisecond())
+    checks.assertTrue(prior.until(start).valueOr(Duration(0)).equals(Duration.weeks(1)))
+    checks.assertEqual(7, prior.plus(week).valueOr(prior).date().day())
+    checks.assertEqual(29, date.minus(week).valueOr(date).day())
+    checks.assertEqual(8, date.plus(Duration.days(1)).valueOr(date).day())
+    checks.assertFailureCode(5, date.plus(Duration.hours(1)))
+    checks.assertEqual(2023, LocalDate(2024, 1, 1).minusDays(1).valueOr(date).year())
+    let high: int64 = 2147483647
+    let minimum = -(high + 1) * (high + 1) * 2
+    checks.assertFalse(Instant(0).minus(Duration(minimum)).isSuccess())
+    checks.assertFalse(start.minus(Duration(minimum)).isSuccess())
+    checks.assertTrue(time.minus(Duration(minimum)).isSuccess())
+    checks.assertEqual(23, time.minus(Duration.minutes(1)).valueOr(time).hour())
+    checks.assertEqual(59, time.plus(Duration.seconds(-1)).valueOr(time).second())
+    let stamp = OffsetDateTime(start, ZoneOffset(-180))
+    let earlier = stamp.minus(week).valueOr(stamp)
+    checks.assertEqual(-180, earlier.offset().totalMinutes())
+    checks.assertEqual(29, earlier.local().date().day())
+    checks.assertEqual(7, earlier.plus(week).valueOr(earlier).local().date().day())
+    checks.assertFalse(LocalDate(1, 1, 1).minusDays(1).isSuccess())
+    checks.assertFalse(LocalDateTime(LocalDate(9999, 12, 31), time).plus(Duration.days(1)).isSuccess())
+    checks.assertFalse(LocalDateTime(LocalDate(2023, 2, 29), time).minus(week).isSuccess())
+    checks.assertTrue(Instant(0).minus(Duration.seconds(-1)).valueOr(Instant(0)).equals(Instant(1000)))
+    checks.assertTrue(Duration.days(365).wholeSeconds() == 31536000)
+}
+
+func formatting(checks: Assertions): void {
+    let date = LocalDate(2024, 2, 29)
+    let time = LocalTime(3, 4, 5, 7)
+    let value = LocalDateTime(date, time)
+    let stamp = OffsetDateTime(value, ZoneOffset(-210))
+    let iso = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSXXX")
+    checks.assertEqual("2024-02-29T03:04:05.007-03:30", iso.formatOffset(stamp).valueOr(""))
+    checks.assertEqual("2024-02-29T03:04:05.007Z", iso.formatOffset(OffsetDateTime(value, ZoneOffset(0))).valueOr(""))
+    checks.assertEqual("29/02/2024", DateTimeFormatter("dd/MM/yyyy").formatDate(date).valueOr(""))
+    checks.assertEqual("3:04:05", DateTimeFormatter("H:mm:ss").formatTime(time).valueOr(""))
+    checks.assertEqual("29/2/24 às 03:04", DateTimeFormatter("d/M/yy 'às' HH:mm").format(value).valueOr(""))
+    checks.assertEqual("0001-01-02", DateTimeFormatter("yyyy-MM-dd").formatDate(LocalDate(1, 1, 2)).valueOr(""))
+    checks.assertEqual("1 12 123", DateTimeFormatter("S SS SSS").formatTime(LocalTime(0, 0, 0, 123)).valueOr(""))
+    checks.assertEqual("+05 +0500 +05:00", DateTimeFormatter("X XX XXX").formatOffset(OffsetDateTime(value, ZoneOffset(300))).valueOr(""))
+    checks.assertEqual("03 o'clock", DateTimeFormatter("HH 'o''clock'").formatTime(time).valueOr(""))
+    checks.assertFailureCode(7, iso.format(value))
+    checks.assertFailureCode(7, DateTimeFormatter("HH").formatDate(date))
+    checks.assertFailureCode(6, DateTimeFormatter("QQ").format(value))
+    checks.assertFailureCode(6, DateTimeFormatter("yyyy '").format(value))
+    checks.assertFailureCode(7, DateTimeFormatter("yyyy").formatDate(LocalDate(2023, 2, 29)))
+    let march = LocalDate(2023, 3, 1)
+    let next = march.plus(Duration.years(1)).valueOr(date)
+    checks.assertEqual(2024, next.year())
+    checks.assertEqual(3, next.month())
+    checks.assertEqual(1, next.day())
+    checks.assertEqual(366, next.epochDay().valueOr(0) - march.epochDay().valueOr(0))
+    checks.assertEqual(28, date.minus(Duration.years(7)).valueOr(date).day())
+    checks.assertEqual(29, date.plus(Duration.years(4)).valueOr(march).day())
+    checks.assertEqual(28, LocalDate(2000, 2, 29).minus(Duration.decades(10)).valueOr(date).day())
+    checks.assertEqual(28, LocalDate(2000, 2, 29).plus(Duration.decades(10)).valueOr(date).day())
+    checks.assertEqual(29, LocalDate(1600, 2, 29).plus(Duration.decades(40)).valueOr(march).day())
+    checks.assertFailureCode(2, date.plus(Duration.decades(2147483647)))
+    checks.assertFailureCode(2, stamp.minus(Duration.years(2147483647)))
+    let anniversary = stamp.plus(Duration.decades(7)).valueOr(stamp)
+    checks.assertEqual(2094, anniversary.local().date().year())
+    checks.assertEqual(28, anniversary.local().date().day())
+    checks.assertEqual(7, anniversary.local().time().millisecond())
+    checks.assertEqual(-210, anniversary.offset().totalMinutes())
+    let earlier = value.minus(Duration.years(7)).valueOr(value)
+    checks.assertEqual(2017, earlier.date().year())
+    checks.assertEqual(28, earlier.date().day())
+    checks.assertEqual(3, earlier.time().hour())
+    checks.assertTrue(Duration.decades(7).equals(Duration.years(70)))
+    checks.assertTrue(Duration.decades(-1).equals(Duration.years(-10)))
+    checks.assertEqual(28, value.plusYears(7).valueOr(value).date().day())
+    checks.assertEqual(2017, stamp.minusYears(7).valueOr(stamp).local().date().year())
+    checks.assertEqual(-210, stamp.plusYears(7).valueOr(stamp).offset().totalMinutes())
+}
+
+func components(checks: Assertions): void {
+    checks.assertTrue(Year(1).isValid())
+    checks.assertTrue(Year(9999).isValid())
+    checks.assertFalse(Year(0).isValid())
+    checks.assertFalse(Year(10000).isValid())
+    checks.assertEqual(-1, Year(1).compareTo(Year(9999)))
+    checks.assertTrue(Month(1).isValid())
+    checks.assertTrue(Month(12).isValid())
+    checks.assertFalse(Month(0).isValid())
+    checks.assertFalse(Month(13).isValid())
+    checks.assertEqual(-1, Month(1).compareTo(Month(12)))
+    checks.assertTrue(Day(1).isValid())
+    checks.assertTrue(Day(31).isValid())
+    checks.assertFalse(Day(0).isValid())
+    checks.assertFalse(Day(32).isValid())
+    checks.assertEqual(-1, Day(1).compareTo(Day(31)))
+    checks.assertTrue(Hour(0).isValid())
+    checks.assertTrue(Hour(23).isValid())
+    checks.assertFalse(Hour(-1).isValid())
+    checks.assertFalse(Hour(24).isValid())
+    checks.assertEqual(-1, Hour(0).compareTo(Hour(23)))
+    checks.assertTrue(Minute(0).isValid())
+    checks.assertTrue(Minute(59).isValid())
+    checks.assertFalse(Minute(-1).isValid())
+    checks.assertFalse(Minute(60).isValid())
+    checks.assertEqual(-1, Minute(0).compareTo(Minute(59)))
+    checks.assertTrue(Second(0).isValid())
+    checks.assertTrue(Second(59).isValid())
+    checks.assertFalse(Second(-1).isValid())
+    checks.assertFalse(Second(60).isValid())
+    checks.assertEqual(-1, Second(0).compareTo(Second(59)))
+    checks.assertTrue(Millisecond(0).isValid())
+    checks.assertTrue(Millisecond(999).isValid())
+    checks.assertFalse(Millisecond(-1).isValid())
+    checks.assertFalse(Millisecond(1000).isValid())
+    checks.assertEqual(-1, Millisecond(0).compareTo(Millisecond(999)))
+    let year = Year(2000)
+    let month = Month(2)
+    let day = Day(29)
+    checks.assertTrue(year.isLeapYear())
+    checks.assertEqual(366, year.daysInYear())
+    checks.assertEqual(365, Year(1900).daysInYear())
+    checks.assertEqual(29, month.daysInMonth(year))
+    checks.assertFalse(day.isValidFor(Year(2100), month))
+    checks.assertTrue(day.isValidFor(year, month))
+    checks.assertFailureCode(1, LocalDate.of(Year(1900), month, day))
+    let date = LocalDate.of(year, month, day).valueOr(LocalDate(0, 0, 0))
+    checks.assertTrue(date.yearPart().equals(year))
+    checks.assertTrue(date.monthPart().equals(month))
+    checks.assertTrue(date.dayPart().equals(day))
+    checks.assertFailureCode(3, LocalTime.of(Hour(24), Minute(0), Second(0), Millisecond(0)))
+    let whole = LocalTime.of(Hour(14), Minute(30), Second(45)).valueOr(LocalTime(-1, 0, 0))
+    checks.assertEqual("14:30:45.000", DateTimeFormatter("HH:mm:ss.SSS").formatTime(whole).valueOr(""))
+    checks.assertEqual(0, LocalTime(14, 30, 45).millisecond())
+    checks.assertFalse(LocalTime(14, 30, 45, 1, 2).isValid())
+    checks.assertFailureCode(3, LocalTime.of(Hour(24), Minute(0), Second(0)))
+    checks.assertFailureCode(3, LocalTime.of(Hour(0), Minute(0), Second(0), Millisecond(1000)))
+    checks.assertFailureCode(3, LocalTime.of(Hour(0), Minute(0), Second(0), Millisecond(1), Millisecond(2)))
+    let time = LocalTime.of(Hour(23), Minute(59), Second(58), Millisecond(7)).valueOr(LocalTime(0, 0, 0, 0))
+    checks.assertEqual(23, time.hourPart().value())
+    checks.assertEqual(59, time.minutePart().value())
+    checks.assertEqual(58, time.secondPart().value())
+    checks.assertEqual(7, time.millisecondPart().value())
+    checks.assertEqual("29/02/2000 23:59:58.007", DateTimeFormatter("dd/MM/yyyy HH:mm:ss.SSS").format(LocalDateTime(date, time)).valueOr(""))
+}
+
 func main(): int {
     let suite = TestRunner()
+    suite.add("calendar anniversaries", anniversaries)
+    suite.add("typed civil components", components)
+    suite.add("date-time formatting and years", formatting)
+    suite.add("signed duration arithmetic", arithmetic)
     suite.add("one sample per civil projection", projections)
     suite.add("provider errors and calendar limits", propagation)
     suite.add("validated clock readings", decoding)
     suite.add("host clock or explicit unsupported error", hostClock)
     let app = TestApplication()
-    return app.runChecked(suite, 4)
+    return app.runChecked(suite, 8)
 }

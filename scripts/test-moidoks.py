@@ -23,6 +23,13 @@ impl Error for Box<T> {
 
 
 class MoidoksTests(unittest.TestCase):
+    def test_optional_milliseconds_preserve_explicit_argument(self):
+        key = ("moilang.library.time", "LocalTime",
+               "public constructor(hour: int32, minute: int32, second: int32, millisecond: int32)")
+        optional = (*key[:2], key[2][:-1] + "...)")
+        self.assertEqual([], list(regressions({key: "doc"}, {optional: "doc"})))
+        self.assertTrue(list(regressions({key: "doc"}, {})))
+
     def compare(self, source):
         return list(regressions(inventory([SOURCE]), inventory([source])))
 

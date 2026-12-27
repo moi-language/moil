@@ -1,0 +1,111 @@
+package moilang.library.time
+import moilang.library.core.Result
+import moilang.library.core.Success
+import moilang.library.core.Failure
+import moilang.library.text.TextError
+import moilang.library.text.Utf8
+import moilang.library.text.format.DecimalDigits
+import moilang.library.time.LocalDate
+import moilang.library.time.LocalTime
+import moilang.library.time.LocalDateTime
+import moilang.library.time.OffsetDateTime
+
+/// Numeric Gregorian formatting. Pattern errors identify the byte offset.
+public class DateTimeFormatter {
+    private var pattern: int32[]
+
+    /// Store the layout for subsequent formatting calls.
+    public constructor(layout: string) { pattern = textBytes(layout) }
+    /// Create a formatter from the supplied layout.
+    public static method ofPattern(layout: string): DateTimeFormatter {
+        return DateTimeFormatter(layout)
+    }
+
+    /// Apply the layout to a local date and time.
+    public method format(value: LocalDateTime): Result<string, TextError> {
+        return render(value.date(), value.time(), true, true, false, 0)
+    }
+
+    /// Apply the layout to a date without a time or offset.
+    public method formatDate(value: LocalDate): Result<string, TextError> {
+        return render(value, LocalTime(0, 0, 0, 0), true, false, false, 0)
+    }
+
+    /// Apply the layout to a time without a date or offset.
+    public method formatTime(value: LocalTime): Result<string, TextError> {
+        return render(LocalDate(1, 1, 1), value, false, true, false, 0)
+    }
+
+    /// Apply the layout using the supplied date, time and UTC offset.
+    public method formatOffset(value: OffsetDateTime): Result<string, TextError> {
+        if !value.offset().isValid() { return Failure(TextError(7, 0, "invalid UTC offset")) }
+        return render(value.local().date(), value.local().time(), true, true, true, value.offset().totalMinutes())
+    }
+
+    private method number(out: int32[], value: int32, width: int32): void {
+        var threshold = 1
+        var n = 1
+        while n < width {
+            threshold = threshold * 10
+            if value < threshold { out.push(48) }
+            n = n + 1
+        }
+        DecimalDigits().append(out, value)
+    }
+
+    private method zone(out: int32[], offset: int32, width: int32): void {
+        if offset == 0 { out.push(90); return }
+        var total = offset
+        if total < 0 { out.push(45); total = -total }
+        else { out.push(43) }
+        number(out, total / 60, 2)
+        if width == 3 { out.push(58) }
+        if width > 1 || total % 60 != 0 { number(out, total % 60, 2) }
+    }
+
+    private method render(date: LocalDate, time: LocalTime, hasDate: bool, hasTime: bool, hasOffset: bool, offset: int32): Result<string, TextError> {
+        if !date.isValid() || !time.isValid() { return Failure(TextError(7, 0, "invalid civil date or time")) }
+        let invalid = Utf8().errorOffset(pattern)
+        if invalid >= 0 { return Failure(TextError(5, invalid, "invalid UTF-8 pattern")) }
+        var out: int32[] = []
+        var quote = -1
+        var i = 0
+        while i < pattern.len() {
+            let start = i
+            let c = pattern[i]
+            i = i + 1
+            if c == 39 {
+                if i < pattern.len() && pattern[i] == 39 { out.push(39); i = i + 1 }
+                else if quote < 0 { quote = start }
+                else { quote = -1 }
+                continue
+            }
+            if quote >= 0 || !((c >= 65 && c <= 90) || (c >= 97 && c <= 122)) {
+                out.push(c)
+                continue
+            }
+            while i < pattern.len() && pattern[i] == c { i = i + 1 }
+            let width = i - start
+            if (c == 121 || c == 77 || c == 100) && !hasDate { return Failure(TextError(7, start, "date required by pattern")) }
+            if (c == 72 || c == 109 || c == 115 || c == 83) && !hasTime { return Failure(TextError(7, start, "time required by pattern")) }
+            if c == 121 && width == 4 { number(out, date.year(), 4) }
+            else if c == 121 && width == 2 { number(out, date.year() % 100, 2) }
+            else if c == 77 && width <= 2 { number(out, date.month(), width) }
+            else if c == 100 && width <= 2 { number(out, date.day(), width) }
+            else if c == 72 && width <= 2 { number(out, time.hour(), width) }
+            else if c == 109 && width <= 2 { number(out, time.minute(), width) }
+            else if c == 115 && width <= 2 { number(out, time.second(), width) }
+            else if c == 83 && width <= 3 {
+                var fraction = time.millisecond()
+                if width == 1 { fraction = fraction / 100 }
+                if width == 2 { fraction = fraction / 10 }
+                number(out, fraction, width)
+            } else if c == 88 && width <= 3 {
+                if !hasOffset { return Failure(TextError(7, start, "UTC offset required by pattern")) }
+                zone(out, offset, width)
+            } else { return Failure(TextError(6, start, "unsupported date-time field or width")) }
+        }
+        if quote >= 0 { return Failure(TextError(6, quote, "unterminated literal")) }
+        return Success<string>(bytesText(out))
+    }
+}

@@ -101,7 +101,8 @@ func vmErrorText(failureCode: int32): string {
 }
 
 func vmReportError(vm: VmState): void {
-    if vm.session.json { return }
+    // The panic instruction already reported the original typed error.
+    if vm.session.json || vm.failed == 19 { return }
     Console.print("runtime error: ")
     Console.print(vmErrorText(vm.failed))
     if vm.failed == 2 || vm.failed == 4 || vm.failed == 6 || vm.failed == 8 || vm.failed == 12 {
@@ -148,6 +149,7 @@ public func runImageWithSession(data: int32[], argumentBase: int32, session: VmT
     }
     vmPrepareCoverage(session.coverage,vm.instructionOpcode.len())
     vmSchedule(vm)
+    if vm.failed == 19 { return 70 }
     if vm.failed != 0 {
         // Submit the main failure before join so a child cannot report a
         // second diagnostic. The seed has no completion channel.

@@ -186,6 +186,22 @@ func scopeSignatureMatches(bg: CompilerState, required: int32, actual: int32, ma
     return true
 }
 
+// A unary instance method taking a contract can have concrete alternatives.
+// Record the pair once, then select using the already checked argument type.
+func unaryAlternative(bg: CompilerState, first: int32, next: int32): bool {
+    if bg.fn_ar[first] != 2 || bg.fn_ar[next] != 2 || bg.fn_static[first] != 0 || bg.fn_static[next] != 0 { return false }
+    if bg.st_kind[bg.fn_own[first]] != classDeclarationKind() || bg.fn_pulsar[first] != 0 || bg.fn_pulsar[next] != 0 { return false }
+    if containsValue(bg.restFunctions, first) || containsValue(bg.restFunctions, next) { return false }
+    let a = bg.par_ty[scopeParameterStart(bg, first)]
+    let b = bg.par_ty[scopeParameterStart(bg, next)]
+    if a == b || a <= 0 || b <= 0 || a > bg.st_kind.len() || b > bg.st_kind.len() { return false }
+    if bg.st_kind[a - 1] != interfaceDeclarationKind() && bg.st_kind[a - 1] != traitDeclarationKind() { return false }
+    if bg.st_kind[b - 1] != classDeclarationKind() { return false }
+    bg.overloadPairs.push(first)
+    bg.overloadPairs.push(next)
+    return true
+}
+
 func scopeValidateImplementations(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     var implementationIndex = 0
     while implementationIndex < bg.impl_owner.len() && cx.failed == 0 {
@@ -249,7 +265,8 @@ func scopeValidateImplementations(src: int32[], bg: CompilerState, cx: CompilerC
             while previousMethod < methodIndex && cx.failed == 0 {
                 if bg.fn_own[previousMethod] == bg.fn_own[methodIndex] &&
                     spanEq(src, bg.fn_ns[previousMethod], bg.fn_nl[previousMethod], bg.fn_ns[methodIndex], bg.fn_nl[methodIndex]) &&
-                    enumCallbackPair(bg, previousMethod, methodIndex) == false {
+                    enumCallbackPair(bg, previousMethod, methodIndex) == false &&
+                    unaryAlternative(bg, previousMethod, methodIndex) == false {
                     scopeFailContract(src, cx, bg.fn_ns[methodIndex], bg.fn_nl[methodIndex])
                     cx.error_phase = 32
                 }

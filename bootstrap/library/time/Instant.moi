@@ -29,4 +29,11 @@ public class Instant : Comparable<Instant>, Equatable<Instant> {
         if !Milliseconds().canSubtract(later, epoch) { return Failure(TimeError()) }
         return Success<Duration>(Duration(later - epoch))
     }
+
+    /// Subtract the span and report any range error.
+    public method minus(span: Duration): Result<Instant, TimeError> {
+        let delta = span.milliseconds()
+        if !Milliseconds().canSubtract(epoch, delta) { return Failure(TimeError()) }
+        return Success<Instant>(Instant(epoch - delta))
+    }
 }

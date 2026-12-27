@@ -1,0 +1,15 @@
+package moilang.library.time
+import moilang.library.time.DateSpan
+
+/// A year count has no elapsed length until applied to a date.
+public class CalendarPeriod : DateSpan {
+    private var count: int64
+    /// Store a signed count of calendar years.
+    public constructor(years: int64) { count = years }
+    /// Return the signed year component, resolved against the target calendar.
+    public method calendarYears(): int64 { return count }
+    /// Return the fixed elapsed component, excluding calendar years.
+    public method elapsedMilliseconds(): int64 { return 0 }
+    /// Check whether both components have the same numeric value.
+    public method equals(other: CalendarPeriod): bool { return count == other.calendarYears() }
+}

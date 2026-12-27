@@ -18,7 +18,7 @@ func imageOperand(opcode: int32): ImageOperand {
     if opcode == 30 { return ImageOperand.Jump }
     if opcode == 31 || opcode == 32 { return ImageOperand.Branch }
     if opcode == 33 || opcode == 54 { return ImageOperand.DirectCall }
-    if opcode == 35 || opcode == 46 || opcode == 52 { return ImageOperand.Stop }
+    if opcode == 35 || opcode == 46 || opcode == 52 || opcode == imagePanicOpcode() { return ImageOperand.Stop }
     if opcode == 36 || opcode == 42 { return ImageOperand.NamedPair }
     if opcode == 37 || opcode == 38 || opcode == 39 { return ImageOperand.Word }
     if opcode == 53 || opcode == 55 { return ImageOperand.LimitedCall }
@@ -63,7 +63,7 @@ class ImageLayout {
 }
 
 func imageLayout(): ImageLayout {
-    let lastOpcodeByte = 60
+    let lastOpcodeByte = imagePanicOpcode()
     var formats: ImageOperand[] = []
     var widths: int32[] = []
     var index = 0
@@ -167,3 +167,4 @@ func validateImageCode(layout: ImageLayout, data: int32[], start: int32, length:
     }
     return 1
 }
+func imagePanicOpcode(): int32 { return 61 }

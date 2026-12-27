@@ -141,7 +141,7 @@ func inferFunctionErrorEffects(src: int32[], bg: CompilerState, cx: CompilerCont
 
     var nodeIndex = 0
     while nodeIndex < bg.nk.len() {
-        if bg.nk[nodeIndex] == 63 {
+        if bg.nk[nodeIndex] == 63 && bg.nc[nodeIndex] < 0 {
             let call = bg.na[nodeIndex]
             let bang = bg.nd[nodeIndex]
             let caller = errorEffectFunctionAt(bg, tokenStart(bg, bang))
@@ -151,7 +151,7 @@ func inferFunctionErrorEffects(src: int32[], bg: CompilerState, cx: CompilerCont
                 let resultType = callResultType(bg, target)
                 let errorType = errorResultType(src, bg, resultType)
                 if errorType != 0 && errorType != -4 {
-                    if caller != cx.main_idx {
+                    if caller != cx.main_idx && bg.nb[nodeIndex] < 0 {
                         let acceptedType = errorResultType(src, bg, bg.fn_return_ty[caller])
                         if acceptedType == 0 || errorTypeCanPropagate(src, bg, acceptedType, errorType) == false {
                             cx.failed = 1

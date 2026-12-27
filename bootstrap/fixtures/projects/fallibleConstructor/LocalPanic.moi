@@ -1,0 +1,19 @@
+package example
+import moilang.library.core.Result
+import moilang.library.core.Failure
+import moilang.library.encoding.HexError
+
+func read(): Result<int32, HexError> {
+    return Failure<HexError>(HexError(17, 0, "invalid digits"))
+}
+
+class Reader {
+    public constructor() {}
+    public method value(): int32 {
+        return read()!!
+    }
+}
+
+func main(): int32 {
+    return Reader().value()
+}
