@@ -230,6 +230,84 @@ func stackWidth(op: int32): int32 {
     return 1 + stackArguments(op) * 4
 }
 
+enum IntegerInstruction { Literal, Add, Subtract, Multiply, Divide, Remainder }
+
+func integerInstructionId(instruction: IntegerInstruction): int32 {
+    return match instruction {
+        IntegerInstruction.Literal -> 1,
+        IntegerInstruction.Add -> 12,
+        IntegerInstruction.Subtract -> 13,
+        IntegerInstruction.Multiply -> 14,
+        IntegerInstruction.Divide -> 15,
+        _ -> 16
+    }
+}
+
+// A negative answer means keep the operation. Restrict every intermediate
+// to the common, non-negative int32 range. Check bounds before evaluating
+// so the compiler itself cannot overflow or trap on an invalid divisor.
+func foldedInteger(op: int32, left: int32, right: int32): int32 {
+    let limit = 2147483647
+    if left < 0 || left > limit || right < 0 || right > limit { return -1 }
+    if op == integerInstructionId(IntegerInstruction.Add) {
+        if left > limit - right { return -1 }
+        return left + right
+    }
+    if op == integerInstructionId(IntegerInstruction.Subtract) { return left - right }
+    if op == integerInstructionId(IntegerInstruction.Multiply) {
+        if right > 0 && left > limit / right { return -1 }
+        return left * right
+    }
+    if right == 0 { return -1 }
+    if op == integerInstructionId(IntegerInstruction.Divide) { return left / right }
+    if op == integerInstructionId(IntegerInstruction.Remainder) { return left % right }
+    return -1
+}
+
+// Keep the verified plan immutable. A stack of live literal positions models
+// only the constant suffix of a basic block. Calls, joins and all other
+// operations end the suffix, so we never erase an independent branch target.
+func foldStackIntegers(plan: StackPlan, heads: int32[], targets: int32[], values: int32[]): void {
+    var pending: int32[] = []
+    var count = 0
+    var i = 0
+    let literal = integerInstructionId(IntegerInstruction.Literal)
+    while i < plan.kinds.len() {
+        values.push(plan.first[i])
+        if targets[i] != 0 { count = 0 }
+        if heads[i] < 0 { count = 0 }
+        else if plan.kinds[i] == literal {
+            if count == pending.len() { pending.push(i) } else { pending[count] = i }
+            count = count + 1
+        } else if count >= 2 {
+            let left = pending[count - 2]
+            let right = pending[count - 1]
+            let result = foldedInteger(plan.kinds[i], values[left], values[right])
+            if result >= 0 {
+                values[left] = result
+                heads[right] = -1
+                heads[i] = -1
+                count = count - 1
+            } else { count = 0 }
+        } else { count = 0 }
+        i = i + 1
+    }
+}
+
+// Every constant tree starts with a pair of adjacent literal producers.
+// Skip the branch marks and scratch values entirely in other functions.
+func hasLiteralPair(plan: StackPlan): bool {
+    let literal = integerInstructionId(IntegerInstruction.Literal)
+    var i = 1
+    while i + 1 < plan.kinds.len() {
+        if plan.kinds[i] == literal && plan.kinds[i - 1] == literal &&
+           plan.kinds[i + 1] >= integerInstructionId(IntegerInstruction.Add) &&
+           plan.kinds[i + 1] <= integerInstructionId(IntegerInstruction.Remainder) { return true }
+        i = i + 1
+    }
+    return false
+}
+
 func serializePlan(src: int32[], bg: CompilerState, locals: int32, plan: StackPlan, output: int32[]): bool {
     var heads: int32[] = []
     let valid = traceStackPlan(src, bg,plan,locals,heads)
@@ -239,7 +317,10 @@ func serializePlan(src: int32[], bg: CompilerState, locals: int32, plan: StackPl
     var offsets: int32[] = []
     var position = 0
     var i = 0
-    if bg.optimization == 3 {
+    var values: int32[] = []
+    let fold = bg.optimization != 0 && hasLiteralPair(plan)
+    let markTargets = bg.optimization == 3 || fold
+    if markTargets {
         // Reuse the offset table for branch marks until offsets are known.
         // A separately reachable pop may consume a different value.
         while i < plan.kinds.len() { offsets.push(0); i = i + 1 }
@@ -250,6 +331,9 @@ func serializePlan(src: int32[], bg: CompilerState, locals: int32, plan: StackPl
             i = i + 1
         }
         i = 0
+        if fold { foldStackIntegers(plan, heads, offsets, values) }
+    }
+    if bg.optimization == 3 {
         while i + 1 < plan.kinds.len() {
             let op = plan.kinds[i]
             if (op == 1 || op == 3 || op == 4 || op == 5) && plan.kinds[i + 1] == 6 && offsets[i + 1] == 0 {
@@ -261,7 +345,7 @@ func serializePlan(src: int32[], bg: CompilerState, locals: int32, plan: StackPl
         i = 0
     }
     while i < plan.kinds.len() {
-        if bg.optimization == 3 { offsets[i] = position } else { offsets.push(position) }
+        if markTargets { offsets[i] = position } else { offsets.push(position) }
         if bg.optimization >= 2 && plan.kinds[i] == 30 && plan.first[i] == i + 1 { heads[i] = -1 }
         if bg.optimization == 0 || heads[i] >= 0 { position = position + stackWidth(plan.kinds[i]) }
         i = i + 1
@@ -270,7 +354,8 @@ func serializePlan(src: int32[], bg: CompilerState, locals: int32, plan: StackPl
     while i < plan.kinds.len() {
         if bg.optimization != 0 && heads[i] < 0 { i = i + 1; continue }
         let op = plan.kinds[i]
-        let value = plan.first[i]
+        var value = plan.first[i]
+        if fold { value = values[i] }
         output.push(op)
         if op >= 30 && op <= 32 {
             pushU32(output, offsets[value] - offsets[i] - 5)

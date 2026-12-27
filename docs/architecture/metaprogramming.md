@@ -219,7 +219,7 @@ processor methods. Intrinsic mappings and codecs lower directly to instructions.
 | Profile | Application image |
 | --- | --- |
 | `debug` | Preserve all instructions, functions and constants |
-| `balanced` (default) | Drop unreachable instructions, functions and unused constants |
+| `balanced` (default) | Fold safe integer constants and drop unreachable instructions, functions and unused constants |
 | `speed` | Also remove unconditional jumps to the next instruction |
 | `size` | Additionally eliminate discarded literals when the pop has no incoming branch |
 
