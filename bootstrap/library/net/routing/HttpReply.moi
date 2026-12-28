@@ -1,0 +1,31 @@
+package moilang.library.net.routing
+
+/// HTTP/1.1 response messages ready for HttpSockets.write.
+public class HttpReply {
+    private static method message(body: string, media: string, includeBody: bool): string {
+        let size = textBytes(body).len()
+        let fields = "HTTP/1.1 200 OK\r\nContent-Type: ${media}\r\nContent-Length: ${size}\r\n\r\n"
+        if includeBody { return fields + body }
+        return fields
+    }
+
+    /// Encode a successful UTF-8 text response with its byte length.
+    public static method text(body: string): string {
+        return HttpReply.message(body, "text/plain; charset=utf-8", true)
+    }
+
+    /// Frame an already serialized JSON document.
+    public static method json(document: string): string {
+        return HttpReply.message(document, "application/json", true)
+    }
+
+    /// Send text representation headers without a response body.
+    public static method head(body: string): string {
+        return HttpReply.message(body, "text/plain; charset=utf-8", false)
+    }
+
+    /// Respond without a representation or a Content-Length field.
+    public static method noContent(): string {
+        return "HTTP/1.1 204 No Content\r\n\r\n"
+    }
+}

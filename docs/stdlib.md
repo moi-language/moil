@@ -2072,11 +2072,32 @@ func main(): int {
 
 ## moilang.library.net.routing
 
+### HttpReply
+
+- `public class HttpReply` — HTTP/1.1 response messages ready for HttpSockets.write.
+- `public static method text(body: string): string` — Encode a successful UTF-8 text response with its byte length.
+- `public static method json(document: string): string` — Frame an already serialized JSON document.
+- `public static method head(body: string): string` — Send text representation headers without a response body.
+- `public static method noContent(): string` — Respond without a representation or a Content-Length field.
+
 ### HttpRequest
 
 - `public class HttpRequest<T>` — Inbound request with a decoded body of type T.
 - `public var path: string` — Request path before decoding.
 - `public var body: T` — Body decoded by the application.
+
+### HttpRoute
+
+- `public class HttpRoute` — Typed route declarations independent of transport.
+- `public static method GET<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed GET callback. Captures after ? use Option&lt;T&gt;.
+- `public static method POST<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed POST callback. Captures after ? use Option&lt;T&gt;.
+- `public static method PUT<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed PUT callback. Captures after ? use Option&lt;T&gt;.
+- `public static method DELETE<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed DELETE callback. Captures after ? use Option&lt;T&gt;.
+- `public static method PATCH<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed PATCH callback. Captures after ? use Option&lt;T&gt;.
+- `public static method CONNECT<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed CONNECT callback. Captures after ? use Option&lt;T&gt;.
+- `public static method HEAD<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed HEAD callback. Captures after ? use Option&lt;T&gt;.
+- `public static method OPTIONS<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed OPTIONS callback. Captures after ? use Option&lt;T&gt;.
+- `public static method TRACE<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed TRACE callback. Captures after ? use Option&lt;T&gt;.
 
 ### Route
 

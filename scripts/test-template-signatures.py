@@ -59,6 +59,18 @@ cases = [
     ('nested', 'Route.POST<User>("/:item:HttpRequest<User>", (r,x) -> { let id: int32 = x.body.id })', ''),
     ('cli', 'Command.register("create <name:string> <age:int32>", (name, age) -> { let s: string = name let a: int32 = age })', ''),
 ]
+verbs = 'GET POST PUT DELETE PATCH CONNECT HEAD OPTIONS TRACE'.split()
+for verb in verbs:
+    cases.append((verb, f'HttpRoute.{verb}<User>("/:id:int32?/:next:int64", (req, id: int32, next: Option<int64>) -> {{}})', ''))
+cases.extend([
+    ('missingOptional', 'HttpRoute.GET<User>("/?:id:int32", (req) -> {})', 'MOIL4006'),
+    ('requiredAfterBoundary', 'HttpRoute.GET<User>("/?:id:int32", (req,id:int32) -> {})', 'MOIL4007'),
+    ('optionalBeforeBoundary', 'HttpRoute.PUT<User>("/:id:int32", (req,id:Option<int32>) -> {})', 'MOIL4007'),
+    ('duplicateBoundary', 'HttpRoute.POST<User>("/?:a:int32?/:b:int32", (req,a,b) -> {})', 'MOIL4062'),
+    ('danglingBoundary', 'HttpRoute.GET<User>("/users?", (req) -> {})', 'MOIL4062'),
+    ('duplicateOptional', 'HttpRoute.GET<User>("/:id:int32?/:id:string", (req,a,b) -> {})', 'MOIL4062'),
+    ('optionalOnly', 'HttpRoute.GET<User>("/users?:page:int32", (req,page) -> { let p: int32 = page.valueOr(1) })', ''),
+])
 failed = []
 with TemporaryDirectory() as tmp:
     folder = Path(tmp)
@@ -80,7 +92,10 @@ with TemporaryDirectory() as tmp:
             kind = 'integer' if label == 'badInteger' else label
             declaration = command.replace('value:type', 'value:' + kind)
         tail = '' if label == 'format' else 'return 42'
-        source.write_text(header + declaration + options + 'func main(): int32 {\n    ' + body + '\n    ' + tail + '\n}\n')
+        imports = ''
+        if 'HttpRoute.' in body:
+            imports = 'import moilang.library.net.routing.HttpRoute\nimport moilang.library.core.Option\n'
+        source.write_text(header.replace('class User', imports + 'class User') + declaration + options + 'func main(): int32 {\n    ' + body + '\n    ' + tail + '\n}\n')
         out = folder / 'test.mlbc'
         out.unlink(missing_ok=True)
         result = subprocess.run([compiler,'build',source,'-o',out],env=env,capture_output=True,text=True,timeout=30)
@@ -116,3 +131,13 @@ with TemporaryDirectory() as tmp:
     if (folder / 'inferred.mlbc').read_bytes() != (folder / 'explicit.mlbc').read_bytes():
         sys.exit('callback bytecode differs from explicit signature')
     print('CLI callback bytecode identical at -O2')
+
+
+for project in ['pathTemplate', 'httpRoute']:
+    with TemporaryDirectory() as tmp:
+        entry = fixture.parent / project / 'Main.moi'
+        image = Path(tmp) / 'fixture.mlbc'
+        subprocess.run([compiler, 'build', entry, '-O2', '-o', image], env=env, check=True, timeout=30)
+        if subprocess.run([compiler, image, 'run'], env=env, timeout=30).returncode != 42:
+            sys.exit(project + ' fixture failed')
+        print(project, 'VM passed')

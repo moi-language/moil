@@ -1,0 +1,26 @@
+package example
+import moilang.library.core.Option
+import moilang.library.net.routing.HttpRequest
+import moilang.library.net.routing.HttpRoute
+import moilang.library.net.routing.HttpReply
+
+class User { public var id: int32 }
+
+func main(): int32 {
+    let get = HttpRoute.GET<User>("/users/:id:int32?/:page:int32/:sort:string", (request, id, page, sort) -> {
+        request.body.id = id + page.valueOr(1)
+        if sort.isSome() { request.body.id = request.body.id + 1 }
+    })
+    let user = User(0)
+    let request = HttpRequest<User>("/users/40", user)
+    get(request, 40, Option<int32>(), Option<string>())
+    if user.id != 41 { return 1 }
+    get(request, 39, Option.of<int32>(2), Option.of<string>("asc"))
+    if user.id != 42 { return 2 }
+    let text = HttpReply.text("Olá")
+    if text != "HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: 4\r\n\r\nOlá" { return 3 }
+    if HttpReply.head("Olá") != "HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: 4\r\n\r\n" { return 4 }
+    if HttpReply.json("{}") != "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}" { return 5 }
+    if HttpReply.noContent() != "HTTP/1.1 204 No Content\r\n\r\n" { return 6 }
+    return user.id
+}

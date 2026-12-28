@@ -2,6 +2,8 @@ package moi.compiler.codegen
 import moi.compiler.core
 import moi.compiler.frontend.typeCode
 import moi.compiler.frontend.classify
+import moi.compiler.core.emptyArray
+import moi.compiler.core.findStruct
 import moi.compiler.core.typeParameterIndex
 import moi.compiler.core.sourceWord
 import moi.compiler.core.spanEq
@@ -31,32 +33,32 @@ import moi.compiler.core.templatePhase
 
 // Each entry points at the first byte inside a quoted option.
 func templateOptions(src: int32[], bg: CompilerState, index: int32): int32[] {
-    let labels = ["source","pattern","target","delimiter","defaultType","names"]
-    var options: int32[] = []
-    var invalid: int32[] = []
-    while options.len() < labels.len() { options.push(-1) }
+    let labels = ["source","pattern","target","delimiter","defaultType","names","optionalFrom","wrapper"]
+    var options: int32[] = [-1,-1,-1,-1,-1,-1,-1,-1]
     var i = macroArgument(src,bg,index)
     let end = bg.macroEnds[index] - 1
     while i < end {
         let stop = macroId(src,i,end)
         var slot = 0
         while slot < labels.len() && sourceWord(src,i,stop-i,labels[slot]) == false { slot = slot + 1 }
-        if slot == labels.len() || options[slot] >= 0 { return invalid }
+        if slot == labels.len() || options[slot] >= 0 { return emptyArray<int32>() }
         i = macroSpace(src,stop,end)
-        if i >= end || (src[i] != 61 && src[i] != 58) { return invalid }
+        if i >= end || (src[i] != 61 && src[i] != 58) { return emptyArray<int32>() }
         i = macroSpace(src,i+1,end)
         let next = macroLiteral(src,i,end,macroLiteralId(MacroLiteral.Text))
-        if next <= i+2 { return invalid }
+        if next <= i+2 { return emptyArray<int32>() }
         options[slot] = i+1
         i = macroSpace(src,next,end)
         if i < end {
-            if src[i] != 44 { return invalid }
+            if src[i] != 44 { return emptyArray<int32>() }
             i = macroSpace(src,i+1,end)
-            if i == end { return invalid }
+            if i == end { return emptyArray<int32>() }
         }
     }
-    if options[5] >= 0 && (sourceWord(src,options[5],macroId(src,options[5],end)-options[5],"exact") == false || src[macroId(src,options[5],end)] != 34) { return invalid }
-    if options[0] < 0 || options[1] < 0 || options[2] < 0 { return invalid }
+    if options[5] >= 0 && (sourceWord(src,options[5],macroId(src,options[5],end)-options[5],"exact") == false || src[macroId(src,options[5],end)] != 34) { return emptyArray<int32>() }
+    if options[0] < 0 || options[1] < 0 || options[2] < 0 { return emptyArray<int32>() }
+    if (options[6] >= 0) != (options[7] >= 0) { return emptyArray<int32>() }
+    if options[6] >= 0 && src[options[6]+1] != 34 { return emptyArray<int32>() }
     return options
 }
 
@@ -213,10 +215,24 @@ func templateMatch(src: int32[], bg: CompilerState, options: int32[], offsets: i
         if src[cursor] == 123 || src[cursor] == src[delimiter] { return cursor }
         cursor = cursor+1
     }
+    // A library may reserve one boundary and choose its own unary wrapper.
+    var boundary = -1
+    var wrapper = -1
+    var optionalStart = -1
+    var required = 0
+    if options[6] >= 0 {
+        boundary = src[options[6]]
+        if boundary == src[delimiter] || boundary == src[prefix] || boundary == src[middle] { return options[6] }
+        let name = options[7]
+        let stop = macroId(src,name,src.len())
+        if src[stop] != 34 { return name }
+        wrapper = findStruct(src,bg,name,stop-name)
+        if wrapper < 0 || bg.st_tp_count[wrapper] != 1 { return name }
+    }
     var i = 0
     while i < offsets.len() {
         var end = i
-        while end < offsets.len() && src[offsets[end]] != src[delimiter] { end = end+1 }
+        while end < offsets.len() && src[offsets[end]] != src[delimiter] && src[offsets[end]] != boundary { end = end+1 }
         var p = prefix
         if i < end && src[offsets[i]] == 92 { i = end }
         while p < open && i < end && src[offsets[i]] == src[p] { p = p+1; i = i+1 }
@@ -249,11 +265,22 @@ func templateMatch(src: int32[], bg: CompilerState, options: int32[], offsets: i
                 if ty == unresolvedType() { return value }
             }
             if ty == unresolvedType() { return start }
+            if optionalStart >= 0 {
+                let arguments = [ty]
+                ty = internGenericType(bg,wrapper,arguments)
+                if genericInstanceSatisfiesBounds(src,bg,wrapper,ty) == false { return start }
+            }
             names.push(start)
             types.push(ty)
         }
+        if end < offsets.len() && src[offsets[end]] == boundary {
+            if optionalStart >= 0 { return offsets[end] }
+            optionalStart = offsets[end]
+            required = types.len()
+        }
         i = end+1
     }
+    if optionalStart >= 0 && types.len() == required { return optionalStart }
     return -1
 }
 

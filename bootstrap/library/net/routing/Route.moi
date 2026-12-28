@@ -1,10 +1,11 @@
 package moilang.library.net.routing
 import moilang.library.net.routing.HttpRequest
+import moilang.library.core.Option
 import moilang.library.meta.template.ParameterPack
 
 /// Typed route declarations independent of transport.
 public class Route {
-    @CompilationTime(source = "path", pattern = "/:{name:identifier}:{type:typeName}", target = "handler")
+    @CompilationTime(source = "path", pattern = "/:{name:identifier}:{type:typeName}", target = "handler", optionalFrom = "?", wrapper = "Option")
     /// Produce a typed callback. Transport and value decoding belong to the caller.
     public static method POST<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void {
         return handler

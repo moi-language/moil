@@ -75,3 +75,38 @@ are outside this implementation.
 Run `python3 scripts/test-template-signatures.py path/to/moil` with a
 compiler built from this branch. The [example](../bootstrap/fixtures/projects/pathTemplate/Main.moi)
 returns 42 after invoking both specialized callbacks.
+
+## HTTP preview
+
+Use `moilang.library.net.routing.HttpRoute` for GET, POST, PUT, DELETE,
+PATCH, CONNECT, HEAD, OPTIONS and TRACE. The old Route.POST entry point
+remains available. Each declaration returns a typed handler. Bind that
+value in the application's router. The library does not start a listener
+or enable any verb on a network interface.
+
+```moi
+import moilang.library.core.Option
+import moilang.library.net.routing.HttpRequest
+import moilang.library.net.routing.HttpRoute
+import moilang.library.net.routing.HttpReply
+
+let get = HttpRoute.GET<User>("/users/:id:int32?/:page:int32", (request, id, page) -> {
+    let pageNumber = page.valueOr(1)
+})
+let request = HttpRequest<User>("/users/42", user)
+get(request, 42, Option<int32>())
+get(request, 42, Option.of<int32>(2))
+let response = HttpReply.text("Olá")
+```
+
+The declaration sets `optionalFrom = "?"` and `wrapper = "Option"`.
+The boundary is template syntax and does not parse query strings. It may
+occur once and requires at least one subsequent capture. All captures
+after it stay in the signature in order, each wrapped in the chosen
+single-argument type. Pass an empty option for a missing path value.
+
+HttpReply.text and HttpReply.json generate status 200, Content-Type and
+a UTF-8 byte Content-Length. Supply a serialized document to json.
+HttpReply.head sends the text representation headers alone. noContent
+sends a 204 without a body or Content-Length. Pass the resulting string
+to HttpSockets.write and follow its backpressure contract.
