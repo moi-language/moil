@@ -45,13 +45,18 @@ ownership reclaims the objects, even without an explicit release.
   unsupported.
 - Each call copies one value to a native stack cell. Mutable calls read
   the result and updated value separately through the scalar ABI. The
-  second return slot is thread-local to that shim. The generated caller
+  second return slot is thread-local to that shim and cleared on read.
+  Releasing a Moi cell also resets its stored value. The generated caller
   reads it immediately on the same worker without an intervening
   suspension. Native addresses never cross the Moi boundary. Aliases
   preserve Moi identity. Native addresses have no identity across calls.
-- C and C++ additionally generate `nameNull(...)` with the pointer
-  parameter removed. Only invoke it if the original function explicitly
-  permits a null argument. Rust references are always non-null.
+- C and C++ generate `nameNull(...)` only for a Clang `_Nullable` pointer
+  (such as `int * _Nullable p`) or either literal null exit shown above.
+  For other signatures the shim always passes a non-null cell, including
+  direct calls to the low-level entry. Keep the `Null` suffix reserved for
+  future nullable contracts. Rebuild both the SDK and the native object
+  when migrating older bindings. Rust references are always non-null.
+  Borrowing units reject explicit Rust `unsafe` blocks.
 - Use only trusted synchronous code. It must access a single integer,
   honor constness, avoid retaining or freeing the pointer, avoid concurrent
   access and complete without unwinding. The generator cannot check

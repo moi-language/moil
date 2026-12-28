@@ -60,6 +60,26 @@ public class PointerFunctions {
         adapter = adapter + "    public " + declaration + " { return " + module + "." + name + "(" + actual + ") }\n"
     }
 
+    // Recognize only an immediate null exit with a literal result. A
+    // different spelling needs an explicit Clang _Nullable declaration.
+    // The independent cursor leaves the declaration parser untouched.
+    private method handlesNull(source: ForeignSource, argument: string): bool {
+        let probe = ForeignSource(source.data)
+        probe.cursor = source.cursor
+        probe.token = source.token
+        if probe.take("if") {
+            if !probe.take("(") || !probe.take("!") || !probe.take(argument) || !probe.take(")") || !probe.take("return") { return false }
+        } else if !probe.take("return") || !probe.take(argument) || !probe.take("?") || !probe.take("*") || !probe.take(argument) || !probe.take(":") { return false }
+        probe.take("-")
+        let digits = textBytes(probe.token)
+        if digits.len() == 0 { return false }
+        for c in digits {
+            if c < 48 || c > 57 { return false }
+        }
+        probe.next()
+        return probe.token == ";"
+    }
+
     private method function(source: ForeignSource, language: string): bool {
         let rust = language == "rust"
         let cpp = language == "cpp"
@@ -83,6 +103,8 @@ public class PointerFunctions {
         var nativeArgs = ""
         var types = ""
         var pointer = ""
+        var pointerName = ""
+        var nullable = false
         var mutable = false
         while source.token != ")" {
             let i = seen.count()
@@ -114,6 +136,10 @@ public class PointerFunctions {
                 if !source.take("int") { return false }
                 if !constant { constant = source.take("const") }
                 borrow = source.take("*")
+                if borrow {
+                    nullable = source.take("_Nullable")
+                    pointerName = source.token
+                }
                 if constant && !borrow { return false }
                 if !identifier(source.token, false) || !reserve(seen, source.token) { return false }
                 source.next()
@@ -156,8 +182,10 @@ public class PointerFunctions {
         if rust && (!source.take("-") || !source.take(">") || !source.take("i32")) { return false }
         if rust || !source.take(";") {
             if !source.take("{") { return false }
+            if !rust && pointer != "" && !nullable { nullable = handlesNull(source, pointerName) }
             var level = 1
             while level > 0 {
+                if rust && source.token == "unsafe" { return false }
                 if source.token == "" || source.token == "#" || source.token == "\"" || source.token == "'" { return false }
                 if source.token == "{" { level = level + 1 }
                 if source.token == "}" { level = level - 1 }
@@ -181,7 +209,9 @@ public class PointerFunctions {
             signature = signature + ", int nullFlag"
             wireArgs = wireArgs + ", 0"
             count = count + 1
-            expose(name + "Null", scalars, scalarActual, "return MoiForeign" + module + "." + callName + "(" + scalarArgs + ", 1)")
+            if nullable {
+                expose(name + "Null", scalars, scalarActual, "return MoiForeign" + module + "." + callName + "(" + scalarArgs + ", 1)")
+            }
         }
         entry(callName, wire)
         let symbol = prefix + callName + "_${count}"
@@ -197,7 +227,7 @@ public class PointerFunctions {
             var finish = ""
             if mutable {
                 wrappers = wrappers + "std::thread_local! { #[allow(non_upper_case_globals)] static " + scratch + ": std::cell::Cell<i32> = const { std::cell::Cell::new(0) }; }\n"
-                wrappers = wrappers + "#[no_mangle]\npub extern \"C\" fn " + prefix + readName + "_0() -> i32 { " + scratch + ".with(|slot| slot.get()) }\n"
+                wrappers = wrappers + "#[no_mangle]\npub extern \"C\" fn " + prefix + readName + "_0() -> i32 { " + scratch + ".with(|slot| slot.replace(0)) }\n"
                 prepare = "let mut cell = " + pointer + "; "
                 finish = scratch + ".with(|slot| slot.set(cell)); "
             }
@@ -213,13 +243,17 @@ public class PointerFunctions {
                 invoke = "static_cast<int (*)(" + types + ")>(&::" + original + ")(" + nativeArgs + ")"
             }
             var save = ""
+            // Even a direct wire call cannot pass null to an unqualified
+            // provider. Keep its arity stable for existing object files.
+            if pointer != "" && !nullable { save = "nullFlag = 0; " }
             if mutable {
                 wrappers = wrappers + "static " + storage + " int " + scratch + ";\n"
-                wrappers = wrappers + linkage + "int " + prefix + readName + "_0(void)" + suffix + " { return " + scratch + "; }\n"
-                save = scratch + " = " + pointer + "; "
+                wrappers = wrappers + linkage + "int " + prefix + readName + "_0(void)" + suffix + " { int updated = " + scratch + "; " + scratch + " = 0; return updated; }\n"
             }
+            var writeback = ""
+            if mutable { writeback = scratch + " = " + pointer + "; " }
             if signature == "" { signature = "void" }
-            wrappers = wrappers + linkage + "int " + symbol + "(" + signature + ")" + suffix + " { int result = " + invoke + "; " + save + "return result; }\n"
+            wrappers = wrappers + linkage + "int " + symbol + "(" + signature + ")" + suffix + " { " + save + "int result = " + invoke + "; " + writeback + "return result; }\n"
         }
         return true
     }
@@ -247,7 +281,7 @@ public class PointerFunctions {
         api = api + "    public method read(): int32 { if !live { return " + failure + "()!! } return value }\n"
         api = api + "    public method write(next: int32): void { if !live { " + failure + "()!! } value = next }\n"
         api = api + "    public method readOnly(): " + view + " { return " + view + "(this) }\n"
-        api = api + "    public method release(): void { live = false }\n}\nimpl LocalOnly for " + ptr + " {}\n"
+        api = api + "    public method release(): void { live = false; value = 0 }\n}\nimpl LocalOnly for " + ptr + " {}\n"
         api = api + "public class " + view + " {\n    private var owner: " + ptr + "\n    public constructor(source: " + ptr + ") { owner = source }\n"
         api = api + "    public method read(): int32 { let cell = owner; return cell.read() }\n}\nimpl LocalOnly for " + view + " {}\n"
         api = api + "public class " + module + " {\n    public static method pointer(initial: int32): " + ptr + " { return " + ptr + "(initial) }\n" + methods + "}\n"

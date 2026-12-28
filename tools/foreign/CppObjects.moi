@@ -195,7 +195,7 @@ public class CppObjects {
                 nativeBody = nativeBody + "e->write = p; "
             }
             nativeBody = nativeBody + "e->read = p; e->lease = ++nextId; return e->lease;"
-            body = "return " + result + "(" + module + "Lease(handle, " + invoke + "))"
+            body = "if handle == 0 { let failure = expired" + module + "()!! } return " + result + "(" + module + "Lease(handle, " + invoke + "))"
         } else if procedure {
             result = "void"
             nativeBody = nativeBody + call + "; return 1;"

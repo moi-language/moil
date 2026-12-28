@@ -51,6 +51,22 @@ grep -q 'live blocks 0, live bytes 0' "$work/memory"
 cat > "$work/Main.moi" <<'MOI'
 package bindings
 import bindings.Counter
+func main(): int {
+    let count = Counter(42)
+    count.close()
+    let invalid = count.cell()
+    return invalid.readOr(1)
+}
+MOI
+"$MOIL" build "$work/Main.moi" --foreign-abi --emit-asm aarch64-apple-darwin -o "$work/closed.s"
+clang++ "$work/closed.s" "$work/Counter_ffi.cpp.o" -o "$work/closed"
+rc=0
+"$work/closed" >"$work/closed.log" 2>&1 || rc=$?
+[[ $rc == 70 ]] || { cat "$work/closed.log"; exit 1; }
+print 'PASS a closed owner cannot produce a null borrow'
+cat > "$work/Main.moi" <<'MOI'
+package bindings
+import bindings.Counter
 pulsar func illegal(owner: Counter): int { return owner.currentValue() }
 func main(): int {
     let owner = Counter(1)
