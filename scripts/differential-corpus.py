@@ -75,11 +75,17 @@ def execute(command: list[str]) -> dict[str, object]:
     }
 
 
+def p95(samples: list[int]) -> int:
+    """Nearest rank, consistent with the I/O and Pulsar benchmarks."""
+    return sorted(samples)[(95 * len(samples) - 1) // 100]
+
+
 def summary(samples: list[int]) -> dict[str, object]:
     return {
         "samplesNs": samples,
         "minNs": min(samples),
         "medianNs": int(statistics.median(samples)),
+        "p95Ns": p95(samples),
         "maxNs": max(samples),
     }
 
@@ -89,6 +95,7 @@ def memorySummary(samples: list[int]) -> dict[str, object]:
         "samplesBytes": samples,
         "minBytes": min(samples),
         "medianBytes": int(statistics.median(samples)),
+        "p95Bytes": p95(samples),
         "maxBytes": max(samples),
     }
 
@@ -257,6 +264,12 @@ def main() -> int:
             "peakRssMethod": "wait4.ru_maxrss" if hasattr(os, "wait4") else None,
         },
         "targets": {"reference": "native-bundle", "candidate": "snbc-executor"},
+        "commands": {
+            "reference": {"compile": ["{reference}", "build", "{source}", "-o", "{bundle}"],
+                          "runtime": ["{bundle}"]},
+            "candidate": {"compile": ["{candidate}", "{source}", "{image}"],
+                          "runtime": ["{candidate}", "{image}", "run"]},
+        },
         "manifestSha256": manifestHash,
         "warmups": args.warmups,
         "samples": args.samples,

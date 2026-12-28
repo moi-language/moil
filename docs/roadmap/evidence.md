@@ -2872,3 +2872,18 @@ The stage 2 compiler ran the VM Pulsar benchmark in park mode with
 100,000 tasks. The arrival barrier, ordered values and empty pending set
 passed. One host run took 26.28 seconds with maximum process RSS
 409,010,176 bytes. This includes the interpreter and all support data.
+
+### Differential timing checkpoint (#135, #136)
+
+On base `4b7488b` with the reporting changes, `python3 scripts/test-differential-summary.py`
+passed both nearest-rank and outlier tests. The report includes command
+templates, raw samples, and p95 for elapsed time and measured peak RSS.
+The companion comparator branch passed four tests with
+`python3 scripts/test-compare-corpus.py`, including seeded slowdowns,
+missing RSS and incompatible inputs. Its thresholds are provisional.
+
+An earlier local development run on the Hello fixture used three warmups
+and 30 measured CLI invocations. Compilation measured 15.45 ms median and
+24.29 ms p95. VM execution measured 11.19 ms median and 18.99 ms p95.
+These include process startup and used the installed development SDK.
+They do not qualify a clean release baseline or a before/after comparison.
