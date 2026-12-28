@@ -88,6 +88,23 @@ class NativeBackend {
         stack.begin(instructions.runtimeCode == false)
         stack.collectTargets(image, codeStart, codeLength)
         instructions.prologue(output, stack, arity)
+        if output.optimizeLoops && instructions.runtimeCode == false && codeLength > 0 && image.byteAt(codeStart) == 1 {
+            let packed = NativePackedArray(-1, 0, 4, 0)
+            let start = packed.plan(image, stack, codeStart, codeLength, arity, instructions.localCount)
+            if start > 0 {
+                packed.initialize(image, output, codeStart)
+                var pos = start
+                while pos < codeLength {
+                    if image.byteAt(codeStart + pos) == image.localLoadOpcode() && image.u32(codeStart + pos + 1) == packed.slot {
+                        pos = packed.access(image, output, stack, codeStart + pos + 5, codeStart + codeLength) - codeStart
+                    } else {
+                        pos = instructions.emit(output, stack, values, image, codeStart, pos, codeLength)
+                        if pos < 0 { return 0 - pos }
+                    }
+                }
+                return 0
+            }
+        }
         var codeOffset = 0
         while codeOffset < codeLength {
             codeOffset = instructions.emit(output, stack, values, image, codeStart, codeOffset, codeLength)

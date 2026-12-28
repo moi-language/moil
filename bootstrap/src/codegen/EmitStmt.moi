@@ -990,9 +990,7 @@ func emitTypedCfg(src: int32[], bg: CompilerState, cx: CompilerContext, code: St
             let opIndex = opFirst + offset
             let kind = cfgOpKind(bg.cfg_ops[opIndex])
             let operand = cfgOpOperand(bg.cfg_ops[opIndex])
-            if kind == cfgOperationId(CfgOperation.VirtualCall) || cfgReferenceOperation(kind) || kind == cfgOperationId(CfgOperation.TransferField) {
-                emitCfgReference(src, bg, cx, code, bg.cfg_ops[opIndex])
-            } else if kind == cfgOperationId(CfgOperation.Integer) {
+            if kind == cfgOperationId(CfgOperation.Integer) {
                 stackOp(code, 1)
                 stackArg(code, operand)
             } else if kind == cfgOperationId(CfgOperation.Boolean) {
@@ -1045,6 +1043,8 @@ func emitTypedCfg(src: int32[], bg: CompilerState, cx: CompilerContext, code: St
             } else if kind == cfgOperationId(CfgOperation.ReadField) || kind == cfgOperationId(CfgOperation.WriteField) {
                 if kind == cfgOperationId(CfgOperation.ReadField) { stackOp(code, 37) } else { stackOp(code, 38) }
                 stackArg(code, bg.fieldSlots[operand])
+            } else if kind == cfgOperationId(CfgOperation.VirtualCall) || cfgReferenceOperation(kind) || kind == cfgOperationId(CfgOperation.TransferField) {
+                emitCfgReference(src, bg, cx, code, bg.cfg_ops[opIndex])
             } else {
                 fail(cx)
                 return

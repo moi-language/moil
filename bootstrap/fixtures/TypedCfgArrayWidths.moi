@@ -1,0 +1,16 @@
+package bootstrap.fixture
+
+func wide(values: int64[]): int64 {
+    values[1] = values[0]
+    return values[1]
+}
+
+func main(): int32 {
+    var values: int64[] = [9223372036854775807, -4294967296]
+    if values[1] != -4294967296 { return 1 }
+    if wide(values) != 9223372036854775807 { return 2 }
+    if values[1] != values[0] { return 3 }
+    var small: int32[] = [42, -2147483647]
+    small[1] = small[0]
+    return small[1]
+}

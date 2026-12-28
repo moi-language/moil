@@ -67,3 +67,22 @@ done
 compareCase nativeLoopGuards 70 negative -1
 compareCase nativeLoopGuards 70 past 2
 compareCase nativeLoopGuards 70 empty 0
+
+# A packed local cannot escape into the tagged runtime. Both element
+# widths must preserve signed values and the ordinary memory contract.
+if [[ ${OPT:--O3} == -O2 || ${OPT:--O3} == -O3 ]]; then
+    for fixture in bootstrap/fixtures/projects/nativePacked/Main.moi bootstrap/fixtures/TypedCfgArrayWidths.moi; do
+        buildVariant "$fixture" "$work/ordinary" --no-native-loops
+        buildVariant "$fixture" "$work/optimized"
+        if grep -Eq '_packed[48]:$' "$work/ordinary.s"; then exit 1; fi
+        if [[ $fixture == *nativePacked* ]]; then
+            grep -q '_packed4:$' "$work/optimized.s"
+            grep -q '_packed8:$' "$work/optimized.s"
+            compareCase packed 0 '' ''
+        else
+            # The array is passed to a mutating function.
+            if grep -Eq '_packed[48]:$' "$work/optimized.s"; then exit 1; fi
+            compareCase escaped 42 '' ''
+        fi
+    done
+fi

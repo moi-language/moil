@@ -120,7 +120,7 @@ class LinuxX64 {
             var instruction = "movq %rax, (%rsi)\n"
             if same(raw(p[0]), [115, 116, 114, 98]) { instruction = "movb %al, (%rsi)\n" }
             let source = raw(p[1])
-            if same(raw(p[0]), [115, 116, 108, 114]) && source[0] == 119 { instruction = "movl %eax, (%rsi)\n" }
+            if (same(raw(p[0]), [115, 116, 108, 114]) || same(raw(p[0]), [115, 116, 114])) && source[0] == 119 { instruction = "movl %eax, (%rsi)\n" }
             code = code + instruction
             if pair { code = code + load(out,p[2],"%rax") + "movq %rax, 8(%rsi)\n" }
         }
