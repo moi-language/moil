@@ -86,3 +86,18 @@ if [[ ${OPT:--O3} == -O2 || ${OPT:--O3} == -O3 ]]; then
         fi
     done
 fi
+
+if [[ ${OPT:--O3} == -O2 || ${OPT:--O3} == -O3 ]]; then
+    fixture=bootstrap/fixtures/projects/nativeArrayTags/Main.moi
+    buildVariant "$fixture" "$work/ordinary" --no-native-loops
+    buildVariant "$fixture" "$work/optimized"
+    # Inspect only the three packed functions, excluding runtime code.
+    # The overwritten and dynamic cases must both keep their guards.
+    awk '
+        /_packed4:$/ { active = 1; functions++ }
+        active && /cmp x3, #1$/ { tags++ }
+        active && /cmp x2, #3$/ { bounds++; active = 0 }
+        END { exit !(functions == 3 && tags == 2 && bounds == 3) }
+    ' "$work/optimized.s"
+    compareCase arrayTags 0 '' ''
+fi

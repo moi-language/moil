@@ -89,7 +89,7 @@ class NativeBackend {
         stack.collectTargets(image, codeStart, codeLength)
         instructions.prologue(output, stack, arity)
         if output.optimizeLoops && instructions.runtimeCode == false && codeLength > 0 && image.byteAt(codeStart) == 1 {
-            let packed = NativePackedArray(-1, 0, 4, 0)
+            let packed = NativePackedArray(-1, 0, 4, 0, -1, -1)
             let start = packed.plan(image, stack, codeStart, codeLength, arity, instructions.localCount)
             if start > 0 {
                 packed.initialize(image, output, codeStart)

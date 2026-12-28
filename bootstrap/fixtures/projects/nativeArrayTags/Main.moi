@@ -1,0 +1,26 @@
+package bootstrap.fixture
+
+func proven(): int32 {
+    let values = [1, 42, 3]
+    let index = 1
+    return values[index]
+}
+
+func overwritten(other: int32): int32 {
+    let values = [1, 42, 3]
+    var index = 0
+    index = other
+    return values[index]
+}
+
+func dynamic(index: int32): int32 {
+    let values = [1, 42, 3]
+    return values[index]
+}
+
+func main(): int32 {
+    if proven() != 42 { return 1 }
+    if overwritten(1) != 42 { return 2 }
+    if dynamic(2) != 3 { return 3 }
+    return 0
+}
