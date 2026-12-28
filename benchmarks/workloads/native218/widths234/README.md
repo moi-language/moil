@@ -30,3 +30,73 @@ For execution each file has 100 pairs against C. The scalar, array and
 audio checksums are 322638, 809917188 and 4211. Control and candidate
 produce byte-identical assembly for all six cases. This does not establish
 performance for other programs, bootstrap latency, peak RSS or Linux.
+
+## Rejected single-pass variant
+
+The follow-up removed the counting walk by looking up the preceding
+result operation during lowering. It reached a fixed point and produced
+identical bytecode and native assembly to the first version for both
+new valid fixtures across the five Darwin optimization levels. The
+benchmark assembly also remained identical at -O2 and -O3.
+
+The reference for each row below is cf6057d. The long input uses an
+int32 array initialized with 0 through 127 and returns element 42.
+Both versions produced bytecode identical to the control for this input.
+
+| Candidate | CSV | Pairs | Compile ratio | 95% interval |
+|---|---|---:|---:|---:|
+| Single pass on TypedCfgArrayWidths | single.csv | 1000 | 1.009750 | 0.999904–1.018232 |
+| Single pass on long input | single-long.csv | 300 | 1.016408 | 1.008998–1.028357 |
+| Original change on long input | original-long.csv | 300 | 0.996952 | 0.984374–1.009785 |
+
+Keep the original implementation for review. The single-pass variant
+regressed the established int32 path. The int64 fixture cost still needs
+investigation before integration. These are separate runs against the
+same control, not a paired comparison between the two variants.
+
+The rejected change against 8544fed8 is preserved for reproduction.
+
+```diff
+diff --git a/bootstrap/src/ir/TypedIr.moi b/bootstrap/src/ir/TypedIr.moi
+index 112adab..00af073 100644
+--- a/bootstrap/src/ir/TypedIr.moi
++++ b/bootstrap/src/ir/TypedIr.moi
+@@ -663,15 +663,18 @@ func cfgValueType(bg: CompilerState, ty: int32): bool { return cfgScalarType(ty)
+
+ func cfgLowerArrayItems(src: int32[], bg: CompilerState, env: CfgBuildEnv, block: int32, head: int32): int32 {
+     if head < 0 { return 0 }
+-    let previous = cfgLowerArrayItems(src, bg, env, block, bg.nc[head])
++    let before = cfgLowerArrayItems(src, bg, env, block, bg.nc[head])
+     if env.failed != 0 { return 0 }
++    // Each successful expression leaves its result operation last. Save
++    // the previous index before nested expressions append their own ops.
++    let previous = bg.cfg_ops.len() - 1
+     let ty = cfgLowerExpr(src, bg, env, block, bg.nb[head])
+-    // Mixed widths need contextual conversion on the general path.
+-    if (ty != -7 && ty != signed64Code()) || (previous != 0 && ty != previous) {
++    if (ty != -7 && ty != signed64Code()) ||
++       (before > 0 && cfgOpType(bg.cfg_ops[previous]) != ty) {
+         env.failed = 1
+         return 0
+     }
+-    return ty
++    return before + 1
+ }
+
+ func cfgArgumentCount(bg: CompilerState, head: int32): int32 {
+@@ -772,11 +775,9 @@ func cfgLowerExpr(src: int32[], bg: CompilerState, env: CfgBuildEnv, block: int3
+     if kind == syntaxKindId(SyntaxKind.Field) { return cfgFieldAccess(src, bg, env, block, nd, 0) }
+     if kind == syntaxKindId(SyntaxKind.ObjectLiteral) { return cfgNewObject(src, bg, env, block, nd) }
+     if kind == syntaxKindId(SyntaxKind.ArrayLiteral) {
+-        let itemType = cfgLowerArrayItems(src, bg, env, block, bg.nc[nd])
+-        if env.failed != 0 { return 0 }
+-        let count = cfgArgumentCount(bg, bg.nc[nd])
+-        if count == 0 { env.failed = 1; return 0 }
+-        let arrayType = arrayOf(itemType)
++        let count = cfgLowerArrayItems(src, bg, env, block, bg.nc[nd])
++        if env.failed != 0 || count == 0 { env.failed = 1; return 0 }
++        let arrayType = arrayOf(cfgOpType(bg.cfg_ops[bg.cfg_ops.len() - 1]))
+         cfgAddOp(bg, block, CfgOperation.Array, count, arrayType, bg.na[nd])
+         return arrayType
+     }
+```
