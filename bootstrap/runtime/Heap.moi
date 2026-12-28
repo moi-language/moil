@@ -189,6 +189,17 @@ class Heap {
     public static method copyWords(target: int, source: int, count: int): void {
         var offset = 0
         let end = count * 8
+        // Two complete array slots per iteration. Scheduler tables and
+        // odd-sized buffers still need a word-granularity tail.
+        while offset + 32 <= end {
+            let dest = target + offset
+            let from = source + offset
+            Primitive.store(dest, Primitive.load(from))
+            Primitive.store(dest + 8, Primitive.load(from + 8))
+            Primitive.store(dest + 16, Primitive.load(from + 16))
+            Primitive.store(dest + 24, Primitive.load(from + 24))
+            offset = offset + 32
+        }
         while offset < end {
             Primitive.store(target + offset, Primitive.load(source + offset))
             offset = offset + 8

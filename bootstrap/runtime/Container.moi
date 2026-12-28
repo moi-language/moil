@@ -45,7 +45,11 @@ class Container {
             // Include the heap header in each geometric size class.
             var next = 2 * capacity + 1
             if capacity == 5 { next = 15 }
-            if capacity >= 4095 { next = 2 * capacity }
+            // At the last small class, switch to a power-of-two slot
+            // count. Otherwise a list of 8192 elements would relocate
+            // again two elements before reaching its final length.
+            if capacity == 4095 { next = 8192 }
+            if capacity > 4095 { next = 2 * capacity }
             let elements = Heap.allocate(16 * next)
             let previous = Primitive.load(array + 16)
             Heap.copyWords(elements, previous, 2 * length)

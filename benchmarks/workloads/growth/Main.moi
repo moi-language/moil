@@ -1,0 +1,17 @@
+package benchmark.growth
+import moilang.library.collections.list.ArrayList
+func main(): int {
+    for n in 16 {
+        let list = ArrayList<int>()
+        var i = 0
+        while i < 32768 {
+            list.add(i + n)
+            i = i + 1
+        }
+        while i > 0 {
+            i = i - 1
+            if list.pop() != i + n { return 1 }
+        }
+    }
+    return 0
+}
