@@ -11,8 +11,7 @@ compiler = Path(sys.argv[1]).resolve()
 library = root / 'bootstrap/library'
 env = dict(os.environ, MOIL_RUNTIME_ROOT=str(root), MOIL_LIBRARY_ROOT=str(library))
 fixture = root / 'bootstrap/fixtures/projects/pathTemplate'
-header = (fixture / 'Main.moi').read_text().split('func main')[0]
-header = header.replace('class User', 'import moilang.library.meta.template.ParameterPack\nclass User')
+header = (fixture / 'Main.moi').read_text().split('class Command')[0]
 command = """
 class Command {
     @CompilationTime(source = "spec", target = "run", pattern = "<{key:identifier}:{value:type}>", delimiter = " ")
@@ -26,6 +25,11 @@ class Options {
 }
 """
 cases = [
+    ('forward', 'let useRoute = Route.POST<User>("/:n:int32", (r,n) -> {}) useRoute(HttpRequest<User>("/1", User(1)), 1)', ''),
+    ('returnedArity', 'let useRoute = Route.POST<User>("/", (r) -> {}) useRoute()', 'MOIL4006'),
+    ('returnedType', 'let useRoute = Route.POST<User>("/:n:int32", (r,n) -> {}) useRoute(HttpRequest<User>("/1", User(1)), "wrong")', 'MOIL4007'),
+    ('format', 'let fmt = Command.register("User {name:string} has {age:int32} years", (name, age) -> { if name == "Yuri" { return age } return 0 }) return fmt("Yuri", 42)', ''),
+    ('badForwarder', '', 'MOIL4062'),
     ('middle', 'Options.parse("@a;@b=int64", (flag,a,b,end) -> { let text: string = a let x: int64 = b })', ''),
     ('names', 'Options.parse("@a", (flag,b,end) -> {})', 'MOIL4062'),
     ('mixed', 'Route.POST<User>("/:id:int32", (r,id:int32) -> { let key: int32 = r.body.id })', ''),
@@ -63,6 +67,11 @@ with TemporaryDirectory() as tmp:
     (folder / 'moilang.properties').write_text(props)
     for label, body, expected in cases:
         declaration = command
+        if label in ('format', 'badForwarder'):
+            declaration = command.replace('<{key:identifier}:{value:type}>', '{{key:identifier}:{value:type}}')
+            declaration = declaration.replace('-> void): void {}', '-> int32): func(ParameterPack) -> int32 { return run }')
+            if label == 'badForwarder':
+                declaration = declaration.replace('return run', 'return (v: ParameterPack) -> { return 0 }')
         if label == 'ambiguous':
             declaration = command.replace('}:{', '}{')
         if label == 'unknownSource':
@@ -70,8 +79,10 @@ with TemporaryDirectory() as tmp:
         if label in ('integer', 'boolean', 'string', 'badInteger'):
             kind = 'integer' if label == 'badInteger' else label
             declaration = command.replace('value:type', 'value:' + kind)
-        source.write_text(header + declaration + options + 'func main(): int32 {\n    ' + body + '\n    return 42\n}\n')
+        tail = '' if label == 'format' else 'return 42'
+        source.write_text(header + declaration + options + 'func main(): int32 {\n    ' + body + '\n    ' + tail + '\n}\n')
         out = folder / 'test.mlbc'
+        out.unlink(missing_ok=True)
         result = subprocess.run([compiler,'build',source,'-o',out],env=env,capture_output=True,text=True,timeout=30)
         log = result.stdout + result.stderr
         ok = result.returncode > 0 and expected in log if expected else result.returncode == 0
@@ -81,4 +92,27 @@ with TemporaryDirectory() as tmp:
             failed.append(label)
             print(label, result.returncode, log[-440:])
 print(len(cases)-len(failed), 'passed of', len(cases), failed)
-sys.exit(bool(failed))
+if failed:
+    sys.exit(1)
+
+# Compare the same CLI callback with and without the splice. Keep imports
+# identical so unrelated library inclusion cannot mask lowering differences.
+with TemporaryDirectory() as tmp:
+    folder = Path(tmp)
+    (folder / 'moilang.properties').write_text(props)
+    entry = folder / 'Main.moi'
+    main = (fixture / 'Main.moi').read_text()
+    inferred = main[:main.index('func main()')] + 'func main(): int32 {\n' + main[main.index('    let run ='):]
+    inferred = '\n'.join(line for line in inferred.splitlines() if 'import moilang.library.net.routing.' not in line)
+    explicit = '\n'.join(line for line in inferred.splitlines() if '@CompilationTime' not in line)
+    explicit = explicit.replace('func(ParameterPack)', 'func(string, int32)').replace(
+        '(name, age) ->', '(name: string, age: int32) ->')
+    for name, program in [('inferred', inferred), ('explicit', explicit)]:
+        entry.write_text(program + '\n')
+        image = folder / (name + '.mlbc')
+        subprocess.run([compiler, 'build', entry, '-O2', '-o', image], env=env, check=True, timeout=30)
+        if subprocess.run([compiler, image, 'run'], env=env, timeout=30).returncode != 42:
+            sys.exit(name + ' callback returned an unexpected result')
+    if (folder / 'inferred.mlbc').read_bytes() != (folder / 'explicit.mlbc').read_bytes():
+        sys.exit('callback bytecode differs from explicit signature')
+    print('CLI callback bytecode identical at -O2')

@@ -694,6 +694,8 @@ func scopeEmitCall(src: int32[], bg: CompilerState, cx: CompilerContext, code: S
                         let methodInstance = emitArgsCheckedForInstance(src, bg, cx, code, args, m, parenStart, st + 1, launch, irActiveType(bg, bg.na[callee]), nd)
                         if cx.failed != 0 { return 1 }
                         specializedCall(bg, cx, code, m, bg.fn_ar[m], launch, 0, methodInstance, parenStart)
+                        // A validated forwarder returns its last argument with its expanded signature.
+                        if isCallableTypeCode(bg.fn_return_ty[m]) && templateContract(bg,m) >= 0 { return 1 }
                         cx.expr_ty = substituteGenericType(bg, 0 - m - 1, callResultType(bg, m), methodInstance)
                         return 1
                     }
@@ -863,6 +865,8 @@ func scopeEmitCall(src: int32[], bg: CompilerState, cx: CompilerContext, code: S
             let methodInstance = emitArgsCheckedForInstance(src, bg, cx, code, args, m, parenStart, cx.owner + 1, launch, 0, nd)
             if cx.failed != 0 { return 1 }
             specializedCall(bg, cx, code, m, bg.fn_ar[m], launch, 0, methodInstance, parenStart)
+            // A validated forwarder returns its last argument with its expanded signature.
+            if isCallableTypeCode(bg.fn_return_ty[m]) && templateContract(bg,m) >= 0 { return 1 }
             cx.expr_ty = substituteGenericType(bg, 0 - m - 1, callResultType(bg, m), methodInstance)
             return 1
         }

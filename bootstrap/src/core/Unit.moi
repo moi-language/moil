@@ -647,6 +647,7 @@ struct CompilerState {
     public var macroBindings: int32[]
     public var macroDefinitions: int32[]
     public var macroEnds: int32[]
+    public var templateContracts: int32[]
     public var macroTargets: int32[]
     public var annotationTokens: int32[]
     public var annotationStarts: int32[]

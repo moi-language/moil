@@ -79,10 +79,12 @@ func main(): int {
 - [moilang.library.memory.pointer](#moilanglibrarymemorypointer)
 - [moilang.library.meta](#moilanglibrarymeta)
 - [moilang.library.meta.members](#moilanglibrarymetamembers)
+- [moilang.library.meta.template](#moilanglibrarymetatemplate)
 - [moilang.library.meta.types](#moilanglibrarymetatypes)
 - [moilang.library.net.address](#moilanglibrarynetaddress)
 - [moilang.library.net.http](#moilanglibrarynethttp)
 - [moilang.library.net.result](#moilanglibrarynetresult)
+- [moilang.library.net.routing](#moilanglibrarynetrouting)
 - [moilang.library.net.tls](#moilanglibrarynettls)
 - [moilang.library.net.udp](#moilanglibrarynetudp)
 - [moilang.library.net.uri](#moilanglibraryneturi)
@@ -1878,6 +1880,12 @@ func main(): int {
 - `public var hasInitializer: bool`
 - `public var macros: string[]`
 
+## moilang.library.meta.template
+
+### ParameterPack
+
+- `public class ParameterPack` — Signature splice for the target of @CompilationTime. No runtime instances are needed.
+
 ## moilang.library.meta.types
 
 ### TypeInfo
@@ -2061,6 +2069,19 @@ func main(): int {
 - `public method message(): string`
 - `impl Error for NetworkError`
 - `public method code(): int32`
+
+## moilang.library.net.routing
+
+### HttpRequest
+
+- `public class HttpRequest<T>` — Inbound request with a decoded body of type T.
+- `public var path: string` — Request path before decoding.
+- `public var body: T` — Body decoded by the application.
+
+### Route
+
+- `public class Route` — Typed route declarations independent of transport.
+- `public static method POST<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Produce a typed callback. Transport and value decoding belong to the caller.
 
 ## moilang.library.net.tls
 

@@ -2,6 +2,8 @@ package moilang.library.net.routing
 
 /// Inbound request with a decoded body of type T.
 public class HttpRequest<T> {
+    /// Request path before decoding.
     public var path: string
+    /// Body decoded by the application.
     public var body: T
 }

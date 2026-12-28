@@ -1,15 +1,29 @@
 package example
 import moilang.library.net.routing.HttpRequest
 import moilang.library.net.routing.Route
+import moilang.library.meta.template.ParameterPack
 
 class User { public var id: int32 }
 
+class Command {
+    @CompilationTime(source = "line", pattern = "<{name:identifier}:{type:type}>", delimiter = " ", target = "run")
+    public static method register(line: string, run: func(ParameterPack) -> int32): func(ParameterPack) -> int32 {
+        return run
+    }
+}
+
 func main(): int32 {
-    Route.POST<User>("/companies/:companyId:int64/users/:userId:int32", (request, companyId, userId) -> {
+    let invoke = Route.POST<User>("/companies/:companyId:int64/users/:userId:int32", (request, companyId, userId) -> {
         let company: int64 = companyId
         let user: int32 = request.body.id + userId
     })
     Route.POST("/:pathVariable:int8", (request: HttpRequest<User>, pathVariable: int8) -> {})
     Route.POST<User>("/users", (request) -> {})
-    return 42
+    let company: int64 = 2
+    invoke(HttpRequest<User>("/companies/2/users/1", User(1)), company, 1)
+    let run = Command.register("create <name:string> <age:int32>", (name, age) -> {
+        if name == "Yuri" { return age }
+        return 0
+    })
+    return run("Yuri", 42)
 }

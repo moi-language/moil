@@ -234,7 +234,7 @@ func compileMeasured(src: int32[], image: int32[], userEnd: int32, failure: int3
         fn_own: [], fn_pulsar: [], fn_static: [], overloadPairs: [], overloadCalls: [], pendingErrors: [], generatedScopes: [], constructors: [],
         fn_return_ty: [], errorEffectFunction: [], errorEffectType: [], errorCallFrom: [], errorCallTo: [], st_kind: [], st_tp_count: [], callExpectations: [], typeApplications: [], ti_base: [], ti_arg_start: [], ti_arg_count: [], ti_arg: [], impl_owner: [], inlineContract: [], contractTypes: [], impl_ns: [], impl_nl: [], fd_init: [], privateFields: [], privateMethods: [], privateTypes: [], internalTypes: [],
         emittedCfg: 0, emittedRestricted: 0, emittedStack: 0, legacyDispatch: legacy, emittedDirect: 0, firstDirectStart: -1,
-        processorRanges: [], macroBindings: [], macroDefinitions: [], macroEnds: [], macroTargets: [], annotationTokens: [], annotationStarts: [], annotationLengths: [],
+        processorRanges: [], macroBindings: [], macroDefinitions: [], macroEnds: [], macroTargets: [], templateContracts: [], annotationTokens: [], annotationStarts: [], annotationLengths: [],
         reflectedField: -1, hasFieldLoops: false, reflectedBinding: -1, reflectedType: 0,
         va_ns: [], va_nl: [], va_en: [], restVariants: [], variantOffsets: [0], variantTypes: [], dataEnums: [],
         lp_id: [], lp_known: [], lp_pos: [], loopLocals: [],
