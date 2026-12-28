@@ -1,0 +1,253 @@
+package tools.foreign
+
+import tools.foreign.ForeignSource
+import moilang.library.collections.list.ArrayList
+
+// One borrowed int32 per invocation. No address is represented in Moi.
+// Native code may inspect the cell only until the function returns.
+public class PointerFunctions {
+    public var api: string = ""
+    public var entries: string = ""
+    public var wrappers: string = ""
+    private var methods: string = ""
+    private var contract: string = ""
+    private var adapter: string = ""
+    private var names: ArrayList<string>
+    private var module: string = ""
+
+    public constructor() { names = ArrayList<string>() }
+
+    public method accepts(data: int[], language: string): bool {
+        let source = ForeignSource(data)
+        source.next()
+        if language == "rust" {
+            if source.token != "pub" { return false }
+        } else if (language != "c" && language != "cpp") || source.token != "int" { return false }
+        var depth = 0
+        var previous = ""
+        while source.token != "" {
+            if depth == 0 {
+                if language == "rust" && previous == ":" && source.token == "&" { return true }
+                if language != "rust" && (previous == "int" || previous == "const") && source.token == "*" { return true }
+            }
+            if source.token == "{" { depth = depth + 1 }
+            if source.token == "}" { depth = depth - 1 }
+            previous = source.token
+            source.next()
+        }
+        return false
+    }
+
+    private method reserve(used: ArrayList<string>, word: string): bool {
+        if word == "" { return false }
+        var i = 0
+        while i < used.count() {
+            if used.get(i, "") == word { return false }
+            i = i + 1
+        }
+        used.add(word)
+        return true
+    }
+
+    private method entry(name: string, parameters: string): void {
+        entries = entries + "    public static method " + name + "(" + parameters + "): int32 { return missing" + module + "()!! }\n"
+    }
+
+    private method expose(name: string, parameters: string, actual: string, body: string): void {
+        let declaration = "method " + name + "(" + parameters + "): int32"
+        methods = methods + "    public static " + declaration + " { " + body + " }\n"
+        contract = contract + "    " + declaration + ";\n"
+        adapter = adapter + "    public " + declaration + " { return " + module + "." + name + "(" + actual + ") }\n"
+    }
+
+    private method function(source: ForeignSource, language: string): bool {
+        let rust = language == "rust"
+        let cpp = language == "cpp"
+        if rust {
+            if !source.take("pub") || !source.take("fn") { return false }
+        } else if !source.take("int") { return false }
+        let original = source.token
+        let name = sdkName(original)
+        if !identifier(original, false) || !reserve(names, name) { return false }
+        source.next()
+        if !source.take("(") { return false }
+        let seen = ArrayList<string>()
+        var params = ""
+        var actual = ""
+        var scalars = ""
+        var scalarArgs = ""
+        var scalarActual = ""
+        var wire = ""
+        var wireArgs = ""
+        var signature = ""
+        var nativeArgs = ""
+        var types = ""
+        var pointer = ""
+        var mutable = false
+        while source.token != ")" {
+            let i = seen.count()
+            if i >= 7 { return false }
+            let arg = "arg${i}"
+            if i > 0 {
+                if !source.take(",") { return false }
+                params = params + ", "
+                actual = actual + ", "
+                wire = wire + ", "
+                wireArgs = wireArgs + ", "
+                scalarArgs = scalarArgs + ", "
+                signature = signature + ", "
+                nativeArgs = nativeArgs + ", "
+                types = types + ", "
+            }
+            var borrow = false
+            var constant = false
+            if rust {
+                if !identifier(source.token, false) || !reserve(seen, source.token) { return false }
+                source.next()
+                if !source.take(":") { return false }
+                borrow = source.take("&")
+                if borrow { constant = !source.take("mut") }
+                if !source.take("i32") { return false }
+                signature = signature + arg + ": i32"
+            } else {
+                constant = source.take("const")
+                if !source.take("int") { return false }
+                if !constant { constant = source.take("const") }
+                borrow = source.take("*")
+                if constant && !borrow { return false }
+                if !identifier(source.token, false) || !reserve(seen, source.token) { return false }
+                source.next()
+                signature = signature + "int " + arg
+            }
+            wire = wire + arg + ": int32"
+            actual = actual + arg
+            if borrow {
+                if pointer != "" { return false }
+                pointer = arg
+                mutable = !constant
+                params = params + arg + ": " + module
+                if constant { params = params + "Read" }
+                params = params + "Pointer"
+                wireArgs = wireArgs + arg + ".read()"
+                scalarArgs = scalarArgs + "0"
+                if rust {
+                    if mutable { nativeArgs = nativeArgs + "&mut cell" }
+                    else { nativeArgs = nativeArgs + "&" + arg }
+                } else {
+                    if constant { types = types + "const " }
+                    types = types + "int *"
+                    nativeArgs = nativeArgs + "(nullFlag ? 0 : &" + arg + ")"
+                }
+            } else {
+                params = params + arg + ": int32"
+                nativeArgs = nativeArgs + arg
+                types = types + "int"
+                wireArgs = wireArgs + arg
+                scalarArgs = scalarArgs + arg
+                if scalars != "" {
+                    scalars = scalars + ", "
+                    scalarActual = scalarActual + ", "
+                }
+                scalars = scalars + arg + ": int32"
+                scalarActual = scalarActual + arg
+            }
+        }
+        source.next()
+        if rust && (!source.take("-") || !source.take(">") || !source.take("i32")) { return false }
+        if rust || !source.take(";") {
+            if !source.take("{") { return false }
+            var level = 1
+            while level > 0 {
+                if source.token == "" || source.token == "#" || source.token == "\"" || source.token == "'" { return false }
+                if source.token == "{" { level = level + 1 }
+                if source.token == "}" { level = level - 1 }
+                source.next()
+            }
+        }
+        // A reordered declaration unit must not silently redirect a call.
+        var kind = "plain"
+        if pointer != "" {
+            kind = "read"
+            if mutable { kind = "write" }
+        }
+        let callName = kind + name
+        let readName = "after" + name
+        let prefix = "moi_ffi_" + module + "_"
+        let scratch = prefix + "stored" + name
+        var count = seen.count()
+        if pointer != "" && !rust {
+            if !reserve(names, name + "Null") { return false }
+            wire = wire + ", nullFlag: int32"
+            signature = signature + ", int nullFlag"
+            wireArgs = wireArgs + ", 0"
+            count = count + 1
+            expose(name + "Null", scalars, scalarActual, "return MoiForeign" + module + "." + callName + "(" + scalarArgs + ", 1)")
+        }
+        entry(callName, wire)
+        let symbol = prefix + callName + "_${count}"
+        var body = "let answer = MoiForeign" + module + "." + callName + "(" + wireArgs + "); "
+        if mutable {
+            entry(readName, "")
+            body = body + "let updated = MoiForeign" + module + "." + readName + "(); " + pointer + ".write(updated); "
+        }
+        expose(name, params, actual, body + "return answer")
+        var invoke = original + "(" + nativeArgs + ")"
+        if rust {
+            var prepare = ""
+            var finish = ""
+            if mutable {
+                wrappers = wrappers + "std::thread_local! { #[allow(non_upper_case_globals)] static " + scratch + ": std::cell::Cell<i32> = const { std::cell::Cell::new(0) }; }\n"
+                wrappers = wrappers + "#[no_mangle]\npub extern \"C\" fn " + prefix + readName + "_0() -> i32 { " + scratch + ".with(|slot| slot.get()) }\n"
+                prepare = "let mut cell = " + pointer + "; "
+                finish = scratch + ".with(|slot| slot.set(cell)); "
+            }
+            wrappers = wrappers + "#[no_mangle]\npub extern \"C\" fn " + symbol + "(" + signature + ") -> i32 { " + prepare + "let result = " + invoke + "; " + finish + "result }\n"
+        } else {
+            var linkage = ""
+            var suffix = ""
+            var storage = "_Thread_local"
+            if cpp {
+                linkage = "extern \"C\" "
+                suffix = " noexcept"
+                storage = "thread_local"
+                invoke = "static_cast<int (*)(" + types + ")>(&::" + original + ")(" + nativeArgs + ")"
+            }
+            var save = ""
+            if mutable {
+                wrappers = wrappers + "static " + storage + " int " + scratch + ";\n"
+                wrappers = wrappers + linkage + "int " + prefix + readName + "_0(void)" + suffix + " { return " + scratch + "; }\n"
+                save = scratch + " = " + pointer + "; "
+            }
+            if signature == "" { signature = "void" }
+            wrappers = wrappers + linkage + "int " + symbol + "(" + signature + ")" + suffix + " { int result = " + invoke + "; " + save + "return result; }\n"
+        }
+        return true
+    }
+
+    public method parse(data: int[], moduleName: string, language: string): bool {
+        if !identifier(moduleName, true) || !accepts(data, language) { return false }
+        module = moduleName
+        if !reserve(names, "pointer") { return false }
+        let source = ForeignSource(data)
+        source.next()
+        var index = 0
+        while source.token != "" {
+            if !function(source, language) { return false }
+            index = index + 1
+        }
+        let ptr = module + "Pointer"
+        let view = module + "ReadPointer"
+        api = "public class " + ptr + " {\n    private var value: int32\n    private var live: bool = true\n"
+        api = api + "    public constructor(initial: int32) { value = initial }\n"
+        api = api + "    public method read(): int32 { if !live { return missing" + module + "()!! } return value }\n"
+        api = api + "    public method write(next: int32): void { if !live { missing" + module + "()!! } value = next }\n"
+        api = api + "    public method readOnly(): " + view + " { return " + view + "(this) }\n"
+        api = api + "    public method release(): void { live = false }\n}\nimpl LocalOnly for " + ptr + " {}\n"
+        api = api + "public class " + view + " {\n    private var owner: " + ptr + "\n    public constructor(source: " + ptr + ") { owner = source }\n"
+        api = api + "    public method read(): int32 { let cell = owner; return cell.read() }\n}\nimpl LocalOnly for " + view + " {}\n"
+        api = api + "public class " + module + " {\n    public static method pointer(initial: int32): " + ptr + " { return " + ptr + "(initial) }\n" + methods + "}\n"
+        api = api + "public interface " + module + "Sdk {\n" + contract + "}\n"
+        api = api + "public class " + module + "Client : " + module + "Sdk {\n    public constructor() {}\n" + adapter + "}\n"
+        return index > 0
+    }
+}

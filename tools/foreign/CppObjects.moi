@@ -1,0 +1,250 @@
+package tools.foreign
+
+import tools.foreign.ForeignSource
+import moilang.library.collections.list.ArrayList
+
+// The foreign side owns C++ storage and executes new/delete under the ABI.
+// Only process-local, monotonically allocated identifiers enter Moi slots.
+public class CppObjects {
+    public var api: string = ""
+    public var entries: string = ""
+    public var wrappers: string = ""
+    private var module: string = ""
+    private var owner: string = ""
+    private var constructorBody: string = ""
+    private var contract: string = ""
+    private var methods: string = ""
+    private var names: ArrayList<string>
+    private var pointerUsed: bool = false
+    private var writable: bool = false
+
+    public constructor() { names = ArrayList<string>() }
+
+    public method accepts(data: int[]): bool {
+        let src = ForeignSource(data)
+        src.next()
+        if src.token != "class" && src.token != "struct" { return false }
+        src.next()
+        src.next()
+        if !src.take("{") { return false }
+        if src.take("public") && !src.take(":") { return false }
+        return src.token != "static"
+    }
+
+    private method bridge(name: string, params: string, signature: string, arity: int, body: string): void {
+        entries = entries + "    public static method " + name + "(" + params + "): int32 { return missing" + module + "()!! }\n"
+        wrappers = wrappers + "extern \"C\" int moi_ffi_" + module + "_" + name + "_${arity}(" + signature + ") noexcept {\n"
+        wrappers = wrappers + "    using namespace moi_" + module + "; std::lock_guard<std::mutex> guard(lock);\n    " + body + "\n}\n"
+    }
+
+    private method registry(): void {
+        wrappers = "#include <map>\n#include <memory>\n#include <mutex>\n#include <climits>\n#include <cstdint>\n"
+        wrappers = wrappers + "namespace moi_" + module + " {\n"
+        wrappers = wrappers + "struct Entry { std::unique_ptr<::" + owner + "> object; const int* read = nullptr; int* write = nullptr; int lease = 0; };\n"
+        wrappers = wrappers + "static std::mutex lock; static std::map<int,Entry> live; static int nextId = 0;\n"
+        wrappers = wrappers + "static Entry* find(int key) { auto it = live.find(key); return it == live.end() ? nullptr : &it->second; }\n}\n"
+        bridge("releaseOwner", "key: int32", "int key", 1, "return live.erase(key) == 1;")
+    }
+
+    private method create(params: string, signature: string, actual: string, count: int): bool {
+        if constructorBody != "" { return false }
+        bridge("createOwner", params, signature, count, "if (nextId == INT_MAX) return 0; int id = ++nextId; live[id].object.reset(new ::" + owner + "(" + actual + ")); return id;")
+        constructorBody = "    public constructor(" + params + ") { handle = MoiForeign" + module + ".createOwner(" + actual + ") }\n"
+        return true
+    }
+
+    // One outstanding borrow per owner. Mutation, a later borrow, or close
+    // invalidates it before invoking C++. Never dereference a stale token.
+    private method pointerApi(): string {
+        let prefix = "MoiForeign" + module + "."
+        let common = "auto* e = find(key); "
+        let valid = "e && lease > 0 && e->lease == lease && e->read"
+        let pair = "key: int32, lease: int32"
+        bridge("validLease", pair, "int key, int lease", 2, common + "return " + valid + ";")
+        bridge("readLease", pair + ", fallback: int32", "int key, int lease, int fallback", 3, common + "return " + valid + " ? *e->read : fallback;")
+        if writable {
+            bridge("writeLease", pair + ", value: int32", "int key, int lease, int value", 3, common + "if (!(" + valid + " && e->write)) return 0; *e->write = value; return 1;")
+        }
+        var result = ""
+        var i = 0
+        while i < 2 {
+            var name = module + "ReadPointer"
+            if i == 1 { name = module + "Pointer" }
+            if i == 0 || writable {
+                result = result + "public class " + name + " {\n    private var key: int32\n    private var lease: int32\n"
+                result = result + "    public constructor(token: " + module + "Lease) { key = token.key; lease = token.lease }\n"
+                result = result + "    public method isNull(): bool { return lease == 0 }\n"
+                result = result + "    public method isValid(): bool { return " + prefix + "validLease(key, lease) == 1 }\n"
+                result = result + "    public method readOr(fallback: int32): int32 { return " + prefix + "readLease(key, lease, fallback) }\n"
+                if i == 1 { result = result + "    public method write(value: int32): bool { return " + prefix + "writeLease(key, lease, value) == 1 }\n" }
+                result = result + "}\nimpl LocalOnly for " + name + " {}\n"
+            }
+            i = i + 1
+        }
+        return "private class " + module + "Lease { public var key: int32; public var lease: int32 }\n" + result
+    }
+
+    private method skipBody(src: ForeignSource): bool {
+        if src.take(";") { return true }
+        if !src.take("{") { return false }
+        var depth = 1
+        while depth > 0 {
+            if src.token == "" || src.token == "#" || src.token == "\"" || src.token == "'" { return false }
+            if src.token == "{" { depth = depth + 1 }
+            if src.token == "}" { depth = depth - 1 }
+            src.next()
+        }
+        return true
+    }
+
+    private method member(src: ForeignSource, originals: ArrayList<string>, discover: bool): bool {
+        let explicit = src.take("explicit")
+        let constructing = src.token == owner
+        if explicit && !constructing { return false }
+        var readOnly = false
+        var pointer = false
+        var procedure = false
+        if !constructing {
+            procedure = src.take("void")
+            if !procedure {
+                readOnly = src.take("const")
+                if !src.take("int") { return false }
+                pointer = src.take("*")
+                if readOnly && !pointer { return false }
+            }
+        }
+        let original = src.token
+        if !identifier(original, false) { return false }
+        src.next()
+        if !src.take("(") { return false }
+        var count = 0
+        var signature = ""
+        var actual = ""
+        var params = ""
+        var qualifier = ""
+        while src.token != ")" {
+            if count >= 7 { return false }
+            if count > 0 {
+                if !src.take(",") { return false }
+                signature = signature + ", "
+                params = params + ", "
+                actual = actual + ", "
+                qualifier = qualifier + "And"
+            }
+            if !src.take("int") || !identifier(src.token, false) { return false }
+            src.next()
+            signature = signature + "int arg${count}"
+            params = params + "arg${count}: int32"
+            actual = actual + "arg${count}"
+            qualifier = qualifier + "Int32"
+            count = count + 1
+        }
+        src.next()
+        let immutable = src.take("const")
+        src.take("noexcept")
+        if constructing && src.take(":") {
+            while src.token != "{" && src.token != "" && src.token != ";" { src.next() }
+        }
+        if !skipBody(src) { return false }
+        if discover { originals.add(original); return true }
+        if constructing { return create(params, signature, actual, count) }
+        var variants = 0
+        var i = 0
+        while i < originals.count() {
+            if originals.get(i, "") == original { variants = variants + 1 }
+            i = i + 1
+        }
+        var name = sdkName(original)
+        if name == "" || name == "close" || name == "isOpen" { return false }
+        if variants > 1 {
+            if count == 0 { name = name + "NoArgs" }
+            else { name = name + "With" + qualifier }
+        }
+        let seen = names
+        i = 0
+        while i < seen.count() {
+            if seen.get(i, "") == name { return false }
+            i = i + 1
+        }
+        seen.add(name)
+        let entry = "invoke" + name
+        if textBytes(entry).len() + textBytes(module).len() > 129 { return false }
+        var call = "e->object->" + original + "(" + actual + ")"
+        if immutable { call = "static_cast<const ::" + owner + "&>(*e->object)." + original + "(" + actual + ")" }
+        var nativeBody = "auto* e = find(key); if (!e) return 0; "
+        if !immutable || pointer { nativeBody = nativeBody + "e->lease = 0; e->read = nullptr; e->write = nullptr; " }
+        var result = "int32"
+        var declaration = "method " + name + "(" + params + ")"
+        if count > 0 {
+            actual = ", " + actual
+            params = ", " + params
+            signature = ", " + signature
+        }
+        let invoke = "MoiForeign" + module + "." + entry + "(handle" + actual + ")"
+        var body = "if handle == 0 { return expired" + module + "()!! } return " + invoke
+        if pointer {
+            pointerUsed = true
+            result = module + "ReadPointer"
+            nativeBody = nativeBody + "auto* p = " + call + "; if (!p) return 0; "
+            // Only aligned storage within the owning object can be borrowed.
+            nativeBody = nativeBody + "auto addr = reinterpret_cast<std::uintptr_t>(p); auto base = reinterpret_cast<std::uintptr_t>(e->object.get()); "
+            nativeBody = nativeBody + "if (nextId == INT_MAX || addr < base || addr % alignof(int) || sizeof(::" + owner + ") < sizeof(int) || addr - base > sizeof(::" + owner + ") - sizeof(int)) return -1; "
+            if !readOnly {
+                writable = true
+                result = module + "Pointer"
+                nativeBody = nativeBody + "e->write = p; "
+            }
+            nativeBody = nativeBody + "e->read = p; e->lease = ++nextId; return e->lease;"
+            body = "return " + result + "(" + module + "Lease(handle, " + invoke + "))"
+        } else if procedure {
+            result = "void"
+            nativeBody = nativeBody + call + "; return 1;"
+            body = "if handle == 0 { let failure = expired" + module + "()!! } " + invoke
+        } else { nativeBody = nativeBody + "return " + call + ";" }
+        bridge(entry, "key: int32" + params, "int key" + signature, count + 1, nativeBody)
+        declaration = declaration + ": " + result
+        contract = contract + "    " + declaration + ";\n"
+        methods = methods + "    public " + declaration + " { " + body + " }\n"
+        return true
+    }
+
+    public method parse(data: int[], moduleName: string, originals: ArrayList<string>, discover: bool): bool {
+        module = moduleName
+        let src = ForeignSource(data)
+        src.next()
+        var visible = src.token == "struct"
+        src.next()
+        owner = src.token
+        if !identifier(owner, false) { return false }
+        src.next()
+        if !src.take("{") { return false }
+        if !discover { registry() }
+        while src.token != "}" {
+            if src.token == "" { return false }
+            if src.token == "public" || src.token == "private" || src.token == "protected" {
+                visible = src.token == "public"
+                src.next()
+                if !src.take(":") { return false }
+            } else if !visible {
+                if !src.take("int") || !identifier(src.token, false) { return false }
+                src.next()
+                if src.take("=") { src.next() }
+                if !src.take(";") { return false }
+            } else if src.take("~") {
+                if !src.take(owner) || !src.take("(") || !src.take(")") || !skipBody(src) { return false }
+            } else if !member(src, originals, discover) { return false }
+        }
+        if !src.take("}") || !src.take(";") || src.token != "" { return false }
+        if discover { return true }
+        if constructorBody == "" && !create("", "", "", 0) { return false }
+        if pointerUsed { api = pointerApi() }
+        let err = module + "Closed"
+        api = api + "class " + err + " : Error { public constructor() {} public method code(): int32 { return 70 } public method message(): string { return \"closed C++ object\" } }\n"
+        api = api + "func expired" + module + "(): Result<int32, " + err + "> { return Failure<" + err + ">(" + err + "()) }\n"
+        api = api + "public interface " + module + "Sdk {\n    method close(): bool;\n    method isOpen(): bool;\n" + contract + "}\n"
+        api = api + "public class " + module + " : " + module + "Sdk {\n    private var handle: int32 = 0\n" + constructorBody
+        api = api + "    public method isOpen(): bool { return handle != 0 }\n    public method close(): bool { if handle == 0 { return false } let key = handle; handle = 0; return MoiForeign" + module + ".releaseOwner(key) == 1 }\n"
+        api = api + methods + "}\nimpl LocalOnly for " + module + " {}\n"
+        return methods != ""
+    }
+}

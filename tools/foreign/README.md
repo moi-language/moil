@@ -63,8 +63,6 @@ a preferred overload. Adding an overload to a previously unique name changes
 its SDK spelling. Duplicate signatures and colliding generated names are
 errors. Each C++ shim casts the address of the original symbol to the exact
 function pointer type before calling it. Native bool inputs travel as 0 or 1.
-Instance methods, constructors, virtual dispatch and object lifetimes are
-outside this contract.
 
 ## Generate standalone bindings
 
@@ -135,9 +133,71 @@ Foreign libraries remain responsible for thread safety and side effects.
 Use named parameters, alphanumeric module names starting with a letter,
 and simple identifiers valid in both languages. C and C++ use plain
 `int` functions. Rust uses `pub fn name(x: i32) -> i32`. Supply a minimal
-unit with no directives, attributes, block comments, templates,
-pointers, references, variadics or aggregates. Native bodies are copied
+unit with no directives, attributes, block comments,
+variadics or by-value aggregates. Native bodies are copied
 for the foreign compiler. Use a separate declarations file for complex
 C or C++ implementations. Keep input and outputs distinct and regenerate
 both native files together. Run `MOIL="$COMPILER" scripts/test-foreign.zsh`
 for a complete C archive, C++ and Rust example and rejection tests.
+
+## Native ownership and generic SDKs
+
+Choose one input family per source unit. The following models apply to
+native binding generation and installation. Translation remains restricted
+to the scalar expression subset.
+
+- [C++ function templates](templates.md) generate a Moi interface with a
+  type parameter, with separate C++ instantiations for int32 and bool.
+- A free function borrowing one int through a C or C++ pointer or a Rust
+  i32 reference receives a call-scoped cell. A mutable borrow copies its
+  result back. The callee must never retain the address.
+- A C++ class with instance methods has one owning Moi object per successful
+  construction. The native registry stores the object in a unique_ptr.
+  Handles are process-local non-recycled IDs. The generated owner and its
+  borrowed views implement LocalOnly. Use defer for deterministic cleanup.
+
+For example, install this file with `mpkg install --native cpp Counter counter.cpp`.
+
+```cpp
+class Counter {
+    int value;
+public:
+    explicit Counter(int start) : value(start) {}
+    int add_value(int delta) { value += delta; return value; }
+    int *cell() { return &value; }
+    const int *view() const { return &value; }
+};
+```
+
+```moi
+package sample
+import sample.Counter
+
+func main(): int {
+    let counter = Counter(40)
+    defer { counter.close() }
+    let cell = counter.cell()
+    if !cell.write(41) { return 1 }
+    let answer = counter.addValue(1)
+    if cell.isValid() { return 2 }
+    return answer
+}
+```
+
+The C++ destructor runs when close removes the owner. A second close
+returns false. A later borrow, a non-const method call or close invalidates
+the previous pointer. Read-only views omit write. Null and expired views
+can be tested with isNull and isValid. readOr returns its fallback on
+either, and write rejects invalid leases. Only aligned int subobjects
+inside the owner are supported. A returned pointer must refer to a live
+int for the lifetime of the borrow. External storage, aliasing through
+unrelated libraries, exceptions and reentrant callbacks are unsupported.
+The bridge does not prove the native implementation safe.
+
+Use one public constructor with up to seven named int parameters or a
+default constructor. Public instance methods accept up to seven named
+int parameters and return int, void, int* or const int*. The parser
+supports simple private int fields, public destructors and a single
+class per unit. Keep static functions in a separate unit. Templates of
+classes, inheritance and virtual dispatch remain outside the importer.
+Run `scripts/test-foreign-objects.zsh` after `scripts/build-foreign.sh`.

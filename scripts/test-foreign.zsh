@@ -45,7 +45,7 @@ for lang module ext in c CMath c cpp CppMath cpp rust RustMath rs; do
 done
 "$MOIL" run "$work/app/Main.moi"
 print 'PASS C, C++ and Rust translated to Moi'
-for bad in 'int f(int *p);' 'int f(int x, int x);' 'int f(int a, int b, int c, int d, int e, int f, int g, int h, int i);' 'int f(int x); int f(int y);'; do
+for bad in 'int f(int **p);' 'int f(int x, int x);' 'int f(int a, int b, int c, int d, int e, int f, int g, int h, int i);' 'int f(int x); int f(int y);'; do
     print -r -- "$bad" > "$work/bad.h"
     if generate native c Bad "$work/bad.h" "$work/out.moi" "$work/out.c"; then exit 1; fi
     [[ ! -e "$work/out.moi" && ! -e "$work/out.c" ]]

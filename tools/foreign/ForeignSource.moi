@@ -1,0 +1,285 @@
+package tools.foreign
+
+import moilang.library.io.Console
+import moilang.library.collections.list.ArrayList
+
+public func letter(c: int): bool {
+    return (c >= 65 && c <= 90) || (c >= 97 && c <= 122)
+}
+
+public func digit(c: int): bool { return c >= 48 && c <= 57 }
+
+public func sdkName(original: string): string {
+    let result = ArrayList<int>()
+    var capitalize = false
+    for c in textBytes(original) {
+        if c == 95 {
+            if capitalize { return "" }
+            capitalize = true
+        } else {
+            var value = c
+            if capitalize && c >= 97 && c <= 122 { value = c - 32 }
+            if result.count() == 0 && c >= 65 && c <= 90 { value = c + 32 }
+            result.add(value)
+            capitalize = false
+        }
+    }
+    if capitalize { return "" }
+    return bytesText(result.snapshot())
+}
+
+public func identifier(word: string, moduleName: bool): bool {
+    let bytes = textBytes(word)
+    if bytes.len() == 0 || bytes.len() > 60 || !letter(bytes[0]) { return false }
+    for c in bytes {
+        if !letter(c) && !digit(c) && (moduleName || c != 95) { return false }
+    }
+    return true
+}
+
+// Each source is a declaration unit. Reject unknown tokens instead of
+// scanning past preprocessor conditionals, attributes or nested scopes.
+public class ForeignSource {
+    public var data: int[]
+    public var cursor: int = 0
+    public var token: string = ""
+    public var methods: string = ""
+    public var entries: string = ""
+    public var contract: string = ""
+    public var adapter: string = ""
+    public var wrappers: string = ""
+    public var names: ArrayList<string>
+    public constructor(input: int[]) {
+        data = input
+        names = ArrayList<string>()
+    }
+
+    public method next(): void {
+        while cursor < data.len() {
+            let c = data[cursor]
+            if c == 32 || c == 9 || c == 10 || c == 13 {
+                cursor = cursor + 1
+            } else if c == 47 && cursor + 1 < data.len() && data[cursor + 1] == 47 {
+                while cursor < data.len() && data[cursor] != 10 { cursor = cursor + 1 }
+            } else {
+                let start = cursor
+                cursor = cursor + 1
+                if letter(c) || digit(c) || c == 95 {
+                    while cursor < data.len() && (letter(data[cursor]) || digit(data[cursor]) || data[cursor] == 95) {
+                        cursor = cursor + 1
+                    }
+                }
+                let bytes = ArrayList<int>()
+                var at = start
+                while at < cursor {
+                    bytes.add(data[at])
+                    at = at + 1
+                }
+                token = bytesText(bytes.snapshot())
+                return
+            }
+        }
+        token = ""
+    }
+
+    public method take(expected: string): bool {
+        if token != expected { return false }
+        next()
+        return true
+    }
+
+    private method indexOf(words: ArrayList<string>, name: string): int {
+        var i = 0
+        while i < words.count() {
+            if words.get(i, "") == name { return i }
+            i = i + 1
+        }
+        return -1
+    }
+
+    // Only parameters, decimal constants, parentheses and arithmetic.
+    // Remap parameter identifiers to keep foreign keywords out of Moi.
+    private method expression(args: ArrayList<string>): string {
+        var result = ""
+        var operand = true
+        var depth = 0
+        while token != ";" && token != "}" && token != "" {
+            if operand {
+                if token == "(" {
+                    depth = depth + 1
+                    result = result + "("
+                } else {
+                    let index = indexOf(args, token)
+                    if index >= 0 {
+                        result = result + "arg${index}"
+                    } else {
+                        let bytes = textBytes(token)
+                        if bytes.len() == 0 || bytes.len() > 9 || (bytes.len() > 1 && bytes[0] == 48) { return "" }
+                        for c in bytes { if !digit(c) { return "" } }
+                        result = result + token
+                    }
+                    operand = false
+                }
+            } else if token == ")" && depth > 0 {
+                result = result + ")"
+                depth = depth - 1
+            } else if token == "+" || token == "-" || token == "*" {
+                result = result + " " + token + " "
+                operand = true
+            } else { return "" }
+            next()
+        }
+        if depth != 0 || operand { return "" }
+        return result
+    }
+
+    public method parse(language: string, moduleName: string, nativeMode: bool, originals: ArrayList<string>): bool {
+        let rust = language == "rust"
+        let cpp = language == "cpp"
+        let discover = cpp && originals.count() == 0
+        next()
+        var owner = ""
+        if cpp && (token == "class" || token == "struct") {
+            let privateDefault = token == "class"
+            next()
+            if !identifier(token, false) { return false }
+            owner = token + "::"
+            next()
+            if !take("{") { return false }
+            if take("public") {
+                if !take(":") { return false }
+            } else if privateDefault { return false }
+        }
+        while token != "" && token != "}" {
+            if owner != "" && !take("static") { return false }
+            if rust {
+                if !take("pub") || !take("fn") { return false }
+            } else if !take("int") { return false }
+            let original = token
+            if !identifier(original, false) { return false }
+            var name = sdkName(original)
+            let seen = names
+            if name == "" { return false }
+            var variants = 0
+            if discover { originals.add(original) }
+            else if cpp {
+                var i = 0
+                while i < originals.count() {
+                    if originals.get(i, "") == original { variants = variants + 1 }
+                    i = i + 1
+                }
+            }
+            next()
+            if !take("(") { return false }
+            let args = ArrayList<string>()
+            var params = ""
+            var signature = ""
+            var actual = ""
+            var wireParams = ""
+            var wireArgs = ""
+            var cppTypes = ""
+            var cppArgs = ""
+            var conversions = ""
+            var qualifier = ""
+            if !rust && token == "void" {
+                next()
+                if token != ")" { return false }
+            }
+            while token != ")" {
+                let n = args.count()
+                if n >= 8 { return false }
+                if n > 0 {
+                    if !take(",") { return false }
+                    params = params + ", "
+                    signature = signature + ", "
+                    actual = actual + ", "
+                    wireParams = wireParams + ", "
+                    wireArgs = wireArgs + ", "
+                    cppTypes = cppTypes + ", "
+                    cppArgs = cppArgs + ", "
+                    qualifier = qualifier + "And"
+                }
+                let boolean = cpp && nativeMode && take("bool")
+                if !rust && !boolean && !take("int") { return false }
+                if !identifier(token, false) || indexOf(args, token) >= 0 { return false }
+                args.add(token)
+                next()
+                if rust && (!take(":") || !take("i32")) { return false }
+                wireParams = wireParams + "arg${n}: int32"
+                if boolean {
+                    params = params + "arg${n}: bool"
+                    wireArgs = wireArgs + "flag${n}"
+                    conversions = conversions + "var flag${n}: int32 = 0; if arg${n} { flag${n} = 1 } "
+                    cppTypes = cppTypes + "bool"
+                    cppArgs = cppArgs + "(arg${n} != 0)"
+                    qualifier = qualifier + "Bool"
+                } else {
+                    params = params + "arg${n}: int32"
+                    wireArgs = wireArgs + "arg${n}"
+                    cppTypes = cppTypes + "int"
+                    cppArgs = cppArgs + "arg${n}"
+                    qualifier = qualifier + "Int32"
+                }
+                actual = actual + "arg${n}"
+                if rust { signature = signature + "arg${n}: i32" }
+                else { signature = signature + "int arg${n}" }
+            }
+            next()
+            if rust && (!take("-") || !take(">") || !take("i32")) { return false }
+            if variants > 1 {
+                if args.count() == 0 { name = name + "NoArgs" }
+                else { name = name + "With" + qualifier }
+            }
+            if !discover && indexOf(seen, name) >= 0 {
+                Console.printline("duplicate SDK method after camelCase conversion: " + name)
+                return false
+            }
+            if textBytes(name).len() + textBytes(moduleName).len() > 129 { return false }
+            seen.add(name)
+            var body = "missing" + moduleName + "()!!"
+            if nativeMode {
+                if token == ";" && !rust { next() }
+                else {
+                    if !take("{") { return false }
+                    var depth = 1
+                    while depth > 0 {
+                        if token == "" || token == "#" || token == "\"" || token == "'" { return false }
+                        if token == "{" { depth = depth + 1 }
+                        if token == "}" { depth = depth - 1 }
+                        next()
+                    }
+                }
+                let count = args.count()
+                entries = entries + "    public static method " + name + "(" + wireParams + "): int32 { return " + body + " }\n"
+                body = "MoiForeign" + moduleName + "." + name + "(" + wireArgs + ")"
+                let symbol = "moi_ffi_" + moduleName + "_" + name + "_${count}"
+                var call = original + "(" + actual + ")"
+                if cpp {
+                    call = "static_cast<int (*)(" + cppTypes + ")>(&::" + owner + original + ")(" + cppArgs + ")"
+                }
+                if rust {
+                    wrappers = wrappers + "#[no_mangle]\npub extern \"C\" fn " + symbol + "(" + signature + ") -> i32 { " + call + " }\n"
+                } else {
+                    var suffix = ""
+                    if language == "cpp" {
+                        wrappers = wrappers + "extern \"C\" "
+                        suffix = " noexcept"
+                    }
+                    wrappers = wrappers + "int " + symbol + "(" + signature + ")" + suffix + " { return " + call + "; }\n"
+                }
+            } else {
+                if !take("{") { return false }
+                let explicit = take("return")
+                if !rust && !explicit { return false }
+                body = expression(args)
+                if body == "" || (explicit && !take(";")) || !take("}") { return false }
+            }
+            methods = methods + "    public static method " + name + "(" + params + "): int32 { " + conversions + "return " + body + " }\n"
+            let declaration = "method " + name + "(" + params + "): int32"
+            contract = contract + "    " + declaration + ";\n"
+            adapter = adapter + "    public " + declaration + " { return " + moduleName + "." + name + "(" + actual + ") }\n"
+        }
+        if owner != "" && (!take("}") || !take(";")) { return false }
+        return methods != "" && token == ""
+    }
+}
