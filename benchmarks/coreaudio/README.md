@@ -95,3 +95,53 @@ The final synthetic repeat under variable host load reported p50 3,542 ns,
 p95 5,709 ns, p99 6,834 ns, p99.9 59,959 ns, max 4,617,292 ns and six
 deadline misses. All trace fault checks passed. The earlier zero-miss
 synthetic result is not reproducible under all loads.
+
+## Reproducible load matrix
+
+The build script uses the speed profile for the DSP and load generator.
+Run the following commands separately after the build. The first runs
+the synthetic matrix without touching audio devices. The second checks
+375 silent physical callbacks. The last records four 30-minute runs.
+The physical commands use the existing device settings by default.
+
+```sh
+scripts/qualify-coreaudio.zsh synthetic
+scripts/qualify-coreaudio.zsh smoke
+scripts/qualify-coreaudio.zsh physical
+```
+
+Only append `--negotiate` to smoke or physical when a temporary change
+of device quantum is acceptable. The script compares the post-run probe
+with the initial probe after each physical capture. Check the output
+settings manually if a capture is interrupted.
+
+The idle case launches no background workers. The CPU case launches
+one independent Moi integer recurrence per logical CPU. The I/O case
+repeatedly reads a 1 MiB file through Moi's whole-file API, allowing
+OS caching. The mixed case runs both. A worker signals readiness after
+a successful iteration. Premature worker exit invalidates the run.
+The script stores device probes, tool hashes, Git revision, per-load
+traces, checksums and reports in a fresh directory under `build/coreaudio`.
+Timing failures are retained through the remaining cases and return 1.
+Missing hardware, an incompatible format or incomplete traces abort
+qualification. Only a complete physical run can report physical success.
+
+### Development check with the 2d2496b compiler
+
+Darwin 25.5.0 arm64, eight logical CPUs, compiler SHA-256
+`9e18d41f379c864b6ea7e52fc02fb2aefa99bb01a80876bec2f8be4ffbee8b54`.
+The built-in output reported stereo at 48 kHz and 512 frames outside
+the sandbox. The default smoke check refused that configuration (exit 3).
+The synthetic matrix returned 1. All four 675,000-block traces had
+checksum 15478 and zero Moi heap use.
+
+| Synthetic load | p99 ns | Maximum ns | Missed deadlines |
+|---|---:|---:|---:|
+| Idle | 375 | 315584 | 0 |
+| CPU | 584 | 23592917 | 16 |
+| I/O | 542 | 150459 | 0 |
+| Mixed | 584 | 16900750 | 8 |
+
+These are back-to-back wall-clock durations on a normal process thread,
+including time when that thread was descheduled. The physical callback
+runs under a different scheduling policy and still requires measurement.
