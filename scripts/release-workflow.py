@@ -138,7 +138,7 @@ def publish(env, patterns):
         raise ValueError('Existing release has a different publication state')
     if not release:
         args = ['gh', 'release', 'create', tag, '-R', repo, '--target', commit,
-                '--title', 'Moislang ' + plan['version'], '--generate-notes']
+                '--title', 'Moilang ' + plan['version'], '--generate-notes']
         if prerelease:
             args += ['--prerelease', '--latest=false']
         run(*args)

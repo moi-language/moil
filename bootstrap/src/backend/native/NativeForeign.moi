@@ -1,4 +1,4 @@
-package mois.compiler.backend.native
+package moi.compiler.backend.native
 
 // With explicit opt-in, reserve MoiForeign<Name>.<method> for signed
 // 32-bit scalar shims. Include arity so stale signatures fail to link.

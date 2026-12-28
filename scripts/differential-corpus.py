@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 
 
-errorCodePattern = re.compile(rb"error\[(MOISL[0-9]+)\]")
+errorCodePattern = re.compile(rb"error\[(MOIL[0-9]+)\]")
 
 
 def digest(data: bytes) -> str:

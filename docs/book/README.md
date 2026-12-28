@@ -105,19 +105,19 @@ As pastas agrupam assuntos. Os números indicam a ordem de leitura sugerida. Em 
 | O que aconteceu | Por onde começar |
 | --- | --- |
 | O texto não termina ou falta uma importação | [Aspas](linguagem/programas/hello-world.md) e [Console](linguagem/programas/terminal.md) |
-| O tipo inicial diverge ou o nome não aceita atribuição | [MOISL4001 e MOISL4005](linguagem/programas/variaveis.md) |
-| A condição não é booleana | [MOISL4010](linguagem/decisoes/condicoes.md) |
-| Faltam argumentos ou o tipo de entrada ou saída diverge | [MOISL4006, MOISL4007 e MOISL4011](linguagem/decisoes/funcoes.md) |
+| O tipo inicial diverge ou o nome não aceita atribuição | [MOIL4001 e MOIL4005](linguagem/programas/variaveis.md) |
+| A condição não é booleana | [MOIL4010](linguagem/decisoes/condicoes.md) |
+| Faltam argumentos ou o tipo de entrada ou saída diverge | [MOIL4006, MOIL4007 e MOIL4011](linguagem/decisoes/funcoes.md) |
 | O programa compila e a venda acontece duas vezes | [Métodos com efeitos](dados/modelagem/classes.md) |
-| Uma propriedade pode ficar sem valor durante a construção | [MOISL4055 e Option](dados/modelagem/inicializacao.md) |
-| O compilador detectou uso após transferência ou empréstimos incompatíveis | [MOISL5001](linguagem/memoria/posse.md) e [MOISL5005](linguagem/memoria/emprestimos.md) |
-| O compilador não conseguiu provar o isolamento | [MOISL5003](sistemas/tarefas/concorrencia.md) |
-| Falta uma variante ou um tipo não atende a um contrato | [MOISL4004](linguagem/decisoes/match.md) e [MOISL4016](abstracoes/genericos/trait.md) |
-| Um padrão pede dados que a variante não possui | [MOISL4051](tipos/unioes/unioes.md) |
-| Falta informação para inferir o tipo do lote | [MOISL4031](tipos/unioes/lotes.md) |
-| O compilador rejeita uma referência de membro | [MOISL4038](metaprogramacao/reflexao/referencias.md) |
-| A geração de um método ou conversão falha | [MOISL4046](metaprogramacao/geracao/processadores.md) |
-| O editor destaca `extension`, mas o compilador rejeita a declaração | [MOISL2001 e roadmap](tipos/extensoes/extensoes.md) |
+| Uma propriedade pode ficar sem valor durante a construção | [MOIL4055 e Option](dados/modelagem/inicializacao.md) |
+| O compilador detectou uso após transferência ou empréstimos incompatíveis | [MOIL5001](linguagem/memoria/posse.md) e [MOIL5005](linguagem/memoria/emprestimos.md) |
+| O compilador não conseguiu provar o isolamento | [MOIL5003](sistemas/tarefas/concorrencia.md) |
+| Falta uma variante ou um tipo não atende a um contrato | [MOIL4004](linguagem/decisoes/match.md) e [MOIL4016](abstracoes/genericos/trait.md) |
+| Um padrão pede dados que a variante não possui | [MOIL4051](tipos/unioes/unioes.md) |
+| Falta informação para inferir o tipo do lote | [MOIL4031](tipos/unioes/lotes.md) |
+| O compilador rejeita uma referência de membro | [MOIL4038](metaprogramacao/reflexao/referencias.md) |
+| A geração de um método ou conversão falha | [MOIL4046](metaprogramacao/geracao/processadores.md) |
+| O editor destaca `extension`, mas o compilador rejeita a declaração | [MOIL2001 e roadmap](tipos/extensoes/extensoes.md) |
 
 ## Sobre esta edição
 

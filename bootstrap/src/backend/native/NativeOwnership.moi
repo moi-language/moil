@@ -1,5 +1,5 @@
-package mois.compiler.backend.native
-import mois.compiler.backend
+package moi.compiler.backend.native
+import moi.compiler.backend
 
 // Static ownership model of the operand stack (ADR-0006). For every value
 // on the stack the backend knows at compile time whether it is an owner

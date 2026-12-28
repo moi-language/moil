@@ -8,11 +8,11 @@ unset MOIL_PULSAR_SEED MOIL_PULSAR_TRACE MOIL_PULSAR_WORKERS
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/unsafe"
-printf 'project.name = isolation\nproject.version = 0.1.0\nroot.package = example\nsource.dir = .\nlibrary.paths = %s\n' "$MOIL_LIBRARY_ROOT" >"$work/unsafe/moislang.properties"
+printf 'project.name = isolation\nproject.version = 0.1.0\nroot.package = example\nsource.dir = .\nlibrary.paths = %s\n' "$MOIL_LIBRARY_ROOT" >"$work/unsafe/moilang.properties"
 rejectTransfer() {
     result=0
     "$core" build "$work/unsafe/Main.moi" "$@" -o "$work/invalid" >"$work/log" 2>&1 || result=$?
-    if [ "$result" != 1 ] || ! grep -q MOISL5003 "$work/log"; then
+    if [ "$result" != 1 ] || ! grep -q MOIL5003 "$work/log"; then
         cat "$work/unsafe/Main.moi" "$work/log" >&2
         exit 1
     fi
@@ -73,7 +73,7 @@ func infer() { return PrivateState(43) }
 EOF
 checkDetached() {
     rejectTransfer "$@"
-    test "$(grep -c 'error\[MOISL5003\]' "$work/log")" = 2
+    test "$(grep -c 'error\[MOIL5003\]' "$work/log")" = 2
     grep -q 'LocalOnly' "$work/log"
     grep -q 'Main.moi:6:' "$work/log"
     grep -q 'Main.moi:7:' "$work/log"
@@ -113,7 +113,7 @@ pulsar func payload(): Message { return Message.Text(hidden()) }
 EOF
 checkUnknownResults() {
     rejectTransfer "$@"
-    test "$(grep -c 'error\[MOISL5003\]' "$work/log")" = 8
+    test "$(grep -c 'error\[MOIL5003\]' "$work/log")" = 8
     for line in 6 7 8 9 10 11 12 13; do grep -q "Main.moi:$line:" "$work/log"; done
 }
 checkUnknownResults
@@ -146,7 +146,7 @@ func safe(n: int): string { if n == 0 { return "ok" } return safe(n - 1) }
 EOF
 checkIndirectResults() {
     rejectTransfer "$@"
-    test "$(grep -c 'error\[MOISL5003\]' "$work/log")" = 3
+    test "$(grep -c 'error\[MOIL5003\]' "$work/log")" = 3
     for line in 6 7 8; do grep -q "Main.moi:$line:" "$work/log"; done
 }
 checkIndirectResults
@@ -173,10 +173,10 @@ fixture=bootstrap/fixtures/projects/pulsarIsolation/Main.moi
 # a missing release or a truncated store in the generated code.
 "$core" build bootstrap/fixtures/projects/pulsarCancellation/Main.moi --emit-asm aarch64-unknown-linux-gnu -o "$work/arm.s"
 grep -Fq 'ldar x0, [x0]' "$work/arm.s"
-grep -A1 '^Lmois_pool_12:' "$work/arm.s" | grep -Fq 'stlr x1, [x0]'
+grep -A1 '^Lmoi_pool_12:' "$work/arm.s" | grep -Fq 'stlr x1, [x0]'
 "$core" build bootstrap/fixtures/projects/pulsarCancellation/Main.moi --emit-asm x86_64-unknown-linux-gnu -o "$work/x64.s"
-grep -A3 '^Lmois_pool_12:' "$work/x64.s" | grep -Fq 'movq %rax, (%rsi)'
-grep -A3 '^Lmois_pool_2:' "$work/x64.s" | grep -Fq 'movl %eax, (%rsi)'
+grep -A3 '^Lmoi_pool_12:' "$work/x64.s" | grep -Fq 'movq %rax, (%rsi)'
+grep -A3 '^Lmoi_pool_2:' "$work/x64.s" | grep -Fq 'movl %eax, (%rsi)'
 "$core" build "$fixture" -o "$work/test.mlbc"
 "$cli" build "$fixture" --native -o "$work/test"
 checkIsolation() {
@@ -191,7 +191,7 @@ done
 for workers in 1 2 8 16; do
     repeat=0
     while [ "$repeat" -lt 25 ]; do
-        checkIsolation env MOIL_PULSAR_WORKERS=$workers MOIS_MEMORY_REPORT=1 "$work/test" 2>"$work/memory"
+        checkIsolation env MOIL_PULSAR_WORKERS=$workers MOI_MEMORY_REPORT=1 "$work/test" 2>"$work/memory"
         grep -q 'live blocks 0, live bytes 0' "$work/memory"
         repeat=$((repeat + 1))
     done

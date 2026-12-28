@@ -1,4 +1,4 @@
-package mois.compiler.core
+package moi.compiler.core
 
 // These legacy phase IDs are shared by the parser, checker and analysis API.
 // Only this boundary translates named failures into a compiler phase.

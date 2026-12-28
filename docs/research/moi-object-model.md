@@ -25,11 +25,11 @@ Esses papéis são uma proposta. O compilador já compartilha boa parte do mecan
 
 | Caso reduzido | Resultado medido | Correção e critério de aceite |
 | --- | --- | --- |
-| Método de instância ou estático marcado `private`, chamado por `main` | Ambos retornaram 42. Leitura e escrita externas de campo privado deram `MOISL4023`. | Exigir acesso permitido antes da escolha da rota de emissão. Provar que a chamada interna continua válida e a externa falha em chamada direta, receptor projetado, referência de método e reflexão. |
-| Mesmo método privado declarado na classe ou no bloco `impl` | A conformidade declarada na classe falhou com `MOISL4012`. Com `impl`, o despacho retornou 42, tanto para interface quanto para trait. | Registrar modificadores em um único ponto e validar a origem dos membros. Um bloco externo não deve ganhar acesso ao estado privado do tipo apenas por declarar uma implementação. |
+| Método de instância ou estático marcado `private`, chamado por `main` | Ambos retornaram 42. Leitura e escrita externas de campo privado deram `MOIL4023`. | Exigir acesso permitido antes da escolha da rota de emissão. Provar que a chamada interna continua válida e a externa falha em chamada direta, receptor projetado, referência de método e reflexão. |
+| Mesmo método privado declarado na classe ou no bloco `impl` | A conformidade declarada na classe falhou com `MOIL4012`. Com `impl`, o despacho retornou 42, tanto para interface quanto para trait. | Registrar modificadores em um único ponto e validar a origem dos membros. Um bloco externo não deve ganhar acesso ao estado privado do tipo apenas por declarar uma implementação. |
 | `interface Read { method read(): int }` e `let b = Read()` | O construtor e o literal vazio foram aceitos. `b.read()` terminou com código 70, rotina sem corpo. Mesma falha com trait. | Admitir construção de tipos concretos apenas. Rejeitar também métodos sem corpo em classes comuns, preservando as declarações nativas reconhecidas no runtime. |
-| `class Box { var value: int = "oops" }` seguido de `Box()` e soma de 1 ao campo | Compilou, mas a soma terminou com código 70 por operandos incompatíveis. O argumento explícito `Box("oops")` num campo inteiro sem inicializador foi rejeitado com `MOISL4007`. | Tipar o inicializador na declaração, inclusive para classe não instanciada. Verificar campos obrigatórios em toda saída do construtor. Impedir uso prematuro de `this` e acesso a campos ainda sem valor. |
-| Atribuir `a` a `b`, alterar `b.value` e ler `a.value` | Tanto em classe como em struct, `let a = Box(1)` retornou 42. Com `let a: Box = Box(1)` ou `let a = Box { value: 1 }`, houve `MOISL5001`. | Resolver o tipo da chamada antes da verificação de movimentos. Fixar a mesma regra para forma nominal, posicional, inferida e anotada. Repetir para fábricas, retornos e tipos aninhados. |
+| `class Box { var value: int = "oops" }` seguido de `Box()` e soma de 1 ao campo | Compilou, mas a soma terminou com código 70 por operandos incompatíveis. O argumento explícito `Box("oops")` num campo inteiro sem inicializador foi rejeitado com `MOIL4007`. | Tipar o inicializador na declaração, inclusive para classe não instanciada. Verificar campos obrigatórios em toda saída do construtor. Impedir uso prematuro de `this` e acesso a campos ainda sem valor. |
+| Atribuir `a` a `b`, alterar `b.value` e ler `a.value` | Tanto em classe como em struct, `let a = Box(1)` retornou 42. Com `let a: Box = Box(1)` ou `let a = Box { value: 1 }`, houve `MOIL5001`. | Resolver o tipo da chamada antes da verificação de movimentos. Fixar a mesma regra para forma nominal, posicional, inferida e anotada. Repetir para fábricas, retornos e tipos aninhados. |
 
 **Onde intervir.** [ScopeParse](../../bootstrap/src/frontend/ScopeParse.moi) registra privacidade no corpo do tipo, mas o bloco `impl` consome modificadores sem fazer o registro equivalente (linhas 253–300 e 459–470). [ObjectIr](../../bootstrap/src/ir/ObjectIr.moi) restringe o método privado na rota de grafo de fluxo de controle (CFG), enquanto [ScopeEmit](../../bootstrap/src/codegen/ScopeEmit.moi) resolve por dono e nome sem impor a mesma barreira no caminho geral. A cobertura dos dois exemplos privados foi `cfg=1` e `stack=1`. Recusar a otimização de uma função deixa aberta a rota de pilha. Só uma rejeição semântica encerra a compilação.
 
@@ -39,18 +39,18 @@ Em [ScopeEmit](../../bootstrap/src/codegen/ScopeEmit.moi), as entradas de constr
 
 | Observação | Regra proposta |
 | --- | --- |
-| Campos `let` de classe e struct aceitaram escrita posterior e retornaram 42. Um `let` local reatribuído deu `MOISL4005`. | Separar vínculo imutável, campo de atribuição única e mutabilidade do objeto referenciado. Permitir uma inicialização do campo em cada caminho do construtor. |
+| Campos `let` de classe e struct aceitaram escrita posterior e retornaram 42. Um `let` local reatribuído deu `MOIL4005`. | Separar vínculo imutável, campo de atribuição única e mutabilidade do objeto referenciado. Permitir uma inicialização do campo em cada caminho do construtor. |
 | A classe com `value: int = 42` e `other: int` devolveu 42 por `Box()` e 0 por `Box { other: 1 }`. Foi possível fornecer campo privado por nome e posição sem construtor explícito. | Um único plano de construção para chamada e literal. Aplicar inicializadores uma vez na ordem declarada. Restringir a construção implícita que expõe estado privado. Manter o bloqueio já existente de literal com construtor explícito. |
 | Duas declarações do mesmo campo e duas entradas com o mesmo nome no literal foram aceitas. No literal, trocar a ordem trocou o resultado de 42 para 7. | Diagnosticar a segunda ocorrência e indicar a primeira. Distinguir colisões de campos e de métodos. |
-| `struct Box` rejeitou método, campo privado e inicializador com `MOISL2001`. A versão `Box<T>` aceitou os três em testes separados e o método retornou 42. | Um parser de membros com políticas por espécie de tipo. Adicionar `<T>` deve alterar a parametrização, sem liberar outra gramática. |
-| `override` sem contrato compilou e retornou 42. `class B : A` com `A` concreta deu `MOISL4012`. `public private` e campo `static` foram aceitos. | Reservar `override` até existir método substituível, ou exigir um alvo único. Rejeitar modificadores contraditórios e campo estático sem semântica definida. |
+| `struct Box` rejeitou método, campo privado e inicializador com `MOIL2001`. A versão `Box<T>` aceitou os três em testes separados e o método retornou 42. | Um parser de membros com políticas por espécie de tipo. Adicionar `<T>` deve alterar a parametrização, sem liberar outra gramática. |
+| `override` sem contrato compilou e retornou 42. `class B : A` com `A` concreta deu `MOIL4012`. `public private` e campo `static` foram aceitos. | Reservar `override` até existir método substituível, ou exigir um alvo único. Rejeitar modificadores contraditórios e campo estático sem semântica definida. |
 | Duas instâncias distintas da mesma classe com campos iguais compararam iguais. Dois tipos concretos vazios com métodos diferentes, vistos pela mesma interface, também. | Especificar identidade separadamente de igualdade. Propor identidade para classes e igualdade estrutural nominal para structs. Antes de mudar `==`, validar chaves, hash, conjuntos, ciclos e código existente. |
 
 [ParseDecl](../../bootstrap/src/frontend/ParseDecl.moi) escolhe entre `parseStruct` e `scopeParseClass` conforme a presença de parâmetros (linhas 531–534). Ambos os parsers consomem `let` ou `var` sem preservar essa decisão nos dados do campo. [EmitExpr](../../bootstrap/src/codegen/EmitExpr.moi) usa o valor padrão do tipo quando falta um campo no literal. A igualdade profunda percorre os campos na [VM](../../bootstrap/src/vm/VmOps.moi) e no [runtime nativo](../../bootstrap/runtime/Value.moi). A observação de execução refere-se à VM.
 
 ### P1 — papéis e resolução de contratos
 
-- **Preservar o que funciona.** `InterfaceDispatch` e `TraitDispatch` retornaram 86. `TypedCfgReferences` e `TypedCfgGenericConstructor` retornaram 42. Método ausente ou assinatura inválida resultou em `MOISL4012`, implementação duplicada em `MOISL4018`, método duplicado em `MOISL4020`, ambiguidade entre limites em `MOISL4022` e implementação por terceiro pacote em `MOISL4032`. Uma única implementação satisfez duas interfaces de assinatura idêntica.
+- **Preservar o que funciona.** `InterfaceDispatch` e `TraitDispatch` retornaram 86. `TypedCfgReferences` e `TypedCfgGenericConstructor` retornaram 42. Método ausente ou assinatura inválida resultou em `MOIL4012`, implementação duplicada em `MOIL4018`, método duplicado em `MOIL4020`, ambiguidade entre limites em `MOIL4022` e implementação por terceiro pacote em `MOIL4032`. Uma única implementação satisfez duas interfaces de assinatura idêntica.
 - **Explicitar a diferença entre os papéis.** Tanto `class Box : Read` com trait quanto `impl Read for Box` com interface funcionaram. A implementação por struct falhou. O corpo de método em trait foi aceito, mas não satisfez sozinho a implementação. Decidir se haverá métodos padrão. Até lá, diagnosticar o corpo sem efeito. Para dois requisitos homônimos incompatíveis, exigir adaptador explícito ou rejeitar a ambiguidade, independentemente da ordem de arquivos.
 - **Preservar a aplicação genérica.** `class Box<T> : Read` com `Read<int>` no consumo funcionou e `Read<string>` sobre `Box<int>` falhou. `class Box : Read<int>` foi rejeitada no `<`. [TypeContracts](../../bootstrap/src/core/TypeContracts.moi) compara argumentos por posição e [ScopeParse](../../bootstrap/src/frontend/ScopeParse.moi) vincula os parâmetros do dono em ordem. Registrar a aplicação do contrato completa, inclusive tipos fixos, repetidos, reordenados e aninhados.
 - **Não perder o tipo no despacho.** A chamada genérica medida usou a pilha. O CFG de [ObjectIr](../../bootstrap/src/ir/ObjectIr.moi) limita contratos a receptores não genéricos e chamadas síncronas com retorno escalar. A [VM](../../bootstrap/src/vm/VmValue.moi) e a [emissão nativa](../../bootstrap/src/backend/native/NativeImage.moi) procuram o nome qualificado do método. Antes de permitir sobrecargas ou especializações conflitantes, definir uma identidade que inclua pacote, tipo e aplicação do contrato. Verificar a mesma seleção na [rota legada](../../bootstrap/src/codegen/LegacyDispatch.moi).
@@ -75,7 +75,7 @@ Para LSP, começar com parâmetros e resultado invariantes após substituição 
 
 O programa a seguir retornou 42 na VM e não produziu diagnósticos no esquema 4. A leitura segue pelo contrato armazenado no objeto. Trocar o relógio exige mudar apenas a construção. A garantia de escrita única em `let` continua pendente.
 
-```mois
+```moi
 package audit
 
 interface Clock {
@@ -118,7 +118,7 @@ Foram selecionados os 100 arquivos diretamente em `bootstrap/fixtures` com uma d
 
 Exemplo mínimo para observar o problema de acesso, no arquivo `Probe.moi`
 
-```mois
+```moi
 package audit
 class Box { private method secret(): int { return 42 } }
 func main(): int { let b = Box() return b.secret() }
@@ -126,7 +126,7 @@ func main(): int { let b = Box() return b.secret() }
 
 ```sh
 make bootstrap-build
-compiler=build/bootstrap/mois-bootstrap
+compiler=build/bootstrap/moi-bootstrap
 "$compiler" Probe.moi Probe.mlbc
 "$compiler" Probe.mlbc run
 "$compiler" analyze Probe.moi --schema-version 4

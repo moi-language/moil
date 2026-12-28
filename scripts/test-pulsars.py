@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory() as path:
     for project in ("pulsarJoin", "pulsarChannel", "pulsarMpmc", "pulsarGroup", "pulsarSync"):
         check("run", fixtures / project / "Main.moi")
     check("run", fixtures / "httpSockets/Main.moi", status=38)
-    (work / "moislang.properties").write_text(
+    (work / "moilang.properties").write_text(
         "project.name = test\nproject.version = 0.1.0\nroot.package = example\n"
         f"source.dir = .\nlibrary.paths = {library.as_posix()}\n")
     file = work / "Main.moi"
@@ -49,7 +49,7 @@ func main(): int {
     return result
 }
 """)
-    check("run", file, expected=("MOISW0003", "MOISW0004"))
+    check("run", file, expected=("MOIW0003", "MOIW0004"))
     write = """import moilang.library.io.FileSystem
 pulsar func save(path: string): void {
     let files = FileSystem()
@@ -57,18 +57,18 @@ pulsar func save(path: string): void {
 }
 """
     build = ("build", file, "-o", work / "test.mlbc")
-    for second, status, code in [("a", 1, "MOISL5006"), ("b", 0, "MOISW0002")]:
+    for second, status, code in [("a", 1, "MOIL5006"), ("b", 0, "MOIW0002")]:
         file.write_text(package + tasks + write +
                         'func main(): int { save("a"); save("' + second + '"); return 0 }\n')
         check(*build, status=status, expected=(code,))
     file.write_text(package + "import moilang.library.concurrency.sync.Semaphore\n"
                     "func main(): int { let gate = Semaphore(0); return 1 }\n")
-    check(*build, status=1, expected=("MOISL5008",))
+    check(*build, status=1, expected=("MOIL5008",))
     file.write_text(package + "func main(): int { return vmSocket(1) }\n")
-    check(*build, status=1, expected=("MOISL4043",))
+    check(*build, status=1, expected=("MOIL4043",))
     file.write_text(package + tasks + """import moilang.library.net.http.HttpSockets
 pulsar func bad(socket: HttpSockets): void { socket.close() }
 func main(): int { let client = HttpSockets(); bad(client); return 0 }
 """)
-    check(*build, status=1, expected=("MOISL5003",))
+    check(*build, status=1, expected=("MOIL5003",))
 print("Pulsar regression checks passed")

@@ -1,4 +1,4 @@
-package mois.runtime
+package moi.runtime
 
 // Existing call 14 clients send G, P, S or U. Keep their wire protocol
 // isolated here while new clients build their own transport arguments.

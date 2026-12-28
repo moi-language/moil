@@ -1,9 +1,9 @@
-package mois.compiler.project
+package moi.compiler.project
 
 // Roots of a project (SPEC-0003). The entry is a `.moi` path, a qualified
-// type name resolved through ./moislang.properties, or (for `index`) a
+// type name resolved through ./moilang.properties, or (for `index`) a
 // project folder. The root package comes from --root-package, else from
-// root.package in moislang.properties, else from the entry's `package`
+// root.package in moilang.properties, else from the entry's `package`
 // declaration. Each folder below the source root appends one segment, so
 // the entry's last folders must spell the package segments beyond the root.
 // Libraries are the folders listed in library.paths, transitively.
@@ -115,7 +115,7 @@ class ProjectLoader {
         return model.addFile(ProjectPath(path), PackageName(declared), text)
     }
 
-    // Nearest moislang.properties from the entry folder upward, at most 32
+    // Nearest moilang.properties from the entry folder upward, at most 32
     // folders; absent properties are allowed for a single-root application.
     private method findProperties(props: ProjectProperties, start: int32[], text: ProjectText, report: ProjectReport): void {
         var folder = text.slice(start, 0, start.len())

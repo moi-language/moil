@@ -1,4 +1,4 @@
-package mois.compiler.vm
+package moi.compiler.vm
 
 import moilang.library.io.Console
 import moilang.library.runtime.Runtime
@@ -37,7 +37,7 @@ func vmSeenPair(seenLeft: int32[], seenRight: int32[], seenTag: int32[], tag: in
     return false
 }
 
-// Value equality, as in moisc/runtime/value/value_equal.c: strings by
+// Value equality, as in moi-toolchain/runtime/value/value_equal.c: strings by
 // content and arrays/objects element by element. Already visited pairs are
 // assumed equal, which ends the comparison of cyclic graphs.
 func vmEqualDeep(vm: VmState, leftTag: int32, leftValue: int32, rightTag: int32, rightValue: int32, seenLeft: int32[], seenRight: int32[], seenTag: int32[]): bool {

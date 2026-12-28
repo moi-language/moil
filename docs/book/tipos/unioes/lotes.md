@@ -49,7 +49,7 @@ func main(): int {
 
 ## Quando o compilador precisa de uma pista
 
-Remova `: Batch<int>` da declaração de `empty`. A variante sem dados não fornece evidência para determinar `T`, e a prévia emite `MOISL4031`. Restaure a anotação. Em seguida, experimente `let group: Batch<int> = Batch.Seats("A")`. A contagem será zero, mas o lote ainda identifica a fila A.
+Remova `: Batch<int>` da declaração de `empty`. A variante sem dados não fornece evidência para determinar `T`, e a prévia emite `MOIL4031`. Restaure a anotação. Em seguida, experimente `let group: Batch<int> = Batch.Seats("A")`. A contagem será zero, mas o lote ainda identifica a fila A.
 
 ## Uma contagem perde informação
 

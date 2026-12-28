@@ -31,7 +31,7 @@ while [ "$#" -gt 0 ]; do
     esac
     shift
 done
-test -f "$library/moislang.properties" || { echo "Missing library at $library" >&2; exit 1; }
+test -f "$library/moilang.properties" || { echo "Missing library at $library" >&2; exit 1; }
 # The Windows bootstrap text bridge shares a scratch file within TEMP.
 absolute() {
     (cd "$1" && (pwd -W 2>/dev/null || pwd -P))
@@ -60,14 +60,14 @@ for name in ${selected:-$projects}; do
     if [ -f "$fixture/$name.test.moi" ]; then entry="$name.test.moi"; fi
     cp "$fixture/$entry" "$dir/$entry"
     {
-        grep -v '^library.paths *=' "$fixture/moislang.properties"
+        grep -v '^library.paths *=' "$fixture/moilang.properties"
         printf 'library.paths = %s\n' "$library"
-    } > "$dir/moislang.properties"
+    } > "$dir/moilang.properties"
     run_consumer "$cli" run "$dir/$entry" > "$dir/vm.out" || { cat "$dir/vm.out"; exit 1; }
     if [ "$name" = mon ]; then
         for role in Producer Consumer; do
             mkdir "$work/$role"
-            cp "$dir/moislang.properties" "$work/$role/"
+            cp "$dir/moilang.properties" "$work/$role/"
             cp "$fixture/$role.moi" "$work/$role/Main.moi"
         done
         "$cli" run "$work/Producer/Main.moi" "$work/rate.mon"
@@ -77,7 +77,7 @@ for name in ${selected:-$projects}; do
     if "$native"; then
         "$cli" build "$dir/$entry" --native -o "$dir/program"
         # Darwin sh retains assignments on shell functions. Keep the report out of later panic comparisons.
-        (MOIS_MEMORY_REPORT=1 run_consumer "$dir/program") > "$dir/native.out" 2> "$dir/report" || {
+        (MOI_MEMORY_REPORT=1 run_consumer "$dir/program") > "$dir/native.out" 2> "$dir/report" || {
             cat "$dir/report" "$dir/native.out"; exit 1
         }
         cmp "$dir/vm.out" "$dir/native.out"
@@ -117,9 +117,9 @@ reject() {
     printf '%s\n' 'package example' "$@" > "$dir/Main.moi"
     status=0
     "$cli" run "$dir/Main.moi" > "$dir/diagnostic" 2>&1 || status=$?
-    if [ "$status" -ne 1 ] || ! grep -Fq "MOISL$code" "$dir/diagnostic" ||
+    if [ "$status" -ne 1 ] || ! grep -Fq "MOIL$code" "$dir/diagnostic" ||
         ! grep -Fq "Main.moi:$line:" "$dir/diagnostic"; then
-        echo "Expected MOISL$code at line $line" >&2
+        echo "Expected MOIL$code at line $line" >&2
         cat "$dir/Main.moi" "$dir/diagnostic" >&2
         exit 1
     fi

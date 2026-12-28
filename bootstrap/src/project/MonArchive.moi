@@ -1,9 +1,9 @@
-package mois.compiler.project
+package moi.compiler.project
 
-import mois.compiler.runtime
-import mois.compiler.runtime.bytesText
-import mois.compiler.runtime.textBytes
-import mois.compiler.runtime.invalidUtf8
+import moi.compiler.runtime
+import moi.compiler.runtime.bytesText
+import moi.compiler.runtime.textBytes
+import moi.compiler.runtime.invalidUtf8
 
 // MON v1 library frame. A zero name length separates archived compilation
 // units from both object layouts. The compiler and LSP share this reader.

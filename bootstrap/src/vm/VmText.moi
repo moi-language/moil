@@ -1,9 +1,9 @@
-package mois.compiler.vm
+package moi.compiler.vm
 
 import moilang.library.io.Console
-import mois.compiler.runtime
-import mois.compiler.runtime.bytesText
-import mois.compiler.runtime.invalidUtf8
+import moi.compiler.runtime
+import moi.compiler.runtime.bytesText
+import moi.compiler.runtime.invalidUtf8
 
 func spanText(source: int32[], start: int32, length: int32): string {
     var bytes: int32[] = []

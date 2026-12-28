@@ -1,6 +1,6 @@
-package mois.compiler.app
+package moi.compiler.app
 
-import mois.compiler.project
+import moi.compiler.project
 
 func main(): int {
     var pool: int[] = []

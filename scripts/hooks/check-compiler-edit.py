@@ -32,7 +32,7 @@ CHECKS = (
 C_SUFFIXES = (".c", ".h", ".cc", ".cpp", ".hpp", ".hh")
 C_DENIAL = (
     "The C toolchain (moi-language/moi-toolchain and the installed moil) is read-only. "
-    "Implement the change in the Mois compiler in this checkout."
+    "Implement the change in the Moi compiler in this checkout."
 )
 
 
@@ -79,11 +79,11 @@ def shell_command(payload: dict) -> str:
 
 def denies_c_toolchain(path: str, command: str) -> bool:
     parts = path.replace("\\", "/").split("/")
-    if "moisc" in parts or path.startswith("../") or path.startswith("..\\"):
+    if "moi-toolchain" in parts or path.startswith("../") or path.startswith("..\\"):
         return True
     if path.lower().endswith(C_SUFFIXES):
         return True
-    if "moisc" not in command:
+    if "moi-toolchain" not in command:
         return False
     markers = ("sed -i", "tee ", ">>", " >", "git commit", "git add", "git push", "rm ", "mv ", "cp ", "patch ")
     return any(marker in command for marker in markers)

@@ -46,7 +46,7 @@ O primeiro número conta as entradas positivas. O segundo conta todas as entrada
 
 ## Por que o ponto funciona em um caso e falha em outro?
 
-O compilador [procura uma fábrica compatível para flow](../../../../bootstrap/src/codegen/ScopeEmit.moi). Essa adaptação específica não transforma uma função livre em método. Se trocar `sold(seats)` por `seats.sold()`, a prévia falha com `MOISL3001`. Confira primeiro em que tipo o método foi declarado e quais funções o módulo importa.
+O compilador [procura uma fábrica compatível para flow](../../../../bootstrap/src/codegen/ScopeEmit.moi). Essa adaptação específica não transforma uma função livre em método. Se trocar `sold(seats)` por `seats.sold()`, a prévia falha com `MOIL3001`. Confira primeiro em que tipo o método foi declarado e quais funções o módulo importa.
 
 ## Como reconhecer a sintaxe planejada
 
@@ -59,7 +59,7 @@ extension Ticket.pair(): int { return price * 2 }
 func main(): int { return Ticket(350).pair() - 700 }
 ```
 
-Com o Moil atual, `MOISL2001` aponta para `extension`. A forma em bloco `extension Ticket { func pair(): int { return price * 2 } }` também foi rejeitada. Apenas a declaração individual acima está indicada como planejada aqui. A cor da palavra em um editor pode vir de uma gramática que cobre outras versões.
+Com o Moil atual, `MOIL2001` aponta para `extension`. A forma em bloco `extension Ticket { func pair(): int { return price * 2 } }` também foi rejeitada. Apenas a declaração individual acima está indicada como planejada aqui. A cor da palavra em um editor pode vir de uma gramática que cobre outras versões.
 
 Para migrar o cálculo agora, declare `func pair(ticket: Ticket): int { return ticket.price * 2 }` e chame `pair(Ticket(350))`. Se vários tipos precisarem oferecer a mesma operação a uma função genérica, considere [trait e impl](../../abstracoes/genericos/trait.md).
 

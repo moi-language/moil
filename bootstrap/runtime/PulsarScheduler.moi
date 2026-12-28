@@ -1,4 +1,4 @@
-package mois.runtime
+package moi.runtime
 
 // Native isolated Pulsars. Only the thread/lock/park ABI lives in the
 // backend. No task borrows its parent's stack, registers or heap arena.

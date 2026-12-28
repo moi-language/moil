@@ -44,7 +44,7 @@ test "$(wc -l < requests)" -eq 3
 # Install a relocatable launcher and library next to an older binary.
 payload=moil-dist/0.1.0-preview.8
 mkdir -p "$payload/library"
-printf 'project.version = 0.1.0\n' >"$payload/library/moislang.properties"
+printf 'project.version = 0.1.0\n' >"$payload/library/moilang.properties"
 printf '{}\n' >"$payload/manifest.json"
 cat > moil <<'EOF'
 #!/bin/sh
@@ -55,7 +55,7 @@ EOF
 chmod +x moil
 cat > "$payload/moil-core" <<'EOF'
 #!/bin/sh
-test -f "$MOIL_LIBRARY_ROOT/moislang.properties" && test "$1" = 'test path' || exit 1
+test -f "$MOIL_LIBRARY_ROOT/moilang.properties" && test "$1" = 'test path' || exit 1
 exit 42
 EOF
 chmod +x "$payload/moil-core"

@@ -10,7 +10,7 @@ This path applies to functions the CFG accepts, which require control flow.
 Other functions still use the earlier emission path. `TypedCfgUnaryNegation.moi`
 negates in the initializer and again in the `if` then-arm, and `main` returns
 42. There is no else arm. `TypedCfgUnaryNegationInvalid.moi` requires
-`MOISL4009` for a boolean operand. That program does not reach the CFG
+`MOIL4009` for a boolean operand. That program does not reach the CFG
 verifier: the failed lower omits the CFG, and direct emission reports the
 diagnostic.
 
@@ -19,9 +19,9 @@ for bootstrap:
 
 ```sh
 sh scripts/test-typed-cfg-unary-negation.sh \
-  build/bootstrap/mois-bootstrap "$MOIL_PREDECESSOR" build/bootstrap/typed-ir-neg-gate
+  build/bootstrap/moi-bootstrap "$MOIL_PREDECESSOR" build/bootstrap/typed-ir-neg-gate
 ```
 
-The gate compares stdout and exit status on the Mois VM, the reference
+The gate compares stdout and exit status on the Moi VM, the reference
 executor, and the native aarch64 binary, and it checks the invalid fixture's
 diagnostic.

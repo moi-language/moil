@@ -1,4 +1,4 @@
-package mois.runtime
+package moi.runtime
 
 // Offset lookup for Unix targets, including static Linux executables with
 // no libc. TZif data is borrowed for a single call. Keep byte-order and

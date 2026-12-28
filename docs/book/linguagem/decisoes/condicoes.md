@@ -50,7 +50,7 @@ Troque `<=` por `<` e execute de novo. O programa passa na verificação, recusa
 
 ## O que pode aparecer depois de `if`?
 
-Substitua a condição inteira por `requested`. O erro `MOISL4010` pede um `bool`. Em Moi você precisa dizer qual propriedade do número deseja testar. Para comparar igualdade use `==`. O sinal simples `=` serve para atribuir um valor.
+Substitua a condição inteira por `requested`. O erro `MOIL4010` pede um `bool`. Em Moi você precisa dizer qual propriedade do número deseja testar. Para comparar igualdade use `==`. O sinal simples `=` serve para atribuir um valor.
 
 ## Confira o que aprendeu
 

@@ -1,6 +1,6 @@
 # Power-of-two growth
 
-Build Main.moi with -O2 and run with MOIS_MEMORY_REPORT=1. Expect exit
+Build Main.moi with -O2 and run with MOI_MEMORY_REPORT=1. Expect exit
 status zero after sixteen complete fills and drains of 32768 slots.
 On macOS ARM64 this reduced peak tracked live bytes from 1573120 to
 819456 with zero live bytes at exit. The two columns in paired.csv give

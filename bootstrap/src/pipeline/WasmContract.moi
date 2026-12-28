@@ -1,8 +1,8 @@
-package mois.compiler.pipeline
-import mois.compiler.core
-import mois.compiler.runtime
-import mois.compiler.core.scopeModuleAt
-import mois.compiler.runtime.textBytes
+package moi.compiler.pipeline
+import moi.compiler.core
+import moi.compiler.runtime
+import moi.compiler.core.scopeModuleAt
+import moi.compiler.runtime.textBytes
 
 func wasmMatches(data: int32[], start: int32, count: int32, name: string): bool {
     let expected = textBytes(name)

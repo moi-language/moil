@@ -1,17 +1,17 @@
-package mois.compiler.codegen
-import mois.compiler.core
-import mois.compiler.runtime
-import mois.compiler.core.containsValue
-import mois.compiler.core.genericTypeArg
-import mois.compiler.core.genericTypeArgCount
-import mois.compiler.core.genericTypeBase
-import mois.compiler.core.instanceArguments
-import mois.compiler.core.instanceFunctionIndex
-import mois.compiler.core.implementsContract
-import mois.compiler.core.isArrayType
-import mois.compiler.core.sourceWord
-import mois.compiler.core.substituteGenericType
-import mois.compiler.runtime.textBytes
+package moi.compiler.codegen
+import moi.compiler.core
+import moi.compiler.runtime
+import moi.compiler.core.containsValue
+import moi.compiler.core.genericTypeArg
+import moi.compiler.core.genericTypeArgCount
+import moi.compiler.core.genericTypeBase
+import moi.compiler.core.instanceArguments
+import moi.compiler.core.instanceFunctionIndex
+import moi.compiler.core.implementsContract
+import moi.compiler.core.isArrayType
+import moi.compiler.core.sourceWord
+import moi.compiler.core.substituteGenericType
+import moi.compiler.runtime.textBytes
 
 func metaMarkers(bg: CompilerState, code: StackPlan, src: int32[], offset: int32): void {
     var count = 0

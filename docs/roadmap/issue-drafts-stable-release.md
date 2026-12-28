@@ -1,19 +1,19 @@
 # Stable release issue drafts: language contract and delivery
 
 These are proposed GitHub issue bodies, written in English for the first stable
-Mois language release. Each `R` heading is a parent issue; each numbered `R.x`
+Moi language release. Each `R` heading is a parent issue; each numbered `R.x`
 heading is a separate subissue to link to that parent after publication. The
 current evidence is taken from `docs/roadmap/{subset,maturity,stages,evidence}.md`,
 `docs/specs/SPEC-0003-standard-library-domains.md`, and the existing release
 workflows. A draft is not a claim that a feature works or that an issue exists
 on GitHub. All changes to compiler, runtime and library code must be written in
-Mois and be accepted by the previous compiler stage. New properties, variables,
+Moi and be accepted by the previous compiler stage. New properties, variables,
 arguments and method parameters use camelCase. A release gate must record the
 Git revision, command, result, artifact hashes and known limits.
 
 ## R1 parent — Define and freeze the first stable language contract
 
-**Title:** `[stable] Define the first stable Mois language and compatibility contract`
+**Title:** `[stable] Define the first stable Moi language and compatibility contract`
 
 **Current evidence:** `subset.md` lists an implemented bootstrap subset and
 explicit gaps; `stages.md` calls full compatibility unproven. There is no
@@ -26,7 +26,7 @@ complete and the release candidate matches the frozen contract.
 
 ### R1.1 subissue — Publish a normative, versioned language specification
 
-**Title:** `[stable][spec] Publish the normative Mois v1 language specification`
+**Title:** `[stable][spec] Publish the normative Moi v1 language specification`
 
 **Implementation:** Inventory every accepted lexical, syntactic and semantic
 construct; define grammar, evaluation order, scoping, imports, overloads,
@@ -88,7 +88,7 @@ runs and eligible targets. No semantic rejection first appears in codegen.
 
 ## R2 parent — Qualify the standard library for v1
 
-**Title:** `[stable][library] Deliver a versioned and tested Mois standard library`
+**Title:** `[stable][library] Deliver a versioned and tested Moi standard library`
 
 **Current evidence:** `bootstrap/library/` has algorithms, integer collection
 aggregates, file I/O, a JSON writer, address helpers and assertions. SPEC-0003
@@ -113,7 +113,7 @@ imports after C1.
 
 **Acceptance:** Fixtures cover primitive and user-defined elements, nested
 generic collections, duplicate keys, empty boundaries and ownership cases.
-They pass SnBC, Mois executor and each qualified native target, with the same
+They pass SnBC, Moi executor and each qualified native target, with the same
 observable behavior. No v1 API erases element types into an untyped value.
 
 ### R2.2 subissue — Specify and qualify text, Unicode and serialization
@@ -203,7 +203,7 @@ dependency example that work with an installed archive.
 
 **Title:** `[stable][tooling] Validate an in-process editor consumer of analysis schemas`
 
-**Implementation:** After A1–A6, build a small Mois consumer exercising
+**Implementation:** After A1–A6, build a small Moi consumer exercising
 diagnostics, hover type/doc, scoped completion and `value.` members, go to
 definition, references, rename, signature help, symbols and incremental
 replacement. Keep UTF-8 byte positions in the compiler API and define the
@@ -323,7 +323,7 @@ and its exact scope, without treating same-root equality as independent proof.
 
 ## R6 parent — Publish and maintain the stable release
 
-**Title:** `[stable][release] Prepare documentation, migration and maintenance for Mois v1`
+**Title:** `[stable][release] Prepare documentation, migration and maintenance for Moi v1`
 
 **Current evidence:** README, roadmap, ADRs and architecture docs describe the
 bootstrap and known limits. `release-cli.yml` can attach tagged archives, but
@@ -332,7 +332,7 @@ user-facing migration/support policy.
 
 ### R6.1 subissue — Write a user guide from packaged artifacts
 
-**Title:** `[stable][docs] Publish a tested Mois v1 getting-started and language guide`
+**Title:** `[stable][docs] Publish a tested Moi v1 getting-started and language guide`
 
 **Implementation:** Document installation, first program, project setup,
 imports, library use, diagnostics, targets and troubleshooting using only

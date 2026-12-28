@@ -1,4 +1,4 @@
-name: Set up Moislang toolchain
+name: Set up Moilang toolchain
 description: Build the pinned bootstrap compiler with compatibility fixes
 inputs:
   token:

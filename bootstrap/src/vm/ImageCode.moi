@@ -1,4 +1,4 @@
-package mois.compiler.vm
+package moi.compiler.vm
 
 // These variants describe validation and decoding, never the byte on disk.
 // Match by name because the predecessor compares variant identity with ==.

@@ -8,7 +8,7 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/moil-wasm.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 unset MOIL_LIBRARY_ROOT MOIL_TEST_MISSING_VALUE
 cd "$work"
-printf 'root.package=example\n' >moislang.properties
+printf 'root.package=example\n' >moilang.properties
 cp "$root/bootstrap/fixtures/WebAssemblyScalar.moi" Scalar.moi
 "$cli" build Scalar.moi --wasm -o scalar.wasm
 if "$cli" build Scalar.moi --web -o invalid.html >error; then exit 1; fi
@@ -17,11 +17,11 @@ test ! -e invalid.html
 grep -F -e "--wasm" help >/dev/null
 if grep -F -e "--web" help; then exit 1; fi
 if "$cli" build "$root/bootstrap/fixtures/Hello.moi" --wasm -o invalid.wasm >error; then exit 1; fi
-grep -F 'MOISL7001' error >/dev/null
+grep -F 'MOIL7001' error >/dev/null
 test ! -e invalid.wasm
 cp "$root/bootstrap/fixtures/WebAssemblyWideLocal.moi" Wide.moi
 if "$cli" build Wide.moi --wasm -o invalid.wasm >error; then exit 1; fi
-grep -F 'MOISL7001' error >/dev/null
+grep -F 'MOIL7001' error >/dev/null
 test ! -e invalid.wasm
 node <<'JS'
 const fs = require('node:fs'), assert = require('node:assert/strict')

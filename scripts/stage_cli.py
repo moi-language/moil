@@ -24,7 +24,7 @@ def inventory(library):
     if not sources:
         raise ValueError("standard library is empty")
     return {path.relative_to(library).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
-            for path in [library / "moislang.properties", *sources]}
+            for path in [library / "moilang.properties", *sources]}
 
 
 def windowsLauncher(destination, version):
@@ -50,7 +50,7 @@ def stage(compiler, destination, version, platform):
     library = payload / "library"
     library.mkdir(parents=True)
     properties = {}
-    for line in (LIBRARY / "moislang.properties").read_text(encoding="utf-8").splitlines():
+    for line in (LIBRARY / "moilang.properties").read_text(encoding="utf-8").splitlines():
         key, separator, value = line.partition("=")
         if separator:
             properties[key.strip()] = value.strip()

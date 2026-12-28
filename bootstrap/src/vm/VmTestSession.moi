@@ -1,4 +1,4 @@
-package mois.compiler.vm
+package moi.compiler.vm
 
 // Scoped to one VM image. Ordinary execution never intercepts guest arguments.
 class VmTestSession {

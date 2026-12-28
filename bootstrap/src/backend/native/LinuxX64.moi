@@ -1,8 +1,8 @@
-package mois.compiler.backend.native
+package moi.compiler.backend.native
 
-import mois.compiler.runtime
-import mois.compiler.runtime.bytesText
-import mois.compiler.runtime.textBytes
+import moi.compiler.runtime
+import moi.compiler.runtime.bytesText
+import moi.compiler.runtime.textBytes
 
 // The bootstrap host compares strings by identity. Keep tokens as bytes
 // until a label or immediate actually needs to be written as text.
@@ -387,7 +387,7 @@ class LinuxX64 {
             let line = out.lines[i]
             let data = textBytes(line)
             if same(data, [95, 115, 116, 97, 114, 116, 58]) {
-                out.lines[i] = "_start:\nleaq Lmois_registers(%rip), %r15"
+                out.lines[i] = "_start:\nleaq Lmoi_registers(%rip), %r15"
             } else if data.len() > 4 && data[0] == 32 && data[4] != 46 {
                 let parts = tokens(data)
                 var op = 0
@@ -410,7 +410,7 @@ class LinuxX64 {
             i = i + 1
         }
         if loopActive { return false }
-        out.directive(".section .bss\n.balign 16\nLmois_registers: .zero 256\n.section .note.GNU-stack,\"\",@progbits")
+        out.directive(".section .bss\n.balign 16\nLmoi_registers: .zero 256\n.section .note.GNU-stack,\"\",@progbits")
         return true
     }
 }

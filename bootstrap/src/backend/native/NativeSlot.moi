@@ -1,5 +1,5 @@
-package mois.compiler.backend.native
-import mois.compiler.backend
+package moi.compiler.backend.native
+import moi.compiler.backend
 
 // One operand stack slot in the static ownership model: origin -1 means the
 // slot owns its value; origin >= 0 means it borrows the value of that local.

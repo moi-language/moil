@@ -1,4 +1,4 @@
-package mois.compiler.backend.native
+package moi.compiler.backend.native
 
 // Version a counted loop on forward edges. The original header is
 // still the target of the slow back edge.

@@ -6,8 +6,8 @@ export MOIL_RUNTIME_ROOT="$PWD" MOIL_LIBRARY_ROOT="$PWD/bootstrap/library"
 work=$(mktemp -d "${TMPDIR:-/tmp}/moi-pointers.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/app" "$work/sdk"
-printf 'root.package = app\nsource.dir = .\nlibrary.paths = ../sdk\n' >"$work/app/moislang.properties"
-printf 'root.package = bindings\nsource.dir = .\n' >"$work/sdk/moislang.properties"
+printf 'root.package = app\nsource.dir = .\nlibrary.paths = ../sdk\n' >"$work/app/moilang.properties"
+printf 'root.package = bindings\nsource.dir = .\n' >"$work/sdk/moilang.properties"
 generate() {
     if [[ -n ${MOI_FOREIGN:-} ]]; then "$MOI_FOREIGN" "$@"
     else "$MOIL" run tools/foreign/Main.moi "$@"; fi
@@ -55,7 +55,7 @@ func main(): int {
 }
 MOI
 if "$MOIL" build "$work/app/Main.moi" -o "$work/unsafe.mlbc" >"$work/check" 2>&1; then exit 1; fi
-[[ $(grep -c 'error\[MOISL5003\]' "$work/check") == 2 ]] || { cat "$work/check"; exit 1; }
+[[ $(grep -c 'error\[MOIL5003\]' "$work/check") == 2 ]] || { cat "$work/check"; exit 1; }
 print 'PASS unsupported pointer syntax, collisions, translation and Pulsar capture rejection'
 if [[ $(uname -sm) != 'Darwin arm64' ]]; then exit 0; fi
 cat >"$work/app/Main.moi" <<'MOI'
@@ -107,7 +107,7 @@ clang "$work/wire.c" "$work/c.o" "$work/cpp.o" "$work/rust.o" -o "$work/wire"
 "$work/wire"
 print 'PASS non-null wire enforcement and single-use writeback'
 compile
-MOIS_MEMORY_REPORT=1 "$work/native" 2>"$work/memory"
+MOI_MEMORY_REPORT=1 "$work/native" 2>"$work/memory"
 grep -q 'live blocks 0, live bytes 0' "$work/memory"
 print 'PASS native signed writeback, live aliases, explicit null and three language linkage'
 cat >"$work/app/Main.moi" <<'MOI'

@@ -12,7 +12,7 @@ Applying those DDD patterns literally would add ceremony without protecting a
 real business invariant.
 
 The current implementation already separates lexer, parser, semantic checks,
-emission, runtime, backend, project loading and CLI into Mois modules. The
+emission, runtime, backend, project loading and CLI into Moi modules. The
 important gaps are cross-cutting mutable `CompilerState` and
 `CompilerContext`, parallel integer arrays, direct lowering to SnBC, source
 joining for bootstrap, and project/driver concerns mixed with compiler
@@ -25,7 +25,7 @@ Use a **modular monolith organized around compiler phases**, with explicit
 phase contracts as the target design. Apply **Ports and Adapters** at external
 boundaries: filesystem/project input, command-line presentation, target
 toolchain, and artifact output. Keep compiler algorithms and language rules in
-Mois. Do not split the compiler into services.
+Moi. Do not split the compiler into services.
 
 The intended dependency direction is:
 
@@ -65,9 +65,9 @@ This is a responsibility boundary, not full phase isolation: frontend
 functions still exchange `CompilerState`, `CompilerContext` and parallel
 arrays, and emission still lowers directly to SnBC.
 
-Compiler-owned diagnostics use the `MOISL` prefix and warnings use `MOISW`.
+Compiler-owned diagnostics use the `MOIL` prefix and warnings use `MOIW`.
 The workflow adapter maps the pinned reference compiler's historical diagnostic
-prefix to `MOISL` while retaining the message and exit status.
+prefix to `MOIL` while retaining the message and exit status.
 
 ## Evaluation
 
@@ -87,7 +87,7 @@ more useful:
 | Architecture governance | Documented | Decisions need implementation evidence and recurring checks |
 
 The skill's weighted fitness rubric is adapted to the compiler and scored only
-where checkout evidence exists. Language/product alignment: **5/5** (Mois
+where checkout evidence exists. Language/product alignment: **5/5** (Moi
 implementation and self-hosting are explicit goals). Technology fit: **3/5**
 (modules and interfaces exist, but the seed subset constrains typed contracts).
 Evolution capability: **2/5** (shared state, joined source and direct lowering

@@ -1,4 +1,4 @@
-package mois.compiler.backend.native
+package moi.compiler.backend.native
 
 // A loop dispatches basic blocks. Stack values live in i32 locals so that
 // a branch can carry values to either arm of a short-circuit expression.

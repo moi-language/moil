@@ -14,7 +14,7 @@ cp "$root/databaseDrivers/Main.moi" "$tmp/app/"
 cd "$tmp/provider"
 mpkg publish demo.drivers 1.0.0 Probe.moi MockConnection.moi FullDriver.moi LimitedDriver.moi
 cd "$tmp/app"
-printf 'root.package = demo.client\n' > moislang.properties
+printf 'root.package = demo.client\n' > moilang.properties
 mpkg add demo.drivers '^1.0.0'
 grep -q '^demo.drivers 1.0.0 ' mod.lock
 unset MOIL_REGISTRY

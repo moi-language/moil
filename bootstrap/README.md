@@ -1,13 +1,13 @@
 # Bootstrap compiler seed
 
-This directory contains the initial Mois implementation of a compiler slice.
+This directory contains the initial Moi implementation of a compiler slice.
 It is the first in-repository compiler source, not a complete replacement for
-`moisc` yet.
+`moi-toolchain` yet.
 
 ## Build chain
 
 Run `make bootstrap-fixed-point` with the installed `moil` toolchain. The target
-builds the multi-file project, asks the Mois compiler to compile its own
+builds the multi-file project, asks the Moi compiler to compile its own
 sources through `ProjectResolver`, then asks the generated compiler to do the
 same. Both SnBC images must match byte for byte. Self-build reads the ordered
 `compiler-modules.list` as a directory-listing fallback on the SnBC host;
@@ -26,21 +26,21 @@ validates the canonical image structure, opcodes and instruction references. `ma
 both a valid self-compiled image and a truncated one.
 
 `<image.mlbc> run [args...]` executes an SnBC image through the executor
-written in Mois (`src/Vm*.moi`). The mode is recognised by the `SNBC` magic of
+written in Moi (`src/Vm*.moi`). The mode is recognised by the `SNBC` magic of
 the first argument; arguments after `run` belong to the program. The executor
 is iterative (256-frame limit), predecodes instructions, and supports typed
 values, calls, arrays, objects, byte-backed strings with value equality, file
 I/O and the runtime API used by the compiler. Run `make bootstrap-vm` for the
 stdout/exit-code differential against `moil run-snbc`, and
-`make bootstrap-vm-self` to have the Mois executor run the compiler image and
-reproduce `stage1.mlbc` byte for byte (it takes minutes: the Mois executor
+`make bootstrap-vm-self` to have the Moi executor run the compiler image and
+reproduce `stage1.mlbc` byte for byte (it takes minutes: the Moi executor
 itself runs on the C VM bundled by `moil build`). Design, intentional
 divergences and the provisional string boundary are in
-`docs/decisions/ADR-0004-mois-snbc-executor.md`. This is a development
+`docs/decisions/ADR-0004-moi-snbc-executor.md`. This is a development
 command, not the final CLI.
 
 `<input.moi> <output.s> native` runs the native backend (`src/Native*.moi`,
-ADR-0005): the compiler appends the Mois runtime (`runtime/*.moi`,
+ADR-0005): the compiler appends the Moi runtime (`runtime/*.moi`,
 ADR-0006) to the program. By default the validated image becomes
 aarch64-apple-darwin assembly; passing `aarch64-unknown-linux-gnu` selects the
 Linux ARM64 ELF entry and syscall runtime. The runtime covers strings, arrays,
@@ -50,8 +50,8 @@ system `as`/`ld`. `make bootstrap-cli-linux-aarch64` builds and tests inside
 the pinned ARM64 Docker image, including the CLI/VM gates and native ELF
 differential fixtures. `make bootstrap-cli-linux-x86_64` tests the CLI/VM on
 Linux x86_64. The preview native target uses GNU as and ld with the Linux syscall ABI. The Linux ARM64 gate
-checks stdout and exit status against the Mois executor, zero
-live blocks at exit (`MOIS_MEMORY_REPORT=1`), constant peak memory in a loop
+checks stdout and exit status against the Moi executor, zero
+live blocks at exit (`MOI_MEMORY_REPORT=1`), constant peak memory in a loop
 and the rejection of strong cycles. Unsupported opcodes fail with
 `unsupported opcode for native backend: N`.
 
@@ -85,7 +85,7 @@ the previous toolchain, so this is not yet a standalone distribution.
 ### Module manifest on hosts without directory listing
 
 Project imports normally use the host directory listing. When the host reports
-that listing is unavailable, set `MOIS_MODULE_MANIFEST` to a UTF-8 text file
+that listing is unavailable, set `MOI_MODULE_MANIFEST` to a UTF-8 text file
 containing one `.moi` path per line. Paths are relative to the compiler's
 working directory and must name existing files. Empty lines and lines starting
 with `#` are ignored. The resolver uses only paths directly inside the
@@ -99,8 +99,8 @@ compiler's own self-build still uses `compiler-modules.list` for source order;
 this project fallback is a step toward resolving that source set through the
 same module loader.
 
-The compiler modules share the `mois.compiler` package where appropriate;
-`Compiler.moi` imports the `mois.compiler.runtime` and `mois.compiler.backend`
+The compiler modules share the `moi.compiler` package where appropriate;
+`Compiler.moi` imports the `moi.compiler.runtime` and `moi.compiler.backend`
 packages, and `make bootstrap-check` validates these cross-file imports. Module
 declarations and source file names use `PascalCase`; types use `PascalCase`, and
 functions, methods and variables use `camelCase`. Every compiler source file
@@ -117,14 +117,14 @@ in `src/`. The compiler internally flattens its own modules for the current
 single-source seed interface.
 
 The seed reports failure for constructs outside its subset. It is not a
-drop-in `moisc`, does not implement the complete Moislang type system or CLI,
-and is not yet compatible with the full `moisc` source tree. Grow it in small
+drop-in `moi-toolchain`, does not implement the complete Moilang type system or CLI,
+and is not yet compatible with the full `moi-toolchain` source tree. Grow it in small
 stages: each stage must compile the next stage before that feature is used by
 the compiler source.
 
 ## Source provenance
 
 The initial seed source was copied from the read-only reference checkout at
-`../moisc/bootstrap/src` revision `2b5048aaf221527e22ea844f858b5d0f33f149c9`
+`../moi-toolchain/bootstrap/src` revision `2b5048aaf221527e22ea844f858b5d0f33f149c9`
 on 2026-11-21. The reference checkout was not modified. The copied source is
 distributed under Apache License 2.0; see [LICENSE](LICENSE).

@@ -1,19 +1,19 @@
-package mois.compiler.frontend
-import mois.compiler.core
-import mois.compiler.core.declarationTokenId
-import mois.compiler.core.typeKeyword
-import mois.compiler.core.fail
-import mois.compiler.core.lexicalPhase
-import mois.compiler.core.isDigit
-import mois.compiler.core.decimalExponentLimit
-import mois.compiler.core.isIdentCont
-import mois.compiler.core.isIdentStart
-import mois.compiler.core.isSpace
-import mois.compiler.core.isWord
-import mois.compiler.core.pushTok
-import mois.compiler.core.recordAnalysisError
-import mois.compiler.core.spanEq
-import mois.compiler.core.sourceWord
+package moi.compiler.frontend
+import moi.compiler.core
+import moi.compiler.core.declarationTokenId
+import moi.compiler.core.typeKeyword
+import moi.compiler.core.fail
+import moi.compiler.core.lexicalPhase
+import moi.compiler.core.isDigit
+import moi.compiler.core.decimalExponentLimit
+import moi.compiler.core.isIdentCont
+import moi.compiler.core.isIdentStart
+import moi.compiler.core.isSpace
+import moi.compiler.core.isWord
+import moi.compiler.core.pushTok
+import moi.compiler.core.recordAnalysisError
+import moi.compiler.core.spanEq
+import moi.compiler.core.sourceWord
 
 func classify(src: int32[], s: int32, n: int32): int32 {
     // Filter by byte length and initial before calling the full span matcher.

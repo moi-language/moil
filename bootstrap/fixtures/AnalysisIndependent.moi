@@ -1,22 +1,22 @@
-package mois.compiler.app
-import mois.compiler.analysis
-import mois.compiler.analysis.result
-import mois.compiler.core
-import mois.compiler.codegen
-import mois.compiler.ir
-import mois.compiler.codegen.emitJump
-import mois.compiler.codegen.newStackPlan
-import mois.compiler.codegen.patchAt
-import mois.compiler.codegen.serializePlan
-import mois.compiler.codegen.stackArg
-import mois.compiler.codegen.stackOp
-import mois.compiler.codegen.verifyStackPlan
-import mois.compiler.ir.cfgBuildLayouts
-import mois.compiler.ir.cfgSlotMatches
-import mois.compiler.ir.cfgVerifyLayouts
-import mois.compiler.ir.cfgVerifyObject
-import mois.compiler.ir.cfgVerifyReference
-import mois.compiler.ir.cfgVerifyTransfer
+package moi.compiler.app
+import moi.compiler.analysis
+import moi.compiler.analysis.result
+import moi.compiler.core
+import moi.compiler.codegen
+import moi.compiler.ir
+import moi.compiler.codegen.emitJump
+import moi.compiler.codegen.newStackPlan
+import moi.compiler.codegen.patchAt
+import moi.compiler.codegen.serializePlan
+import moi.compiler.codegen.stackArg
+import moi.compiler.codegen.stackOp
+import moi.compiler.codegen.verifyStackPlan
+import moi.compiler.ir.cfgBuildLayouts
+import moi.compiler.ir.cfgSlotMatches
+import moi.compiler.ir.cfgVerifyLayouts
+import moi.compiler.ir.cfgVerifyObject
+import moi.compiler.ir.cfgVerifyReference
+import moi.compiler.ir.cfgVerifyTransfer
 
 // Reuse the empty compiler state to exercise malformed IR that cannot be
 // expressed as a valid source program.

@@ -1,6 +1,6 @@
 # SnBC seed for the first bootstrap stage
 
-`compiler.mlbc` is the SnBC image of the Mois compiler in `bootstrap/src/`.
+`compiler.mlbc` is the SnBC image of the Moi compiler in `bootstrap/src/`.
 It is the first-stage seed proposed in
 [ADR-0009](../../docs/decisions/ADR-0009-committed-snbc-seed.md): `make
 bootstrap-seed-stage` runs it with `moil run-mlbc`, and it compiles the
@@ -30,7 +30,7 @@ This check does not establish independent DDC or a clean-room build.
    compiles the current sources and does not need to change.
 2. When it fails because the sources use a construct the seed cannot compile,
    run `make bootstrap-seed-refresh`, then `make bootstrap-seed-fixed-point`.
-3. On Linux x86-64, also run the new seed on the Mois executor
+3. On Linux x86-64, also run the new seed on the Moi executor
    (`SNL_OUTPUT=build/bootstrap/vm-seed.mlbc build/bootstrap/moil
    bootstrap/seed/compiler.mlbc run`) and require the same SHA-256, because
    the `moil` v0.3.0 C VM miscompares some boolean values there (ADR-0009).

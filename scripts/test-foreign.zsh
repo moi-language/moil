@@ -6,8 +6,8 @@ export MOIL_RUNTIME_ROOT="$PWD" MOIL_LIBRARY_ROOT="$PWD/bootstrap/library"
 work=$(mktemp -d "${TMPDIR:-/tmp}/moi-foreign.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/app" "$work/lib"
-printf 'root.package = app\nsource.dir = .\nlibrary.paths = ../lib\n' > "$work/app/moislang.properties"
-printf 'root.package = bindings\nsource.dir = .\n' > "$work/lib/moislang.properties"
+printf 'root.package = app\nsource.dir = .\nlibrary.paths = ../lib\n' > "$work/app/moilang.properties"
+printf 'root.package = bindings\nsource.dir = .\n' > "$work/lib/moilang.properties"
 cat > "$work/app/Main.moi" <<'MOI'
 package app
 import bindings.CMath
@@ -67,7 +67,7 @@ clang -O3 -c "$work/shim.c" -o "$work/c.o"
 clang++ -O3 -c "$work/shim.cpp" -o "$work/cpp.o"
 rustc --edition 2021 -O --crate-type lib --emit=obj -C panic=abort "$work/shim.rs" -o "$work/rust.o"
 clang++ "$work/app.s" "$work/c.o" "$work/cpp.o" "$work/rust.o" "$work/libmath.a" -o "$work/native"
-MOIS_MEMORY_REPORT=1 "$work/native" 2>"$work/memory"
+MOI_MEMORY_REPORT=1 "$work/native" 2>"$work/memory"
 grep -q 'live blocks 0, live bytes 0' "$work/memory"
 print 'PASS C archive, C++ and Rust native calls in one Moi executable'
 
@@ -75,7 +75,7 @@ print 'PASS C archive, C++ and Rust native calls in one Moi executable'
 # object per library. Keep a space in the project path to exercise argv.
 project="$work/sdk project"
 mkdir -p "$project/src"
-printf 'root.package = sample\nsource.dir = src\n' >"$project/moislang.properties"
+printf 'root.package = sample\nsource.dir = src\n' >"$project/moilang.properties"
 printf 'int add_values(int a, int b) { return a + b; }\n' >"$work/add.c"
 cat >"$work/mul.cpp" <<'CPP'
 class Operations {

@@ -24,7 +24,7 @@ compileBlock() {
     fi
 }
 compileBlock "$2" "$work/check" indexedStore >&2
-MOIS_MEMORY_REPORT=1 "$work/check" 2>"$work/memory"
+MOI_MEMORY_REPORT=1 "$work/check" 2>"$work/memory"
 grep -q 'live blocks 0, live bytes 0' "$work/memory"
 for mode in negative past; do
     rc=0

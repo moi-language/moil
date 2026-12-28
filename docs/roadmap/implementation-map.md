@@ -73,7 +73,7 @@ not contain a machine-specific compiler path.
   rules for layouts, methods, variants, match, generics and ownership effects.
 - C3.2 tracks full typing of remaining unknown stack values and moving
   semantic checks out of the lowering pass. Keep the strict coverage gate.
-- C3.3: Make SnBC, Mois executor and native backends consume the same verified
+- C3.3: Make SnBC, Moi executor and native backends consume the same verified
   IR. Gate absence of SnBC translation in native compilation.
 
 ### C4 — Generics and traits (partial)

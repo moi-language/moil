@@ -58,9 +58,9 @@ Uma `struct` com campos `sold`, `seat` e `reason` permite preencher os três ao 
 
 ## Três erros diferentes
 
-1. Passe `Sale.Sold("8")`. O construtor espera um inteiro e acusa `MOISL4007`.
-2. Escreva `Sale.Sold(seat, row)` no padrão. A variante guarda apenas um dado. O compilador emite `MOISL4051`.
-3. Remova o braço de `Pending`. O compilador aponta a ausência com `MOISL4004`. Um braço `_` esconderia a necessidade de decidir o destino de uma nova variante.
+1. Passe `Sale.Sold("8")`. O construtor espera um inteiro e acusa `MOIL4007`.
+2. Escreva `Sale.Sold(seat, row)` no padrão. A variante guarda apenas um dado. O compilador emite `MOIL4051`.
+3. Remova o braço de `Pending`. O compilador aponta a ausência com `MOIL4004`. Um braço `_` esconderia a necessidade de decidir o destino de uma nova variante.
 
 ## A mesma venda em outras linguagens
 

@@ -1,9 +1,9 @@
-package mois.compiler.project
+package moi.compiler.project
 
 import moilang.library.runtime.Runtime
-import mois.compiler.runtime
-import mois.compiler.runtime.bytesText
-import mois.compiler.runtime.textBytes
+import moi.compiler.runtime
+import moi.compiler.runtime.bytesText
+import moi.compiler.runtime.textBytes
 
 // Translate verified mpkg cache entries into compiler roots. Compilation
 // never writes dependency files, downloads packages or executes mpkg.

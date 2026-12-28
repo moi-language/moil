@@ -7,7 +7,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
 mkdir src
-printf 'root.package = example\nsource.dir = src\n' >moislang.properties
+printf 'root.package = example\nsource.dir = src\n' >moilang.properties
 printf 'demo.math ^1.0.0\n' >mod.deps
 cat >src/Main.moi <<'MOI'
 package example
@@ -37,9 +37,9 @@ second="demo.lib 1.0.0 Base $base"
 reject() {
     status=0
     "$cli" check src/Main.moi >diagnostic 2>&1 || status=$?
-    if [ "$status" != 1 ] || ! grep -Fq "MOISL$1" diagnostic; then
+    if [ "$status" != 1 ] || ! grep -Fq "MOIL$1" diagnostic; then
         cat diagnostic >&2
-        echo "expected MOISL$1" >&2
+        echo "expected MOIL$1" >&2
         exit 1
     fi
 }

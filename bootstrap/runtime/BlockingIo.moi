@@ -1,4 +1,4 @@
-package mois.runtime
+package moi.runtime
 
 // The submitting task retains its frame and buffers until completion.
 // Helpers only issue syscalls, without touching the submitter allocator.

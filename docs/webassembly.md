@@ -21,7 +21,7 @@ in a WebAssembly engine and call its exports explicitly. In the example,
 - Keep values in signed 32-bit range. Arithmetic wraps, shifts use five
   count bits, and division by zero or signed division overflow traps.
 - The compiler checks every included function. Unsupported signatures or
-  operations report `MOISL7001` with the function name. Objects, strings,
+  operations report `MOIL7001` with the function name. Objects, strings,
   arrays, closures, asynchronous work, host I/O and WASI are outside the preview.
 
 Run `sh scripts/test-wasm-runtime.sh /path/to/moil` with Node and the native

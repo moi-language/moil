@@ -1,14 +1,14 @@
-package mois.compiler.codegen
-import mois.compiler.core
-import mois.compiler.core.sourceWord
-import mois.compiler.core.scopeModuleAt
-import mois.compiler.core.scopeImported
-import mois.compiler.core.scopeSamePackage
-import mois.compiler.core.spanEq
-import mois.compiler.core.isIdentCont
-import mois.compiler.core.isIdentStart
-import mois.compiler.core.isSpace
-import mois.compiler.core.isDigit
+package moi.compiler.codegen
+import moi.compiler.core
+import moi.compiler.core.sourceWord
+import moi.compiler.core.scopeModuleAt
+import moi.compiler.core.scopeImported
+import moi.compiler.core.scopeSamePackage
+import moi.compiler.core.spanEq
+import moi.compiler.core.isIdentCont
+import moi.compiler.core.isIdentStart
+import moi.compiler.core.isSpace
+import moi.compiler.core.isDigit
 
 // Source spans are retained independently of the normal expression tokens.
 // Macro declarations and applications can only contain typed constants.

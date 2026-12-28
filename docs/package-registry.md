@@ -63,7 +63,7 @@ paths, optionally quoted, and full-line comments. The reader rejects
 duplicate and unknown keys, aliases and escapes. Only `dependencies`
 accepts a nested mapping. Indent each dependency by two spaces.
 Run `mpkg check` after editing YAML to refresh the generated
-`moislang.properties` before invoking Moil directly. Existing projects
+`moilang.properties` before invoking Moil directly. Existing projects
 with only a properties file remain supported. The client refuses to
 replace a properties file without its generated header.
 
@@ -73,7 +73,7 @@ selects the compiler's JSON reporter. A release build uses `--opt speed`.
 
 An optional `mpkg.workspace` lists relative member directories, one per
 line. Use `.` for the workspace root. Each member keeps its own
-`moislang.properties`, lock and cache. Use `--package <root.package>`
+`moilang.properties`, lock and cache. Use `--package <root.package>`
 to select a single member for execution or extra arguments. Use `--plan`
 to inspect the ordered compiler invocations after dependency preparation.
 Both plans and metadata now use YAML. Scripts reading the earlier JSON
@@ -112,8 +112,8 @@ Build, index and run can use an already populated project offline without
 an mpkg executable. The compiler checks the pinned graph and source digests
 before compiling. Use `--locked` to prevent lock creation and `--offline`
 to require the existing local cache. A stale lock requires `mpkg update`.
-MOISL6019 indicates a malformed manifest
-or stale lock. MOISL6020 indicates missing or corrupt cached sources.
+MOIL6019 indicates a malformed manifest
+or stale lock. MOIL6020 indicates missing or corrupt cached sources.
 
 ## Offline bootstrap contract
 

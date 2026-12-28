@@ -34,7 +34,7 @@ O empréstimo de leitura é obtido com `borrow()`. O asterisco em `*view` acessa
 
 ## Construa dois acessos incompatíveis
 
-Insira `let other = owner.borrowMut()` imediatamente **antes** da impressão. A solicitação de acesso mutável acontece enquanto `view` ainda precisa ser lida. O compilador aponta `MOISL5005` nesse segundo empréstimo. Mesmo que você não escreva por `other`, a solicitação já cria o conflito.
+Insira `let other = owner.borrowMut()` imediatamente **antes** da impressão. A solicitação de acesso mutável acontece enquanto `view` ainda precisa ser lida. O compilador aponta `MOIL5005` nesse segundo empréstimo. Mesmo que você não escreva por `other`, a solicitação já cria o conflito.
 
 Remova o segundo empréstimo. Quando o objetivo for apenas guardar o saldo antigo, prefira ler o inteiro com `owner.read()` e depois chamar `owner.replace(3)`. Isso separa o valor histórico da visão sobre a memória.
 

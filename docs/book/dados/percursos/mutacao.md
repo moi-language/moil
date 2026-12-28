@@ -38,7 +38,7 @@ A linha `let before = queue[1]` lê um inteiro naquele instante. Quando `correct
 
 ## Mas a fila foi declarada com `let`!
 
-Compare o alvo das duas operações. Em `queue = [2, 1, 3]` você tenta associar outro array ao nome local. A prévia rejeita essa reatribuição com `MOISL4005`. Já `queue[index] = quantity` escreve em uma posição do array recebido. O exemplo mostra por que ler `let` como garantia de que todo o conteúdo ficará congelado leva a previsões erradas.
+Compare o alvo das duas operações. Em `queue = [2, 1, 3]` você tenta associar outro array ao nome local. A prévia rejeita essa reatribuição com `MOIL4005`. Já `queue[index] = quantity` escreve em uma posição do array recebido. O exemplo mostra por que ler `let` como garantia de que todo o conteúdo ficará congelado leva a previsões erradas.
 
 A função não declara resultado porque seu efeito é a própria escrita. Quem a chama precisa conhecer esse efeito e fornecer um índice válido. Este exemplo só trata chamadas sequenciais. Ele não estabelece regras de segurança para acessos concorrentes.
 

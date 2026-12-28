@@ -1,6 +1,6 @@
-package mois.compiler.analysis.result
-import mois.compiler.core
-import mois.compiler.core.emptyArray
+package moi.compiler.analysis.result
+import moi.compiler.core
+import moi.compiler.core.emptyArray
 
 // Source-local name graph. Targets use the declaration symbol index for a
 // global, or globalCount + local index for a local or parameter.

@@ -1,4 +1,4 @@
-# Proposed GitHub milestones for the first stable Mois release
+# Proposed GitHub milestones for the first stable Moi release
 
 This is a planning map for the issue trees in
 [compiler](issue-drafts-stable-compiler.md),
@@ -12,12 +12,12 @@ close a milestone by themselves.
 
 | Order | Proposed milestone | Issue groups | Exit evidence |
 | --- | --- | --- | --- |
-| 1 | `Mois v1 / 1 — Contract and scope` | R1; contract children C4.1, C5.1, C6.1, C7.1, C9.2; A1/A2 contract decisions | Normative v1 language and target matrix, public compatibility policy, diagnostic rules, explicit stable/preview/deferred status for every planned feature. |
-| 2 | `Mois v1 / 2 — File and semantic foundation` | C1, C2; A1, A2, A3 local bindings, A5.1–A5.2 | Per-file compilation without source join; imports and visibility; semantic errors before emission; source-local spans and usable recovery. |
-| 3 | `Mois v1 / 3 — Typed execution and runtime` | C3, C4, C5, C6, C7; R2 implementation children | Every advertised stable construct reaches verified typed IR and qualified backends; generics/traits, numerics, annotation processors and ownership obey their frozen v1 contracts; selected library domains pass cross-backend fixtures. |
-| 4 | `Mois v1 / 4 — Editor and project contract` | A3–A6, AR; R3 | In-process file-aware analysis, resolved uses and types, incremental equivalence, stable CLI/project formats, and a consumer-driven editor API gate. |
-| 5 | `Mois v1 / 5 — Platforms and trust` | C8–C10; R4; R5 | Every advertised target compiles, links and runs the published matrix; reproducible clean builds, independent DDC verdict, differential corpus and measured benchmark baseline; installable artifacts with provenance. |
-| 6 | `Mois v1 / 6 — Release candidate` | R6 and remaining R1–R5 parent gates | User guide, migration and maintenance policy, tagged candidate, complete gate manifest, hashes and a written pass/fail verdict. |
+| 1 | `Moi v1 / 1 — Contract and scope` | R1; contract children C4.1, C5.1, C6.1, C7.1, C9.2; A1/A2 contract decisions | Normative v1 language and target matrix, public compatibility policy, diagnostic rules, explicit stable/preview/deferred status for every planned feature. |
+| 2 | `Moi v1 / 2 — File and semantic foundation` | C1, C2; A1, A2, A3 local bindings, A5.1–A5.2 | Per-file compilation without source join; imports and visibility; semantic errors before emission; source-local spans and usable recovery. |
+| 3 | `Moi v1 / 3 — Typed execution and runtime` | C3, C4, C5, C6, C7; R2 implementation children | Every advertised stable construct reaches verified typed IR and qualified backends; generics/traits, numerics, annotation processors and ownership obey their frozen v1 contracts; selected library domains pass cross-backend fixtures. |
+| 4 | `Moi v1 / 4 — Editor and project contract` | A3–A6, AR; R3 | In-process file-aware analysis, resolved uses and types, incremental equivalence, stable CLI/project formats, and a consumer-driven editor API gate. |
+| 5 | `Moi v1 / 5 — Platforms and trust` | C8–C10; R4; R5 | Every advertised target compiles, links and runs the published matrix; reproducible clean builds, independent DDC verdict, differential corpus and measured benchmark baseline; installable artifacts with provenance. |
+| 6 | `Moi v1 / 6 — Release candidate` | R6 and remaining R1–R5 parent gates | User guide, migration and maintenance policy, tagged candidate, complete gate manifest, hashes and a written pass/fail verdict. |
 
 ## Assigning issues
 

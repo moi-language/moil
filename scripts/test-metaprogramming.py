@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as path:
     work = Path(path)
     env = dict(os.environ, TEMP=path, TMP=path, MOIL_LIBRARY_ROOT=str(library),
                MOIL_MEMORY_ROOT=str(library / "memory"))
-    (work / "moislang.properties").write_text(
+    (work / "moilang.properties").write_text(
         "project.name = test\nproject.version = 0.1.0\nroot.package = example\n"
         f"source.dir = .\nlibrary.paths = {library.as_posix()}\n")
     file = work / "Main.moi"
@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory() as path:
         write(source)
         check("run", file, status=42, expected=expected)
 
-    def reject(source, code="MOISL4046"):
+    def reject(source, code="MOIL4046"):
         write(source + "\nfunc main(): int { return 0 }")
         check("check", file, status=1, expected=(code,))
 
@@ -100,7 +100,7 @@ class Wrapper {
  @Field(receive: "a") public var b: int
  public var a: int
 }
-''', "MOISL4044")
+''', "MOIL4044")
 
     run(r'''
 import moilang.library.serialization.json.Json

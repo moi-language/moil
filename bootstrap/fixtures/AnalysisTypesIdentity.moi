@@ -1,6 +1,6 @@
-package mois.compiler.app
+package moi.compiler.app
 
-import mois.compiler.analysis.result
+import moi.compiler.analysis.result
 
 func sameTypeBytes(left: int[], right: int[]): bool {
     if left.len() != right.len() { return false }

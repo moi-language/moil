@@ -1,4 +1,4 @@
-package mois.runtime
+package moi.runtime
 
 // Synchronous process I/O for a borrowed argv and input buffer. The parent
 // drains stdout while a separate writer feeds stdin. A broken pipe therefore

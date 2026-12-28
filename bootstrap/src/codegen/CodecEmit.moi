@@ -1,21 +1,21 @@
-package mois.compiler.codegen
-import mois.compiler.core
-import mois.compiler.runtime
-import mois.compiler.core.arrayOf
-import mois.compiler.core.findStruct
-import mois.compiler.core.classConstructor
-import mois.compiler.core.containsValue
-import mois.compiler.core.elementType
-import mois.compiler.core.genericTypeBase
-import mois.compiler.core.genericTypeArg
-import mois.compiler.core.instanceFunctionIndex
-import mois.compiler.core.instanceParameters
-import mois.compiler.core.internGenericType
-import mois.compiler.core.isArrayType
-import mois.compiler.core.sourceWord
-import mois.compiler.core.spanEq
-import mois.compiler.core.substituteGenericType
-import mois.compiler.runtime.textBytes
+package moi.compiler.codegen
+import moi.compiler.core
+import moi.compiler.runtime
+import moi.compiler.core.arrayOf
+import moi.compiler.core.findStruct
+import moi.compiler.core.classConstructor
+import moi.compiler.core.containsValue
+import moi.compiler.core.elementType
+import moi.compiler.core.genericTypeBase
+import moi.compiler.core.genericTypeArg
+import moi.compiler.core.instanceFunctionIndex
+import moi.compiler.core.instanceParameters
+import moi.compiler.core.internGenericType
+import moi.compiler.core.isArrayType
+import moi.compiler.core.sourceWord
+import moi.compiler.core.spanEq
+import moi.compiler.core.substituteGenericType
+import moi.compiler.runtime.textBytes
 
 // Specialize a field codec using the normal instance cache. Recursive
 // references resolve to the same function instead of expanding the schema.

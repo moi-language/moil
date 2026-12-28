@@ -1,4 +1,4 @@
-package mois.compiler.vm
+package moi.compiler.vm
 
 func vmVisitInstruction(coverage: VmCoverage, index: int32): void {
     coverage.visit(index)

@@ -77,7 +77,7 @@ def main() -> None:
         fail(f"ownership table names missing directories: {extra}")
     for directory, package in documented.items():
         relative = directory.removeprefix("bootstrap/src/")
-        expected = "mois.compiler." + relative.replace("/", ".")
+        expected = "moi.compiler." + relative.replace("/", ".")
         if package != expected:
             fail(f"{directory} documents {package}; expected {expected}")
     print(f"compiler docs ok: {len(actual)} source directories")

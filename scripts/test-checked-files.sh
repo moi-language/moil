@@ -55,7 +55,7 @@ checkFiles() (
     # Both the successful and failing read loops exceed this limit.
     ulimit -n 48
     result=0
-    MOIS_MEMORY_REPORT=1 "$@" 2>report || result=$?
+    MOI_MEMORY_REPORT=1 "$@" 2>report || result=$?
     if [ "$result" != 42 ]; then
         cat report >&2
         echo "$mode returned $result" >&2
@@ -87,7 +87,7 @@ cp "$root/bootstrap/fixtures/fileTransfers/Failures.moi" .
 MOIL_RUNTIME_ROOT="$work/probe" "$cli" build Failures.moi --native -o probe-test
 printf x >one
 result=0
-MOIS_MEMORY_REPORT=1 ./probe-test 2>probe-report || result=$?
+MOI_MEMORY_REPORT=1 ./probe-test 2>probe-report || result=$?
 test "$result" = 42 || { cat probe-report >&2; echo "transfer probe returned $result" >&2; exit 1; }
 grep -F 'live blocks 0, live bytes 0' probe-report
 echo 'PASS short transfers, interrupted read and delayed close failure'

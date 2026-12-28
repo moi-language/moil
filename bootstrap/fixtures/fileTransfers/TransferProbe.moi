@@ -1,4 +1,4 @@
-package mois.runtime
+package moi.runtime
 
 // Only linked into the fixture's private runtime. Keep real descriptors and
 // force short transfers. The one-byte file fails after the first read.

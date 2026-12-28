@@ -1,11 +1,11 @@
-package mois.compiler.vm
+package moi.compiler.vm
 
-import mois.compiler.runtime
-import mois.compiler.runtime.taskError
+import moi.compiler.runtime
+import moi.compiler.runtime.taskError
 import moilang.library.runtime.Runtime
-import mois.compiler.runtime.textBytes
-import mois.compiler.runtime.bytesText
-import mois.compiler.runtime.stderrWrite
+import moi.compiler.runtime.textBytes
+import moi.compiler.runtime.bytesText
+import moi.compiler.runtime.stderrWrite
 
 // Runs the predecoded image iteratively. The current function's locals take
 // stack[base .. base + locals - 1] and the operand stack starts right above.

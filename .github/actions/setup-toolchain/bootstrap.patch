@@ -14,11 +14,11 @@
 +  /* Only the transitional Windows compiler bundle supplies this host hook.
 +   * Sample UTC once and convert the same SYSTEMTIME using dynamic DST rules.
 +   * Split FILETIME into day and millisecond fields for the portable int ABI. */
-+  const char *seed_clock = getenv("MOIS_BUILD_WINDOWS_SEED");
++  const char *seed_clock = getenv("MOI_BUILD_WINDOWS_SEED");
 +  if (target->os == SN_OS_WINDOWS && seed_clock && strcmp(seed_clock, "1") == 0) {
 +    for (size_t i = 0; i < bc->function_count; i++) {
 +      const SnFunctionChunk *fn = bc->functions[i];
-+      if (fn->arity != 1 || !fn->name || strcmp(fn->name, "moisSeedWin32CivilClock") != 0) continue;
++      if (fn->arity != 1 || !fn->name || strcmp(fn->name, "moiSeedWin32CivilClock") != 0) continue;
 +      fprintf(f,
 +          "  if (fn_idx == %zu && argc == 1 && args && args[0].tag == VAL_ARRAY && args[0].as.ptr) {\n"
 +          "    typedef BOOL (WINAPI *LocalTimeFn)(const DYNAMIC_TIME_ZONE_INFORMATION *, const SYSTEMTIME *, SYSTEMTIME *);\n"
@@ -54,7 +54,7 @@
 +++ b/src/native/target.c
 @@ -190,3 +190,6 @@
 +        /* The distributed Windows compiler must not depend on a toolchain DLL. */
-+        const char *seed = getenv("MOIS_BUILD_WINDOWS_SEED");
++        const char *seed = getenv("MOI_BUILD_WINDOWS_SEED");
          snprintf(target->ldflags, sizeof(target->ldflags),
 -                 "-lws2_32 -lpthread -Wl,--stack,16777216");
 +                 "%s-lws2_32 -lpthread -Wl,--stack,16777216",

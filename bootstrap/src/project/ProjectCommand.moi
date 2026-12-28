@@ -1,31 +1,31 @@
-package mois.compiler.project
+package moi.compiler.project
 
 import moilang.library.runtime.Runtime
 import moilang.library.io.Console
-import mois.compiler.analysis
-import mois.compiler.analysis.result
-import mois.compiler.pipeline
-import mois.compiler.vm
-import mois.compiler.runtime
-import mois.compiler.backend
-import mois.compiler.source
-import mois.compiler.core
-import mois.compiler.pipeline.compileForTarget
-import mois.compiler.runtime.textBytes
-import mois.compiler.runtime.writeImageFile
-import mois.compiler.source.appendNativeRuntime
-import mois.compiler.source.runtimeFiles
-import mois.compiler.vm.runImage
-import mois.compiler.vm.validateImage
+import moi.compiler.analysis
+import moi.compiler.analysis.result
+import moi.compiler.pipeline
+import moi.compiler.vm
+import moi.compiler.runtime
+import moi.compiler.backend
+import moi.compiler.source
+import moi.compiler.core
+import moi.compiler.pipeline.compileForTarget
+import moi.compiler.runtime.textBytes
+import moi.compiler.runtime.writeImageFile
+import moi.compiler.source.appendNativeRuntime
+import moi.compiler.source.runtimeFiles
+import moi.compiler.vm.runImage
+import moi.compiler.vm.validateImage
 
 // Project commands (SPEC-0003):
 //   moil run <entry> [--root-package <package>] [args...]
 //   moil build <entry> [--root-package <package>] [-o <output.mlbc>]
 //   moil index <entry> [--root-package <package>]
 // The entry is a `.moi` file, a qualified type name resolved through
-// ./moislang.properties, or, for `index`, a project folder. The entry file
+// ./moilang.properties, or, for `index`, a project folder. The entry file
 // is the program entry; no `--main` exists. Resolution, closure and source loading
-// are Mois code in the `mois.compiler.project` package.
+// are Moi code in the `moi.compiler.project` package.
 class ProjectCommand {
     public method selfBuild(): int32 {
         return buildCompiler(Runtime.environment("SNL_OUTPUT"))
@@ -34,7 +34,7 @@ class ProjectCommand {
     private method buildCompiler(destination: string): int32 {
         let text = ProjectText("bootstrap/compiler-modules.list")
         let entry = text.bytesOf("bootstrap/src/app/Main.moi")
-        let root = text.bytesOf("mois.compiler")
+        let root = text.bytesOf("moi.compiler")
         let output = text.bytesOf(destination)
         var image: int32[] = []
         var wasmRoles: int32[] = []
@@ -288,7 +288,7 @@ class ProjectCommand {
             // Preserve file-local imports and the user/runtime boundary.
             // The runtime is a separate source unit with its own package.
             scope.projectIds.push(-1)
-            scope.addModule(userEnd, textBytes("mois.runtime"))
+            scope.addModule(userEnd, textBytes("moi.runtime"))
             scope.files.push(CompilerFile(-1, textBytes("<runtime>"), runtime, 0, userEnd, 1, 0, 0))
             text.appendBytes(storage, runtime)
         }
@@ -297,7 +297,7 @@ class ProjectCommand {
         let result = compileForTarget(storage, assembly.image, userEnd, failure, 0, analysis, scope, assembly.targetKind < portableTarget, assembly.wasmRoles)
         if result != 0 {
             if result == 6025 {
-                Console.printline("MOISL6025: MON dictionary does not match MlBC method table")
+                Console.printline("MOIL6025: MON dictionary does not match MlBC method table")
             } else if (reporting & 8) == 0 {
                 var offset = 0
                 while offset + 2 < failure.len() {

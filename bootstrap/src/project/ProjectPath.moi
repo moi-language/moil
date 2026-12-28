@@ -1,4 +1,4 @@
-package mois.compiler.project
+package moi.compiler.project
 
 // Immutable value view of a filesystem path at the Project boundary.
 class ProjectPath {

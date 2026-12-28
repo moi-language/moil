@@ -1,7 +1,7 @@
-package mois.compiler.pipeline
-import mois.compiler.core
-import mois.compiler.codegen.stackWidth
-import mois.compiler.core.sourceSpanText
+package moi.compiler.pipeline
+import moi.compiler.core
+import moi.compiler.codegen.stackWidth
+import moi.compiler.core.sourceSpanText
 import moilang.library.io.Console
 
 // Only application images are linked. Keep the seed, Wasm role tables

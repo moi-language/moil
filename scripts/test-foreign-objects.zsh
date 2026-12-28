@@ -5,7 +5,7 @@ cd "${0:A:h:h}"
 export MOIL_RUNTIME_ROOT="$PWD" MOIL_LIBRARY_ROOT="$PWD/bootstrap/library"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-echo 'root.package = bindings' > "$work/moislang.properties"
+echo 'root.package = bindings' > "$work/moilang.properties"
 cat > "$work/counter.cpp" <<'CPP'
 class Counter {
   int value;
@@ -46,7 +46,7 @@ func main(): int {
 MOI
 "$MOIL" build "$work/Main.moi" --foreign-abi --emit-asm aarch64-apple-darwin -o "$work/app.s"
 clang++ "$work/app.s" "$work/Counter_ffi.cpp.o" -o "$work/app"
-MOIS_MEMORY_REPORT=1 "$work/app" 2>"$work/memory"
+MOI_MEMORY_REPORT=1 "$work/app" 2>"$work/memory"
 grep -q 'live blocks 0, live bytes 0' "$work/memory"
 cat > "$work/Main.moi" <<'MOI'
 package bindings
@@ -75,5 +75,5 @@ func main(): int {
 }
 MOI
 if "$MOIL" build "$work/Main.moi" --foreign-abi --emit-asm aarch64-apple-darwin -o "$work/bad.s" >"$work/errors"; then exit 1; fi
-grep -q MOISL5003 "$work/errors" || { cat "$work/errors"; exit 1; }
+grep -q MOIL5003 "$work/errors" || { cat "$work/errors"; exit 1; }
 print 'PASS C++ ownership, borrowed storage, invalidation, double close and Pulsar isolation'

@@ -1,4 +1,4 @@
-package mois.compiler.app
+package moi.compiler.app
 
 import moilang.library.math
 

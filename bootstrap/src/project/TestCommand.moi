@@ -1,9 +1,9 @@
-package mois.compiler.project
+package moi.compiler.project
 
 import moilang.library.io.Console
 import moilang.library.runtime.Runtime
-import mois.compiler.vm
-import mois.compiler.vm.runImageWithSession
+import moi.compiler.vm
+import moi.compiler.vm.runImageWithSession
 
 class TestCommand {
     private method usage(): int32 {

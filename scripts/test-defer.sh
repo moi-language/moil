@@ -24,7 +24,7 @@ reject() {
         echo "accepted invalid defer $1" >&2
         exit 1
     fi
-    grep -Fq "error[MOISL$2]" "$tmp/error" || { cat "$tmp/error"; exit 1; }
+    grep -Fq "error[MOIL$2]" "$tmp/error" || { cat "$tmp/error"; exit 1; }
 }
 reject 'finish()' 4048
 "$compiler" analyze "$tmp/Invalid.moi" >"$tmp/analysis" || test "$?" = 1
@@ -38,7 +38,7 @@ if [[ ${2:-} == --linux ]]; then
     "$compiler" build "$fixture" --emit-asm x86_64-unknown-linux-gnu -o "$tmp/defer.s"
     as "$tmp/defer.s" -o "$tmp/defer.o"
     ld -static -e _start "$tmp/defer.o" -o "$tmp/defer"
-    MOIS_MEMORY_REPORT=1 checkTrace "$tmp/defer" 2>"$tmp/report" || { cat "$tmp/report"; exit 1; }
+    MOI_MEMORY_REPORT=1 checkTrace "$tmp/defer" 2>"$tmp/report" || { cat "$tmp/report"; exit 1; }
     grep -Fq 'live blocks 0, live bytes 0' "$tmp/report"
 fi
 echo 'PASS defer'

@@ -159,7 +159,7 @@ executables had these SHA-256 digests.
 The bootstrap toolchain compiled the staged root project. Compiler
 architecture and numeric-category checks passed. The following
 fixtures matched VM output and exit status on Darwin ARM64, with
-`MOIS_MEMORY_REPORT=1` confirming zero live blocks and bytes.
+`MOI_MEMORY_REPORT=1` confirming zero live blocks and bytes.
 
 - VmComposite, TypedCfgFlow, TypedIrWhileReturn, VmEquality
 - VmArraySet, VmArrayPopString, VmEnumMatch, TypedCfgArrayOwnership

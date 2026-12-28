@@ -1,10 +1,10 @@
-package mois.compiler.project
+package moi.compiler.project
 
 import moilang.library.runtime.Runtime
 import moilang.library.io.Console
-import mois.compiler.runtime
-import mois.compiler.core
-import mois.compiler.runtime.writeImageFile
+import moi.compiler.runtime
+import moi.compiler.core
+import moi.compiler.runtime.writeImageFile
 
 // A bounded, deterministic LZ dictionary shared by the units in one library.
 // A probe examines only the most recent occurrence of its three-byte prefix.

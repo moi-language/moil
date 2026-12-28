@@ -48,7 +48,7 @@ Em `pair<T: Priced>`, a restrição após os dois pontos permite chamar `cents()
 
 ## Um número também tem preço?
 
-Troque `pair(Ticket(350))` por `pair(350)`. O argumento inteiro não satisfaz a restrição e produz `MOISL4016`. O número representa centavos para você, mas o contrato exige uma implementação de `Priced`. Restaure a construção do ingresso. Veja também [duas implementações para um contrato](../../../../bootstrap/fixtures/TraitDispatch.moi).
+Troque `pair(Ticket(350))` por `pair(350)`. O argumento inteiro não satisfaz a restrição e produz `MOIL4016`. O número representa centavos para você, mas o contrato exige uma implementação de `Priced`. Restaure a construção do ingresso. Veja também [duas implementações para um contrato](../../../../bootstrap/fixtures/TraitDispatch.moi).
 
 ## Confira o que aprendeu
 

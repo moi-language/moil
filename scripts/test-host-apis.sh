@@ -18,7 +18,7 @@ expect42 "$compiler" run "$root/visibility/Main.moi"
 grep -F "export visibility.Access " "$tmp/index"
 if grep -E 'visibility\.(Detail|internalCode)|export samplelib.Helper|export moilang.library.runtime.Runtime' "$tmp/index"; then exit 1; fi
 grep -F "export samplelib.PublicApi " "$tmp/index"
-export MOIS_MODULE_MANIFEST="$root/visibility/modules.list"
+export MOI_MODULE_MANIFEST="$root/visibility/modules.list"
 expect42 "$compiler" run "$root/visibility/Package.moi"
 for case in Host Import Package Unresolved Method Static Type Function; do
     if "$compiler" check "$root/visibility/Invalid$case.moi" > "$tmp/error" 2>&1; then exit 1; fi
@@ -27,12 +27,12 @@ for case in Host Import Package Unresolved Method Static Type Function; do
         Method|Static) code=4023 ;;
         *) code=3001 ;;
     esac
-    grep -F "error[MOISL$code]" "$tmp/error"
+    grep -F "error[MOIL$code]" "$tmp/error"
 done
-unset MOIS_MODULE_MANIFEST
+unset MOI_MODULE_MANIFEST
 # The standalone backend cannot bypass project visibility with a raw call.
 if "$compiler" "$root/visibility/InvalidHost.moi" "$tmp/host.mlbc" > "$tmp/error" 2>&1; then exit 1; fi
-grep -F 'error[MOISL3001]' "$tmp/error"
+grep -F 'error[MOIL3001]' "$tmp/error"
 test ! -e "$tmp/host.mlbc"
 expect42 "$compiler" run "$root/httpsLoopback/Authority.moi"
 expect42 "$compiler" run "$root/databaseContracts/Main.moi"
@@ -49,7 +49,7 @@ for fixture in primitive64 primitiveWide; do
             */InvalidMix.moi|*/InvalidProduct.moi) code=4008 ;;
             *) code=4047 ;;
         esac
-        grep -F "error[MOISL$code]" "$tmp/error"
+        grep -F "error[MOIL$code]" "$tmp/error"
         grep -F "$(basename "$source")" "$tmp/error"
     done
 done

@@ -1,14 +1,14 @@
-package mois.compiler.project
+package moi.compiler.project
 
 import moilang.library.runtime.Runtime
-import mois.compiler.core
-import mois.compiler.vm.validateImage
-import mois.compiler.core.emptyArray
-import mois.compiler.core.isSpace
-import mois.compiler.runtime
-import mois.compiler.runtime.bytesText
-import mois.compiler.runtime.read_dir
-import mois.compiler.runtime.textBytes
+import moi.compiler.core
+import moi.compiler.vm.validateImage
+import moi.compiler.core.emptyArray
+import moi.compiler.core.isSpace
+import moi.compiler.runtime
+import moi.compiler.runtime.bytesText
+import moi.compiler.runtime.read_dir
+import moi.compiler.runtime.textBytes
 
 // Keep paths and names as bytes so offsets remain stable across hosts.
 class ProjectText {
@@ -204,7 +204,7 @@ class ProjectText {
 
     public method moduleManifest(): string {
         if manifestPath != "" { return manifestPath }
-        return Runtime.environment("MOIS_MODULE_MANIFEST")
+        return Runtime.environment("MOI_MODULE_MANIFEST")
     }
 
     public method text(bytes: int32[]): string {
@@ -425,8 +425,8 @@ class ProjectText {
     }
 
     public method propertiesName(): int32[] {
-        // moislang.properties
-        return [109, 111, 105, 115, 108, 97, 110, 103, 46, 112, 114, 111, 112, 101, 114, 116, 105, 101, 115]
+        // moilang.properties
+        return [109, 111, 105, 108, 97, 110, 103, 46, 112, 114, 111, 112, 101, 114, 116, 105, 101, 115]
     }
 
     public method fileExists(path: int32[]): bool {

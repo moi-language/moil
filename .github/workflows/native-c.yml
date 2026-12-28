@@ -102,7 +102,7 @@ jobs:
                 result=1
                 continue
               fi
-              case "$level" in O2|O3) grep -q Lmois_fast_loop_ "$dir/$level/scalar.s" ;; esac
+              case "$level" in O2|O3) grep -q Lmoi_fast_loop_ "$dir/$level/scalar.s" ;; esac
             done
           done
           exit "$result"

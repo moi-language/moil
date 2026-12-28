@@ -41,9 +41,9 @@ Em `accepts(5, 4)`, o primeiro argumento fornece o valor de `available` e o segu
 
 ## Diagnostique uma alteração por vez
 
-1. Chame `accepts(5)`. O erro `MOISL4006` informa que faltou um argumento. Passe também o pedido.
-2. Use `accepts(5, "4")`. Agora há dois argumentos, mas `MOISL4007` aponta a incompatibilidade de tipo. Passe o número 4.
-3. Mantenha a assinatura e substitua o corpo por `return requested`. O erro `MOISL4011` ocorre na saída da função. Restaure a expressão lógica.
+1. Chame `accepts(5)`. O erro `MOIL4006` informa que faltou um argumento. Passe também o pedido.
+2. Use `accepts(5, "4")`. Agora há dois argumentos, mas `MOIL4007` aponta a incompatibilidade de tipo. Passe o número 4.
+3. Mantenha a assinatura e substitua o corpo por `return requested`. O erro `MOIL4011` ocorre na saída da função. Restaure a expressão lógica.
 
 ## O erro que os tipos não detectam
 

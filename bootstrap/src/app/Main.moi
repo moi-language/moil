@@ -1,6 +1,6 @@
-package mois.compiler.app
+package moi.compiler.app
 
-import mois.compiler.app
+import moi.compiler.app
 
 // Keep the executable entrypoint in its own module. The C seed's project
 // bundler discovers main() while lowering the root project; keeping this

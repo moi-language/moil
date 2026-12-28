@@ -1,4 +1,4 @@
-package mois.compiler.project
+package moi.compiler.project
 
 // First project diagnostic (SPEC-0003): a code, the file it is about, and a
 // 1-based line with a byte span in that file. Line 0 means no position.

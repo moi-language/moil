@@ -167,8 +167,8 @@ allows `@Table("users")` on a model. Arguments are named or positional
 constants of type string, int or bool. A declaration ends at the end of
 its line. See [static metadata](metaprogramming.md) for typed processors,
 mapping and generated method inspection.
-Legacy bare markers still work. Diagnostic `MOISL4044` covers malformed
-Macros, targets and duplicates. `MOISL4045` covers missing directions,
+Legacy bare markers still work. Diagnostic `MOIL4044` covers malformed
+Macros, targets and duplicates. `MOIL4045` covers missing directions,
 incompatible fields, adapters and constructors. Single-file analysis
 validates local Macro definitions and applications. Use a project build to
 check imported types and generated codecs.

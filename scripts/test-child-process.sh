@@ -3,7 +3,7 @@ set -eu
 root=$(CDPATH= cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/moil-child.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
-export MOIL_CHILD_VALUE=parent MOIS_MEMORY_REPORT=1
+export MOIL_CHILD_VALUE=parent MOI_MEMORY_REPORT=1
 checkChild() (
     ulimit -n 32
     result=0

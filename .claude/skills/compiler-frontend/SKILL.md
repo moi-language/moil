@@ -1,13 +1,13 @@
 ---
 name: compiler-frontend
-description: Design or implement a lexer, parser, AST and diagnostics compatible with the Moislang language.
+description: Design or implement a lexer, parser, AST and diagnostics compatible with the Moilang language.
 ---
 
 # Compiler frontend
 
 ## Principles
 
-- The executable specification of the reference compiler is observed through fixtures, without editing `../moisc`.
+- The executable specification of the reference compiler is observed through fixtures, without editing `../moi-toolchain`.
 - Keep lexer and parser functions separate from emission. Errors keep a code, a span, and the source position. The diagnostics and analysis gates lock that behavior.
 - Keep determinism and UTF-8/byte behavior as measured in the specification.
 - The parser uses a simple technique that fits the stage's subset; do not introduce a framework/generator without justification.

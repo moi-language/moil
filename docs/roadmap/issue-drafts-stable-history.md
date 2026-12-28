@@ -29,9 +29,9 @@ GitHub creation timestamp will be the actual publication time.
 - `bootstrap-check`, `bootstrap-analysis-identity`,
   `bootstrap-analysis-recovery`, `bootstrap-fixed-point` and
   `bootstrap-native-self` passed in the documented local snapshot.
-- The lexical fixture with source bytes `#\n@\n` produced two `MOISL1001`
+- The lexical fixture with source bytes `#\n@\n` produced two `MOIL1001`
   diagnostics at `0..1` and `2..3`; expected schema 2 JSON was compared byte
-  for byte. A separate fixture collected `MOISL4001` and `MOISL4005` from
+  for byte. A separate fixture collected `MOIL4001` and `MOIL4005` from
   different functions.
 
 ### Remaining work
@@ -129,7 +129,7 @@ timestamp.
   and import spans; import bindings refer to target file indexes in source
   order.
 - Typed CFG represents signed integer negation with operand validation and
-  SnBC emission. A boolean operand produces `MOISL4009`.
+  SnBC emission. A boolean operand produces `MOIL4009`.
 - `Decimal` and `UnsignedDecimal` align coefficients at mixed scales and
   support `divideToScale` with truncation toward zero and invalid zero divisor.
 

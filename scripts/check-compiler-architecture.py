@@ -8,70 +8,70 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "bootstrap/compiler-modules.list"
 ALLOWED_IMPORTS = {
-    "mois.compiler.core": set(),
-    "mois.compiler.ir": {"mois.compiler.core"},
-    "mois.compiler.frontend": {"mois.compiler.core"},
-    "mois.compiler.codegen": {
-        "mois.compiler.core",
-        "mois.compiler.frontend",
-        "mois.compiler.ir",
+    "moi.compiler.core": set(),
+    "moi.compiler.ir": {"moi.compiler.core"},
+    "moi.compiler.frontend": {"moi.compiler.core"},
+    "moi.compiler.codegen": {
+        "moi.compiler.core",
+        "moi.compiler.frontend",
+        "moi.compiler.ir",
     },
-    "mois.compiler.semantic": {
-        "mois.compiler.core",
-        "mois.compiler.frontend",
-        "mois.compiler.codegen",
+    "moi.compiler.semantic": {
+        "moi.compiler.core",
+        "moi.compiler.frontend",
+        "moi.compiler.codegen",
     },
-    "mois.compiler.analysis": {
-        "mois.compiler.analysis.result",
-        "mois.compiler.core",
-        "mois.compiler.pipeline",
-        "mois.compiler.runtime",
+    "moi.compiler.analysis": {
+        "moi.compiler.analysis.result",
+        "moi.compiler.core",
+        "moi.compiler.pipeline",
+        "moi.compiler.runtime",
     },
-    "mois.compiler.analysis.result": {"mois.compiler.core"},
-    "mois.compiler.diagnostics": {
-        "mois.compiler.core",
-        "mois.compiler.frontend",
-        "mois.compiler.codegen",
-        "mois.compiler.vm",
+    "moi.compiler.analysis.result": {"moi.compiler.core"},
+    "moi.compiler.diagnostics": {
+        "moi.compiler.core",
+        "moi.compiler.frontend",
+        "moi.compiler.codegen",
+        "moi.compiler.vm",
     },
-    "mois.compiler.runtime": set(),
-    "mois.compiler.vm": {"mois.compiler.runtime"},
-    "mois.compiler.backend": set(),
-    "mois.compiler.backend.native": {"mois.compiler.backend"},
-    "mois.compiler.project": {
-        "mois.compiler.backend",
-        "mois.compiler.core",
-        "mois.compiler.analysis",
-        "mois.compiler.analysis.result",
-        "mois.compiler.pipeline",
-        "mois.compiler.vm",
-        "mois.compiler.runtime",
-        "mois.compiler.source",
+    "moi.compiler.runtime": set(),
+    "moi.compiler.vm": {"moi.compiler.runtime"},
+    "moi.compiler.backend": set(),
+    "moi.compiler.backend.native": {"moi.compiler.backend"},
+    "moi.compiler.project": {
+        "moi.compiler.backend",
+        "moi.compiler.core",
+        "moi.compiler.analysis",
+        "moi.compiler.analysis.result",
+        "moi.compiler.pipeline",
+        "moi.compiler.vm",
+        "moi.compiler.runtime",
+        "moi.compiler.source",
     },
-    "mois.compiler.source": set(),
-    "mois.compiler.pipeline": {
-        "mois.compiler.core",
-        "mois.compiler.frontend",
-        "mois.compiler.codegen",
-        "mois.compiler.semantic",
-        "mois.compiler.ir",
-        "mois.compiler.analysis",
-        "mois.compiler.analysis.result",
-        "mois.compiler.diagnostics",
-        "mois.compiler.vm",
-        "mois.compiler.runtime",
+    "moi.compiler.source": set(),
+    "moi.compiler.pipeline": {
+        "moi.compiler.core",
+        "moi.compiler.frontend",
+        "moi.compiler.codegen",
+        "moi.compiler.semantic",
+        "moi.compiler.ir",
+        "moi.compiler.analysis",
+        "moi.compiler.analysis.result",
+        "moi.compiler.diagnostics",
+        "moi.compiler.vm",
+        "moi.compiler.runtime",
     },
-    "mois.compiler.app": {
-        "mois.compiler.app",
-        "mois.compiler.backend",
-        "mois.compiler.backend.native",
-        "mois.compiler.analysis",
-        "mois.compiler.analysis.result",
-        "mois.compiler.project",
-        "mois.compiler.pipeline",
-        "mois.compiler.vm",
-        "mois.compiler.runtime",
-        "mois.compiler.source",
+    "moi.compiler.app": {
+        "moi.compiler.app",
+        "moi.compiler.backend",
+        "moi.compiler.backend.native",
+        "moi.compiler.analysis",
+        "moi.compiler.analysis.result",
+        "moi.compiler.project",
+        "moi.compiler.pipeline",
+        "moi.compiler.vm",
+        "moi.compiler.runtime",
+        "moi.compiler.source",
     },
 }
 PHASE_FILES = {
@@ -179,13 +179,13 @@ def main() -> None:
             continue
         package = package_match.group(1)
         relative_directory = source.parent.relative_to(ROOT / "bootstrap/src")
-        expected_package = "mois.compiler." + ".".join(relative_directory.parts)
+        expected_package = "moi.compiler." + ".".join(relative_directory.parts)
         if package != expected_package:
             fail(
                 f"{source.relative_to(ROOT)} declares {package}; expected {expected_package}"
             )
         imports = set(
-            re.findall(r"^import (mois\.compiler(?:\.[\w]+)*)$", content, re.MULTILINE)
+            re.findall(r"^import (moi\.compiler(?:\.[\w]+)*)$", content, re.MULTILINE)
         )
         body = re.sub(r'//[^\n]*|"(?:\\.|[^"\\])*"', "", content)
         calls = set(re.findall(r"(?<![\w.])(\w+)(?:<\w+>)?\s*\(", body))
@@ -202,15 +202,15 @@ def main() -> None:
         # Without HostShim the portable image would emit native-only byte conversions.
         if (
             package
-            in {"mois.compiler.core", "mois.compiler.codegen", "mois.compiler.source"}
+            in {"moi.compiler.core", "moi.compiler.codegen", "moi.compiler.source"}
             or source.name == "LinuxX64.moi"
         ):
             if re.search(r"\b(?:textBytes|bytesText|readBytes)\(", content):
-                if "mois.compiler.runtime" not in imports:
+                if "moi.compiler.runtime" not in imports:
                     fail(
-                        f"{source.name} must import mois.compiler.runtime for portable byte I/O"
+                        f"{source.name} must import moi.compiler.runtime for portable byte I/O"
                     )
-                unexpected.discard("mois.compiler.runtime")
+                unexpected.discard("moi.compiler.runtime")
         if unexpected:
             fail(
                 f"{source.name} imports across a forbidden boundary: {sorted(unexpected)}"

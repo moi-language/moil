@@ -22,7 +22,7 @@ SHA-256 `052ab421f750635d77e051f54e4cc819288f38e52fd613068eb43dd86e872af2`.
 ## 2026-12-27 — Compiler seed dependencies (#196)
 
 On macOS arm64 at `1066aa9`, the workflow's patched v0.4.2 toolchain
-reported two MOISL0100 errors in the staged JsonWriter while building a
+reported two MOIL0100 errors in the staged JsonWriter while building a
 117-file project. The compiler imports neither JsonWriter nor its helpers.
 With fixture-only dependencies separated, the 101-file root passed
 `bootstrap-smoke` using the direct seed path (`BOOTSTRAP_TRIPLE=`).
@@ -115,7 +115,7 @@ The genericCollections test covers nested bracket writes, single evaluation
 of indices, typed byte reads, a class field and the maximum uint64 position
 with checked access. Its `--emit-asm x86_64-unknown-linux-gnu` output
 assembled and linked on Linux, exited 42 and reported 4128 peak bytes,
-zero live blocks and zero live bytes with `MOIS_MEMORY_REPORT=1`.
+zero live blocks and zero live bytes with `MOI_MEMORY_REPORT=1`.
 
 Automatic inclusion of the unsigned arithmetic provider initially pulled
 closure instructions into the compiler image. The explicit compiler
@@ -145,7 +145,7 @@ OOP, type applications, selected CFG gates and portable host API checks passed.
 The VM library suite passed 35 projects and 107 rejection checks, including
 binary encoding, time, both Result arm orders and stream ownership.
 Stream tests use explicitly typed interface views. Direct concrete arguments
-to some generic stream constructors still hit MOISL3001 in exploratory tests.
+to some generic stream constructors still hit MOIL3001 in exploratory tests.
 
 Two early comparisons spanned source edits. With sources held fixed,
 `--self-build` and the next `run-mlbc` self-build produced byte-identical
@@ -197,7 +197,7 @@ and the full native architecture matrix were not run.
 
 `bootstrap-ir-strict` passed for the standalone fixtures. Four programs
 requiring runtime imports already failed single-file measurement with
-MOISL3001 before this revision. NativeHostIo, NativeMemory, PulsarProgress
+MOIL3001 before this revision. NativeHostIo, NativeMemory, PulsarProgress
 and VmHostText now have project build checks in the same target. Their
 per-function IR counts remain unmeasured.
 
@@ -214,9 +214,9 @@ preserved twice INT64_MAX and the unannotated control wrapped to -2.
 The matrix also covers narrowing loss in floating products, unsigned
 assignment, array elements, arguments and WideProducts return types.
 
-The signed-to-unsigned wide product failed with MOISL4008. A separate
+The signed-to-unsigned wide product failed with MOIL4008. A separate
 check of the failing macOS resultMatch example on Windows restored
-MOISL1003 for the reserved word while retaining MOISL4047 for negative
+MOIL1003 for the reserved word while retaining MOIL4047 for negative
 uint and overflowing int8 literals. The analysis fixture passed the
 bootstrap project type check.
 
@@ -226,9 +226,9 @@ The compiler built from the changes on top of `486fe9d` ran the
 `primitive64` and `primitiveWide` fixtures on the Windows x86-64 VM
 with exit 42. The Linux x86-64 assembly for the 64-bit arithmetic
 fixture assembled and exited 42. The negative matrix rejected all
-12 invalid programs. Eleven produced MOISL4047, including a negative
+12 invalid programs. Eleven produced MOIL4047, including a negative
 uint argument, a negative array element, int8 overflow and UINT256_MAX
-plus one. The mixed integer and floating expression produced MOISL4008.
+plus one. The mixed integer and floating expression produced MOIL4008.
 The tests run from `scripts/test-host-apis.sh`.
 
 The contract and remaining limits are in [the numeric subset](subset.md#numeric-primitives).
@@ -303,7 +303,7 @@ The library harness `sh scripts/test-library-contracts.sh <cli>` passed
 
 Windows emitted Linux ARM64 assembly for the following test programs.
 Clang and ld.lld produced static executables. Under Linux ARM64 emulation
-with `MOIS_MEMORY_REPORT=1`, all returned 42 with zero live blocks and bytes.
+with `MOI_MEMORY_REPORT=1`, all returned 42 with zero live blocks and bytes.
 
 | Project | Cases | Assertions | Peak bytes |
 | --- | ---: | ---: | ---: |
@@ -401,8 +401,8 @@ through the project resolver for imports and library types.
 
 ## 2026-12-24 - Local civil time ([#173](https://github.com/moi-language/moil/issues/173))
 
-With the Windows x86-64 bridge enabled, `MOIS_TEST_CIVIL_CLOCK=1` and
-`mois-bootstrap.exe run bootstrap/fixtures/projects/dateTimeNow/dateTimeNow.test.moi`
+With the Windows x86-64 bridge enabled, `MOI_TEST_CIVIL_CLOCK=1` and
+`moi-bootstrap.exe run bootstrap/fixtures/projects/dateTimeNow/dateTimeNow.test.moi`
 returned 42. The reported Unix millisecond 1798098982135 was within the
 independent host interval [1798098975217, 1798098982175]. Windows reported
 the same offset of -180 minutes at that instant. The earlier seed returned
@@ -472,7 +472,7 @@ need named representations. Schema 5 records inferred types but does not
 provide general member completion or package-qualified type identity.
 Callbacks can inspect the original error and mutate captured objects.
 Implicit writes to receiver fields inside a constructor callback failed
-with MOISL3001. The JSON constructor uses a match and explicit methods
+with MOIL3001. The JSON constructor uses a match and explicit methods
 to handle each branch.
 
 ## 2026-12-24 - Portable library contracts and iteration
@@ -494,7 +494,7 @@ cover preview APIs. Stable release qualification remains open.
 
 The bootstrap compiler used `moi-language/moi-toolchain`. Each compiler process
 had an independent temporary directory. Commands below use `$cli` for the
-newly built `mois-bootstrap.exe` and `$MOIL` for the predecessor.
+newly built `moi-bootstrap.exe` and `$MOIL` for the predecessor.
 
 ```sh
 make bootstrap-build BUILD_DIR=build/foundation-verified MOIL="$MOIL"
@@ -525,7 +525,7 @@ CC=gcc MOIL_SELF_BUILD=1 SNL_OUTPUT=build/foundation-verified/stage2.mlbc "$MOIL
 
 Generated assembly with `"$cli" build bootstrap/fixtures/projects/$name/Main.moi --emit-asm x86_64-unknown-linux-gnu -o "$name.s"`.
 In an isolated Linux container, ran `as "$name.s" -o test.o`,
-`ld -static -e _start test.o -o test` and `MOIS_MEMORY_REPORT=1 ./test`.
+`ld -static -e _start test.o -o test` and `MOI_MEMORY_REPORT=1 ./test`.
 The following samples returned 42 as in the VM. Each reported zero live
 blocks and bytes at exit. Peaks are runtime allocation counters.
 
@@ -628,7 +628,7 @@ Git Bash and the CI-pinned `moil v0.4.2` with isolated temporary directories.
   NativeHostIo, Pulsar, GenericTasks, Flow, resultMatch and InstanceReflection.
   Native linking, execution and physical worker concurrency remain unverified.
 - The old committed seed failed to resolve the current Console import
-  (MOISL6009). The staged root compiled the current sources. Running stage 1
+  (MOIL6009). The staged root compiled the current sources. Running stage 1
   through `run-mlbc` produced a byte-identical stage 2. The refresh target
   copied the verified image to `bootstrap/seed/compiler.mlbc` (572381 bytes,
   SHA-256 `4d81d33a2a3f2e8724890c717737cec5198a7b8045e1d86528b8d01256210418`).
@@ -645,7 +645,7 @@ fixture list. `make bootstrap-architecture` and `git diff --check` passed.
 `bootstrap-toolchain-capabilities` now builds an `.mlbc` image and runs it with
 the installed `moil`; that gate passed with exit 42. `make bootstrap-check`
 now passes the capability probe and stops later in the root project check with
-`MOISL4007` at line 254, before the new language fixtures run.
+`MOIL4007` at line 254, before the new language fixtures run.
 
 ## 2026-12-14 — typed library errors and CLI statuses
 
@@ -658,10 +658,10 @@ decimal contracts, portable binary/JSON, JSON reader, applications and
 telemetry, including the new typed-error consumers. The native CLI script
 passed its success, build-failure, usage-error, program-status and runtime
 failure exit checks. The applications and JSON reader projects returned 42;
-`Result<string, int>` was rejected with `MOISL4016`.
+`Result<string, int>` was rejected with `MOIL4016`.
 
 The broader portable project script found one existing expectation mismatch:
-`tool-no-listing` emitted the `MOISL6010` span `73..93`, while the fixture
+`tool-no-listing` emitted the `MOIL6010` span `73..93`, while the fixture
 expects `57..77`. The new untyped-Result rejection passed in that run.
 `make bootstrap-build` stopped at the installed-toolchain capability probe:
 the current `moil build` wrote bytecode where the recipe attempted to execute
@@ -731,8 +731,8 @@ matched SHA-256
   `bootstrap-native-self` produced identical assembly for three stages
   (SHA-256 `c1bb41ee1bc0edd57143fe400d9164575f40b977b1bf563b38c2c11206043e4d`).
 - `bootstrap-diagnostics` checked CLI and schema 2. Empty and unfinished
-  interpolations each produced only MOISL1002 at bytes 62..64. An array
-  produced MOISL4024 at 64..65. The positive fixture had no diagnostics.
+  interpolations each produced only MOIL1002 at bytes 62..64. An array
+  produced MOIL4024 at 64..65. The positive fixture had no diagnostics.
 - `bootstrap-regex` printed `regex ok` on the self-hosted VM. The same
   joined source assembled and ran on Darwin ARM64, returning 0 with
   zero live blocks. The project fixture imported the library and printed
@@ -813,10 +813,10 @@ output. All nine normal exits reported zero live blocks and bytes.
 
 The argument-transfer probe previously passed a SoloPointer through a
 function returning its argument, wrote 42 through the result and observed
-42 through the original. The revised checker reports MOISL5001 at bytes
+42 through the original. The revised checker reports MOIL5001 at bytes
 248..249. Using only the result returns 42. A duplicate argument fails
 at bytes 244..245. A generic container holding a local owner is rejected
-at the pulsar argument with MOISL5003.
+at the pulsar argument with MOIL5003.
 
 In an additional analysis check, the first run matched 112 of 116 cases.
 All four JSON schemas reported 3001 for PointerBound while the compiler
@@ -878,7 +878,7 @@ For [#27](https://github.com/moi-language/moil/issues/27),
 [#28](https://github.com/moi-language/moil/issues/28) and
 [#29](https://github.com/moi-language/moil/issues/29), splitting a function
 across two files used to produce a runnable project returning 7.
-The same project now fails with MOISL2001 at line 3, bytes 38..38 in
+The same project now fails with MOIL2001 at line 3, bytes 38..38 in
 `left/Item.moi`. The source-unit and source-binding scripts passed.
 File-local lexing and parsing still feed shared semantic state and a
 common byte store. Separate object compilation remains pending.
@@ -961,9 +961,9 @@ or a module manifest. The compiler still joins the resolved sources.
 With a worker printing an integer, `pulsar work(7)` emitted SPAWN (54).
 The reference `run-mlbc` executor printed the main marker then 7 and exited
 successfully. This observation does not establish a scheduling order.
-The Mois VM exited 70 and native emission rejected 54. A plain call to a
+The Moi VM exited 70 and native emission rejected 54. A plain call to a
 `pulsar func` ran synchronously. Passing a string to the integer parameter
-now fails with MOISL4007 before launch. Concurrent execution remains open.
+now fails with MOIL4007 before launch. Concurrent execution remains open.
 
 ## 2026-12-12 — independent semantic recovery (A1.3, #41)
 
@@ -1001,7 +1001,7 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 - Cause: release and extended-platform workflows still selected the legacy public seed. `BootstrapCapabilities.moi` reproduces its indexed-assignment and local-field lowering errors; the supported toolchain already used by the main platform workflow builds the same fixture, which returns 42. It checks integer and string array writes, retained aliases and fields accessed after a call.
 - Change: all active bootstrap consumers use one setup action. Existing release archives retain their checksum pins; hosts without an archive build the pinned source revision. Staging preserves `.moi` unconditionally. The architecture checker normalizes manifest paths on Windows. No specialized collection implementation was introduced.
 - Passed: `bash scripts/run-platform-build.sh -j1 bootstrap-smoke bootstrap-fixed-point bootstrap-vm bootstrap-oop bootstrap-target-cli`, with `MOIL` set to the supported compiler and `CC=gcc`. Architecture reports 67 root modules and 66 native modules. Both fixed-point images contain 370210 bytes and have SHA-256 `054a580abc5603762e1f7ce472a2f20c2f585ac2380fc7210ecc9d8879e1c800`.
-- Naming: twelve existing fixtures dropped the `Generic` filename prefix (including `Array.moi`, `Box.moi` and `Identity.moi`); Makefile references were updated. All twelve compile and execute in the Mois VM with their expected exit statuses (42, or 84 for `ImplBoundTwo`). These tests exercise existing generic behavior, not complete generic collection qualification.
+- Naming: twelve existing fixtures dropped the `Generic` filename prefix (including `Array.moi`, `Box.moi` and `Identity.moi`); Makefile references were updated. All twelve compile and execute in the Moi VM with their expected exit statuses (42, or 84 for `ImplBoundTwo`). These tests exercise existing generic behavior, not complete generic collection qualification.
 - Validation: workflow YAML and the setup action's steps pass actionlint with optional external shell/Python linters disabled. Architecture and planning-document validation pass. The staged project contains only `.moi` files.
 - Limits: macOS, Linux and Windows ARM64 execution, including the two extended-platform source builds, requires remote CI. Native generic execution was not run on this Windows host. This is local validation of a working tree, not a clean-release or independent DDC claim.
 
@@ -1011,7 +1011,7 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 ### YYYY-MM-DD — phase/milestone
 - Repository revision:
 - Host and OS:
-- Reference snl/moisc (version and path):
+- Reference snl/moi-toolchain (version and path):
 - Command(s):
 - Observed result:
 - Artifacts/hash:
@@ -1025,44 +1025,44 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 - Host and tools: macOS workspace; installed `snl v0.3.0`; installed `moil` has the older single-file CLI and rejects `check` as a path.
 - Commands passed: `make bootstrap-architecture`; `python3 scripts/validate-planning-docs.py`; `git diff --check`; `make MOIL=snl MOIL_SOURCE_EXT=snl LIBRARY_ROOT_SOURCES= bootstrap-check` (compiler modules only, excluding library sources).
 - Observed result: final architecture validation found 59 root modules and 58 native modules; the staged `.snl` project passed reference parsing and type checking. The manifest filter order matched the Makefile's `native` scope.
-- Commands not passed: default `make bootstrap-check` stops at `error: cannot read 'check'`; `make MOIL=snl MOIL_SOURCE_EXT=snl LIBRARY_ROOT_SOURCES= bootstrap-build` reaches SnBC emission but the reference backend rejects field/borrow patterns with `MOISL0400`; `make MOIL=snl bootstrap-seed-stage` stops at `SNV3001` in the existing `nativeTargetIndex` path before validating the new phase contracts.
+- Commands not passed: default `make bootstrap-check` stops at `error: cannot read 'check'`; `make MOIL=snl MOIL_SOURCE_EXT=snl LIBRARY_ROOT_SOURCES= bootstrap-build` reaches SnBC emission but the reference backend rejects field/borrow patterns with `MOIL0400`; `make MOIL=snl bootstrap-seed-stage` stops at `SNV3001` in the existing `nativeTargetIndex` path before validating the new phase contracts.
 - Limitations: no stage image, SnBC behavioral differential, fixed point or native artifact was verified for this revision. The architecture gate checks source ordering and dependency rules; it does not prove compiler runtime behavior. Repeat bootstrap and artifact gates after a compatible `moil` root/build is available.
 
-## 2026-12-10 — bootstrap compatibility and Moislang diagnostic identifiers
+## 2026-12-10 — bootstrap compatibility and Moilang diagnostic identifiers
 
 - Repository revision: local changes based on `647132e` (not committed at observation time).
 - Host and tools: Apple Silicon macOS; locally installed reference `snl v0.3.0`.
-- Cause: the refactor changed the self-hosted compilation boundary to borrowed `SourceFile` values and returned `CompileResult` structs. The pinned v0.3.x backend cannot lower those patterns, producing `MOISL0400` and cascading root-project type failures. The committed stage seed is older and cannot be assumed to compile the current source set.
-- Implementation: restored a backend-compatible byte-array compilation boundary in `CompilationPipeline.moi`; kept CLI orchestration in `Compiler.moi`/`ProjectCommand.moi` and diagnostic presentation in `DiagnosticFormatter.moi`. Removed the unsupported DTO modules and updated the scoped module manifest/architecture gate. Compiler-owned errors now use `MOISL####`, warnings use `MOISW####`. `scripts/run-platform-build.sh` translates only the pinned reference compiler's historical diagnostic prefix in workflow logs and returns the original `make` exit status.
+- Cause: the refactor changed the self-hosted compilation boundary to borrowed `SourceFile` values and returned `CompileResult` structs. The pinned v0.3.x backend cannot lower those patterns, producing `MOIL0400` and cascading root-project type failures. The committed stage seed is older and cannot be assumed to compile the current source set.
+- Implementation: restored a backend-compatible byte-array compilation boundary in `CompilationPipeline.moi`; kept CLI orchestration in `Compiler.moi`/`ProjectCommand.moi` and diagnostic presentation in `DiagnosticFormatter.moi`. Removed the unsupported DTO modules and updated the scoped module manifest/architecture gate. Compiler-owned errors now use `MOIL####`, warnings use `MOIW####`. `scripts/run-platform-build.sh` translates only the pinned reference compiler's historical diagnostic prefix in workflow logs and returns the original `make` exit status.
 - Commands passed: `MOIL=snl MOIL_SOURCE_EXT=snl bash scripts/run-platform-build.sh -j1 bootstrap-smoke bootstrap-fixed-point bootstrap-vm bootstrap-oop bootstrap-target-cli` with the local `snl v0.3.0` on `PATH`; same environment with `bootstrap-diagnostics`; `python3 scripts/validate-planning-docs.py`; `git diff --check`.
-- Observed result: architecture gate reported 55 root modules and 54 native modules. The root project checked and built, smoke passed, stage 1 and stage 2 images compared byte-for-byte, VM differential fixtures passed, OOP/contract diagnostics passed, the target CLI reported `aarch64-apple-darwin`, `aarch64-unknown-linux-gnu`, and `x86_64-unknown-linux-gnu`, and all diagnostic fixtures matched `MOISL` identifiers.
-- SHA-256: stage 1 and stage 2 `5e0cc7b7bc57b2c65617dd7c5a8512d75fe2185248f3d9c40cedc7a9c8ac6a0f`; generated `build/bootstrap/mois-bootstrap` `57c4e36a722a6b73cc9741cbb78caaad3979195ac6fb18d4afb8c18c99b1a4be`.
+- Observed result: architecture gate reported 55 root modules and 54 native modules. The root project checked and built, smoke passed, stage 1 and stage 2 images compared byte-for-byte, VM differential fixtures passed, OOP/contract diagnostics passed, the target CLI reported `aarch64-apple-darwin`, `aarch64-unknown-linux-gnu`, and `x86_64-unknown-linux-gnu`, and all diagnostic fixtures matched `MOIL` identifiers.
+- SHA-256: stage 1 and stage 2 `5e0cc7b7bc57b2c65617dd7c5a8512d75fe2185248f3d9c40cedc7a9c8ac6a0f`; generated `build/bootstrap/moi-bootstrap` `57c4e36a722a6b73cc9741cbb78caaad3979195ac6fb18d4afb8c18c99b1a4be`.
 - Limitations: this validates the Darwin host using the pinned reference compiler and its bundled host runtime. GitHub-hosted Linux/macOS/Windows jobs and downloadable release artifacts were not run here. The wrapper's legacy-prefix translation is a logging adapter; it does not change the pinned compiler binary.
 
-## 2026-11-21 — Mois seed and restricted fixed point
+## 2026-11-21 — Moi seed and restricted fixed point
 
-- Reference repository revision: `moisc` `2b5048aaf221527e22ea844f858b5d0f33f149c9` (local checkout; read-only).
+- Reference repository revision: `moi-toolchain` `2b5048aaf221527e22ea844f858b5d0f33f149c9` (local checkout; read-only).
 - Host and OS: Apple Silicon, macOS; observed triple `aarch64-apple-darwin`.
 - `moil`: locally installed `moil v0.3.0`.
 - Observed commands: `make bootstrap-fixed-point` (chained join, check, build, self-host and compare targets).
 - Observed result: check and the (then called "native") build passed; the seed compiled its own source to SnBC; the second image compared byte for byte equal to the first.
 - SHA-256 of the two compared images: `2bff50e2757bd6fbd252f375832c445aa1b20a48aa9876bbe126f0da9e4482d1`.
-- Limitations: a result for the subset implemented in the seed, using the `moil` runtime; it does not prove a full CLI, compilation of the `moisc` source, standalone execution without the C runtime, an independent reproducible build, DDC or general equivalence. The provenance of the imported source is in `bootstrap/README.md`.
+- Limitations: a result for the subset implemented in the seed, using the `moil` runtime; it does not prove a full CLI, compilation of the `moi-toolchain` source, standalone execution without the C runtime, an independent reproducible build, DDC or general equivalence. The provenance of the imported source is in `bootstrap/README.md`.
 
 ## 2026-11-21 — seed smoke test and diagnostics
 
 - Revision and host: same as the previous entry; `moil v0.3.0`, `aarch64-apple-darwin`.
 - Commands: `make bootstrap-smoke`, `make bootstrap-diagnostics`, `make bootstrap-fixed-point`.
-- Observed result: a fixture program compiled by the seed and run by the SnBC runtime printed `mois bootstrap ok`; lexically and syntactically invalid inputs failed with the expected phase and line; compiling its own source with the generated SnBC produced an image equal to the previous one.
+- Observed result: a fixture program compiled by the seed and run by the SnBC runtime printed `moi bootstrap ok`; lexically and syntactically invalid inputs failed with the expected phase and line; compiling its own source with the generated SnBC produced an image equal to the previous one.
 - SHA-256 of both images of the restricted fixed point: `632aab95921a0ac749b8dca5ab575498f8a1ab004ad6636af148740f97ae1ef7`.
-- Limitations: lowering diagnostics are still generic and have no span; fixtures are not a differential against `moisc`; runtime, argument CLI and standalone backend remain pending.
+- Limitations: lowering diagnostics are still generic and have no span; fixtures are not a differential against `moi-toolchain`; runtime, argument CLI and standalone backend remain pending.
 
 ## 2026-11-21 — importable modules and camelCase names
 
 - Environment: `moil v0.3.0`, `aarch64-apple-darwin`.
 - Organization at that historical checkpoint: compiler modules in `bootstrap/src/`, functions and types in `camelCase`, files under 400 lines. The current convention is `PascalCase` for types and source files, and `camelCase` for functions, methods and variables. Historical module names in this entry predate the current naming convention.
 - Commands: `moil check --project bootstrap/src`, `make bootstrap-smoke`, `make bootstrap-diagnostics`, `make bootstrap-fixed-point`.
-- Observed result: cross-package imports and the multi-file project passed the check; smoke test and diagnostics passed; the Mois joiner generated the seed unit, which compiled the sources and reached byte-for-byte equality.
+- Observed result: cross-package imports and the multi-file project passed the check; smoke test and diagnostics passed; the Moi joiner generated the seed unit, which compiled the sources and reached byte-for-byte equality.
 - SHA-256 of the stage 1 and 2 SnBC images: `6dab7126700e6416ade1ba2df110ea8486dc6cae989954d484330a0919c42740`.
 - Limitations: the seed does not load modules/imports on its own yet; the temporary joiner strips headers to self-compile. The execution runtime is still the one from `moil`; broad compatibility and a standalone backend were not demonstrated.
 
@@ -1072,30 +1072,30 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 - Commands: `make bootstrap-fixed-point`, `make bootstrap-smoke`, `make bootstrap-diagnostics`.
 - Observed result: the multi-file project binary accepted input/output paths as arguments; without arguments it compiled its own sources through `SourceJoin.moi` and used `SNL_OUTPUT`. The generated SnBC repeated the compilation without the external joiner, and the two images matched byte for byte. Smoke test and diagnostics passed with the new CLI.
 - SHA-256 of the two SnBC images: `4d00222c46e427a3308bf1f7ede3935d8a6744222f7d074a2f7ac115b2482716`.
-- Limitations: `Runtime.moi` wraps the argument, environment and byte calls, but those primitives and SnBC execution still come from the reference runtime. The internal assembly lists the compiler's own modules; general imports, full semantics, a Mois native backend and full compatibility with `moisc` remain pending.
+- Limitations: `Runtime.moi` wraps the argument, environment and byte calls, but those primitives and SnBC execution still come from the reference runtime. The internal assembly lists the compiler's own modules; general imports, full semantics, a Moi native backend and full compatibility with `moi-toolchain` remain pending.
 
-## 2026-11-21 — structural SnBC reader in Mois
+## 2026-11-21 — structural SnBC reader in Moi
 
 - Environment: `moil v0.3.0`, `aarch64-apple-darwin`.
 - Commands: `make bootstrap-image-check`, `make bootstrap-fixed-point`.
 - Observed result: `ImageReader.moi` accepted the image produced by the compiler, rejected a truncated image and was compiled as part of the compiler itself in the next generation. The stage 1 and 2 images matched byte for byte.
 - SHA-256 of both images: `8ecf10657461d96e7033ed391ba1fdfd60400579e503e36ff7d5dd5cec4952cd`.
-- Limitations: validation covers structure, sizes and the main indexes; it did not yet validate instructions/opcodes, did not execute SnBC in Mois and did not replace the reference runtime or backend.
+- Limitations: validation covers structure, sizes and the main indexes; it did not yet validate instructions/opcodes, did not execute SnBC in Moi and did not replace the reference runtime or backend.
 
-## 2026-11-21 — SnBC instruction validation in Mois
+## 2026-11-21 — SnBC instruction validation in Moi
 
 - Environment: `moil v0.3.0`, `aarch64-apple-darwin`.
-- Commands: `make bootstrap-fixed-point`, `make bootstrap-image-check`, `make bootstrap-smoke`; images derived from `stage1.mlbc` with an invalid opcode and an out-of-image jump were rejected by the Mois compiler.
+- Commands: `make bootstrap-fixed-point`, `make bootstrap-image-check`, `make bootstrap-smoke`; images derived from `stage1.mlbc` with an invalid opcode and an out-of-image jump were rejected by the Moi compiler.
 - Observed result: `ImageCode.moi` checked instruction bounds, the last opcode, string/local/function indexes, arity, runtime calls, jumps and not-yet-implemented opcodes; the stage 1 and 2 images matched byte for byte.
 - SHA-256 of both images: `d85c9e395f93e2b16d8156dc47589f619b8d6693f6d935b79ddbc00b8100d3ee`.
 - Limitations: this validator does not execute bytecode, does not prove parity for every corpus, and still uses the previous runtime to build/run the stage images.
 
-## 2026-11-21 — numeric SnBC executor in Mois
+## 2026-11-21 — numeric SnBC executor in Moi
 
 - Environment: `moil v0.3.0`, `aarch64-apple-darwin`.
 - Commands: `make bootstrap-vm-numeric bootstrap-fixed-point bootstrap-image-check bootstrap-smoke` and `git diff --check`.
 - Observed result: `vmStack.moi` and `vmNumeric.moi` executed two images generated by the seed. Both returned `48`, equal to the exit status of `moil run-snbc` for the same images. The cases cover locals, arithmetic, comparison, conditional branch and loop. The restricted fixed point stayed byte-for-byte equal; SHA-256 of both images: `ce8b1d0daf76aad72e1ffb43622d7963a6ad219e2a46e69eec0c3e0af645e724`.
-- Limitations: the executor accepted only one function and numeric/boolean values; it did not execute strings, calls, objects, arrays, I/O or the compiler's own image. Native generation and I/O primitives still depended on the previous runtime. This result is not a full replacement of `moisc`.
+- Limitations: the executor accepted only one function and numeric/boolean values; it did not execute strings, calls, objects, arrays, I/O or the compiler's own image. Native generation and I/O primitives still depended on the previous runtime. This result is not a full replacement of `moi-toolchain`.
 
 ## 2026-11-21 — probes of the SnBC runtime v0.3.0 and of `moil build`
 
@@ -1105,28 +1105,28 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 - Observed: `as -arch arm64` + `ld -lSystem` assemble and link an assembly `main` that returns 48; `ld` applies an ad-hoc signature (`adhoc,linker-signed`).
 - Limitations: point probes; they do not cover every opcode or the full reference semantics.
 
-## 2026-11-21 — the Mois SnBC executor runs the compiler image
+## 2026-11-21 — the Moi SnBC executor runs the compiler image
 
 - Environment: `moil v0.3.0`, `aarch64-apple-darwin`; compiler executable produced by `moil build` (SnBC + bundled C VM).
 - Commands: `make bootstrap-vm bootstrap-diagnostics bootstrap-fixed-point bootstrap-image-check bootstrap-smoke`, `make bootstrap-vm-self`, `git diff --check`.
-- Observed result: the stdout and exit-status differential between the Mois executor (`<image> run`) and `moil run-snbc` passed for `numericVm` (48), `numericFlow` (48), `hello` (0), `vmCalls` (16, recursion) and `vmComposite` (14, structs/arrays/strings). `vmEquality` and `vmHostText` gave the fixed expected output (value equality; arguments passed through), diverging on purpose from `run-snbc`. `vmStackOverflow` failed with `runtime error: Stack overflow` and status 70. `invalidRuntimeArity` was rejected by the seed.
-- Observed result: in `bootstrap-vm-self`, the Mois executor ran `stage1.mlbc`; the guest compiler read its own sources, wrote `vm-stage.mlbc` through `SNL_OUTPUT` and exited with 0. `stage1.mlbc`, `stage2.mlbc` (through `run-snbc`) and `vm-stage.mlbc` matched byte for byte. SHA-256: `772cd2e01c2a2e7bc97ebc312d4c13679fb7e22b055d056817d6ac45d9ce563c`. Time: 3 min 08 s (185.6 s of CPU), against about 1 s for the compiler in the `moil build` executable.
-- Limitations: the Mois executor runs on the C VM embedded by `moil build`, so execution still depends on the previous runtime and is not native (ADR-0005). Opcodes the compiler does not use (double, globals, variants, defer/spawn) are not executed. Errors go to stdout. Host strings use a scratch file in `/tmp` when compared (provisional boundary, ADR-0004). This is not DDC, clean-build reproducibility or a full replacement of `moisc`.
+- Observed result: the stdout and exit-status differential between the Moi executor (`<image> run`) and `moil run-snbc` passed for `numericVm` (48), `numericFlow` (48), `hello` (0), `vmCalls` (16, recursion) and `vmComposite` (14, structs/arrays/strings). `vmEquality` and `vmHostText` gave the fixed expected output (value equality; arguments passed through), diverging on purpose from `run-snbc`. `vmStackOverflow` failed with `runtime error: Stack overflow` and status 70. `invalidRuntimeArity` was rejected by the seed.
+- Observed result: in `bootstrap-vm-self`, the Moi executor ran `stage1.mlbc`; the guest compiler read its own sources, wrote `vm-stage.mlbc` through `SNL_OUTPUT` and exited with 0. `stage1.mlbc`, `stage2.mlbc` (through `run-snbc`) and `vm-stage.mlbc` matched byte for byte. SHA-256: `772cd2e01c2a2e7bc97ebc312d4c13679fb7e22b055d056817d6ac45d9ce563c`. Time: 3 min 08 s (185.6 s of CPU), against about 1 s for the compiler in the `moil build` executable.
+- Limitations: the Moi executor runs on the C VM embedded by `moil build`, so execution still depends on the previous runtime and is not native (ADR-0005). Opcodes the compiler does not use (double, globals, variants, defer/spawn) are not executed. Errors go to stdout. Host strings use a scratch file in `/tmp` when compared (provisional boundary, ADR-0004). This is not DDC, clean-build reproducibility or a full replacement of `moi-toolchain`.
 
 ## 2026-11-21 — warning SNW0001 and a repeated executor gate
 
 - Environment: `moil v0.3.0`, `aarch64-apple-darwin`.
 - Commands: `make bootstrap-diagnostics bootstrap-vm bootstrap-fixed-point bootstrap-image-check bootstrap-smoke`, `make bootstrap-vm-self`, `git diff --check`.
-- Observed result: `WarnMismatch.moi` compiled with status 0 and two `warning[SNW0001]` diagnostics, at lines 10 (`"seven" == 7`) and 13 (struct `!=` int); `WarnCompare.moi` compiled without diagnostics and returned 7 on the Mois executor. Compiling the compiler's own sources emitted no warnings. All quick gates passed.
-- Observed result: the Mois executor ran the compiler image again with the current sources; `stage1.mlbc`, `stage2.mlbc` and `vm-stage.mlbc` matched byte for byte. SHA-256: `e5aa78db2ad50a0898e2eaaea287b6ac6a66a39063a6f3fbc8c259ab4ddef2dc`. Time: 3 min 09 s (187.5 s of CPU). This hash replaced the previous entry's hash as the current state.
-- Observed in `moil run-snbc` v0.3.0: in `warnCompare`, `true == (1 < 2)` gives false (status 3), while the Mois executor gives true (status 7). So the gate checks that fixture only through the Mois executor.
+- Observed result: `WarnMismatch.moi` compiled with status 0 and two `warning[SNW0001]` diagnostics, at lines 10 (`"seven" == 7`) and 13 (struct `!=` int); `WarnCompare.moi` compiled without diagnostics and returned 7 on the Moi executor. Compiling the compiler's own sources emitted no warnings. All quick gates passed.
+- Observed result: the Moi executor ran the compiler image again with the current sources; `stage1.mlbc`, `stage2.mlbc` and `vm-stage.mlbc` matched byte for byte. SHA-256: `e5aa78db2ad50a0898e2eaaea287b6ac6a66a39063a6f3fbc8c259ab4ddef2dc`. Time: 3 min 09 s (187.5 s of CPU). This hash replaced the previous entry's hash as the current state.
+- Observed in `moil run-snbc` v0.3.0: in `warnCompare`, `true == (1 < 2)` gives false (status 3), while the Moi executor gives true (status 7). So the gate checks that fixture only through the Moi executor.
 - Limitations: the warning only covers known static types (literals, typed locals, parameters, fields); calls and indexing have an unknown type and produce no warning. The span is only the line. Address comparison (`&T`) does not exist in the subset yet.
 
 ## 2026-11-21 — native backend N1 (ADR-0005)
 
 - Environment: `moil v0.3.0`, `aarch64-apple-darwin`; `as`/`ld` from the Command Line Tools (`-platform_version macos` = SDK version, `-lSystem`).
 - Commands: `make bootstrap-native bootstrap-fixed-point bootstrap-vm bootstrap-diagnostics bootstrap-image-check bootstrap-smoke`, `make bootstrap-vm-self`, `git diff --check`.
-- Observed result: the Mois compiler emitted aarch64 assembly for `numericVm`, `numericFlow` and `nativeCalls`; the assembled and linked arm64 Mach-O executables returned 48, 48 and 126, equal to the Mois executor and `moil run-snbc`. `Hello.moi` was refused with `unsupported opcode for native backend: 3`. Two emissions of the same source gave identical `.s` files (SHA-256 of `nativeCalls.s`: `62345b3011b88abbfc36cb0ac6524a5cd76a00b2c05876f6569f63518f67fe4c`).
+- Observed result: the Moi compiler emitted aarch64 assembly for `numericVm`, `numericFlow` and `nativeCalls`; the assembled and linked arm64 Mach-O executables returned 48, 48 and 126, equal to the Moi executor and `moil run-snbc`. `Hello.moi` was refused with `unsupported opcode for native backend: 3`. Two emissions of the same source gave identical `.s` files (SHA-256 of `nativeCalls.s`: `62345b3011b88abbfc36cb0ac6524a5cd76a00b2c05876f6569f63518f67fe4c`).
 - Observed result: with the native modules in the sources, the fixed point and the executor gate kept passing; `stage1.mlbc`, `stage2.mlbc` and `vm-stage.mlbc` matched. SHA-256: `47469d977b858b6b463acec9bce71475a3d87a7d23115e547fe5a2c939959951`.
 - Limitations: N1 covered only the numeric subset (no strings, arrays, structs, printing or I/O); the compiler itself still runs in the `moil build` executable (SnBC + C VM); assembling and linking use the system `as`/`ld`; the generated code has no register allocation. There is no native fixed point and no native compiler (N3).
 
@@ -1134,8 +1134,8 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 
 - Environment: `moil v0.3.0`, `aarch64-apple-darwin`; `as`/`ld` from the Command Line Tools.
 - Commands: `make bootstrap-native`, `make bootstrap-fixed-point bootstrap-vm bootstrap-diagnostics bootstrap-image-check bootstrap-smoke`, `make bootstrap-vm-self`; `/usr/bin/time -l` on `nativeMemory.native` with 1, 8 and 32 arguments; `nm -u` on the native executables.
-- Observed result: in `native` mode the compiler appended `bootstrap/runtime/*.moi` to the program and emitted assembly for both. Against the Mois executor (stdout and exit status): `hello` (0), `vmCalls` (16), `vmComposite` (14), `vmEquality` (0), `vmStackOverflow` (70, `runtime error: Stack overflow`), `nativeHostIo` (105: byte and text files, `fileExists`, arguments `alpha beta`, smallest integer, negative division, struct/array equality, `null`) and `nativeMemory` (160) matched. `vmHostText` printed `true true true`, exited with 1 and wrote `probe` to its file. The numeric fixtures still matched the Mois executor and `moil run-snbc`. `nativeUnsupported` (enum variant) was refused with `unsupported opcode for native backend: 42`.
-- Observed result (memory): with `MOIS_MEMORY_REPORT=1`, every fixture that ends normally reported `live blocks 0, live bytes 0` at exit. `nativeMemory`, which allocates strings, arrays and objects every iteration and overwrites the previous ones, reported a peak of 1088 live bytes and a maximum resident set of 1 425 408 bytes for 20 000, 160 000 and 640 000 iterations (0.08 s, 0.66 s and 2.63 s). `nativeCycle` was rejected at the store that would close a cycle: `runtime error: strong reference cycle rejected for opcode 50`, status 70.
+- Observed result: in `native` mode the compiler appended `bootstrap/runtime/*.moi` to the program and emitted assembly for both. Against the Moi executor (stdout and exit status): `hello` (0), `vmCalls` (16), `vmComposite` (14), `vmEquality` (0), `vmStackOverflow` (70, `runtime error: Stack overflow`), `nativeHostIo` (105: byte and text files, `fileExists`, arguments `alpha beta`, smallest integer, negative division, struct/array equality, `null`) and `nativeMemory` (160) matched. `vmHostText` printed `true true true`, exited with 1 and wrote `probe` to its file. The numeric fixtures still matched the Moi executor and `moil run-snbc`. `nativeUnsupported` (enum variant) was refused with `unsupported opcode for native backend: 42`.
+- Observed result (memory): with `MOI_MEMORY_REPORT=1`, every fixture that ends normally reported `live blocks 0, live bytes 0` at exit. `nativeMemory`, which allocates strings, arrays and objects every iteration and overwrites the previous ones, reported a peak of 1088 live bytes and a maximum resident set of 1 425 408 bytes for 20 000, 160 000 and 640 000 iterations (0.08 s, 0.66 s and 2.63 s). `nativeCycle` was rejected at the store that would close a cycle: `runtime error: strong reference cycle rejected for opcode 50`, status 70.
 - Observed result (boundary): `nm -u` lists only `_close`, `_exit`, `_mmap`, `_munmap`, `_open`, `_read` and `_write`; `otool -L` lists only `libSystem.B.dylib`. The assembly of `vmHostText` does not mention `/tmp`. Two emissions of `nativeMemory.s` were identical (SHA-256 `eedc162d8e1fddc5135ac12f294877ce5c601b98f9fc04603ef57127d5b0ce11`).
 - Observed result (self-compilation): with the N2 modules in the sources, `stage1.mlbc`, `stage2.mlbc` and `vm-stage.mlbc` matched byte for byte. SHA-256: `532917fb7347cbd90374d79b801b921eebae3e7cd4eeca1baee2d395683ce215`. `bootstrap-vm-self` took 4 min 54 s (290.9 s of CPU).
 - Limitations: the compiler itself is still built by `moil build` and is not compiled natively (N3). Ownership is analyzed in the backend over SnBC stack slots; the frontend does not yet reject use-after-move or aliasing errors. Programs that end with a runtime error exit without the memory report. Byte copies and the release of locals go through runtime calls (slow paths). Cyclic data is rejected instead of supported (no weak references). Assembling and linking still use the system `as`/`ld`.
@@ -1144,9 +1144,9 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 
 - Environment: `moil v0.3.0`, `aarch64-apple-darwin`, macOS SDK 26.5; Command Line Tools `as`/`ld`.
 - Command: `make bootstrap-native-self`.
-- Observed result: the transitional `moil` seed emitted assembly for the ordered compiler modules plus the Mois native runtime. The linked native compiler compiled the same source, and the next linked native compiler repeated the build. Both assembly comparisons passed byte-for-byte.
+- Observed result: the transitional `moil` seed emitted assembly for the ordered compiler modules plus the Moi native runtime. The linked native compiler compiled the same source, and the next linked native compiler repeated the build. Both assembly comparisons passed byte-for-byte.
 - SHA-256 of the fixed-point compiler assembly: `796443bb0543c3f0b19b12f2b82bb80b9fd7347b90833929bcb43575a0c6cf82` (same hash for all three emissions in the direct run).
-- Scope: native self-compilation and an assembly fixed point are demonstrated for this source order and host. Mach-O UUID/signature normalization, clean-environment reproducibility, independent DDC, general import resolution, and replacement of `moisc` are not demonstrated. The bootstrap still uses `moil` for its first compiler and `as`/`ld` to link every native stage.
+- Scope: native self-compilation and an assembly fixed point are demonstrated for this source order and host. Mach-O UUID/signature normalization, clean-environment reproducibility, independent DDC, general import resolution, and replacement of `moi-toolchain` are not demonstrated. The bootstrap still uses `moil` for its first compiler and `as`/`ld` to link every native stage.
 
 ## 2026-11-21 — stable frontend and lowering diagnostics
 
@@ -1180,26 +1180,26 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 
 - Environment: `moil v0.3.0`, `aarch64-apple-darwin`.
 - Commands: `make bootstrap-diagnostics bootstrap-native`, `make bootstrap-vm-self bootstrap-native-self`, `python3 scripts/validate-planning-docs.py`, `git diff --check`.
-- Observed result: `ARRAY_POP` removes and returns the final element in both the Mois SnBC executor and the native backend. Integer and string fixtures pass; both backends report `runtime error: pop from empty array` with status 70. Native ownership reporting confirms zero live blocks at exit for successful pop fixtures.
+- Observed result: `ARRAY_POP` removes and returns the final element in both the Moi SnBC executor and the native backend. Integer and string fixtures pass; both backends report `runtime error: pop from empty array` with status 70. Native ownership reporting confirms zero live blocks at exit for successful pop fixtures.
 - Limitations: the native backend supports the existing array layout and ownership model; this change does not add static array element typing or bounds/index assignment.
 
 ## 2026-11-21 — probe: making `bootstrap/library/` visible to the root build (SPEC-0001, before slice 6)
 
 - Repository revision: `2fba2df` (master), in a scratch worktree; library files from `2fba2df` (static API) and from `mike/library-instance-api` (`BinarySearch`/`LinearSearch` with an instance API, snl#3). Nothing in the repository was changed by the probe.
-- Host and OS: Linux 6.12, `x86_64-unknown-linux-gnu`; `moil v0.3.0` from the official Linux release (archive SHA-256 `f7d39f967407cdedc522b6bb1d21c199b188789dc27b00ba9e7100bc419ed8f8`); `MOIS_HOME` pointed at a scratch directory. Reference for project and dependency rules: `moisc` v0.3.0 `README.md` (read-only).
+- Host and OS: Linux 6.12, `x86_64-unknown-linux-gnu`; `moil v0.3.0` from the official Linux release (archive SHA-256 `f7d39f967407cdedc522b6bb1d21c199b188789dc27b00ba9e7100bc419ed8f8`); `MOI_HOME` pointed at a scratch directory. Reference for project and dependency rules: `moi-toolchain` v0.3.0 `README.md` (read-only).
 - Question: `make bootstrap-build` runs `moil build --project bootstrap/src`, which does not see `bootstrap/library/`. How can that build see the library without changing the self-compilation stage?
-- Observed result, small probe (an `app/main.moi` with `import mois.library` that calls `BinarySearch().indexOf(...)`, and a `lib/` directory with the instance `BinarySearch.moi`):
-  - `moil build --project app` alone, `--project app --project lib` and `moil build app/main.moi lib/BinarySearch.moi` all fail with ``error[MOISL0050]: package `mois.library` was not found``; the last one also prints `error: build needs a file.moi or project path`. `moil` v0.3.0 has no flag for several source roots.
-  - Path dependency (in copies named `appC/` and `libC/`): `moil get ../libC` in `appC/` wrote `mod.sns` (`module appC`, `direct = ["libC@1.0.0"]`) and `mod.lock` (`module "libC" "1.0.0" path "../libC"`). `moil check --project` and `moil build --project` then passed; the executable printed `2` and exited with 3. The dependency directory needs no manifest. The build writes a dependency graph into `$MOIS_HOME/graph/`; with an empty `MOIS_HOME` it was rebuilt from `mod.lock` without `moil get`.
+- Observed result, small probe (an `app/main.moi` with `import moi.library` that calls `BinarySearch().indexOf(...)`, and a `lib/` directory with the instance `BinarySearch.moi`):
+  - `moil build --project app` alone, `--project app --project lib` and `moil build app/main.moi lib/BinarySearch.moi` all fail with ``error[MOIL0050]: package `moi.library` was not found``; the last one also prints `error: build needs a file.moi or project path`. `moil` v0.3.0 has no flag for several source roots.
+  - Path dependency (in copies named `appC/` and `libC/`): `moil get ../libC` in `appC/` wrote `mod.sns` (`module appC`, `direct = ["libC@1.0.0"]`) and `mod.lock` (`module "libC" "1.0.0" path "../libC"`). `moil check --project` and `moil build --project` then passed; the executable printed `2` and exited with 3. The dependency directory needs no manifest. The build writes a dependency graph into `$MOI_HOME/graph/`; with an empty `MOI_HOME` it was rebuilt from `mod.lock` without `moil get`.
   - Staging directory: copying `app/*.moi` and `lib/*.moi` into one directory (flat, or with the library in a `library/` subdirectory) and running `moil build --project` on it passed with the same output and exit.
   - Symbolic link `app/library -> ../lib`: `moil build --project app` passed with the same output and exit.
 - Observed result, compiler project (`bootstrap/src/` plus library files, library not called by the compiler):
-  - Every library module in a `moil build` project is lowered, even when nothing calls it. With the whole `bootstrap/library/` of `2fba2df` visible (staging copy, symbolic link `bootstrap/src/library -> ../library`, or path dependency `moil get ../library`), `moil build` failed with 19 × `error[MOISL0400]: cannot lower call to SnBC`, 27 × `error[MOISL0400]: cannot lower field to SnBC` and 2 × `error[MOISL0400]: cannot lower assignment to SnBC`, then `error: failed to emit bytecode for project ...`. With only the static `BinarySearch.moi` and `LinearSearch.moi` of `2fba2df`, it failed with `error: invalid SnBC unit for native compilation` (a small project with one unused static module did build, so this is not a general rule).
+  - Every library module in a `moil build` project is lowered, even when nothing calls it. With the whole `bootstrap/library/` of `2fba2df` visible (staging copy, symbolic link `bootstrap/src/library -> ../library`, or path dependency `moil get ../library`), `moil build` failed with 19 × `error[MOIL0400]: cannot lower call to SnBC`, 27 × `error[MOIL0400]: cannot lower field to SnBC` and 2 × `error[MOIL0400]: cannot lower assignment to SnBC`, then `error: failed to emit bytecode for project ...`. With only the static `BinarySearch.moi` and `LinearSearch.moi` of `2fba2df`, it failed with `error: invalid SnBC unit for native compilation` (a small project with one unused static module did build, so this is not a general rule).
   - With only the instance-API `BinarySearch.moi` and `LinearSearch.moi` of snl#3, both a staging directory (`bootstrap/src/*.moi` plus `library/`) and a path dependency (`mod.sns`/`mod.lock` in `bootstrap/src/` pointing at a directory holding those two files) built. The executable's self-compilation image (`SNL_OUTPUT=...`) had SHA-256 `8cb80e985dbf2f5d087098fa02960e184d38ac540ffc39d936201404c5f730ad`, equal to the baseline `moil build --project bootstrap/src` image.
   - Two `moil build` runs on the same unchanged inputs (baseline project and staging directory alike) produced executables that differ in one byte; the self-compiled SnBC images were identical. The `moil build` executable is not a reproducible artifact; the SnBC image is.
 - Comparison:
   - Several roots or several input files: not supported by `moil` v0.3.0.
-  - Path dependency: native to `moil`, relative paths, no copies; but the dependency directory must contain only modules the root can lower, so `bootstrap/library/` is usable only after SPEC-0001 slices 2–5. It adds `mod.sns`/`mod.lock` to `bootstrap/src/` and a cache in `$MOIS_HOME`. The seed and `SourceJoin.moi` ignore both files.
+  - Path dependency: native to `moil`, relative paths, no copies; but the dependency directory must contain only modules the root can lower, so `bootstrap/library/` is usable only after SPEC-0001 slices 2–5. It adds `mod.sns`/`mod.lock` to `bootstrap/src/` and a cache in `$MOI_HOME`. The seed and `SourceJoin.moi` ignore both files.
   - Symbolic link: works on Linux, but exposes the whole library (same restriction) and is unreliable on Windows checkouts.
   - Staging directory: works today, chooses modules by an explicit list (like `LIBRARY_ROOT_SOURCES` and the ordered list in `SourceJoin.moi`), needs no repository layout change, no global cache and no links, and uses only `mkdir`/`cp` like the rest of the Makefile.
 - Conclusion: a generated staging directory under `build/`, filled from `bootstrap/src/*.moi` and an explicit list of migrated library modules, is the way for the root to see the library during SPEC-0001 slices 2–6. Adding the library leaves the self-compilation image unchanged while the compiler does not call it. Once every library module can be lowered by the root, a path dependency on `bootstrap/library/` becomes possible and should be probed again. Either way, `SourceJoin.moi` must list the same library modules when the compiler starts to use them, and the fixed point checks that.
@@ -1209,69 +1209,69 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 
 - Repository revision: branch `mike/seed-snbc-stage1` on top of `2fba2df`; `bootstrap/src/` unchanged.
 - Host and OS: Linux 6.12, `x86_64-unknown-linux-gnu`.
-- Reference: `moil v0.3.0` from the official `moisc-linux-x86_64.tar.gz` release (archive SHA-256 `f7d39f967407cdedc522b6bb1d21c199b188789dc27b00ba9e7100bc419ed8f8`), not on `PATH`, passed as `SNL=`.
+- Reference: `moil v0.3.0` from the official `moi-toolchain-linux-x86_64.tar.gz` release (archive SHA-256 `f7d39f967407cdedc522b6bb1d21c199b188789dc27b00ba9e7100bc419ed8f8`), not on `PATH`, passed as `SNL=`.
 - Commands: `make bootstrap-seed-refresh`; `make bootstrap-fixed-point bootstrap-seed-fixed-point` from an empty `build/`; `make bootstrap-seed-stage` with an `SNL` wrapper that exits with an error for `check` and `build`; `make bootstrap-seed-stage` with one byte of the seed altered; `sh scripts/hooks/validate-planning-docs.sh`; `git diff --check`.
 - Observed result: the seed run by `moil run-snbc` compiled the sources into `seed-stage1.mlbc`, which compiled them into an identical `seed-stage2.mlbc`; `seed-stage1.mlbc` was byte-for-byte equal to `stage1.mlbc` from the `moil build` path, and `stage1.mlbc` equalled `stage2.mlbc`. The seed chain passed with the wrapper that forbids `moil check`/`moil build` (the same wrapper made `bootstrap-build` fail, so the wrapper works). An altered seed was rejected by the hash check before execution. Documentation validation and `git diff --check` passed.
 - Probe: an image produced from `HEAD~5` of `2fba2df` (SHA-256 `b974d15434a9d01a1dd56f50b5650913b50025a5f3dd80cddf1bd4f758306ec9`), run by `moil run-snbc`, compiled the current sources into the current fixed-point image in one generation.
 - Probe: the native backend, run on this host, emitted the compiler's aarch64-apple-darwin assembly (4350137 bytes, SHA-256 `a6a547e492ccae162b979e00a32a0684581e6fe1c118ff37f8f60d8fe38ee985`) identically twice. It was not assembled or run.
 - Artifacts/hash: seed, `seed-stage1`, `seed-stage2`, `stage1` and `stage2` SHA-256 `8cb80e985dbf2f5d087098fa02960e184d38ac540ffc39d936201404c5f730ad` (142693 bytes).
 - Also passed on this host: `bootstrap-smoke`, `bootstrap-diagnostics`, `bootstrap-image-check`, `bootstrap-vm`. Not run: `bootstrap-vm-self`; native and library gates (they need the aarch64-apple-darwin toolchain).
-- Limitations: the seed chain still runs on the `moil` C VM (`run-snbc`), so this is not an own root and not DDC. The `mois-bootstrap` CLI still comes from `moil build`. Equality of the seed with the image produced on `aarch64-apple-darwin` has not been checked. This is not a clean-environment reproducibility claim.
+- Limitations: the seed chain still runs on the `moil` C VM (`run-snbc`), so this is not an own root and not DDC. The `moi-bootstrap` CLI still comes from `moil build`. Equality of the seed with the image produced on `aarch64-apple-darwin` has not been checked. This is not a clean-environment reproducibility claim.
 
 ## 2026-11-21 — seed check against the `moil` C VM boolean comparison defect
 
 - Repository revision: branch `mike/seed-snbc-stage1` (ADR-0009 slice 1); `bootstrap/src/` unchanged from `2fba2df`.
 - Host and OS: Linux 6.12, `x86_64-unknown-linux-gnu`; `moil v0.3.0` from the official Linux release.
 - Context: on this host the `moil` C VM (`moil build` executables and `moil run-snbc`) gives wrong results for some comparisons of a boolean local with a boolean literal (reported in PR #2). The committed seed was produced by the compiler running on that VM.
-- Probe (scratch file outside the repository): in a method of a class with a field, `let local = false` followed by `local == false` printed `false` under `moil build` and under `moil run-snbc` (image compiled by the seed), and `true` under `moil run` and under the Mois executor (`mois-bootstrap <image> run`). `local != true`, `!local`, integer comparisons and the same code in free functions gave correct results in every engine. The exact trigger was not isolated.
+- Probe (scratch file outside the repository): in a method of a class with a field, `let local = false` followed by `local == false` printed `false` under `moil build` and under `moil run-snbc` (image compiled by the seed), and `true` under `moil run` and under the Moi executor (`moi-bootstrap <image> run`). `local != true`, `!local`, integer comparisons and the same code in free functions gave correct results in every engine. The exact trigger was not isolated.
 - Audit: the only boolean-literal comparisons in `bootstrap/src/` are in `VmLoad.moi` and `VmFast.moi` (executor) and in `NativeBackend.moi` and `NativeInstructionEmitter.moi` (native backend). None is in the lexer, parser, emitter, `SourceJoin.moi` or the SnBC writer. Comparisons between boolean expressions that are not literals were not audited.
-- Command: `SNL_OUTPUT=build/bootstrap/vm-seed.mlbc build/bootstrap/mois-bootstrap bootstrap/seed/compiler.mlbc run` (the seed image run by the Mois executor, which gives the correct result in the probe).
+- Command: `SNL_OUTPUT=build/bootstrap/vm-seed.mlbc build/bootstrap/moi-bootstrap bootstrap/seed/compiler.mlbc run` (the seed image run by the Moi executor, which gives the correct result in the probe).
 - Observed result: exit 0 after 2 min 21 s; `vm-seed.mlbc` SHA-256 `8cb80e985dbf2f5d087098fa02960e184d38ac540ffc39d936201404c5f730ad`, byte-for-byte equal to the seed and to `stage1.mlbc` from the `moil build` path.
-- Conclusion: for the current sources, the SnBC emitted by the compiler is the same whether it runs on the C VM or on the Mois executor, so the defect did not change the seed's output. The seed's own bytes come from a compiler built and run on the affected VM, and they reproduce themselves on the Mois executor.
-- Limitations: the Mois executor is itself built by `moil build` and runs on the same C VM; it is a second interpreter of the compiler's SnBC, not an independent root, so this is not DDC. A later source change could reach an affected comparison in the SnBC path; `bootstrap-seed-fixed-point` does not detect that by itself, because both of its chains run on the C VM.
+- Conclusion: for the current sources, the SnBC emitted by the compiler is the same whether it runs on the C VM or on the Moi executor, so the defect did not change the seed's output. The seed's own bytes come from a compiler built and run on the affected VM, and they reproduce themselves on the Moi executor.
+- Limitations: the Moi executor is itself built by `moil build` and runs on the same C VM; it is a second interpreter of the compiler's SnBC, not an independent root, so this is not DDC. A later source change could reach an affected comparison in the SnBC path; `bootstrap-seed-fixed-point` does not detect that by itself, because both of its chains run on the C VM.
 
 ## 2026-11-21 — probes: enum variants, match, doubles and globals
 
-- Environment: `moil v0.3.0` (`moisc-linux-x86_64.tar.gz` from the v0.3.0 release, SHA-256 `f7d39f967407cdedc522b6bb1d21c199b188789dc27b00ba9e7100bc419ed8f8`), host `Linux 6.12 x86_64`.
+- Environment: `moil v0.3.0` (`moi-toolchain-linux-x86_64.tar.gz` from the v0.3.0 release, SHA-256 `f7d39f967407cdedc522b6bb1d21c199b188789dc27b00ba9e7100bc419ed8f8`), host `Linux 6.12 x86_64`.
 - Commands: the seed (`make bootstrap-build`) compiled `VmEnumMatch.moi`, `VmVariantValue.moi` and two scratch probes (a `1.5` literal; a top-level `var`); each was also run with `moil run` and, when it compiled, `moil run-snbc`.
-- Observed result: the seed lowers unit variants to `VARIANT` (42, payload count 0) and `match` arms to `IS_VARIANT` (43), `EQ` (24), binding stores and a final trap (52). Before this change, both the Mois executor (`runtime error: unsupported opcode 42`) and the native backend (`unsupported opcode for native backend: 43`) rejected them. `moil run` compares variants by name and prints the variant name (`true false true Red Amber`); `moil run-snbc` compares them by identity and prints an empty line (`false false true` and two empty lines). Integer-only enum programs agree on stdout and exit status (147). The seed rejects the double literal (`SNV2001`) and the top-level `var` (`SNV2001`); `moil run` rejects the top-level `var` too (`MOISL0023`). `moil check` rejects a non-exhaustive `match` with `MOISL0205`; the seed accepts it and the program traps at run time.
+- Observed result: the seed lowers unit variants to `VARIANT` (42, payload count 0) and `match` arms to `IS_VARIANT` (43), `EQ` (24), binding stores and a final trap (52). Before this change, both the Moi executor (`runtime error: unsupported opcode 42`) and the native backend (`unsupported opcode for native backend: 43`) rejected them. `moil run` compares variants by name and prints the variant name (`true false true Red Amber`); `moil run-snbc` compares them by identity and prints an empty line (`false false true` and two empty lines). Integer-only enum programs agree on stdout and exit status (147). The seed rejects the double literal (`SNV2001`) and the top-level `var` (`SNV2001`); `moil run` rejects the top-level `var` too (`MOIL0023`). `moil check` rejects a non-exhaustive `match` with `MOIL0205`; the seed accepts it and the program traps at run time.
 - Limitations: doubles and globals have no frontend lowering, so no fixture can reach a backend; they stay outside this slice.
 
 ## 2026-11-21 — unit enum variants and match in the SnBC and native backends
 
 - Environment: as in the previous entry (Linux x86_64; no aarch64-apple-darwin host). Extra tools for checks only: clang 19.1.7 (`-target arm64-apple-macos13`), `aarch64-linux-gnu-gcc` 14.2.0, `qemu-aarch64` 10.0.13.
 - Commands: `make bootstrap-smoke bootstrap-diagnostics bootstrap-image-check bootstrap-fixed-point bootstrap-vm`, `make bootstrap-vm-self`, `python3 scripts/validate-planning-docs.py`, `git diff --check`.
-- Observed result: all listed targets passed. The `vmEnumMatch` differential against `moil run-snbc` passed (exit 147); `vmVariantValue` printed `true false true Red Amber` with exit 3; `vmMatchNoArm` reported `runtime error: bodyless routine trapped` with status 70. SnBC stage images matched (SHA-256 `e9e0b89ec5f2792945eff6a0ee89fe52603df14dc7ef770dbaf1766701bea192`), and the Mois executor reproduced `stage1.mlbc` from the compiler image.
-- Native, not executed on the qualified host: the native assembly for the 15 fixtures below assembled for `arm64-apple-macos13` with clang. It was then rewritten to ELF syntax and linked with a translation layer for `_open`/`_mmap` flags. That harness is a scratch tool outside the repository. Under `qemu-aarch64`, `vmEnumMatch` (147), `vmVariantValue` (3), `vmMatchNoArm` (70), and 12 existing fixtures (`numericVm`, `numericFlow`, `nativeCalls`, `hello`, `vmCalls`, `vmComposite`, `vmEquality`, `vmStackOverflow`, `nativeHostIo`, `staticMethods`, `vmArrayPop`, `vmArrayPopString`) matched the Mois executor's stdout and status, with zero live blocks where the gate requires it. This assembly came from the compiler image running on the Mois executor, not from `build/bootstrap/mois-bootstrap`; the next item explains why.
-- Host defect found: on `linux-x86_64`, `moil v0.3.0`'s C VM (`moil build` bundles and `moil run-snbc`) gives wrong results for some `x == false` comparisons after earlier calls; `moil run` and the Mois executor give the right ones. Reproducer: a method that runs `if flag { ... }` with `true`, then `let local = false` followed by `local == false`, prints `false`. Because of this, the Linux `mois-bootstrap` binary drops ownership instrumentation and depth checks from functions with locals. Native assembly from that binary is therefore not trustworthy on this host.
-- Not verified: `nativeMemory`, `vmHostText` and `nativeCycle` under the harness, `make bootstrap-native` and `make bootstrap-native-self` (they need macOS `as`/`ld`/`xcrun`), Mach-O linking and execution, and the native compiler fixed point. On qemu, the native compiler built from Mois-executor assembly reported `invalid generated SnBC image` for every input. Whether the ELF harness or the host defect causes this is not established. The aarch64-apple-darwin gates still have to run on the qualified host.
+- Observed result: all listed targets passed. The `vmEnumMatch` differential against `moil run-snbc` passed (exit 147); `vmVariantValue` printed `true false true Red Amber` with exit 3; `vmMatchNoArm` reported `runtime error: bodyless routine trapped` with status 70. SnBC stage images matched (SHA-256 `e9e0b89ec5f2792945eff6a0ee89fe52603df14dc7ef770dbaf1766701bea192`), and the Moi executor reproduced `stage1.mlbc` from the compiler image.
+- Native, not executed on the qualified host: the native assembly for the 15 fixtures below assembled for `arm64-apple-macos13` with clang. It was then rewritten to ELF syntax and linked with a translation layer for `_open`/`_mmap` flags. That harness is a scratch tool outside the repository. Under `qemu-aarch64`, `vmEnumMatch` (147), `vmVariantValue` (3), `vmMatchNoArm` (70), and 12 existing fixtures (`numericVm`, `numericFlow`, `nativeCalls`, `hello`, `vmCalls`, `vmComposite`, `vmEquality`, `vmStackOverflow`, `nativeHostIo`, `staticMethods`, `vmArrayPop`, `vmArrayPopString`) matched the Moi executor's stdout and status, with zero live blocks where the gate requires it. This assembly came from the compiler image running on the Moi executor, not from `build/bootstrap/moi-bootstrap`; the next item explains why.
+- Host defect found: on `linux-x86_64`, `moil v0.3.0`'s C VM (`moil build` bundles and `moil run-snbc`) gives wrong results for some `x == false` comparisons after earlier calls; `moil run` and the Moi executor give the right ones. Reproducer: a method that runs `if flag { ... }` with `true`, then `let local = false` followed by `local == false`, prints `false`. Because of this, the Linux `moi-bootstrap` binary drops ownership instrumentation and depth checks from functions with locals. Native assembly from that binary is therefore not trustworthy on this host.
+- Not verified: `nativeMemory`, `vmHostText` and `nativeCycle` under the harness, `make bootstrap-native` and `make bootstrap-native-self` (they need macOS `as`/`ld`/`xcrun`), Mach-O linking and execution, and the native compiler fixed point. On qemu, the native compiler built from Moi-executor assembly reported `invalid generated SnBC image` for every input. Whether the ELF harness or the host defect causes this is not established. The aarch64-apple-darwin gates still have to run on the qualified host.
 
 ## 2026-11-21 — match exhaustiveness on enums (SNV4004)
 
-- Environment: `moil v0.3.0` official Linux release, `x86_64-unknown-linux-gnu` (shared box); reference source read from the `moisc` tag `v0.3.0` (`semantic/check_match.c`, `src/parse/parse_type.c`).
-- Probe (reference): `moil check` on enum matches. A match with a variant missing and no `_`/binding arm fails with `error[MOISL0205]: non-exhaustive match on 'Color': missing variant ...`, positioned at the `match` keyword, for statement and expression forms and for local, parameter, field and call subjects. `_` and binding arms are accepted; matches on `int` without a catch-all are not checked.
+- Environment: `moil v0.3.0` official Linux release, `x86_64-unknown-linux-gnu` (shared box); reference source read from the `moi-toolchain` tag `v0.3.0` (`semantic/check_match.c`, `src/parse/parse_type.c`).
+- Probe (reference): `moil check` on enum matches. A match with a variant missing and no `_`/binding arm fails with `error[MOIL0205]: non-exhaustive match on 'Color': missing variant ...`, positioned at the `match` keyword, for statement and expression forms and for local, parameter, field and call subjects. `_` and binding arms are accepted; matches on `int` without a catch-all are not checked.
 - Reference defect found: in `v0.3.0` a qualified pattern keeps its full name (`Color.Red`) while the check compares it with the bare member name (`Red`), so every enum match without a catch-all is rejected, even one that covers all variants, always naming the first variant. A bare variant name (`Red ->`) is parsed as a binding, so a match written with bare names is accepted even when a variant is missing. The seed follows the documented rule of `sn_check_match_exhaustiveness` (compare member names, report the first missing variant) and does not copy this defect.
-- Correspondence: `SNV4004` corresponds to `MOISL0205` ([diagnostics.md](diagnostics.md)). Differentials compare the table row and the position, not the literal code.
+- Correspondence: `SNV4004` corresponds to `MOIL0205` ([diagnostics.md](diagnostics.md)). Differentials compare the table row and the position, not the literal code.
 - Implementation: `MatchCheck.moi` runs after the subject is lowered. When the subject's static type is a known enum and no arm is `_` or a binding, each variant must appear as a variant pattern (qualified or bare known member); otherwise `error[SNV4004]: non-exhaustive match on 'E': missing variant 'V' at line L, span a..b` (the real output quotes the names with backticks) with the `match` keyword span. `emitUnit` no longer overwrites the token of typed diagnostics with the function index.
 - Commands: `make bootstrap-diagnostics bootstrap-smoke bootstrap-image-check bootstrap-fixed-point bootstrap-vm` (all pass), `make bootstrap-vm-self` (pass, 2 min 23 s), native emission of `nativeCalls`, `nativeMemory`, `nativeHostIo` plus `clang -c -target arm64-apple-macos13` on the result (pass), `sh scripts/hooks/validate-planning-docs.sh`, `git diff --check`.
-- Differential on fixtures: `invalidMatchExpression` gives `SNV4004 ... missing variant 'Wait' at line 11, span 130..135`; `moil check` rejects it with `MOISL0205` at 11:12 (it names `Stop` because of the defect above). `invalidMatchStatement` (bare names, `Go` missing) gives `SNV4004 ... missing variant 'Go' at line 12, span 136..141`; `moil check` accepts it (bare names are bindings there), a recorded divergence. `matchExhaustive` (all variants, `_`, binding, `int` without catch-all, statement form) compiles and returns 42 under `moil run-snbc`; `moil check` rejects its complete qualified matches because of the defect. A probe corpus of ten cases (local, parameter, field, call, bare names, statement, complete, `_`, binding, `int`) agrees with the documented rule except the call subject, which the seed does not check yet.
-- Not verified: `make bootstrap-native`, `bootstrap-native-self` and `bootstrap-library` need macOS (`xcrun`, Mach-O); the Mois VM on `master` lacks `VARIANT`/`IS_VARIANT` (added in PR #2), so the positive fixture runs on the `moil` C VM.
+- Differential on fixtures: `invalidMatchExpression` gives `SNV4004 ... missing variant 'Wait' at line 11, span 130..135`; `moil check` rejects it with `MOIL0205` at 11:12 (it names `Stop` because of the defect above). `invalidMatchStatement` (bare names, `Go` missing) gives `SNV4004 ... missing variant 'Go' at line 12, span 136..141`; `moil check` accepts it (bare names are bindings there), a recorded divergence. `matchExhaustive` (all variants, `_`, binding, `int` without catch-all, statement form) compiles and returns 42 under `moil run-snbc`; `moil check` rejects its complete qualified matches because of the defect. A probe corpus of ten cases (local, parameter, field, call, bare names, statement, complete, `_`, binding, `int`) agrees with the documented rule except the call subject, which the seed does not check yet.
+- Not verified: `make bootstrap-native`, `bootstrap-native-self` and `bootstrap-library` need macOS (`xcrun`, Mach-O); the Moi VM on `master` lacks `VARIANT`/`IS_VARIANT` (added in PR #2), so the positive fixture runs on the `moil` C VM.
 - Limitations: function return types are not tracked, so `match f()` is not checked; no arm guards exist in the subset; duplicate or unreachable arms are not reported.
 
 ## 2026-11-21 — immutable bindings (SNV4005)
 
 - Environment: `moil v0.3.0` official Linux release, `x86_64-unknown-linux-gnu` (shared box).
-- Probe (reference): `moil check` rejects with `MOISL0047` ("`x` is an immutable `let` binding and cannot be reassigned") an assignment to a `let` local (also when declared without an initializer), to a parameter, to a `for` binding, to a `match` binding and through `+=`. Pushing to a `let` array and assigning a field of a `let` object are accepted.
-- Implementation: the parser produces node 36 for `let` and keeps node 21 for `var`. Locals carry a mutability flag (`loc_mut`): `var` locals and compiler temporaries are mutable; `let`, parameters and `for`/`match` bindings are not. Assigning to an immutable local fails with `error[SNV4005]: cannot assign to immutable binding at line L, span a..b` at the binding name in the assignment. It corresponds to `MOISL0047` ([diagnostics.md](diagnostics.md)).
-- Commands: `make bootstrap-diagnostics bootstrap-smoke bootstrap-image-check bootstrap-fixed-point bootstrap-vm` (pass), `make bootstrap-vm-self` (pass, about 2 min 24 s), the Linux part of `bootstrap-library` (the five joined library fixtures compile, run in the Mois VM and emit native assembly), native emission of `nativeCalls`, `nativeMemory`, `nativeHostIo`, `nativeCycle`, `numericFlow` (pass), `sh scripts/hooks/validate-planning-docs.sh`, `git diff --check`.
-- Differential: `invalidImmutableLet`, `invalidImmutableParam` and `invalidImmutableFor` are rejected by both compilers on the same line (seed lines 5, 4, 6; spans 68..69, 60..61, 97..98; reference `MOISL0047` at 5:11, 4:11, 6:14). `immutableBindings` (a `var` reassigned, a field of a `let` object assigned, a push on a `let` array) returns 42 in the Mois VM and in `moil run`.
+- Probe (reference): `moil check` rejects with `MOIL0047` ("`x` is an immutable `let` binding and cannot be reassigned") an assignment to a `let` local (also when declared without an initializer), to a parameter, to a `for` binding, to a `match` binding and through `+=`. Pushing to a `let` array and assigning a field of a `let` object are accepted.
+- Implementation: the parser produces node 36 for `let` and keeps node 21 for `var`. Locals carry a mutability flag (`loc_mut`): `var` locals and compiler temporaries are mutable; `let`, parameters and `for`/`match` bindings are not. Assigning to an immutable local fails with `error[SNV4005]: cannot assign to immutable binding at line L, span a..b` at the binding name in the assignment. It corresponds to `MOIL0047` ([diagnostics.md](diagnostics.md)).
+- Commands: `make bootstrap-diagnostics bootstrap-smoke bootstrap-image-check bootstrap-fixed-point bootstrap-vm` (pass), `make bootstrap-vm-self` (pass, about 2 min 24 s), the Linux part of `bootstrap-library` (the five joined library fixtures compile, run in the Moi VM and emit native assembly), native emission of `nativeCalls`, `nativeMemory`, `nativeHostIo`, `nativeCycle`, `numericFlow` (pass), `sh scripts/hooks/validate-planning-docs.sh`, `git diff --check`.
+- Differential: `invalidImmutableLet`, `invalidImmutableParam` and `invalidImmutableFor` are rejected by both compilers on the same line (seed lines 5, 4, 6; spans 68..69, 60..61, 97..98; reference `MOIL0047` at 5:11, 4:11, 6:14). `immutableBindings` (a `var` reassigned, a field of a `let` object assigned, a push on a `let` array) returns 42 in the Moi VM and in `moil run`.
 - Not verified: `bootstrap-native`, `bootstrap-native-self` and the Mach-O half of `bootstrap-library` need macOS.
 - Limitations: compound assignment (`+=`) and block arm bodies are outside the seed subset, so those reference cases are not covered.
 
 ## 2026-11-21 — semantic diagnostic gap inventory and statement lines for SNV3001
 
-- Environment: `moil v0.3.0` official Linux release, `x86_64-unknown-linux-gnu` (shared box); `moisc` source at tag `v0.3.0` for code meanings.
-- Probe: 41 negative programs (one error each) inside the seed subset, run through `moil check`, `moil build` when check passes, and the seed. The result table is the gap inventory in [diagnostics.md](diagnostics.md). Two cases came from the team: a move out of an array element (`MOISL0251` in check and build) and a method call through a local alias of a field (accepted by check, `MOISL0400` in build). The seed accepts the alias case and lowers it. On the move case it fails one statement later, with `SNV3001`, because the moved local has an unknown type.
+- Environment: `moil v0.3.0` official Linux release, `x86_64-unknown-linux-gnu` (shared box); `moi-toolchain` source at tag `v0.3.0` for code meanings.
+- Probe: 41 negative programs (one error each) inside the seed subset, run through `moil check`, `moil build` when check passes, and the seed. The result table is the gap inventory in [diagnostics.md](diagnostics.md). Two cases came from the team: a move out of an array element (`MOIL0251` in check and build) and a method call through a local alias of a field (accepted by check, `MOIL0400` in build). The seed accepts the alias case and lowers it. On the move case it fails one statement later, with `SNV3001`, because the moved local has an unknown type.
 - Finding: before this change `SNV3001` always reported the last line of the input, because `cx.line` held the lexer's final line during lowering. For example, `let cell = cells[0]` followed by a field use reported the closing line of `main`.
 - Implementation: every node records the first line of the statement that created it (`nline`, set while parsing the statement). `emitStmt` makes that line current while it lowers the statement, so `SNV3001` names the failing statement. `invalidRuntimeArity` now reports line 6 (was 8) and `invalidStaticCall` line 14 (was 15), which are the failing statements. The undefined name, undefined function, unknown field, unknown method, non-callable and `break`/`continue` cases report the reference's line.
 - Commands: `make bootstrap-diagnostics bootstrap-smoke bootstrap-image-check bootstrap-fixed-point bootstrap-vm` (pass), `make bootstrap-vm-self` (pass, about 2 min 28 s), `sh scripts/hooks/validate-planning-docs.sh`, `git diff --check`.
@@ -1281,8 +1281,8 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 ## 2026-11-21 — call argument counts (SNV4006)
 
 - Environment: `moil v0.3.0` official Linux release, `x86_64-unknown-linux-gnu` (shared box).
-- Probe (reference): `moil check` reports `MOISL0131` ("expected N argument(s), found M") for function calls, instance method calls and constructor calls with extra arguments. Before this change the seed emitted a function call with too few arguments, and the validator then rejected the image (`invalid generated SnBC image`). A constructor with an extra argument was accepted.
-- Implementation: every user call site (function, static method, instance method through a local or an implicit receiver, async call, `defer`, `pulsar`) compares the argument count with the callee's parameter count before lowering (`fn_ar` includes the receiver; messages show source counts). A positional constructor fails when it has more arguments than the class has fields; fewer arguments still take the field initializers or defaults. The diagnostic is `error[SNV4006]: expected N argument(s), found M at line L, span a..b` at the called name. It corresponds to `MOISL0131` ([diagnostics.md](diagnostics.md)).
+- Probe (reference): `moil check` reports `MOIL0131` ("expected N argument(s), found M") for function calls, instance method calls and constructor calls with extra arguments. Before this change the seed emitted a function call with too few arguments, and the validator then rejected the image (`invalid generated SnBC image`). A constructor with an extra argument was accepted.
+- Implementation: every user call site (function, static method, instance method through a local or an implicit receiver, async call, `defer`, `pulsar`) compares the argument count with the callee's parameter count before lowering (`fn_ar` includes the receiver; messages show source counts). A positional constructor fails when it has more arguments than the class has fields; fewer arguments still take the field initializers or defaults. The diagnostic is `error[SNV4006]: expected N argument(s), found M at line L, span a..b` at the called name. It corresponds to `MOIL0131` ([diagnostics.md](diagnostics.md)).
 - Differential: `invalidCallArity`, `invalidMethodArity` and `invalidConstructorArity` are rejected by both compilers with the same counts on the same line (seed lines 8, 13, 9; reference 8:15, 13:23, 9:22).
 - Commands: `make bootstrap-diagnostics bootstrap-smoke bootstrap-image-check bootstrap-fixed-point bootstrap-vm` (pass), `make bootstrap-vm-self` (pass), the Linux part of `bootstrap-library` and native emission of six native fixtures (pass), `sh scripts/hooks/validate-planning-docs.sh`, `git diff --check`.
 - Not verified: macOS native gates.
@@ -1293,8 +1293,8 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 - Repository revision: branch `inhegas/seed-refresh` on top of `600ed17` (`master` after snl#4, #7, #8 and #9); only `bootstrap/seed/` and this log change.
 - Host and OS: Linux, `x86_64-unknown-linux-gnu` (shared box); `moil v0.3.0` from the official Linux release.
 - Reason: from snl#4 on, `make bootstrap-seed-fixed-point` failed. The seed `8cb80e985dbf2f5d087098fa02960e184d38ac540ffc39d936201404c5f730ad` stopped with `error[SNV3001]: unsupported construct or invalid lowering` while compiling the current sources, because its own source list (`ownSource()` in `SourceJoin.moi`) predates `MatchCheck.moi`. This is the refresh case of step 2 in `bootstrap/seed/README.md`.
-- Commands: `make bootstrap-seed-refresh` from an empty `build/`; `make bootstrap-seed-fixed-point`; `SNL_OUTPUT=build/bootstrap/vm-seed.mlbc build/bootstrap/mois-bootstrap bootstrap/seed/compiler.mlbc run`; `python3 scripts/validate-planning-docs.py`; `git diff --check`.
-- Observed result: the new seed (148729 bytes, SHA-256 `cf64d0d31cb50b124af68b7f2dc78b9788f011a149528d36bef7ee4430397706`) passed its hash check; `seed-stage1.mlbc` equalled `seed-stage2.mlbc` and `stage1.mlbc` from the `moil build` path. The seed run by the Mois executor exited with 0 and produced `vm-seed.mlbc` with the same SHA-256, as ADR-0009 requires on this host because of the `moil` C VM boolean comparison defect.
+- Commands: `make bootstrap-seed-refresh` from an empty `build/`; `make bootstrap-seed-fixed-point`; `SNL_OUTPUT=build/bootstrap/vm-seed.mlbc build/bootstrap/moi-bootstrap bootstrap/seed/compiler.mlbc run`; `python3 scripts/validate-planning-docs.py`; `git diff --check`.
+- Observed result: the new seed (148729 bytes, SHA-256 `cf64d0d31cb50b124af68b7f2dc78b9788f011a149528d36bef7ee4430397706`) passed its hash check; `seed-stage1.mlbc` equalled `seed-stage2.mlbc` and `stage1.mlbc` from the `moil build` path. The seed run by the Moi executor exited with 0 and produced `vm-seed.mlbc` with the same SHA-256, as ADR-0009 requires on this host because of the `moil` C VM boolean comparison defect.
 - Not verified: equality with an image produced on `aarch64-apple-darwin`; native and library gates (they need macOS).
 - Limitations: same as the first seed entry: the seed chain runs on the `moil` C VM, so this is not an own root and not DDC.
 
@@ -1302,11 +1302,11 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 
 - Repository revision: branch `mike/library-instance-api` on top of `2fba2df`.
 - Host and OS: Linux 6.12, `x86_64-unknown-linux-gnu`; `moil v0.3.0` from the official Linux release (archive SHA-256 `f7d39f967407cdedc522b6bb1d21c199b188789dc27b00ba9e7100bc419ed8f8`).
-- Probes (scratch files outside the repository): a fieldless class created with `Finder()`, with instance methods, an unqualified sibling call and the object passed as a typed parameter, passed `moil check` and `moil build`; the executable, `moil run-snbc` on the Mois compiler's image and the Mois executor all printed `2 false 1` and exited with 17. The current `librarySearch` fixture joined with the static `BinarySearch`/`LinearSearch` passed `moil check` but `moil build` rejected it with `invalid SnBC unit for native compilation`.
-- Probes for later slices (scratch files outside the repository, same host and `moil`): a method of class `Holder` that runs `let alias = counter` (a field) and then `alias.bump(5)` passed `moil check`, but `moil build` failed with `error[MOISL0400]: cannot lower call to SnBC` at `return alias.bump(5)`, then `error: failed to emit bytecode for 'aliasCall.moi'`; the seed compiled it and the Mois executor printed `6`. A method of class `Pool` that runs `let cell = cells[0]` on a `Cell[]` field failed `moil check` and `moil build` with ``error[MOISL0251]: cannot move a value out of an array element or field; borrow it with `&` or build a copy`` at that line; the seed rejected the program with `error[SNV3001]: unsupported construct or invalid lowering at line 23, function #0` (line 23 is the end of `main`, so the seed's location is not exact). SPEC-0001 slices 3–5 depend on both restrictions.
-- Change: `BinarySearch` and `LinearSearch` use instance methods; `librarySearch` creates them with `BinarySearch()` and `LinearSearch()`. New gate `make bootstrap-library-root` joins each fixture with the instance-API modules only. It also compares stdout and exit status with `bootstrap/fixtures/expected/librarySearch.stdout` and `.status`, captured from the fixture and library of `2fba2df` (before the migration) compiled by the Mois compiler, where `moil run-snbc` and the Mois executor agreed (exit 53).
-- Commands: `make bootstrap-library-root`; the SnBC half of `bootstrap-library` (check, Mois compiler, `moil run-snbc` against the Mois executor) for all five library fixtures, run by hand; `make bootstrap-fixed-point bootstrap-vm`; native emission (`<joined.moi> <out.s> native`) for `librarySearch`; `sh scripts/hooks/validate-planning-docs.sh`; `git diff --check`.
-- Observed result: in `bootstrap-library-root`, the `moil build` executable, `moil run-snbc` and the Mois executor agreed on stdout and exit status 53 for `librarySearch`, and matched the committed expected files (`4 -1 1 3 7 true -1 1 3 2 4 -1`, one value per line). With one line of the expected stdout altered, and separately with the expected status set to 54, the gate failed. SHA-256 of `librarySearch.root.mlbc`: `7f90b57a8be915849b7f258bde8483fb787a699c8005b0cd9a88fba8c33830e9`. The SnBC half of `bootstrap-library` passed for all five fixtures (exits 53, 204, 73, 12, 104). The fixed point and the executor differential still pass. The native backend emitted assembly for `librarySearch` without errors.
+- Probes (scratch files outside the repository): a fieldless class created with `Finder()`, with instance methods, an unqualified sibling call and the object passed as a typed parameter, passed `moil check` and `moil build`; the executable, `moil run-snbc` on the Moi compiler's image and the Moi executor all printed `2 false 1` and exited with 17. The current `librarySearch` fixture joined with the static `BinarySearch`/`LinearSearch` passed `moil check` but `moil build` rejected it with `invalid SnBC unit for native compilation`.
+- Probes for later slices (scratch files outside the repository, same host and `moil`): a method of class `Holder` that runs `let alias = counter` (a field) and then `alias.bump(5)` passed `moil check`, but `moil build` failed with `error[MOIL0400]: cannot lower call to SnBC` at `return alias.bump(5)`, then `error: failed to emit bytecode for 'aliasCall.moi'`; the seed compiled it and the Moi executor printed `6`. A method of class `Pool` that runs `let cell = cells[0]` on a `Cell[]` field failed `moil check` and `moil build` with ``error[MOIL0251]: cannot move a value out of an array element or field; borrow it with `&` or build a copy`` at that line; the seed rejected the program with `error[SNV3001]: unsupported construct or invalid lowering at line 23, function #0` (line 23 is the end of `main`, so the seed's location is not exact). SPEC-0001 slices 3–5 depend on both restrictions.
+- Change: `BinarySearch` and `LinearSearch` use instance methods; `librarySearch` creates them with `BinarySearch()` and `LinearSearch()`. New gate `make bootstrap-library-root` joins each fixture with the instance-API modules only. It also compares stdout and exit status with `bootstrap/fixtures/expected/librarySearch.stdout` and `.status`, captured from the fixture and library of `2fba2df` (before the migration) compiled by the Moi compiler, where `moil run-snbc` and the Moi executor agreed (exit 53).
+- Commands: `make bootstrap-library-root`; the SnBC half of `bootstrap-library` (check, Moi compiler, `moil run-snbc` against the Moi executor) for all five library fixtures, run by hand; `make bootstrap-fixed-point bootstrap-vm`; native emission (`<joined.moi> <out.s> native`) for `librarySearch`; `sh scripts/hooks/validate-planning-docs.sh`; `git diff --check`.
+- Observed result: in `bootstrap-library-root`, the `moil build` executable, `moil run-snbc` and the Moi executor agreed on stdout and exit status 53 for `librarySearch`, and matched the committed expected files (`4 -1 1 3 7 true -1 1 3 2 4 -1`, one value per line). With one line of the expected stdout altered, and separately with the expected status set to 54, the gate failed. SHA-256 of `librarySearch.root.mlbc`: `7f90b57a8be915849b7f258bde8483fb787a699c8005b0cd9a88fba8c33830e9`. The SnBC half of `bootstrap-library` passed for all five fixtures (exits 53, 204, 73, 12, 104). The fixed point and the executor differential still pass. The native backend emitted assembly for `librarySearch` without errors.
 - Not verified: the native half of `bootstrap-library` (assembly, link, run, zero live blocks) for the changed fixture, which needs the aarch64-apple-darwin host. The compiler does not use the library yet.
 - Limitations: only stateless types are migrated. `Sorting`, `IntCell`/`IntArray`, `BinaryHeap`, `BinaryTree` and `IntMap` still use static methods and are not built by `moil build`; stateful types also have to respect the other root rules (no method calls on fields, no shared arrays between fields).
 
@@ -1314,28 +1314,28 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 
 - Repository revision: `2fba2df` (master).
 - Host and OS: Linux 6.12, `x86_64-unknown-linux-gnu`; `moil v0.3.0` Linux binary (SHA-256 `47bc06a3106fecf7b94d740e6b53144361153b9c7b6dfd368460396ecb8b68c5`); seed compiler built from `2fba2df` with `moil build --project bootstrap/src`.
-- Commands (scratch files outside the repository): `moil check`, `moil build`, the seed (`<input.moi> <output.mlbc>`), `moil run-snbc` and the Mois executor (`<image.mlbc> run`) on small programs; each library fixture joined as in `bootstrap-library` and built with `moil build`.
-- Observed result (library, SPEC-0001): every library fixture fails `moil build`. Joined only with its own modules, `librarySearch`, `librarySorting`, `libraryBinaryTree` and `libraryIntMap` fail with `invalid SnBC unit for native compilation`; `libraryBinaryHeap` fails with 19 × `MOISL0400 cannot lower call to SnBC`, all on calls through `let store = storage`. Inside a method, `let cell = cells[index]` is rejected by `moil check` with `MOISL0251`; the seed rejected that program with `SNV3001`. Passing the element to a private method with a typed parameter (`readCell(cells[index])`) instead passed `moil build`; the executable, `moil run-snbc` on the seed's image and the Mois executor all printed `11 20 2` and exited with 0. Methods named `append`, `at`, `put` and `count` were not intercepted.
-- Observed result (ownership, SPEC-0002): `moil check` rejects with `MOISL0240` a use after `var b = a` for an array and for an object, a use after a move inside an `if`, and an assignment followed by a use of a moved local; it rejects `var taken = holder.items` with `MOISL0251`. It accepts a use after passing an array as a call argument, and uses after copying a string or an int. The seed accepts all of these; for the array use after move, both executors printed `3` and exited with 3. The seed rejects `total(&a)` with `SNV2001` at the `&`, which `moil check` accepts.
-- Limitations: point probes on Linux; the `moil v0.3.0` Linux C VM miscompares some `x == false` expressions, so only the Mois executor is independent of that VM. Not repeated on `aarch64-apple-darwin`. The native backend was not run.
+- Commands (scratch files outside the repository): `moil check`, `moil build`, the seed (`<input.moi> <output.mlbc>`), `moil run-snbc` and the Moi executor (`<image.mlbc> run`) on small programs; each library fixture joined as in `bootstrap-library` and built with `moil build`.
+- Observed result (library, SPEC-0001): every library fixture fails `moil build`. Joined only with its own modules, `librarySearch`, `librarySorting`, `libraryBinaryTree` and `libraryIntMap` fail with `invalid SnBC unit for native compilation`; `libraryBinaryHeap` fails with 19 × `MOIL0400 cannot lower call to SnBC`, all on calls through `let store = storage`. Inside a method, `let cell = cells[index]` is rejected by `moil check` with `MOIL0251`; the seed rejected that program with `SNV3001`. Passing the element to a private method with a typed parameter (`readCell(cells[index])`) instead passed `moil build`; the executable, `moil run-snbc` on the seed's image and the Moi executor all printed `11 20 2` and exited with 0. Methods named `append`, `at`, `put` and `count` were not intercepted.
+- Observed result (ownership, SPEC-0002): `moil check` rejects with `MOIL0240` a use after `var b = a` for an array and for an object, a use after a move inside an `if`, and an assignment followed by a use of a moved local; it rejects `var taken = holder.items` with `MOIL0251`. It accepts a use after passing an array as a call argument, and uses after copying a string or an int. The seed accepts all of these; for the array use after move, both executors printed `3` and exited with 3. The seed rejects `total(&a)` with `SNV2001` at the `&`, which `moil check` accepts.
+- Limitations: point probes on Linux; the `moil v0.3.0` Linux C VM miscompares some `x == false` expressions, so only the Moi executor is independent of that VM. Not repeated on `aarch64-apple-darwin`. The native backend was not run.
 
 ## 2026-11-21 — instance API for `Sorting` and staged first-stage project (SPEC-0001 slice 2)
 
 - Repository revision: branch `mike/library-sorting-instance` (snl#10), first written on top of `b7d763e` (snl#3) and then merged with `master` at `a866277`, which contains snl#3 squash-merged and the seed refresh of snl#11.
 - Host and OS: Linux 6.12, `x86_64-unknown-linux-gnu`; `moil v0.3.0` from the official Linux release (archive SHA-256 `f7d39f967407cdedc522b6bb1d21c199b188789dc27b00ba9e7100bc419ed8f8`).
 - Probe: `librarySorting` joined with the static `Sorting.moi` failed `moil build` with `error: invalid SnBC unit for native compilation`, then `error: native build failed for '...'`.
-- Expected output: `bootstrap/fixtures/expected/librarySorting.stdout` and `.status` were captured from the pre-migration fixture and library (`b7d763e`) compiled by the Mois compiler, where `moil run-snbc` and the Mois executor agreed: `-8 -3 0 1 5 5 9 12 `, `true`, `false`, `5`, `0`, `7`, exit 12.
+- Expected output: `bootstrap/fixtures/expected/librarySorting.stdout` and `.status` were captured from the pre-migration fixture and library (`b7d763e`) compiled by the Moi compiler, where `moil run-snbc` and the Moi executor agreed: `-8 -3 0 1 5 5 9 12 `, `true`, `false`, `5`, `0`, `7`, exit 12.
 - Change: `sorted`, `isSorted` and the private `sortRange` are instance methods; `librarySorting` creates `Sorting()`. `LIBRARY_ROOT_SOURCES` is `binarySearch linearSearch sorting` and `LIBRARY_ROOT_FIXTURES` is `librarySearch librarySorting`. `bootstrap-check` and `bootstrap-build` now run on `build/bootstrap/root-project/`, staged by the new `bootstrap-root-project` target from `bootstrap/src/*.moi` and `library/` with the modules in `LIBRARY_ROOT_SOURCES` (SPEC-0001, decision 2). `SourceJoin.moi` is unchanged because the compiler does not call the library yet. A new `.gitattributes` exempts `bootstrap/fixtures/expected/*` from whitespace checks, because the expected stdout keeps the fixture's trailing space byte for byte.
 - Commands, one at a time from an empty `build/` (repeated after the merge): `make bootstrap-fixed-point`, `make bootstrap-seed-fixed-point`, `make bootstrap-library-root`, `make bootstrap-vm`, `make bootstrap-smoke`, `make bootstrap-diagnostics`; the SnBC half of `bootstrap-library` for all five fixtures by hand, with native assembly emission for each; `sh scripts/hooks/validate-planning-docs.sh`; `git diff --check`.
-- Observed result: in `bootstrap-library-root`, the `moil build` executable, `moil run-snbc` and the Mois executor agreed and matched the expected files for `librarySearch` (exit 53) and `librarySorting` (exit 12). SHA-256 of the SnBC images: `librarySearch.root.mlbc` `f0996877c37677be1cfeb8a83e80ff3308b1c7b8c74d53e28e0996bae1a63749` (it differs from slice 1 because the fixture is now joined with `Sorting.moi` too), `librarySorting.root.mlbc` `2260d20a27d5d7897aae6e1c7a2c58322e0e1d47cff70f031e19a051b6c4eb87`. Before the merge with `a866277`, the staged project gave `stage1.mlbc` = `stage2.mlbc` SHA-256 `8cb80e985dbf2f5d087098fa02960e184d38ac540ffc39d936201404c5f730ad`, the value of the unstaged build at that revision. After the merge, `make bootstrap-fixed-point bootstrap-seed-fixed-point` with the staged project gave `stage1.mlbc`, `stage2.mlbc` and `seed-stage1.mlbc` SHA-256 `cf64d0d31cb50b124af68b7f2dc78b9788f011a149528d36bef7ee4430397706` (148729 bytes), equal to the committed seed of `a866277`; the staged first stage does not change the self-compilation image. The executor differential, smoke and diagnostics passed. The SnBC half of `bootstrap-library` passed for all five fixtures (exits 53, 204, 73, 12, 104), and native assembly was emitted for each.
+- Observed result: in `bootstrap-library-root`, the `moil build` executable, `moil run-snbc` and the Moi executor agreed and matched the expected files for `librarySearch` (exit 53) and `librarySorting` (exit 12). SHA-256 of the SnBC images: `librarySearch.root.mlbc` `f0996877c37677be1cfeb8a83e80ff3308b1c7b8c74d53e28e0996bae1a63749` (it differs from slice 1 because the fixture is now joined with `Sorting.moi` too), `librarySorting.root.mlbc` `2260d20a27d5d7897aae6e1c7a2c58322e0e1d47cff70f031e19a051b6c4eb87`. Before the merge with `a866277`, the staged project gave `stage1.mlbc` = `stage2.mlbc` SHA-256 `8cb80e985dbf2f5d087098fa02960e184d38ac540ffc39d936201404c5f730ad`, the value of the unstaged build at that revision. After the merge, `make bootstrap-fixed-point bootstrap-seed-fixed-point` with the staged project gave `stage1.mlbc`, `stage2.mlbc` and `seed-stage1.mlbc` SHA-256 `cf64d0d31cb50b124af68b7f2dc78b9788f011a149528d36bef7ee4430397706` (148729 bytes), equal to the committed seed of `a866277`; the staged first stage does not change the self-compilation image. The executor differential, smoke and diagnostics passed. The SnBC half of `bootstrap-library` passed for all five fixtures (exits 53, 204, 73, 12, 104), and native assembly was emitted for each.
 - Not verified: the native half of `bootstrap-library` and `make bootstrap-native` (they need aarch64-apple-darwin). Only SnBC hashes are compared; `moil build` executables are not reproducible byte for byte (snl#6).
 
 ## 2026-11-21 — call argument types (SNV4007)
 
 - Environment: `moil v0.3.0` official Linux release, `x86_64-unknown-linux-gnu` (shared box). Branch `feature/arg-types` on `dba36d4` (`master` after snl#10).
-- Probe (reference): `moil check` reports `MOISL0132` ("argument 1 has the wrong type") at the opening `(` of a function call, a positional constructor, an instance method call and `xs.push` when the argument's known type does not match the parameter or element type. Before this change the seed accepted those programs.
-- Implementation: when both types are known, every user call site compares each argument with the corresponding parameter (`par_ty`): functions, static methods, instance methods (through a local or the implicit receiver) and async calls. A positional constructor compares each provided argument with the field type, in field order. `push` compares the element with the receiver's element type when the receiver has a known array type. `T[]` annotations now keep that element type (a known primitive `T` becomes `T-20`; a known struct `T` becomes `T+10000`). The diagnostic is `error[SNV4007]: argument type does not match parameter at line L, span a..b` at the opening `(`. It corresponds to `MOISL0132` ([diagnostics.md](diagnostics.md)).
-- Differential: `invalidArgType`, `invalidConstructorType`, `invalidMethodArgType` and `invalidPushType` are rejected by both compilers on the same line, and the seed span starts at the reference column's byte (seed spans 118..119, 97..98, 235..236 and 80..81; reference 8:17, 8:18, 13:23 and 5:12). The positive `argTypes` fixture (typed function, constructor, method and `push`) compiles and returns 42 under `moil run-snbc` and the Mois executor.
+- Probe (reference): `moil check` reports `MOIL0132` ("argument 1 has the wrong type") at the opening `(` of a function call, a positional constructor, an instance method call and `xs.push` when the argument's known type does not match the parameter or element type. Before this change the seed accepted those programs.
+- Implementation: when both types are known, every user call site compares each argument with the corresponding parameter (`par_ty`): functions, static methods, instance methods (through a local or the implicit receiver) and async calls. A positional constructor compares each provided argument with the field type, in field order. `push` compares the element with the receiver's element type when the receiver has a known array type. `T[]` annotations now keep that element type (a known primitive `T` becomes `T-20`; a known struct `T` becomes `T+10000`). The diagnostic is `error[SNV4007]: argument type does not match parameter at line L, span a..b` at the opening `(`. It corresponds to `MOIL0132` ([diagnostics.md](diagnostics.md)).
+- Differential: `invalidArgType`, `invalidConstructorType`, `invalidMethodArgType` and `invalidPushType` are rejected by both compilers on the same line, and the seed span starts at the reference column's byte (seed spans 118..119, 97..98, 235..236 and 80..81; reference 8:17, 8:18, 13:23 and 5:12). The positive `argTypes` fixture (typed function, constructor, method and `push`) compiles and returns 42 under `moil run-snbc` and the Moi executor.
 - Commands: `make bootstrap-diagnostics bootstrap-smoke bootstrap-image-check bootstrap-fixed-point bootstrap-vm` (pass), `make bootstrap-seed-fixed-point` (pass; the committed seed still compiles these sources), `make bootstrap-vm-self` (pass), the Linux half of `bootstrap-library` and `make bootstrap-library-root` (pass), `sh scripts/hooks/validate-planning-docs.sh`, `git diff --check`.
 - Observed result: `stage1.mlbc` = `stage2.mlbc` = `seed-stage1.mlbc` = `seed-stage2.mlbc`, SHA-256 `cc5a81fb75e4c0d2798921870e9fb1329f9c1c628b90354181c3ecafb6b18d58`. The committed seed remains `cf64d0d31cb50b124af68b7f2dc78b9788f011a149528d36bef7ee4430397706`.
 - Not verified in hosted CI: macOS, Windows and Linux runner results.
@@ -1344,7 +1344,7 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 ## 2026-11-21 — native mode after SNV4007 (runtime string types)
 
 - Environment: `moil v0.3.0` official Linux release, `x86_64-unknown-linux-gnu` (shared box). Branch `hotfix/native-arg-type` on `34dceb7` (`master` after snl#12).
-- Probe: after snl#12, `mois-bootstrap <file> <out.s> native` failed for every program, including `return 3` and `Hello.moi`, with `error[SNV4007]: argument type does not match parameter at line 281, span 10095..10096` (hello: line 284, span 10166..10167). The SnBC path was unaffected. The first site was `Runtime.outputString("runtime error: ")` in the appended `bootstrap/runtime/Runtime.moi`: `appendNativeRuntime` joins the runtime after the user source, and the runtime declared `outputString(text: int)` / `outputStringTo(..., text: int)` while passing string literals (13 calls in `Runtime.moi`, plus two literals in `Value.moi`). `emitArgsChecked` → `typesClash` rejected those calls. `typeFail` counted newlines over the joined buffer, so the line number was past the end of the user file.
+- Probe: after snl#12, `moi-bootstrap <file> <out.s> native` failed for every program, including `return 3` and `Hello.moi`, with `error[SNV4007]: argument type does not match parameter at line 281, span 10095..10096` (hello: line 284, span 10166..10167). The SnBC path was unaffected. The first site was `Runtime.outputString("runtime error: ")` in the appended `bootstrap/runtime/Runtime.moi`: `appendNativeRuntime` joins the runtime after the user source, and the runtime declared `outputString(text: int)` / `outputStringTo(..., text: int)` while passing string literals (13 calls in `Runtime.moi`, plus two literals in `Value.moi`). `emitArgsChecked` → `typesClash` rejected those calls. `typeFail` counted newlines over the joined buffer, so the line number was past the end of the user file.
 - Implementation: `Runtime.outputString` and `outputStringTo` now take `string`. `Runtime.address` takes `string` and still retags the payload as int for address arithmetic. `value.display` prints an already-int string handle with the new `Runtime.outputHandle(text: int)`. The language requires a type on every parameter and has no untyped or union payload, so `Primitive.tagged` keeps `payload: int` even when `address` passes a string; `checkArgType` therefore exempts calls in the appended runtime (`start >= user_end`). `sourceLine` / `user_end` count diagnostic lines in the user prefix, so a residual appendix error is not reported as a line past EOF. `bootstrap-diagnostics` now compiles `Hello.moi` to `.s` with `native` (no assemble/link) and rechecks that `invalidArgType` in native mode still reports `line 8, span 118..119`.
 - Commands: `make bootstrap-diagnostics bootstrap-smoke bootstrap-image-check bootstrap-fixed-point bootstrap-vm` (pass), `make bootstrap-seed-fixed-point` (pass; the committed seed still compiles these sources), `make bootstrap-vm-self` (pass), the Linux half of `bootstrap-library` (SnBC differential plus native `.s` emission, no macOS link) and `make bootstrap-library-root` (pass), `sh scripts/hooks/validate-planning-docs.sh`, `git diff --check`.
 - Observed result: `stage1.mlbc` = `stage2.mlbc` = `seed-stage1.mlbc` = `seed-stage2.mlbc`, SHA-256 `dd8b0a74dc3974dfe27d2332365fdf19746bfb7aea3a3694e605f9f39762b211`. The committed seed remains `cf64d0d31cb50b124af68b7f2dc78b9788f011a149528d36bef7ee4430397706`.
@@ -1353,9 +1353,9 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 ## 2026-11-21 — operator and index types (SNV4008, SNV4009)
 
 - Environment: `moil v0.3.0` official Linux release, `x86_64-unknown-linux-gnu` (shared box). Branch `feature/operator-types`, rebased onto `hotfix/native-arg-type` (snl#17).
-- Probe (reference): `moil check` reports `MOISL0133` at the operator for `1 + "x"`, `1 < "x"` and `"seven" == 7`, and `MOISL0134` at unary `-`/`!` and at the opening `[` of a non-`int` index. Before this change the seed accepted those programs; `==`/`!=` between known, different types only produced warning `SNW0001`.
-- Implementation: when operand types are known, `+` accepts a pair of `int` or a pair of `string`; other arithmetic and bitwise operators require `int`; `&&`/`||` require `bool`; `==`/`!=` require equal types; `<`/`>`/`<=`/`>=` require `int` (not strings or bools). Unary `-` requires `int`, unary `!` requires `bool`, and an index expression requires `int`. The diagnostics are `error[SNV4008]: operator cannot be applied to these operand types at line L, span a..b` at the operator, and `error[SNV4009]: ...` at the unary operator or the opening `[`. They correspond to `MOISL0133` and `MOISL0134` ([diagnostics.md](diagnostics.md)). Successful operators now also set a result type (`int`, `string` or `bool`). `SNW0001` is no longer emitted; `warnMismatch` is rejected with `SNV4008`.
-- Differential: `invalidBinaryType`, `invalidCompareType`, `invalidStringOrder`, `invalidBoolOrder`, `warnMismatch`, `invalidUnaryNeg`, `invalidUnaryNot` and `invalidIndexType` are rejected by both compilers on the same line, and the seed span starts at the reference column's byte (`invalidStringOrder` 57..58, `invalidBoolOrder` 58..59). The positive `operatorTypes` fixture compiles and returns 42 under `moil run-snbc` and the Mois executor.
+- Probe (reference): `moil check` reports `MOIL0133` at the operator for `1 + "x"`, `1 < "x"` and `"seven" == 7`, and `MOIL0134` at unary `-`/`!` and at the opening `[` of a non-`int` index. Before this change the seed accepted those programs; `==`/`!=` between known, different types only produced warning `SNW0001`.
+- Implementation: when operand types are known, `+` accepts a pair of `int` or a pair of `string`; other arithmetic and bitwise operators require `int`; `&&`/`||` require `bool`; `==`/`!=` require equal types; `<`/`>`/`<=`/`>=` require `int` (not strings or bools). Unary `-` requires `int`, unary `!` requires `bool`, and an index expression requires `int`. The diagnostics are `error[SNV4008]: operator cannot be applied to these operand types at line L, span a..b` at the operator, and `error[SNV4009]: ...` at the unary operator or the opening `[`. They correspond to `MOIL0133` and `MOIL0134` ([diagnostics.md](diagnostics.md)). Successful operators now also set a result type (`int`, `string` or `bool`). `SNW0001` is no longer emitted; `warnMismatch` is rejected with `SNV4008`.
+- Differential: `invalidBinaryType`, `invalidCompareType`, `invalidStringOrder`, `invalidBoolOrder`, `warnMismatch`, `invalidUnaryNeg`, `invalidUnaryNot` and `invalidIndexType` are rejected by both compilers on the same line, and the seed span starts at the reference column's byte (`invalidStringOrder` 57..58, `invalidBoolOrder` 58..59). The positive `operatorTypes` fixture compiles and returns 42 under `moil run-snbc` and the Moi executor.
 - Commands: `make bootstrap-diagnostics bootstrap-smoke bootstrap-image-check bootstrap-fixed-point bootstrap-vm` (pass), `make bootstrap-seed-fixed-point` (pass; the committed seed still compiles these sources), `make bootstrap-vm-self` (pass), the Linux half of `bootstrap-library` and `make bootstrap-library-root` (pass), `sh scripts/hooks/validate-planning-docs.sh`, `git diff --check`.
 - Observed result: `stage1.mlbc` = `stage2.mlbc` = `seed-stage1.mlbc` = `seed-stage2.mlbc`, SHA-256 `4a5e605eb7bece2828702530e4861cf48ef09f44a9d6710667dd630683ebf9dd`. The committed seed remains `cf64d0d31cb50b124af68b7f2dc78b9788f011a149528d36bef7ee4430397706`.
 - Not verified: macOS native gates.
@@ -1364,9 +1364,9 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 ## 2026-11-21 — non-bool if/while conditions (SNV4010)
 
 - Environment: `moil v0.3.0` official Linux release, `x86_64-unknown-linux-gnu` (shared box). Branch `feature/nonbool-condition`, rebased onto `feature/operator-types` (snl#13) after the native hotfix (snl#17).
-- Probe (reference): `moil check` reports `MOISL0135` ("condition must be `bool`") at the start of a known non-`bool` `if` or `while` condition. Before this change the seed accepted those programs.
-- Implementation: after the condition is typed, a known non-`bool` type fails with `error[SNV4010]: condition must be bool at line L, span a..b` at the start of the condition expression. It corresponds to `MOISL0135` ([diagnostics.md](diagnostics.md)). A condition of unknown type is still accepted.
-- Differential: `invalidIfCondition` and `invalidWhileCondition` are rejected by both compilers on the same line, and the seed span starts at the reference column's byte (seed spans 72..73 and 75..76; reference 5:8 and 5:11). The positive `boolConditions` fixture compiles and returns 42 under `moil run-snbc` and the Mois executor.
+- Probe (reference): `moil check` reports `MOIL0135` ("condition must be `bool`") at the start of a known non-`bool` `if` or `while` condition. Before this change the seed accepted those programs.
+- Implementation: after the condition is typed, a known non-`bool` type fails with `error[SNV4010]: condition must be bool at line L, span a..b` at the start of the condition expression. It corresponds to `MOIL0135` ([diagnostics.md](diagnostics.md)). A condition of unknown type is still accepted.
+- Differential: `invalidIfCondition` and `invalidWhileCondition` are rejected by both compilers on the same line, and the seed span starts at the reference column's byte (seed spans 72..73 and 75..76; reference 5:8 and 5:11). The positive `boolConditions` fixture compiles and returns 42 under `moil run-snbc` and the Moi executor.
 - Commands: `make bootstrap-diagnostics bootstrap-smoke bootstrap-image-check bootstrap-fixed-point bootstrap-vm` (pass), `make bootstrap-seed-fixed-point` (pass; the committed seed still compiles these sources), `make bootstrap-vm-self` (pass), the Linux half of `bootstrap-library` and `make bootstrap-library-root` (pass), `sh scripts/hooks/validate-planning-docs.sh`, `git diff --check`.
 - Observed result: `stage1.mlbc` = `stage2.mlbc` = `seed-stage1.mlbc` = `seed-stage2.mlbc`, SHA-256 `8354ca44e7b1fe96b0137255477eb7438d3d728732b5d330f0b27543f8a31b08`. The committed seed remains `cf64d0d31cb50b124af68b7f2dc78b9788f011a149528d36bef7ee4430397706`.
 - Not verified: macOS native gates.
@@ -1375,29 +1375,29 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 ## 2026-11-22 — contract diagnostic renumbered to SNV4012
 
 - Environment: `moil v0.3.0` (`moil --version`), macOS ARM64. Branch `feat/snl-docs-linux-bootstrap`.
-- Reason: `SNV5001` is reserved for use of a moved value (`MOISL0240`, SPEC-0002), which the borrow checker (#19) emits. The interface/trait contract failure now reports `SNV4012`; its internal error phase is 30.
-- Probe (reference): `moil check bootstrap/fixtures/<name>.moi` reports nothing for `InterfaceMissingMethod` and `InterfaceWrongSignature`, and `error[MOISL0102]: expected a declaration, found identifier` at line 10 for `TraitMissingMethod` and `TraitWrongArity`. There is no reference code to match.
+- Reason: `SNV5001` is reserved for use of a moved value (`MOIL0240`, SPEC-0002), which the borrow checker (#19) emits. The interface/trait contract failure now reports `SNV4012`; its internal error phase is 30.
+- Probe (reference): `moil check bootstrap/fixtures/<name>.moi` reports nothing for `InterfaceMissingMethod` and `InterfaceWrongSignature`, and `error[MOIL0102]: expected a declaration, found identifier` at line 10 for `TraitMissingMethod` and `TraitWrongArity`. There is no reference code to match.
 - Commands: `make bootstrap-build` then `make -j1 bootstrap-smoke bootstrap-fixed-point bootstrap-vm bootstrap-oop` (pass).
 - Not verified: Windows CLI jobs (they still fail on `VmHostText` with `cannot write file`).
 
 ## 2026-11-22 — Windows VM scratch file outside /tmp
 
-- Probe (Windows x86_64 CI, run of `355b6b0`): `VmHostText` failed with `cannot write file: No such file or directory` and no stdout for an unset `MOIS_FIXTURE_OUTPUT`, an absolute Windows path and a backslash path alike. The failing write was not the fixture's: `vmStringStart` in `VmString.moi` converts host strings to bytes through the fixed scratch file `/tmp/mois-vm-string.bin`, and a native Windows executable has no `/tmp`.
+- Probe (Windows x86_64 CI, run of `355b6b0`): `VmHostText` failed with `cannot write file: No such file or directory` and no stdout for an unset `MOI_FIXTURE_OUTPUT`, an absolute Windows path and a backslash path alike. The failing write was not the fixture's: `vmStringStart` in `VmString.moi` converts host strings to bytes through the fixed scratch file `/tmp/moi-vm-string.bin`, and a native Windows executable has no `/tmp`.
 - Change: the scratch directory is `TEMP`, then `TMP`, then `TMPDIR`, then `/tmp`.
-- Probe (macOS, `moil v0.3.0` bundle): with `TEMP`, `TMP` and `TMPDIR` unset the fixture passes through `/tmp`; with `TEMP` set to a directory it passes; with `TEMP=` (set but empty) the path becomes `/mois-vm-string.bin` and the write fails, because the seed compares that host string by identity, not content. An unset variable compares equal to `""`.
+- Probe (macOS, `moil v0.3.0` bundle): with `TEMP`, `TMP` and `TMPDIR` unset the fixture passes through `/tmp`; with `TEMP` set to a directory it passes; with `TEMP=` (set but empty) the path becomes `/moi-vm-string.bin` and the write fails, because the seed compares that host string by identity, not content. An unset variable compares equal to `""`.
 - Commands (macOS): `make -j1 bootstrap-smoke bootstrap-fixed-point bootstrap-vm bootstrap-oop bootstrap-target-cli bootstrap-diagnostics`, `make bootstrap-native`, `make bootstrap-native-target` (pass).
 - Not verified at commit time: Windows CI with the fix, `bootstrap-vm-self`, the Linux container.
 
 ## 2026-11-22 — native target selection on the command line (`--target`)
 
-- Environment: macOS ARM64 with `moil v0.3.0` (`moil --version`); Linux AArch64 in `ci/linux-aarch64.Dockerfile` (`mois-linux-aarch64:ci`, seed `moisc` at `2b5048aa`), run through Docker on the same Mac. Branch `feat/snl-docs-linux-bootstrap`.
+- Environment: macOS ARM64 with `moil v0.3.0` (`moil --version`); Linux AArch64 in `ci/linux-aarch64.Dockerfile` (`moi-linux-aarch64:ci`, seed `moi-toolchain` at `2b5048aa`), run through Docker on the same Mac. Branch `feat/snl-docs-linux-bootstrap`.
 - Implementation: the compiler accepts `<in.moi> <out.s> --target <triple>`, `native --target <triple>`, `native <triple>` and `native` (default `aarch64-apple-darwin`). Any other native-mode command line exits 2 with the usage text. The triple selects the format: Mach-O for `aarch64-apple-darwin`, ELF for `aarch64-unknown-linux-gnu`; `x86_64-unknown-linux-gnu` still fails with "backend is not implemented". `make` takes `NATIVE_TARGET=<triple>`; CI takes the `native_target` input of `workflow_dispatch`.
 - Commands (macOS): `make -j1 bootstrap-smoke bootstrap-fixed-point bootstrap-vm bootstrap-oop bootstrap-target-cli` (pass), `make bootstrap-native-target` (pass; stage1.s = stage2.s = stage3.s for `aarch64-apple-darwin`).
 - Commands (Linux AArch64): `make bootstrap-cli-linux-aarch64` (pass): `bootstrap-target-cli`, the 13 ELF fixtures against the SnBC VM, and `bootstrap-native-self-target NATIVE_TARGET=aarch64-unknown-linux-gnu`, whose native `moil` gives stage2.s = stage3.s.
 - Observed divergence: on Linux AArch64, stage1.s produced by the SnBC compiler under the seed VM has 275,508 lines and 8 stack-depth checks; stage2.s produced by the native compiler has 528,181 lines and 475 checks, the same shape as the macOS stage 1 (528,164 lines, 475 checks). On macOS stage 1 and stage 2 are identical. The old Linux gate compiled only fixtures and did not compare these files. The cause is not identified; `NATIVE_STAGE1_CHECK=report` turns this comparison into a warning for the Linux target only, while stage2 = stage3 stays mandatory.
 - Not verified: hosted CI runners for these targets; the Linux x86-64 and Windows native formats (no backend).
 
-## 2026-11-24 — Mois source and image extensions
+## 2026-11-24 — Moi source and image extensions
 
 - Change: renamed compiler, runtime, library and fixture sources from `.snl` to `.moi`; the two executable utilities use `.mos`. `SourceJoin.moi`, scripts, workflows and docs now follow those extensions. Renamed the committed bootstrap image and all generated image paths from `.snbc` to `.mlbc`; the internal `SNBC` image magic and `run-snbc` command are unchanged.
 - Seed: refreshed `bootstrap/seed/compiler.mlbc` from the self-hosted compiler sources. SHA-256 `5b7f884c1a8ce8544bc549b45f3251cbab0bad8008eac12778d5742a71a1a650`, 190089 bytes. Seed stage 1 equalled seed stage 2 and the ordinary stage 1 on `aarch64-apple-darwin`.
@@ -1407,14 +1407,14 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 
 ## 2026-11-22 — CI root is the official moil v0.3.0 binary
 
-- Change: CI no longer compiles `moisc` from source. `.github/actions/setup-snl` downloads the official `moil` v0.3.0 release (`moi-language/moi-toolchain` tag `v0.3.0`, commit `590a490d`, which contains the former pin `2b5048aa`) and checks its SHA-256: `6ddee0ca…acf8b` (darwin-aarch64), `f7d39f96…8ed8f8` (linux-x86_64), `6400c05f…b4988` (windows-x86_64). Only these platforms have an official binary, so CI runs Linux x86_64, macOS ARM64 and Windows x86_64; Windows ARM64 and macOS x86_64 left CI. Linux ARM64 runs without `moil`: the Linux x86_64 job emits the ELF fixtures, the compiler's stage 1 and the expected VM results (`make bootstrap-native-linux-aarch64-emit`), and an ARM64 runner assembles, links and runs them (`make bootstrap-native-linux-aarch64-run`). A newer push cancels the previous run of the same PR.
+- Change: CI no longer compiles `moi-toolchain` from source. `.github/actions/setup-snl` downloads the official `moil` v0.3.0 release (`moi-language/moi-toolchain` tag `v0.3.0`, commit `590a490d`, which contains the former pin `2b5048aa`) and checks its SHA-256: `6ddee0ca…acf8b` (darwin-aarch64), `f7d39f96…8ed8f8` (linux-x86_64), `6400c05f…b4988` (windows-x86_64). Only these platforms have an official binary, so CI runs Linux x86_64, macOS ARM64 and Windows x86_64; Windows ARM64 and macOS x86_64 left CI. Linux ARM64 runs without `moil`: the Linux x86_64 job emits the ELF fixtures, the compiler's stage 1 and the expected VM results (`make bootstrap-native-linux-aarch64-emit`), and an ARM64 runner assembles, links and runs them (`make bootstrap-native-linux-aarch64-run`). A newer push cancels the previous run of the same PR.
 - Observed durations (run of `15811f5`): Linux x86_64 30 s, Windows x86_64 63 s, macOS ARM64 111 s (with the native Darwin build), Windows MSI build and install test 85 s; Windows ARM64 used to take about 27 minutes.
 - Stage 1 divergence, refined: emitted on macOS ARM64 (official `moil` v0.3.0) and run on Linux AArch64, stage1.s = stage2.s = stage3.s. Emitted on Linux x86_64 (official v0.3.0, CI) or Linux AArch64 (seed built from `2b5048aa`), stage1.s differs from stage2.s from line 42 (missing stack-depth checks). The divergence follows the Linux host that runs the SnBC compiler, so code generation depends on the host; the cause is not identified. `NATIVE_STAGE1_CHECK=report` keeps it a warning for the Linux target; stage 2 = stage 3 stays mandatory.
 - Line endings: `.gitattributes` checks out text as LF on every platform (see the Windows entry).
-- Not verified: the local Docker targets (`bootstrap-cli-linux-*`) still build `moisc` from source; CI does not use them.
-- Follow-up: macOS x86_64 and Windows ARM64 run in `.github/workflows/extended-platforms.yml`, weekly and on demand (`gh workflow run extended-platforms.yml`), with the seed built from `moisc` at `590a490d` (the v0.3.0 tag) and cached per platform. Pull requests do not run them.
+- Not verified: the local Docker targets (`bootstrap-cli-linux-*`) still build `moi-toolchain` from source; CI does not use them.
+- Follow-up: macOS x86_64 and Windows ARM64 run in `.github/workflows/extended-platforms.yml`, weekly and on demand (`gh workflow run extended-platforms.yml`), with the seed built from `moi-toolchain` at `590a490d` (the v0.3.0 tag) and cached per platform. Pull requests do not run them.
 
-## 2026-11-22 — moil binaries served from this repository (moisc is private)
+## 2026-11-22 — moil binaries served from this repository (moi-toolchain is private)
 
 - Observation: `moi-language/moi-toolchain` became private (`gh repo view moi-language/moi-toolchain` reports `PRIVATE`); its release URLs for `v0.3.0` return 404, so `setup-snl` failed in CI with `curl: (22) ... 404`.
 - Change: the release `snl-seed-v0.3.0` of this repository holds all five archives. The official `darwin-aarch64`, `linux-x86_64` and `windows-x86_64` archives were downloaded before the change, checked against the pinned SHA-256 and uploaded unchanged as `snl-v0.3.0-<platform>`; `darwin-x86_64` (`4bea8c61…a3f7d7`) and `windows-aarch64` (`da8fcdf6…a089066`) were built by `publish-snl-seed.yml` from the commit of the official tag (`590a490d`). `setup-snl`, the Linux x86_64 Docker image and `extended-platforms.yml` download only from that release.
@@ -1424,25 +1424,25 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 ## 2026-11-21 — borrow checker B1/B2 (SNV5001, SNV5002)
 
 - Environment: `snl v0.3.0` official Linux release, `x86_64-unknown-linux-gnu` (shared box). Branch `feature/borrow-checker`, stacked on snl#18 (← #14 ← #13 ← #17).
-- Probe (reference): `moil check` reports `MOISL0240` at the used binding for `var b = a` then `a.len()` (array or object), and after a move inside `if`. It reports `MOISL0251` at the `.` of `holder.items` and at the `[` of `cells[0]` when the field or element has a movable type (array or object). Ints, bools, strings and enums are copied. A call argument is not a move. Assigning to a moved `var` is also `MOISL0240`; SPEC-0002 question 1 is closed (Villa): the seed follows `moil check` v0.3.0 (`SNV5001` at the assignment). Yuri may revisit. A move inside `while` is `MOISL0240` with the message "value moved in a loop" at the initializer; the seed reports `SNV5001` at the use inside the loop (documented span divergence).
+- Probe (reference): `moil check` reports `MOIL0240` at the used binding for `var b = a` then `a.len()` (array or object), and after a move inside `if`. It reports `MOIL0251` at the `.` of `holder.items` and at the `[` of `cells[0]` when the field or element has a movable type (array or object). Ints, bools, strings and enums are copied. A call argument is not a move. Assigning to a moved `var` is also `MOIL0240`; SPEC-0002 question 1 is closed (Villa): the seed follows `moil check` v0.3.0 (`SNV5001` at the assignment). Yuri may revisit. A move inside `while` is `MOIL0240` with the message "value moved in a loop" at the initializer; the seed reports `SNV5001` at the use inside the loop (documented span divergence).
 - Implementation: `bootstrap/src/BorrowCheck.moi` is a separate pass after parsing and before emission, added to `ownSource()`. The emitters are unchanged. Locals of array or object type become `moved` when bound or assigned to another local; a read of a `moved` or `maybe moved` local is `error[SNV5001]: use of a moved value at line L, span a..b`. At `if`/`else` joins and after a `while` body, a local moved on any path is `maybe moved`. Binding a movable field or array element is `error[SNV5002]: cannot move a value out of a field or array element at line L, span a..b` at the `.` or `[`. The borrow pass infers the type of an array literal (the emitters still leave those as type 0). State arrays are rewritten by copying: `snl` v0.3.0 cannot lower `xs[i] = ...`.
-- Differential: `InvalidUseAfterMove` and `InvalidConditionalMove` are `SNV5001` at the same line as `MOISL0240`, and the seed span starts at the reference column (93..94 and 119..120; reference 6:12 and 8:12). `InvalidFieldMove` and `InvalidElementMove` are `SNV5002` at the `.` and `[` (156..157 and 163..164; reference 9:23 and 9:21). The positive `MoveSemantics` fixture compiles and returns 11 under `moil run-snbc` and the Mois executor.
+- Differential: `InvalidUseAfterMove` and `InvalidConditionalMove` are `SNV5001` at the same line as `MOIL0240`, and the seed span starts at the reference column (93..94 and 119..120; reference 6:12 and 8:12). `InvalidFieldMove` and `InvalidElementMove` are `SNV5002` at the `.` and `[` (156..157 and 163..164; reference 9:23 and 9:21). The positive `MoveSemantics` fixture compiles and returns 11 under `moil run-snbc` and the Moi executor.
 - Images: SHA-256 of `hello.mlbc` is unchanged at `bb0bcbba3dc8d719e6f9b70c088fbc072cd47ca5dc3d6748769d945b15dd5049`, equal to the parent (#18) image, as required by SPEC-0002 (analysis only).
 - Commands: `make bootstrap-diagnostics bootstrap-smoke bootstrap-image-check bootstrap-fixed-point bootstrap-vm` (pass; includes the Linux native `.s` emission gate), `make bootstrap-vm-self` (pass), the Linux half of `bootstrap-library` (SnBC differential plus native `.s` emission) and `make bootstrap-library-root` (pass), `sh scripts/hooks/validate-planning-docs.sh`, `git diff --check`. `make bootstrap-seed-fixed-point` does not pass: the committed seed's `ownSource()` does not list `borrowCheck.moi`, and compiling the current `compiler.moi` (which calls `borrowCheck()`) fails with `error[SNV3001]: unsupported construct or invalid lowering at line 5273, function #293`.
 - Observed result: `stage1.mlbc` = `stage2.mlbc` = `vm-stage.mlbc`, SHA-256 `82cbd30e4759040f55ab47cd2255bd36374bfc3dd7f05399b2593fd31aa124a9`. The committed seed remains `cf64d0d31cb50b124af68b7f2dc78b9788f011a149528d36bef7ee4430397706`.
 - Not verified: macOS native gates (`make bootstrap-native bootstrap-native-self` and the native half of `bootstrap-library`).
-- Limitations: a value of unknown type is not treated as movable. B3–B5 and `MOISL0142` are out of scope. Open questions 2–4 in SPEC-0002 stay open. Question 1 is closed (Villa): the seed follows `moil check` v0.3.0. After merge, run `make bootstrap-seed-refresh` (it uses the `moil build` path, not the old seed) and land that image as in snl#11, so the committed seed itself contains this pass.
+- Limitations: a value of unknown type is not treated as movable. B3–B5 and `MOIL0142` are out of scope. Open questions 2–4 in SPEC-0002 stay open. Question 1 is closed (Villa): the seed follows `moil check` v0.3.0. After merge, run `make bootstrap-seed-refresh` (it uses the `moil build` path, not the old seed) and land that image as in snl#11, so the committed seed itself contains this pass.
 
 ## 2026-11-21 — instance API for `IntCell` and `IntArray` (SPEC-0001 slice 3)
 
 - Repository revision: branch `mike/library-intcell-intarray` on `master` at `34dceb7` (after snl#10 and snl#12).
 - Host and OS: Linux 6.12, `x86_64-unknown-linux-gnu` (shared box); `moil v0.3.0` from the official Linux release (archive SHA-256 `f7d39f967407cdedc522b6bb1d21c199b188789dc27b00ba9e7100bc419ed8f8`).
-- Probe: a single-file program with the instance `IntCell` (``IntCell(value)``, ``read()``, ``assign(newValue)``) and an `IntArray` that reaches cells through private ``readCell(cell: IntCell)``/``assignCell(cell: IntCell, newValue: int)`` passed `moil check`; the `moil build` executable, `moil run-snbc` and the Mois executor printed the same lines and exited 32. `count`, `isEmpty`, `at`, `put`, `append`, `removeLast`, `swap` and `values` are not intercepted as array builtins. Static methods are still rejected by `moil build` (slice 2), so `IntCell` loses its static `read`/`assign`.
-- Expected output: the new fixture `libraryIntArray` (empty `isEmpty`/`removeLast`/`at`/`put`, out-of-range `at` and `put` on both sides, `swap`, reuse of a removed cell, `values`) was first written with ``IntArray { cells: cells, size: 0 }`` and joined with the pre-migration library at `34dceb7`; `moil run-snbc` and the Mois executor agreed, exit 53. That output is committed as `bootstrap/fixtures/expected/libraryIntArray.stdout` and `.status`. The same run recorded the full stdout of `libraryBinaryHeap` (exit 204) and `libraryIntMap` (exit 104).
+- Probe: a single-file program with the instance `IntCell` (``IntCell(value)``, ``read()``, ``assign(newValue)``) and an `IntArray` that reaches cells through private ``readCell(cell: IntCell)``/``assignCell(cell: IntCell, newValue: int)`` passed `moil check`; the `moil build` executable, `moil run-snbc` and the Moi executor printed the same lines and exited 32. `count`, `isEmpty`, `at`, `put`, `append`, `removeLast`, `swap` and `values` are not intercepted as array builtins. Static methods are still rejected by `moil build` (slice 2), so `IntCell` loses its static `read`/`assign`.
+- Expected output: the new fixture `libraryIntArray` (empty `isEmpty`/`removeLast`/`at`/`put`, out-of-range `at` and `put` on both sides, `swap`, reuse of a removed cell, `values`) was first written with ``IntArray { cells: cells, size: 0 }`` and joined with the pre-migration library at `34dceb7`; `moil run-snbc` and the Moi executor agreed, exit 53. That output is committed as `bootstrap/fixtures/expected/libraryIntArray.stdout` and `.status`. The same run recorded the full stdout of `libraryBinaryHeap` (exit 204) and `libraryIntMap` (exit 104).
 - Change: `IntCell.read`/`assign` are instance methods; `IntArray` uses `readCell`/`assignCell` and pushes ``IntCell(newValue)``; `IntMap` uses `readHead`/`assignHead` for its bucket heads (its `MapEntry` accessors stay static until slice 5). `libraryIntArray` creates ``IntArray(cells, 0)``. `LIBRARY_ROOT_SOURCES` is `intCell intArray binarySearch linearSearch sorting` (dependency order, as in `LIBRARY_SOURCES`); `LIBRARY_ROOT_FIXTURES` and `LIBRARY_FIXTURES` gain `libraryIntArray`. `bootstrap/src/` is unchanged.
 - Commands, one at a time from an empty `build/`: `make bootstrap-library-root`, `make bootstrap-fixed-point`, `make bootstrap-seed-fixed-point`, `make bootstrap-vm`, `make bootstrap-smoke`, `make bootstrap-diagnostics`; `make bootstrap-fixed-point` again on `34dceb7` without the change; the SnBC half of `bootstrap-library` for all six fixtures by hand; `sh scripts/hooks/validate-planning-docs.sh`; `git diff --check`.
-- Observed result: in `bootstrap-library-root`, the `moil build` executable, `moil run-snbc` and the Mois executor agreed and matched the expected files for `librarySearch` (exit 53), `librarySorting` (exit 12) and `libraryIntArray` (exit 53). SHA-256 of the SnBC images: `librarySearch.root.mlbc` `8a4f12eaddcb5f340c93e2f20de2efea601739259d647e6f3c4570355ccc4d56`, `librarySorting.root.mlbc` `2b95a104dff055dbbdea6b53bc92c02d948cf351d470e295a5f1e53cedbe37cd` (both differ from slice 2 because the fixtures are now joined with `intCell.moi` and `intArray.moi` too), `libraryIntArray.root.mlbc` `dbd7390d92054733bc8bdc98d4f8cd31a2b638a4a64338da3e109d879e5ce174`. `stage1.mlbc` = `stage2.mlbc` = `seed-stage1.mlbc` SHA-256 `cc5a81fb75e4c0d2798921870e9fb1329f9c1c628b90354181c3ecafb6b18d58`, equal to `stage1.mlbc` of `34dceb7` without the change. The executor differential, smoke and diagnostics passed. The SnBC half of `bootstrap-library` passed for all six fixtures (exits 53, 204, 73, 12, 104, 53); `libraryBinaryHeap`, `libraryIntMap` and `libraryIntArray` printed the same stdout as before the migration.
-- Not verified: the native half of `bootstrap-library` and `make bootstrap-native` (they need aarch64-apple-darwin). At `34dceb7`, with or without this change, native assembly emission (``mois-bootstrap <file> <out.s> native``) fails for every program tried, including a trivial ``return 3``, with ``error[SNV4007]: argument type does not match parameter`` at a line past the end of the input file, so the macOS native gates are expected to fail on `master` until that is fixed. Only SnBC hashes are compared (snl#6).
+- Observed result: in `bootstrap-library-root`, the `moil build` executable, `moil run-snbc` and the Moi executor agreed and matched the expected files for `librarySearch` (exit 53), `librarySorting` (exit 12) and `libraryIntArray` (exit 53). SHA-256 of the SnBC images: `librarySearch.root.mlbc` `8a4f12eaddcb5f340c93e2f20de2efea601739259d647e6f3c4570355ccc4d56`, `librarySorting.root.mlbc` `2b95a104dff055dbbdea6b53bc92c02d948cf351d470e295a5f1e53cedbe37cd` (both differ from slice 2 because the fixtures are now joined with `intCell.moi` and `intArray.moi` too), `libraryIntArray.root.mlbc` `dbd7390d92054733bc8bdc98d4f8cd31a2b638a4a64338da3e109d879e5ce174`. `stage1.mlbc` = `stage2.mlbc` = `seed-stage1.mlbc` SHA-256 `cc5a81fb75e4c0d2798921870e9fb1329f9c1c628b90354181c3ecafb6b18d58`, equal to `stage1.mlbc` of `34dceb7` without the change. The executor differential, smoke and diagnostics passed. The SnBC half of `bootstrap-library` passed for all six fixtures (exits 53, 204, 73, 12, 104, 53); `libraryBinaryHeap`, `libraryIntMap` and `libraryIntArray` printed the same stdout as before the migration.
+- Not verified: the native half of `bootstrap-library` and `make bootstrap-native` (they need aarch64-apple-darwin). At `34dceb7`, with or without this change, native assembly emission (``moi-bootstrap <file> <out.s> native``) fails for every program tried, including a trivial ``return 3``, with ``error[SNV4007]: argument type does not match parameter`` at a line past the end of the input file, so the macOS native gates are expected to fail on `master` until that is fixed. Only SnBC hashes are compared (snl#6).
 
 
 ## 2026-11-22 — borrow checker field assignment regression
@@ -1453,8 +1453,8 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 ## 2026-12-11 — first gap-mitigation slices after b21c1f3
 
 - Revision and host: `200e7e1` plus the uncommitted slices described here; Darwin ARM64; transitional compiler reports `moil v0.3.0`. This record is local evidence, not a release claim.
-- Source/projects: the self-build join reads runtime files from a manifest, collects builtin imports from all compiler modules and rejects unresolved internal imports (`MOISL6009`) before stripping them. The project adapter remaps joined-source errors to a file path and local byte span. The analysis API exposes symbol identity as caller-supplied path, kind, start and length. A manifest fallback permits project package listing in the SnBC host, preserving manifest order. The self-build still uses an ordered source join.
-- Semantics/IR/Generics: `MOISL4015` and known non-bool conditions are checked before emission. A first typed IR slice validates integer constants, integer binary expressions, direct zero-argument calls and simple return/local-return blocks before emitting SnBC from those operations; other constructs still use direct emission. Generic function/class bounds use explicit trait implementations; bound method dispatch runs in SnBC and AArch64 native. Bounds, inference failures and unbound method calls have negative fixtures. Trait coherence and general specialization remain unproven.
+- Source/projects: the self-build join reads runtime files from a manifest, collects builtin imports from all compiler modules and rejects unresolved internal imports (`MOIL6009`) before stripping them. The project adapter remaps joined-source errors to a file path and local byte span. The analysis API exposes symbol identity as caller-supplied path, kind, start and length. A manifest fallback permits project package listing in the SnBC host, preserving manifest order. The self-build still uses an ordered source join.
+- Semantics/IR/Generics: `MOIL4015` and known non-bool conditions are checked before emission. A first typed IR slice validates integer constants, integer binary expressions, direct zero-argument calls and simple return/local-return blocks before emitting SnBC from those operations; other constructs still use direct emission. Generic function/class bounds use explicit trait implementations; bound method dispatch runs in SnBC and AArch64 native. Bounds, inference failures and unbound method calls have negative fixtures. Trait coherence and general specialization remain unproven.
 - Commands from the checkout, with `MOIL` set to the local `moil v0.3.0` and an isolated `BUILD_DIR`: `make bootstrap-fixed-point`, `make bootstrap-generics`, `make bootstrap-vm`, `make bootstrap-self-imports`, `make bootstrap-project`, `make bootstrap-diagnostics`, `make bootstrap-analysis-identity` and `make bootstrap-native`; also `python3 scripts/validate-planning-docs.py` and `git diff --check`. All passed sequentially. `bootstrap-native` required sandbox permission because `NativeHostIo` writes to `build/bootstrap/nativeHostIo.bin` despite the custom build directory. Stage 1 and stage 2 SHA-256: `48bd76cfaea8565987ecef5e76410e63f2395b2e01caa2524cfdffecdba576c5`.
 - Limits: the committed seed's fixed-point gate was not repaired; a prior attempt still looked for pre-reorganization source paths. Clean reproducibility, cross-target and DDC gates were not run for these slices. The IR remains coupled to `CompilerState` and does not cover general control flow, layout or ownership.
 
@@ -1471,40 +1471,40 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 
 - Revision and host: working changes based on `acde1e7`; Darwin ARM64; transitional `moil v0.3.0`.
 - Symbols: the analysis API exposes a canonical byte identity from symbol kind, owner name, symbol name and arity, paired with the caller's file path. A fixture reorders declarations while keeping those identities equal. Byte offsets remain navigation data.
-- Generics: forwarding a symbolic `T: HasCode` to another function requiring the same bound succeeds for two concrete classes; forwarding unbounded `T` fails with `MOISL4016`. The dispatch remains dynamic, and implication between distinct traits is not implemented.
+- Generics: forwarding a symbolic `T: HasCode` to another function requiring the same bound succeeds for two concrete classes; forwarding unbounded `T` fails with `MOIL4016`. The dispatch remains dynamic, and implication between distinct traits is not implemented.
 - IR: a known local boolean can control an `if` with integer returns through the validated IR. This is still a restricted AST pattern; general CFG blocks, joins, layout and ownership effects are not implemented.
-- Gates: `bootstrap-generics`, `bootstrap-vm`, `bootstrap-analysis-identity`, `bootstrap-fixed-point` and `bootstrap-seed-fixed-point` passed on the combined sources. Stage 1 and stage 2 SHA-256: `8a9bcf8d282b4b126030885a7ea0aeb3edadd07fa043d24546f02aee81d1346f`. A separate source-order probe reversed the manifest and failed with `MOISL3001` at `ProjectCommand.moi:33`; import resolution alone does not remove the current declaration-order dependency.
+- Gates: `bootstrap-generics`, `bootstrap-vm`, `bootstrap-analysis-identity`, `bootstrap-fixed-point` and `bootstrap-seed-fixed-point` passed on the combined sources. Stage 1 and stage 2 SHA-256: `8a9bcf8d282b4b126030885a7ea0aeb3edadd07fa043d24546f02aee81d1346f`. A separate source-order probe reversed the manifest and failed with `MOIL3001` at `ProjectCommand.moi:33`; import resolution alone does not remove the current declaration-order dependency.
 
 ## 2026-12-12 — predeclared types, CFG emission and return flow
 
 - Top-level struct, class, trait, interface and enum names are predeclared before bodies are parsed. The project-closure gate reverses the entire compiler module manifest, self-builds, and checks a second byte-identical stage. A forward enum reference succeeds; a duplicate simple type name fails. This removes the observed declaration-order failure but the project adapter still concatenates file contents and erases package headers. Two packages cannot yet own the same simple type name.
 - The typed CFG is verified before emission and now emits SnBC for a restricted subset of local loads/stores, arithmetic, direct calls, `if` joins and `while` backedges. `TypedCfgFlow` returns 42 in the VM and native differential gates. The native backend still translates SnBC; most accepted syntax still uses AST emission.
-- A pre-emission flow check reports `MOISL4019` for an explicit non-`unit` function that can finish without returning a value. It follows blocks and both `if` arms, treats loops as possibly skipped and exempts abstract declarations. `InvalidMissingReturn` checks the diagnostic and name span.
+- A pre-emission flow check reports `MOIL4019` for an explicit non-`unit` function that can finish without returning a value. It follows blocks and both `if` arms, treats loops as possibly skipped and exempts abstract declarations. `InvalidMissingReturn` checks the diagnostic and name span.
 - Generic blanket `impl Trait for Box<T>` accepts the class's own parameter and dispatches for two concrete instantiations in VM and native (fixture exit 84). Concrete specialization, a mismatched parameter and a duplicate implementation have negative fixtures. This does not establish general coherence or static specialization.
 - Integrated gates passed on Darwin ARM64 with isolated build directories: `bootstrap-diagnostics`, `bootstrap-generics`, `bootstrap-analysis-identity`, `bootstrap-vm`, `bootstrap-native` and `bootstrap-seed-fixed-point`. The seed stage hash is `e2783dcc049db27a12d141a57d00f18b364064585c9959fcdcc2b1536fc00254`. The modified project-closure gate, `bootstrap-project` and `bootstrap-fixed-point` also passed. The native `NativeHostIo` fixture requires its fixed build output directory to exist.
 
 ## 2026-12-12 — qualified project index and wider typed CFG
 
-- `ProjectIndexer` records top-level type exports by qualified package and name, with kind and source path as provenance. `moil index <entry.moi>` follows explicit imports and prints exports in qualified order. Project fixtures verify two packages with a same-named type, invariant output under reversed imports, duplicate qualified type rejection (`MOISL6018`) with a file-local span, and an import path containing `class`. Project builds still join file bodies into a global parser namespace, so the same-named types cannot yet compile together.
+- `ProjectIndexer` records top-level type exports by qualified package and name, with kind and source path as provenance. `moil index <entry.moi>` follows explicit imports and prints exports in qualified order. Project fixtures verify two packages with a same-named type, invariant output under reversed imports, duplicate qualified type rejection (`MOIL6018`) with a file-local span, and an import path containing `class`. Project builds still join file bodies into a global parser namespace, so the same-named types cannot yet compile together.
 - The typed CFG now covers scalar parameters, integer and boolean comparisons and boolean negation in selected control-flow functions. Its verifier checks stack and local slot types as well as block edges and return types. `TypedCfgParameters` returns 42 through the CFG emitter in both VM and native tests.
-- Generic instance and static method calls with inferred type arguments now apply method bounds in the covered cases. Previously the static call failed with `MOISL4007`; `StaticMethodBound` now returns 42 in VM and native, while the wrong type fails with `MOISL4016`. Instance method counterparts have positive and negative fixtures. This remains dynamic dispatch without general specialization.
+- Generic instance and static method calls with inferred type arguments now apply method bounds in the covered cases. Previously the static call failed with `MOIL4007`; `StaticMethodBound` now returns 42 in VM and native, while the wrong type fails with `MOIL4016`. Instance method counterparts have positive and negative fixtures. This remains dynamic dispatch without general specialization.
 - On a frozen source snapshot, `bootstrap-build`, `bootstrap-vm`, `bootstrap-native`, `bootstrap-fixed-point`, `bootstrap-generics`, the portable project gate and `git diff --check` passed. No clean-environment or cross-target claim follows from these local gates.
 
 ## 2026-12-12 — package-scoped type lookup and checked CFG calls
 
 - Project compilation now carries file starts, package names and explicit imports into the compiler pipeline. Type lookup first searches the reference's package, then visible imports. A project with `demo.left.Item` and `demo.right.Item` builds and runs with distinct methods, returning 42. The joined source buffer remains; top-level functions still use a global name table. This is an intermediate step toward compiling files separately.
-- The transitional `moil v0.3.0` rejects a nested scope object stored in `CompilerState` (`MOISL0400`) and moving or borrowing that field (`MOISL0251`/`MOISL0400`). The current bridge stores scope bytes and offsets in flat arrays in `CompilerState`. Those arrays should converge into a module object when the bootstrap root supports it.
-- The typed CFG now emits direct calls with scalar arguments and validates their arity and types; `TypedCfgCallArgs` returns 42 in VM and native gates. Method name validation rejects a duplicate in one owner, including a class/`impl` pair, as `MOISL4020`; duplicate implementations of the same trait/class pair still report `MOISL4018`.
+- The transitional `moil v0.3.0` rejects a nested scope object stored in `CompilerState` (`MOIL0400`) and moving or borrowing that field (`MOIL0251`/`MOIL0400`). The current bridge stores scope bytes and offsets in flat arrays in `CompilerState`. Those arrays should converge into a module object when the bootstrap root supports it.
+- The typed CFG now emits direct calls with scalar arguments and validates their arity and types; `TypedCfgCallArgs` returns 42 in VM and native gates. Method name validation rejects a duplicate in one owner, including a class/`impl` pair, as `MOIL4020`; duplicate implementations of the same trait/class pair still report `MOIL4018`.
 - With a frozen source snapshot, `bootstrap-build`, `bootstrap-vm`, `bootstrap-native`, `bootstrap-fixed-point`, `bootstrap-generics`, `bootstrap-self-project-closure` and the portable project gate passed. The remaining project gap is demonstrated by global top-level function names and the joined source buffer, not hidden by these gates.
 - The previous committed seed failed `bootstrap-seed-fixed-point`: the seed-produced stages differed at byte 64219 after the package-scope change. `make bootstrap-seed-refresh` from a passing transitional fixed point produced a 314847-byte image with SHA-256 `90f6c64b6b51ec074ccb91debc3b4e236efe8ac5a9d2217692e6ca4d6f1d46ee`. The refreshed `bootstrap-seed-fixed-point` passed: seed stages and the transitional stage were byte-identical. This refresh remains rooted in local `moil v0.3.0`, not independent DDC.
 
 ## 2026-12-12 — package-scoped function lookup
 
 - `SymbolResolve.moi` in core now owns type and top-level function lookup. Both prefer the reference's package, then its explicit imports. `parseFunc` rejects same-named top-level functions only within one package. In the portable project gate, `demo.left` and `demo.right` each define `value()` and `Item`; their local callers resolve distinct definitions and the program exits 42. The SnBC host uses the fixture's explicit listing manifest for the two package imports.
-- A call to `value()` from a file that imports both packages is rejected before IR/codegen with `MOISL4021` and a file-local name span. The typed IR direct-call checks use the same core lookup; previously they selected the first same-named function and this fixture exited 80.
-- The project adapter still joins file contents. A type-file import does not yet expose other declarations from that file, and remaining symbol categories, visibility and ambiguity cases need per-file semantic resolution. The scope is stored in flat compiler arrays as a bootstrap bridge: local `moil v0.3.0` returned `MOISL0400` for a method call through a nested scope object, and moving or borrowing the field failed with `MOISL0251`/`MOISL0400`. The arrays should converge into a module object when the root supports it.
+- A call to `value()` from a file that imports both packages is rejected before IR/codegen with `MOIL4021` and a file-local name span. The typed IR direct-call checks use the same core lookup; previously they selected the first same-named function and this fixture exited 80.
+- The project adapter still joins file contents. A type-file import does not yet expose other declarations from that file, and remaining symbol categories, visibility and ambiguity cases need per-file semantic resolution. The scope is stored in flat compiler arrays as a bootstrap bridge: local `moil v0.3.0` returned `MOIL0400` for a method call through a nested scope object, and moving or borrowing the field failed with `MOIL0251`/`MOIL0400`. The arrays should converge into a module object when the root supports it.
 - The CFG now verifies and emits owned `int[]` allocation, local borrow, indexed reads and indexed writes in its restricted subset. `TypedCfgArrayOwnership` returns 42 in VM and native execution, and native ownership reporting ends with zero live blocks. Function lookups inside the IR now use core `findFunc`, so the homonym gate chooses the intended target.
-- Generic bounds may require two traits (`T: A + B`); positive VM/native execution returns 42, and a missing second bound or insufficient forwarded bounds reports `MOISL4016`. A method name supplied by both traits reports `MOISL4022` with a name span. General trait coherence and specialization remain open.
+- Generic bounds may require two traits (`T: A + B`); positive VM/native execution returns 42, and a missing second bound or insufficient forwarded bounds reports `MOIL4016`. A method name supplied by both traits reports `MOIL4022` with a name span. General trait coherence and specialization remain open.
 - With sources frozen, the portable project gate, `bootstrap-build`, `bootstrap-fixed-point`, VM and native gates, `bootstrap-generics`, `bootstrap-self-project-closure`, `bootstrap-analysis-identity`, and the refreshed seed fixed-point passed on Darwin ARM64. The closure gate also passed with the full manifest reversed. These local gates do not establish clean reproducibility or independent DDC.
 
 ## 2026-12-12 — analysis schema 2 recovery slice (worktree)
@@ -1514,7 +1514,7 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 - `make bootstrap-check MOIL="$MOIL_PREDECESSOR" BUILD_DIR=build/bootstrap/analysis-docs-check` passed (`compiler architecture ok: 63 root modules, 62 native modules`; project check exited 0).
 - `make bootstrap-analysis-identity MOIL="$MOIL_PREDECESSOR" BUILD_DIR=build/bootstrap/analysis-docs-check` passed; both fixture project builds completed and returned the expected exit status 42.
 - `make bootstrap-analysis-recovery MOIL="$MOIL_PREDECESSOR"` passed; the fixture returned 42 for bounded parser diagnostics, lexical diagnostics, unfinished EOF input, independent borrow errors and accepted input. The gate also built the CLI and compared schema 2 JSON byte for byte with `AnalysisLexMinimal.schema2.json`.
-- A locally built compiler produced schema 2 JSON for bytes `#\n@\n`: two `MOISL1001` entries at byte spans `0..1` and `2..3`, EOF token at byte 4 and an empty `relatedDiagnostics` table. Schema 1 remained the CLI default and reported only the first error from the multi-error parser fixture.
+- A locally built compiler produced schema 2 JSON for bytes `#\n@\n`: two `MOIL1001` entries at byte spans `0..1` and `2..3`, EOF token at byte 4 and an empty `relatedDiagnostics` table. Schema 1 remained the CLI default and reported only the first error from the multi-error parser fixture.
 - `make bootstrap-fixed-point MOIL="$MOIL_PREDECESSOR"` passed on the frozen worktree: `cmp stage1.mlbc stage2.mlbc` succeeded, and both images have SHA-256 `3cc7f1862b68442a5b2abc8442acdb68740ddebe2e77d44ec8aab96376ded953`.
 - `make bootstrap-native-self MOIL="$MOIL_PREDECESSOR"` passed: the predecessor, stage 2 and stage 3 assembly comparisons succeeded; all three assemblies have SHA-256 `160e01bebf9631ea0fbd2301b3633eed7c6a8e9919b7deb9fa69103812a0c6a1`.
 - Schema 2 does not yet expose syntax nodes or collect all semantic failures.
@@ -1528,7 +1528,7 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 ## 2026-12-12 — per-file source snapshots and further analysis diagnostics
 
 - `ProjectResolver.sourceOrder` and `sourceUnit` now expose exact source bytes, path, package and import spans for each resolved file without joining buffers. `scripts/test-project-source-units.sh "$MOIL_PREDECESSOR"` built the fixture and returned `project source units ok` (fixture status 42).
-- `make bootstrap-analysis-recovery MOIL="$MOIL_PREDECESSOR"` passed with an additional fixture that reports independent `MOISL4001` and `MOISL4005` errors from separate functions; the build path still reports its first error. `bootstrap-check` passed with 64 root and 63 native modules.
+- `make bootstrap-analysis-recovery MOIL="$MOIL_PREDECESSOR"` passed with an additional fixture that reports independent `MOIL4001` and `MOIL4005` errors from separate functions; the build path still reports its first error. `bootstrap-check` passed with 64 root and 63 native modules.
 - On the integrated frozen sources, `make bootstrap-fixed-point MOIL="$MOIL_PREDECESSOR"` compared identical stage images (SHA-256 `115df26744672211ad7a44fe2b33b875385b88727d30d8ba73daf05907da17a8`), and `make bootstrap-native-self MOIL="$MOIL_PREDECESSOR"` compared three identical assemblies (SHA-256 `c0bb7f3df1db2cabcd548d79e182500d39eff219eb0905758d70ba79d78f0928`).
 - The source-unit API is preparatory: the project build still compiles a joined buffer. Analysis can collect one emission-time error per function; semantic failures within a function and related spans remain open.
 
@@ -1546,7 +1546,7 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 
 ## 2026-12-12 — typed CFG unary negation
 
-- The CFG lowers signed integer unary negation to a typed operation, verifies its stack type and emits SnBC negation. A boolean operand is rejected with `MOISL4009`.
+- The CFG lowers signed integer unary negation to a typed operation, verifies its stack type and emits SnBC negation. A boolean operand is rejected with `MOIL4009`.
 - The fixture gate compared VM, reference and native execution; all returned status 42. In an isolated Git snapshot containing only this compiler slice, `bootstrap-fixed-point` and `bootstrap-native-self` passed their stage comparisons.
 - The shared checkout was undergoing separate analysis changes during this verification. Full integrated fixed point and native self-host are pending after those changes settle.
 
@@ -1610,9 +1610,9 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 Validated on the working tree based on cb7691f, Darwin arm64. Project builds
 retain builtin imports per source file. Single-file builds and analysis
 collect imports from the parsed header. Console output requires
-`import builtin.io.console` (MOISL4025), Runtime calls require
+`import builtin.io.console` (MOIL4025), Runtime calls require
 `import builtin.runtime`, and unknown annotated types now fail
-with MOISL4027. Types and functions in the same package retain normal scope.
+with MOIL4027. Types and functions in the same package retain normal scope.
 Compiler primitives such as `textBytes` remain intrinsic.
 
 - `sh scripts/test-required-imports.sh <compiler>` passed for projects,
@@ -1630,8 +1630,8 @@ Compiler primitives such as `textBytes` remain intrinsic.
 ### Compiler imports and standard library namespace (#28)
 
 Validated in the working tree based on `moi-language/moil@cb7691f` on Darwin arm64.
-Application imports of `mois.compiler` and its descendants fail with
-`MOISL4028`. The self-build driver retains access to its compiler manifest.
+Application imports of `moi.compiler` and its descendants fail with
+`MOIL4028`. The self-build driver retains access to its compiler manifest.
 The public library root is `moilang.library`. Projects using `library.paths`
 must point at a library tree with that root.
 
@@ -1681,7 +1681,7 @@ native compiler produced byte-identical assembly on Darwin arm64.
 `make -o bootstrap-build bootstrap-generics COMPILER_BUNDLE="$COMPILER"`
 used the rebuilt compiler and a prepared build directory. Fourteen
 fixtures returned 42 and `ImplBoundTwo` returned 84 in both VM and native
-execution. Negative checks passed, including MOISL4032 for an orphan
+execution. Negative checks passed, including MOIL4032 for an orphan
 implementation in a three-package project. The separate project importing
 seven generic collection types returned 42 through `run`.
 
@@ -1709,11 +1709,11 @@ used the installed library in temporary consumer projects. The generic
 collections, decimal, portable binary/JSON, JSON reader, applications and telemetry
 programs each returned 42 on the VM and native host. Native memory reports
 showed zero live blocks and bytes at exit. Both attempted writes through
-read-only contracts were rejected on line 3 with MOISL3001. The diagnostic
+read-only contracts were rejected on line 3 with MOIL3001. The diagnostic
 is generic. Host simulation does not establish allocation-free execution
 or firmware support.
 
-The pinned v0.4.2 predecessor failed `bootstrap-check` with MOISL0050
+The pinned v0.4.2 predecessor failed `bootstrap-check` with MOIL0050
 for the Runtime import. It also rejected the generated MLBC image.
 The native compiler supplied via
 `COMPILER_BUNDLE` allowed the remaining tests to run with
@@ -1722,7 +1722,7 @@ passed. The pointer expectations were relocated to the same bytes after
 the namespace change from `builtin.memory` to `moilang.library.memory`.
 The reference copies of the six joined library fixtures use the original
 intrinsic imports only for the predecessor. The self-hosted compiler sees
-the public Mois imports.
+the public Moi imports.
 Both `bootstrap-library` and `bootstrap-library-root` passed with the
 rebuilt compiler and the v0.4.2 reference toolchain. A separate temporary
 probe compared acceptance of 45 JSON inputs to Python's JSON parser. The
@@ -1731,7 +1731,7 @@ valid and invalid literals, delimiters, escapes, numbers and nesting. It
 does not establish complete JSON conformance.
 
 The separate VM self-build completed after more than ten minutes. Running
-the modular MLBC image with the Mois executor and `MOIL_SELF_BUILD=1`
+the modular MLBC image with the Moi executor and `MOIL_SELF_BUILD=1`
 produced the same bytes as the native compiler's `--self-build`. This
 establishes a local bytecode fixed point for the self-hosted executor.
 The pinned predecessor path remains blocked. The installed distribution
@@ -1768,7 +1768,7 @@ A clean consumer with a copied lock fetched the same sources after yank.
 Both bytecode files had SHA-256
 `c6afc4aa648157ca888cb2ff72bf20097002cc91b161ea3442ca0c221898df31`.
 Duplicate publish, fresh resolution after withdrawal, offline cache miss,
-altered cache (MOISL6020), stale lock (MOISL6019), corrupt remote bytes and
+altered cache (MOIL6020), stale lock (MOIL6019), corrupt remote bytes and
 malformed registry metadata all failed as expected. No HTTP, multi-writer,
 Linux, Windows or full stable-release qualification was performed.
 
@@ -1824,7 +1824,7 @@ driver passed `scripts/test-native-cli.sh`, the portable project gate and
   counts, minutes, UTF-8 labels, disabled buttons and the hidden message.
 - The scalar module returned 42 with loops, short-circuit control flow and
   direct calls. Only the public handler and main were exported as functions.
-  Console output and a wide local produced MOISL7001. A missing template
+  Console output and a wide local produced MOIL7001. A missing template
   failed before output.
 - VM and native runtime fixtures returned 42 with named and positional
   arguments, UTF-8 environment, missing variables, invalid names, missing
@@ -1869,7 +1869,7 @@ and digest snapshot is content-pinned in `bootstrap/mpkg.sha256`.
   Tested both CLI spellings, multi-file and transitive publication, a
   duplicate rejection, locked fetch after withdrawal and byte-identical
   clean builds. The application returned 42 on VM and native. A damaged
-  cache and stale lock produced MOISL6020 and MOISL6019 respectively.
+  cache and stale lock produced MOIL6020 and MOIL6019 respectively.
 - CGI invocation returned 200 for index reads and 401 for anonymous writes.
   Linux ARM64 assembly emission passed. No new deployment, live bucket
   writes or Linux execution was performed for this extraction.
@@ -1936,8 +1936,8 @@ probe. Packages using checked reads need a matching executor.
   the tested configurations is implied. Process and environment contracts
   and the remaining target matrix are open under #142.
 - Before the parser fix, negating a boolean method call could produce
-  `MOISL3001`. `UnaryMethod.moi` returned 42 in the VM and natively.
-  `InvalidUnaryMethod.moi` reports `MOISL4009` at byte range 144..145.
+  `MOIL3001`. `UnaryMethod.moi` returned 42 in the VM and natively.
+  `InvalidUnaryMethod.moi` reports `MOIL4009` at byte range 144..145.
   `make bootstrap-diagnostics` passed using the rebuilt compiler after
   correcting the stale expected range for `InvalidMatchStatement.moi`.
   Both compiler versions reported 144..149, the actual bytes of `match`.
@@ -2026,7 +2026,7 @@ probe. Packages using checked reads need a matching executor.
   `c33ee4f0142a5dc05662513d3322ebed89488467762448d82ee40f7d94327415`
   and `6cb3d5e3ac6be2cabbdcf464c8696248513fa4b88f0e1f480eed8ad5b5f6070d`.
 - In the Debian AMD64 container the installed POSIX driver and AMD64
-  core compiled Hello with `--native` and printed `mois bootstrap ok`.
+  core compiled Hello with `--native` and printed `moi bootstrap ok`.
   A bundle assembled there ran the child fixture without an installed VM
   on the search path.
 
@@ -2037,7 +2037,7 @@ local changes. Related work is tracked in [#49](https://github.com/moi-language/
 [#41](https://github.com/moi-language/moil/issues/41) and
 [#51](https://github.com/moi-language/moil/issues/51).
 
-- The previous compiler returned one MOISL4016 for InvalidRepeatedBounds.
+- The previous compiler returned one MOIL4016 for InvalidRepeatedBounds.
   `make bootstrap-type-applications` verified the first span 147..154 on
   line 6 for a raw build, project location and native emission. No bytecode
   or assembly was produced for the rejected input. Analysis schemas 2 and 3
@@ -2049,7 +2049,7 @@ local changes. Related work is tracked in [#49](https://github.com/moi-language/
   compiler accepted 90 and reproduced the [reviewed matrix](../../bootstrap/fixtures/expected/ir-coverage.txt).
   Of 238 body emissions, 18 used CFG, 43 restricted IR and 177 direct lowering.
   `make bootstrap-ir-strict` failed on 66 files as expected. The predecessor
-  host accepted 89. InstanceReflection failed there with MOISL3001 at line 9,
+  host accepted 89. InstanceReflection failed there with MOIL3001 at line 9,
   function #2. The native compiler emitted eight direct bodies for that file.
   No target runtime parity follows from a successful image validation.
 - An intermediate comparison spanned a source edit to recordFailure.
@@ -2078,7 +2078,7 @@ exit status 1. This comparison covers raw standalone compilation.
 - The new TypedCfgStraightLine case adds four CFG bodies. The previous
   compiler used one CFG body and three direct bodies for the same source.
   The new case exercises mutation through an array argument, nested calls
-  and boolean returns. InvalidCfgBooleanReturn still reports MOISL4011 at
+  and boolean returns. InvalidCfgBooleanReturn still reports MOIL4011 at
   line 4, bytes 64..65, and produces no bytecode.
 - `make bootstrap-cfg-straight-line bootstrap-ir-coverage` passed on
   predecessor and native hosts. The strict check still rejects 60 files
@@ -2119,7 +2119,7 @@ the local compiler from the preceding scalar CFG entry.
 - `make bootstrap-analysis-identity bootstrap-analysis-recovery` passed.
   Synthetic checks exercised interleaved declarations, a corrupted slot,
   a missing initializer, the wrong field owner and a mismatched write.
-  The editor and CLI reported MOISL4023 at bytes 180..185 of line 10 in
+  The editor and CLI reported MOIL4023 at bytes 180..185 of line 10 in
   InvalidCfgPrivateField. `make bootstrap-check` and the architecture check
   passed with 82 root and 81 native modules.
 - `make bootstrap-diagnostics bootstrap-vm bootstrap-generics bootstrap-native`
@@ -2150,11 +2150,11 @@ Working tree based on `moi-language/moil@e78e4e2`, Darwin ARM64. Tracked in
   use CFG, nine use restricted IR and 138 use direct emission.
   `bootstrap-ir-strict` still fails on 54 files.
 - The predecessor-hosted compiler matches the coverage snapshot except
-  for the existing InstanceReflection rejection (MOISL3001). Its legacy
+  for the existing InstanceReflection rejection (MOIL3001). Its legacy
   bytecode runner cannot read the dispatch images from either compiler.
   The generic constructor case also passes on that runner.
-- The reference gate checks MOISL4003 for a mismatched field write and
-  MOISL4007 for a missing implementation, including spans and absence of
+- The reference gate checks MOIL4003 for a mismatched field write and
+  MOIL4007 for a missing implementation, including spans and absence of
   an output image. Analysis recovery and identity checks passed. Compiler
   architecture checks counted 83 root modules and 82 native modules.
 - `bootstrap-fixed-point` and `bootstrap-native-self` passed. Both SnBC
@@ -2165,7 +2165,7 @@ Working tree based on `moi-language/moil@e78e4e2`, Darwin ARM64. Tracked in
 - VM differential checks covered 25 cases. Native differential checks
   covered 42 distinct cases across two runs. The last example initially
   collided with the runtime class `Value` during native source composition
-  (MOISL2001). After renaming the fixture class to `StoredNumber`, the
+  (MOIL2001). After renaming the fixture class to `StoredNumber`, the
   resumed run checked the generic constructor, host I/O and ownership.
   Native name collisions remain unresolved. All 19 ownership cases
   reported zero live blocks and bytes at exit. NativeMemory peaked at
@@ -2190,9 +2190,9 @@ the preceding entry under [#55](https://github.com/moi-language/moil/issues/55),
   94 previously accepted inputs produced identical default bytecode and
   all 134 prior rejections matched. The original `Value` spelling in
   TypedCfgGenericConstructor was restored before comparing that input.
-- GenericIndexedReceiver previously failed at line 9 with MOISL3001. The
+- GenericIndexedReceiver previously failed at line 9 with MOIL3001. The
   indexed method now returns its substituted type. The invalid receiver
-  argument test produces MOISL4007 at bytes 204..205 with no output image.
+  argument test produces MOIL4007 at bytes 204..205 with no output image.
 - NativeRuntimeNames exercises user declarations of Value, Heap, Text
   and Primitive, including a method with the same name as a native role.
   It returned 42 with zero live blocks. InstanceReflection now compiles on
@@ -2249,7 +2249,7 @@ bash scripts/run-platform-build.sh -j1 bootstrap-smoke bootstrap-fixed-point \
 
 The Linux x86-64 compiler ran under QEMU on Debian and passed
 `bootstrap-target-cli` for all three targets. GNU as and ld assembled and
-statically linked the emitted x86-64 program. It printed `mois bootstrap ok`
+statically linked the emitted x86-64 program. It printed `moi bootstrap ok`
 under QEMU and exited with status 0. Windows and hosted CI reruns are pending.
 
 ## 2026-12-23 — Independent platform checks
@@ -2330,7 +2330,7 @@ cmp "$out/stage1.mlbc" "$out/stage2.mlbc"
   Library architecture counted 118 modules in 23 domains.
 - Identity, nested constructor and field types, regex, dispatch and OOP
   checks passed. Eight consumer projects returned 42. Fifteen mismatched
-  argument cases reported MOISL4007 on the consumer line. Both read-only
+  argument cases reported MOIL4007 on the consumer line. Both read-only
   mutation tests, reflection and Flow passed.
 - The six projects and saved images matched the historical stdout and
   exit codes for Search (53), Sorting (12), Array (53), Heap (204),
@@ -2437,7 +2437,7 @@ In a temporary project with no mpkg on PATH, set `root.package = example`,
 `source.dir = src`, `project.name = demo` and `project.version = 0.1.0`.
 Use the following three sources, separated here by blank lines. Put the first
 in `src/Main.moi`. Store each other source as
-`.moil-<digest>-<class>.moipkg` beside `moislang.properties`, using the
+`.moil-<digest>-<class>.moipkg` beside `moilang.properties`, using the
 lowercase SHA-256 of its exact bytes.
 
 ```moi
@@ -2464,11 +2464,11 @@ demo.lib 1.0.0 Base <baseDigest>
 - `check src/Main.moi` succeeded. `run src/Main.moi` returned 42. Two
   `build src/Main.moi -o <output>` invocations produced identical bytes.
   `index src/Main.moi` listed both exports without a module manifest.
-  `index .` returned `MOISL6010` because this VM lacks directory listing.
+  `index .` returned `MOIL6010` because this VM lacks directory listing.
 - Omitting the lock, requesting `demo.math ^2.0.0` with the original lock,
-  or requesting `moilang.library.example 1.0.0` produced `MOISL6019`.
+  or requesting `moilang.library.example 1.0.0` produced `MOIL6019`.
   Restoring the request and replacing the Base source with `corrupt`
-  produced `MOISL6020`. The cache and lock were prepared manually.
+  produced `MOIL6020`. The cache and lock were prepared manually.
 
 ### Library discovery probe
 
@@ -2483,7 +2483,7 @@ import moilang.library.core.Option
 func main(): int { let answer: Option<int> = Some(42) return answer.valueOr(0) }
 ```
 
-The import failed with `MOISL6010`. Setting `MOIL_LIBRARY_ROOT` to the
+The import failed with `MOIL6010`. Setting `MOIL_LIBRARY_ROOT` to the
 absolute path of the reviewed `bootstrap/library` tree yielded exit 42.
 This simulated a compiler-only installation. Native execution, release
 archive installation and registry publication were outside these probes.
@@ -2673,7 +2673,7 @@ qualification remain separate gates.
 A library-local helper was callable by its public class. Both named
 and package imports of the public class returned 42 in the consumer.
 An explicit import of either the helper or the host declaration
-failed with MOISL6009. Only the public class appeared as an export.
+failed with MOIL6009. Only the public class appeared as an export.
 The offline lock fixture also rejected a non-public dependency with
 a valid digest, then built two identical images from the public sources.
 
@@ -2694,7 +2694,7 @@ the same bytes as `--self-build` and the staged seed's default build.
 The SHA-256 of the three images was
 `ed5d967513e74cfcbe89899781baf2cbb281487c9bf8a79f5415e8c9f06bd012`.
 The new image reported its version and compiled the Hello fixture, which
-printed `mois bootstrap ok`.
+printed `moi bootstrap ok`.
 
 The portable project gate, required imports, self imports, host API tests,
 analysis identity and architecture checks passed. The required-imports

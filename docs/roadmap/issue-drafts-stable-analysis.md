@@ -327,7 +327,7 @@ instrumentation. Create `bootstrap-analysis-incremental`.
 
 **Dependencies:** A1–A6, compiler tracks C1–C4, and the stable release gate.
 
-**Release acceptance:** A Mois Language Server can consume an unsaved buffer
+**Release acceptance:** A Moi Language Server can consume an unsaved buffer
 and a project in process, with no CLI or temporary files, to implement
 multi-diagnostics, hover with type/docs, scoped and member completion,
 definition/references/rename, signature help, implementations, call hierarchy,

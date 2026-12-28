@@ -1,4 +1,4 @@
-package mois.compiler.project
+package moi.compiler.project
 
 import moilang.library.io.Console
 
@@ -70,7 +70,7 @@ func emptyProjectExports(): ProjectExports {
 // `moil index` (SPEC-0003): walks every root with the host listing and
 // prints its packages and files in byte order. Each `.moi` file must declare
 // the package that its folder implies. Folders that start with `.` and
-// folders with their own moislang.properties (nested projects) are skipped.
+// folders with their own moilang.properties (nested projects) are skipped.
 class ProjectIndexer {
     public method listProject(model: Project, text: ProjectText, report: ProjectReport): void {
         let exports = emptyProjectExports()

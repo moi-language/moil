@@ -1,7 +1,7 @@
-package mois.runtime
+package moi.runtime
 
 // Files, arguments and environment of the native runtime. System calls go
-// through System; loops, buffers and the environment lookup are Mois.
+// through System; loops, buffers and the environment lookup are Moi.
 // File, text and host-call operands are borrowed; results are new owners.
 class Host {
     // The registry protocol uses ASCII bytes independent of enum order.

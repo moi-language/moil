@@ -31,5 +31,5 @@ if "$compiler" "$invalidFixture" "$outputDir/invalid.mlbc" > "$outputDir/invalid
     echo "expected unary type error" >&2
     exit 1
 fi
-grep -Fqx 'error[MOISL4009]: invalid operand type for unary operator at line 6, span 97..98' "$outputDir/invalid.txt"
+grep -Fqx 'error[MOIL4009]: invalid operand type for unary operator at line 6, span 97..98' "$outputDir/invalid.txt"
 echo "typed CFG unary negation ok: VM, reference and native exit 42; invalid operand rejected"

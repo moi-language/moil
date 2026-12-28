@@ -33,8 +33,8 @@ compileMoi benchmarks/parity/Main.moi "$out/check"
 compileMoi "$fixture" "$out/previous" -O3 --no-native-loops --optimization-report=json > "$out/previous.json"
 compileMoi "$fixture" "$out/moi" -O3 --optimization-report=json > "$out/moi.json"
 if [[ $(uname -sm) == "Darwin arm64" ]]; then
-    grep -q "^Lmois_fast_loop_" "$out/moi.s" || exit 2
-    if grep -q "^Lmois_fast_loop_" "$out/previous.s"; then exit 2; fi
+    grep -q "^Lmoi_fast_loop_" "$out/moi.s" || exit 2
+    if grep -q "^Lmoi_fast_loop_" "$out/previous.s"; then exit 2; fi
 fi
 clang -O3 benchmarks/audio/reference.c -o "$out/c"
 rustc -C opt-level=3 benchmarks/audio/reference.rs -o "$out/rust"

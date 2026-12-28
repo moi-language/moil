@@ -7,7 +7,7 @@ description: Plan semantics, name/type resolution and an intermediate representa
 
 ## Current anchors
 
-- `borrowCheck` is `bootstrap/src/semantic/BorrowCheck.moi`. It rejects `MOISL5001` and `MOISL5002`. A call argument is not a move, and aliasing is not checked.
+- `borrowCheck` is `bootstrap/src/semantic/BorrowCheck.moi`. It rejects `MOIL5001` and `MOIL5002`. A call argument is not a move, and aliasing is not checked.
 - `buildTypedIr` in `bootstrap/src/ir/TypedIr.moi` runs after borrow checking and before `emitUnit`. It is a partial side table. ADR-0013 is proposed; its full IR boundary is not closed.
 - `ScopeMatch.moi`, `ScopeEmit.moi`, and `MatchCheck.moi` are in `bootstrap/src/codegen` and run during emission.
 - IR fixtures include `TypedIr*`, `TypedCfg*`, and `make bootstrap-typed-cfg-unary-negation`.

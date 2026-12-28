@@ -39,7 +39,7 @@ def verify(directory, version, platform):
         raise ValueError("compiler or library inventory mismatch")
     with tempfile.TemporaryDirectory(prefix="moil consumer ") as work:
         env = {key: value for key, value in os.environ.items()
-               if not key.startswith(("MOIL_", "MOIS_"))}
+               if not key.startswith(("MOIL_", "MOI_"))}
         scratch = work
         if suffix and os.name == "posix":
             scratch = subprocess.check_output(["cygpath", "-m", work], text=True).strip()

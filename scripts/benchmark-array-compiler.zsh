@@ -21,7 +21,7 @@ projects=(genericCollections typedCollections foundation collectionIteration
 for project in $projects; do
     entry=bootstrap/fixtures/projects/$project/Main.moi
     cmp "$root/$entry" "$base/$entry"
-    cmp "${root}/${entry:h}/moislang.properties" "${base}/${entry:h}/moislang.properties"
+    cmp "${root}/${entry:h}/moilang.properties" "${base}/${entry:h}/moilang.properties"
 done
 typeset -A times
 cycle=0

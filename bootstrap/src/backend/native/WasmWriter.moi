@@ -1,4 +1,4 @@
-package mois.compiler.backend.native
+package moi.compiler.backend.native
 
 class WasmWriter {
     public method copy(out: int32[], data: int32[], start: int32, count: int32): void {

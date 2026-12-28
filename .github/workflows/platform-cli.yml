@@ -117,12 +117,12 @@ jobs:
       - name: Run standard library consumer projects
         if: runner.os == 'macOS'
         run: |
-          make install-native-cli MOIL_NATIVE_CORE=build/bootstrap/mois-bootstrap PREFIX="$RUNNER_TEMP/standard-library"
+          make install-native-cli MOIL_NATIVE_CORE=build/bootstrap/moi-bootstrap PREFIX="$RUNNER_TEMP/standard-library"
           make library-contracts LIBRARY_CLI="$RUNNER_TEMP/standard-library/bin/moil" LIBRARY_ROOT="$RUNNER_TEMP/standard-library/libexec/moil/bootstrap/library"
       - name: Package and test the CLI and standard library
         run: |
           set -eu
-          compiler=build/bootstrap/mois-bootstrap
+          compiler=build/bootstrap/moi-bootstrap
           if [ "$RUNNER_OS" = Windows ]; then compiler="$compiler.exe"; fi
           stage=build/bootstrap/distribution
           python3 scripts/stage_cli.py "$compiler" "$stage" 0.0.0-dev "$CLI_ARTIFACT"
@@ -136,11 +136,11 @@ jobs:
       - name: Upload standalone Moil CLI
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: moislang-cli-${{ env.CLI_ARTIFACT }}
+          name: moilang-cli-${{ env.CLI_ARTIFACT }}
           path: build/bootstrap/moil-${{ env.CLI_ARTIFACT }}.*
           if-no-files-found: error
           retention-days: 30
-      - name: Build and test the Mois CLI
+      - name: Build and test the Moi CLI
         run: bash scripts/run-platform-build.sh -j1 bootstrap-smoke bootstrap-fixed-point bootstrap-vm bootstrap-oop bootstrap-project bootstrap-target-cli
         env:
           MOIL: ${{ steps.toolchain.outputs.moil }}

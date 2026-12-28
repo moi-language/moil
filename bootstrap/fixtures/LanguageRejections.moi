@@ -1,10 +1,10 @@
-package mois.compiler.app
-import mois.compiler.analysis
-import mois.compiler.analysis.result
-import mois.compiler.pipeline
-import mois.compiler.pipeline.compileSource
-import mois.compiler.runtime
-import mois.compiler.runtime.textBytes
+package moi.compiler.app
+import moi.compiler.analysis
+import moi.compiler.analysis.result
+import moi.compiler.pipeline
+import moi.compiler.pipeline.compileSource
+import moi.compiler.runtime
+import moi.compiler.runtime.textBytes
 import moilang.library.io.Console
 
 func rejects(program: string, expected: int): bool {

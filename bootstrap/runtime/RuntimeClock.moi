@@ -1,4 +1,4 @@
-package mois.runtime
+package moi.runtime
 
 // Wire contract shared with the library. Keep time_t inside the LP64
 // runtime and expose only bounded UTC day, second, millisecond and offset.

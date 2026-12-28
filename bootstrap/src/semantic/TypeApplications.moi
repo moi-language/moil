@@ -1,12 +1,12 @@
-package mois.compiler.semantic
-import mois.compiler.core
-import mois.compiler.frontend
-import mois.compiler.codegen
-import mois.compiler.codegen.typeFail
-import mois.compiler.core.clearAnalysisError
-import mois.compiler.core.genericInstanceSatisfiesBounds
-import mois.compiler.core.genericTypeBase
-import mois.compiler.core.recordAnalysisError
+package moi.compiler.semantic
+import moi.compiler.core
+import moi.compiler.frontend
+import moi.compiler.codegen
+import moi.compiler.codegen.typeFail
+import moi.compiler.core.clearAnalysisError
+import moi.compiler.core.genericInstanceSatisfiesBounds
+import moi.compiler.core.genericTypeBase
+import moi.compiler.core.recordAnalysisError
 
 // A signature, field or nested type can violate a bound even when its
 // constructor is never called. Direct calls keep their own diagnostics.

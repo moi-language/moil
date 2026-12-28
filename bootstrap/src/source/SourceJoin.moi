@@ -1,10 +1,10 @@
-package mois.compiler.source
+package moi.compiler.source
 
 import moilang.library.io.Console
 import moilang.library.runtime.Runtime
-import mois.compiler.runtime
-import mois.compiler.runtime.bytesText
-import mois.compiler.runtime.textBytes
+import moi.compiler.runtime
+import moi.compiler.runtime.bytesText
+import moi.compiler.runtime.textBytes
 
 func runtimePath(path: string): string {
     let root = Runtime.environment("MOIL_RUNTIME_ROOT")

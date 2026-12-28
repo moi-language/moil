@@ -1,4 +1,4 @@
-package mois.compiler.vm
+package moi.compiler.vm
 
 // Fast paths of the execution loop. Each helper receives the stack cells as
 // typed parameters, which lets it read and write fields with a single host

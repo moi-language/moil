@@ -1,10 +1,10 @@
-package mois.compiler.project
+package moi.compiler.project
 
 import moilang.library.runtime.Runtime
-import mois.compiler.core
-import mois.compiler.runtime
-import mois.compiler.runtime.textBytes
-import mois.compiler.runtime.bytesText
+import moi.compiler.core
+import moi.compiler.runtime
+import moi.compiler.runtime.textBytes
+import moi.compiler.runtime.bytesText
 
 // Import closure and source units (SPEC-0003). Starting at the entry, every
 // import is resolved against the root with the longest package prefix:
@@ -113,7 +113,7 @@ class ProjectResolver {
             }
             // During self-build a package import already loads its modules.
             // Keep individual functions in the file scope for name lookup.
-            if text.manifestPath != "" && text.segmentCount(name) >= 4 && text.underPackage(name, textBytes("mois.compiler")) {
+            if text.manifestPath != "" && text.segmentCount(name) >= 4 && text.underPackage(name, textBytes("moi.compiler")) {
                 let parts = text.segmentCount(name)
                 let tail = text.segment(name, parts - 1)
                 let parent = text.slice(name, 0, name.len() - tail.len() - 1)
@@ -125,7 +125,7 @@ class ProjectResolver {
                     }
                     check = check + 1
                 }
-                if loaded && text.same(name, textBytes("mois.compiler.analysis.result")) == false && text.same(name, textBytes("mois.compiler.backend.native")) == false {
+                if loaded && text.same(name, textBytes("moi.compiler.analysis.result")) == false && text.same(name, textBytes("moi.compiler.backend.native")) == false {
                     position = position + 1
                     continue
                 }

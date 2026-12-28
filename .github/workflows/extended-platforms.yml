@@ -49,7 +49,7 @@ jobs:
         uses: ./.github/actions/setup-toolchain
         with:
           token: ${{ secrets.SNL_SOURCE_TOKEN }}
-      - name: Build and test the Mois CLI
+      - name: Build and test the Moi CLI
         run: bash scripts/run-platform-build.sh -j1 bootstrap-smoke bootstrap-fixed-point bootstrap-vm bootstrap-oop bootstrap-project bootstrap-target-cli
         env:
           MOIL: ${{ steps.moil.outputs.moil }}

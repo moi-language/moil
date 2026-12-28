@@ -1,4 +1,4 @@
-package mois.compiler.vm
+package moi.compiler.vm
 
 // Predecoding: each SnBC instruction becomes one entry in instructionOpcode,
 // instructionOperand and instructionSecondOperand, and jumps point to the

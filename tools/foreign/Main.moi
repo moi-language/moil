@@ -47,7 +47,7 @@ class SdkProject {
     }
 
     public method load(folder: string): bool {
-        let file = folder + "/moislang.properties"
+        let file = folder + "/moilang.properties"
         if !Files.exists(file) { return false }
         var line = ArrayList<int>()
         for c in Files.readBytes(file) {
@@ -112,7 +112,7 @@ func main(): int {
     if install {
         if !Strings.startsWith(dest, "/") { dest = "./" + dest }
         if !project.load(dest) {
-            Console.printline("invalid project root or source.dir in moislang.properties")
+            Console.printline("invalid project root or source.dir in moilang.properties")
             return 2
         }
         namespace = project.root

@@ -36,7 +36,7 @@ $Archive = "moil-$Version-$Platform.zip"
 $BaseUrl = "https://github.com/$Repository/releases/download/v$Version/$Archive"
 $TemporaryDirectory = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 $InstallDirectory = if ([string]::IsNullOrWhiteSpace($env:MOIL_INSTALL_DIR)) {
-    Join-Path $env:LOCALAPPDATA 'Moislang\bin'
+    Join-Path $env:LOCALAPPDATA 'Moilang\bin'
 } else {
     $env:MOIL_INSTALL_DIR
 }
@@ -64,7 +64,7 @@ try {
     if (Test-Path -LiteralPath (Join-Path $TemporaryDirectory 'moil-dist')) {
         $Payload = Join-Path $TemporaryDirectory "moil-dist\$Version"
         $Target = Join-Path $InstallDirectory "moil-dist\$Version"
-        foreach ($Item in 'moil-core.exe', 'manifest.json', 'library\moislang.properties') {
+        foreach ($Item in 'moil-core.exe', 'manifest.json', 'library\moilang.properties') {
             if (!(Test-Path -LiteralPath (Join-Path $Payload $Item) -PathType Leaf)) {
                 throw "Incomplete compiler distribution for $Version"
             }

@@ -5,11 +5,11 @@ compiler=${1:?expected compiler}
 export MOIL_LIBRARY_ROOT=$PWD/bootstrap/library MOIL_RUNTIME_ROOT=$PWD
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-printf 'project.name = fixed\nproject.version = 0.1.0\nroot.package = example\nsource.dir = .\nlibrary.paths = %s\n' "$MOIL_LIBRARY_ROOT" >"$work/moislang.properties"
+printf 'project.name = fixed\nproject.version = 0.1.0\nroot.package = example\nsource.dir = .\nlibrary.paths = %s\n' "$MOIL_LIBRARY_ROOT" >"$work/moilang.properties"
 reject() {
     status=0
     "$compiler" build "$work/Main.moi" "$@" -o "$work/out" >"$work/log" || status=$?
-    if [ "$status" != 1 ] || ! grep -q 'MOISL4061' "$work/log"; then
+    if [ "$status" != 1 ] || ! grep -q 'MOIL4061' "$work/log"; then
         cat "$work/Main.moi" "$work/log" >&2
         exit 1
     fi

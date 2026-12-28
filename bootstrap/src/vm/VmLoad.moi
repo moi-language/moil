@@ -1,9 +1,9 @@
-package mois.compiler.vm
+package moi.compiler.vm
 
 import moilang.library.io.Console
-import mois.compiler.runtime
-import mois.compiler.runtime.invalidUtf8
-import mois.compiler.runtime.taskError
+import moi.compiler.runtime
+import moi.compiler.runtime.invalidUtf8
+import moi.compiler.runtime.taskError
 
 func vmPoolText(vm: VmState, start: int32, size: int32): string {
     let invalid = invalidUtf8(vm.data, start, size)

@@ -20,7 +20,7 @@ Em Bash ou Zsh, execute na pasta do produtor.
 
 ```sh
 mkdir -p app/contracts
-printf 'root.package=tickets\n' > app/moislang.properties
+printf 'root.package=tickets\n' > app/moilang.properties
 moil run Export.moi
 ```
 

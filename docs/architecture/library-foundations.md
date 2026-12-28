@@ -34,7 +34,7 @@ initialization alone. Assigning to a parameter with the same name leaves the
 field unchanged. Use `this.name = name` to set it.
 
 Before passing `this` or calling an instance method on it, complete the
-required writes. MOISL4055 reports an incomplete construction. MOISL4056
+required writes. MOIL4055 reports an incomplete construction. MOIL4056
 identifies a direct read before the field has a value. Without an explicit
 constructor, positional and named construction must supply all required fields.
 
@@ -49,7 +49,7 @@ A constructor without an explicit return or fallible propagation produces the in
 a nested callback belongs to that callback. Import `moilang.library.core.Error` to implement the error contract.
 The compiler loads Result for fallible construction. Import
 `moilang.library.core.Result` when naming it explicitly, including in patterns.
-Each explicit return must supply an error instance (MOISL4057). Failure can
+Each explicit return must supply an error instance (MOIL4057). Failure can
 precede field initialization. Falling through wraps the initialized receiver
 in `Result.Success`.
 
@@ -59,7 +59,7 @@ The compiler creates one variant per distinct error type, such as
 the original payload. A propagated `!` adds the error type of the expression
 to this same enum, even when the constructor has no explicit return. If the
 constructor itself returns an existing `ScoreError`, its generated sum is
-named `ScoreConstructionError`. Other naming collisions report MOISL4059.
+named `ScoreConstructionError`. Other naming collisions report MOIL4059.
 
 ## Results and error handling
 
@@ -67,7 +67,7 @@ The public enum `Result<T, E: Error>` has two variants, `Success(T)` and
 `Failure(E)`. This closes the previous interface to external implementations.
 `Success<T>` and `Failure<E>` remain available as narrowed types.
 Use `Success()` for a completed operation without a payload. The compiler
-rejects both old two-argument forms with MOISL4030. A function that can
+rejects both old two-argument forms with MOIL4030. A function that can
 return either variant declares `Result<T, E>`.
 
 ```moi
@@ -133,7 +133,7 @@ Run `make library-errors` with `LIBRARY_CLI` pointing to a built compiler.
 
 Call arguments and the expected type can supply missing type arguments.
 `let people: Array<User> = Array()` and `let people = Array<User>()`
-are equivalent. An untyped `Array()` without context produces MOISL4031.
+are equivalent. An untyped `Array()` without context produces MOIL4031.
 Inheritance and implementation declarations keep explicit type arguments.
 The [inference project](../../bootstrap/fixtures/projects/inference/Main.moi)
 shows nested calls and a typed JSON round trip with `@Codec`,
@@ -184,13 +184,13 @@ func find(source: Iterable<User>): int {
 ```
 
 The compiler evaluates the source once before binding the immutable item.
-An optional item type is checked against the element type (MOISL4001).
+An optional item type is checked against the element type (MOIL4001).
 A native array yields elements in index order. A count `n` yields integers
 from zero up to `n` exclusive. Other sources supply a synchronous, public
 `iterator()` returning a cursor with `advance(): bool` and `value(): T`.
 The loop calls `value` only after a successful advance. A continue jumps to
 the next advance. A break makes no further cursor calls. A missing or
-incompatible operation reports MOISL4012. Each cursor must stay exhausted
+incompatible operation reports MOIL4012. Each cursor must stay exhausted
 after its first false result. The caller owns the source and its resources.
 
 The [collection consumer](../../bootstrap/fixtures/projects/collectionIteration/Main.moi)
@@ -566,7 +566,7 @@ Use the process status to distinguish a fully skipped selection from success.
 
 In application source, an array literal determines the length of its
 `T[]`. Indexed writes replace existing elements. A zero-length array
-has no writable slots. The compiler reports MOISL4061 for attempted
+has no writable slots. The compiler reports MOIL4061 for attempted
 `push` or `pop` calls. The same restriction applies through a read-only
 `List<T>` reference, even when the concrete object is mutable.
 

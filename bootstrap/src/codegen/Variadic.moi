@@ -1,13 +1,13 @@
-package mois.compiler.codegen
-import mois.compiler.core
-import mois.compiler.core.containsValue
-import mois.compiler.core.elementType
-import mois.compiler.core.fail
-import mois.compiler.core.genericTypeArg
-import mois.compiler.core.genericTypeBase
-import mois.compiler.core.isArrayType
-import mois.compiler.core.isGenericTypeCode
-import mois.compiler.core.syntaxKindId
+package moi.compiler.codegen
+import moi.compiler.core
+import moi.compiler.core.containsValue
+import moi.compiler.core.elementType
+import moi.compiler.core.fail
+import moi.compiler.core.genericTypeArg
+import moi.compiler.core.genericTypeBase
+import moi.compiler.core.isArrayType
+import moi.compiler.core.isGenericTypeCode
+import moi.compiler.core.syntaxKindId
 
 func restPosition(bg: CompilerState, fn: int32): int32 {
     if containsValue(bg.restFunctions, fn) == false { return -1 }

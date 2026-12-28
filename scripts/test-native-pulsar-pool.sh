@@ -16,7 +16,7 @@ if [ "$cli" = --prebuilt ]; then
 else
     # An enum payload must not smuggle a parent-scoped handle to another arena.
     mkdir "$work/escape"
-    printf 'project.name = escape\nproject.version = 0.1.0\nroot.package = example\nsource.dir = .\nlibrary.paths = %s/bootstrap/library\n' "$PWD" >"$work/escape/moislang.properties"
+    printf 'project.name = escape\nproject.version = 0.1.0\nroot.package = example\nsource.dir = .\nlibrary.paths = %s/bootstrap/library\n' "$PWD" >"$work/escape/moilang.properties"
     cat >"$work/escape/Main.moi" <<'EOF'
 package example
 import moilang.library.concurrency.pulsar.Pulsar
@@ -40,25 +40,25 @@ EOF
         "$cli" build "bootstrap/fixtures/$fixture.moi" --native -o "$work/$fixture"
     done
 fi
-grep -q MOISL5003 "$work/diagnostic"
+grep -q MOIL5003 "$work/diagnostic"
 for fixture in pulsarTransfer pulsarJoin pulsarGroup; do
     status=0
-    runFixture env MOIL_PULSAR_SEED=233 MOIS_MEMORY_REPORT=1 "$work/$fixture" >"$work/out" 2>"$work/err" || status=$?
+    runFixture env MOIL_PULSAR_SEED=233 MOI_MEMORY_REPORT=1 "$work/$fixture" >"$work/out" 2>"$work/err" || status=$?
     test "$status" = 42
     grep -q 'live blocks 0, live bytes 0' "$work/err"
 done
 for workers in 1 2 8; do
     mkdir "$work/case$workers"
     status=0
-    (cd "$work/case$workers" && runFixture env MOIL_PULSAR_WORKERS=$workers MOIS_MEMORY_REPORT=1 "$work/cancel") >"$work/out" 2>"$work/err" || status=$?
+    (cd "$work/case$workers" && runFixture env MOIL_PULSAR_WORKERS=$workers MOI_MEMORY_REPORT=1 "$work/cancel") >"$work/out" 2>"$work/err" || status=$?
     test "$status" = 42
     printf 'released\n' | cmp - "$work/out"
     grep -q 'live blocks 0, live bytes 0' "$work/err"
     status=0
-    runFixture env MOIL_PULSAR_WORKERS=$workers MOIS_MEMORY_REPORT=1 "$work/pulsarTransfer" >"$work/out" 2>"$work/err" || status=$?
+    runFixture env MOIL_PULSAR_WORKERS=$workers MOI_MEMORY_REPORT=1 "$work/pulsarTransfer" >"$work/out" 2>"$work/err" || status=$?
     test "$status" = 42
     grep -q 'live blocks 0, live bytes 0' "$work/err"
-    runFixture env MOIL_PULSAR_WORKERS=$workers MOIS_MEMORY_REPORT=1 "$work/pool" ten > "$work/out" 2> "$work/err"
+    runFixture env MOIL_PULSAR_WORKERS=$workers MOI_MEMORY_REPORT=1 "$work/pool" ten > "$work/out" 2> "$work/err"
     printf '42\n' | cmp - "$work/out"
     grep -q 'live blocks 0, live bytes 0' "$work/err"
     runFixture env MOIL_PULSAR_WORKERS=$workers "$work/PulsarLarge" > "$work/out"

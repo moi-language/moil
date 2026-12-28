@@ -1,22 +1,22 @@
-package mois.compiler.analysis.result
-import mois.compiler.core
-import mois.compiler.core.float64Code
-import mois.compiler.core.signed128Code
-import mois.compiler.core.unsigned128Code
-import mois.compiler.core.float128Code
-import mois.compiler.core.signed256Code
-import mois.compiler.core.unsigned256Code
-import mois.compiler.core.float256Code
-import mois.compiler.core.syntaxKindId
-import mois.compiler.core.isTypeVariable
-import mois.compiler.core.typeVariableIndex
-import mois.compiler.core.genericInstanceIndex
-import mois.compiler.core.isArrayType
-import mois.compiler.core.elementType
-import mois.compiler.core.emptyArray
-import mois.compiler.core.genericTypeBase
-import mois.compiler.core.isGenericTypeCode
-import mois.compiler.core.substituteGenericType
+package moi.compiler.analysis.result
+import moi.compiler.core
+import moi.compiler.core.float64Code
+import moi.compiler.core.signed128Code
+import moi.compiler.core.unsigned128Code
+import moi.compiler.core.float128Code
+import moi.compiler.core.signed256Code
+import moi.compiler.core.unsigned256Code
+import moi.compiler.core.float256Code
+import moi.compiler.core.syntaxKindId
+import moi.compiler.core.isTypeVariable
+import moi.compiler.core.typeVariableIndex
+import moi.compiler.core.genericInstanceIndex
+import moi.compiler.core.isArrayType
+import moi.compiler.core.elementType
+import moi.compiler.core.emptyArray
+import moi.compiler.core.genericTypeBase
+import moi.compiler.core.isGenericTypeCode
+import moi.compiler.core.substituteGenericType
 
 func analysisIntegerType(value: TypedIrInteger): int32 { return value.ty }
 

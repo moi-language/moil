@@ -1,4 +1,4 @@
-package mois.compiler.project
+package moi.compiler.project
 
 // Header of one source file (SPEC-0003): the `package` declaration, the
 // `import` declarations that follow it (the order the parser accepts), and

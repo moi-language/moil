@@ -20,7 +20,7 @@ def check(compiler, path, status):
     source = path.read_bytes()
     start = source.rindex(b"Source")
     end = start + len(b"Source")
-    assert b"MOISL4012" in run.stdout + run.stderr, (path, run.stdout, run.stderr)
+    assert b"MOIL4012" in run.stdout + run.stderr, (path, run.stdout, run.stderr)
     assert f"span {start}..{end}".encode() in run.stdout + run.stderr, path
     assert [(d["code"], d["start"], d["end"]) for d in diagnostics] == [(4012, start, end)], diagnostics
 

@@ -63,7 +63,7 @@ Procure `label()` e `number()` no relatório. O primeiro corpo contém o texto d
 
 ## Por que a expansão pode falhar?
 
-Mude `public var seat` para `private var seat`. O requisito de campo deixa de ser atendido e a prévia emite `MOISL4046`. Confira também o tipo de retorno e possíveis colisões entre métodos. O processador aceita um conjunto restrito de operações. Veja [os limites de geração](../../../architecture/metaprogramming.md) antes de tentar executar código arbitrário no processador.
+Mude `public var seat` para `private var seat`. O requisito de campo deixa de ser atendido e a prévia emite `MOIL4046`. Confira também o tipo de retorno e possíveis colisões entre métodos. O processador aceita um conjunto restrito de operações. Veja [os limites de geração](../../../architecture/metaprogramming.md) antes de tentar executar código arbitrário no processador.
 
 ## Confira o que aprendeu
 
