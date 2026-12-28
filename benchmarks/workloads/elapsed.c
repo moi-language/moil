@@ -11,14 +11,17 @@
 extern char **environ;
 
 int main(int argc, char **argv) {
-    if (argc != 3) return 2;
-    char *args[] = {argv[1], NULL};
+    // elapsed EXECUTABLE OUTPUT [ARG ...]. Preserve argv's final NULL.
+    if (argc < 3) return 2;
+    char *output = argv[2];
+    char **args = argv + 2;
+    args[0] = argv[1];
     posix_spawn_file_actions_t actions;
     struct timespec start, end;
     pid_t pid;
     int status;
     if (posix_spawn_file_actions_init(&actions) ||
-        posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, argv[2],
+        posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, output,
                                          O_CREAT | O_TRUNC | O_WRONLY, 0600) ||
         clock_gettime(CLOCK_MONOTONIC, &start) ||
         posix_spawn(&pid, argv[1], &actions, NULL, args, environ)) return 2;
