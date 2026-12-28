@@ -16,27 +16,55 @@ func listingEntryId(value: ListingEntry): int32 {
 // here, in Mois. Name lists are flat: name bytes, then 0, for each name.
 class ProjectListing {
     // Permutation that sorts the ranges (starts[i], counts[i]) of `bytes`.
-    // Built by insertion into fresh arrays: the root cannot lower `a[i] = v`.
+    // Preserve discovery order for equal keys. Ordered inputs need only
+    // the result. Otherwise alternate two permutations, never the names.
     public method sortedOrder(bytes: int32[], starts: int32[], counts: int32[], text: ProjectText): int32[] {
         var order: int32[] = []
+        let count = starts.len()
         var item = 0
-        while item < starts.len() {
-            var position = 0
-            while position < order.len() && text.compareRange(bytes, starts[order[position]], counts[order[position]], bytes, starts[item], counts[item]) <= 0 {
-                position = position + 1
+        var ordered = true
+        while item < count {
+            if ordered && item > 0 && text.compareRange(bytes, starts[item - 1], counts[item - 1], bytes, starts[item], counts[item]) > 0 {
+                ordered = false
             }
-            var next: int32[] = []
-            var index = 0
-            while index < order.len() {
-                if index == position { next.push(item) }
-                next.push(order[index])
-                index = index + 1
-            }
-            if position == order.len() { next.push(item) }
-            order = next
+            order.push(item)
             item = item + 1
         }
+        if ordered { return order }
+        var next: int32[] = []
+        while next.len() < count { next.push(0) }
+        var width = 1
+        while width < count {
+            merge(bytes, starts, counts, text, order, next, width)
+            width = width * 2
+            if width >= count { return next }
+            merge(bytes, starts, counts, text, next, order, width)
+            width = width * 2
+        }
         return order
+    }
+
+    private method merge(bytes: int32[], starts: int32[], counts: int32[], text: ProjectText, order: int32[], next: int32[], width: int32): void {
+        let count = order.len()
+        var start = 0
+        while start < count {
+            var middle = start + width
+            if middle > count { middle = count }
+            var end = middle + width
+            if end > count { end = count }
+            var left = start
+            var right = middle
+            while start < end {
+                if left < middle && (right == end || text.compareRange(bytes, starts[order[left]], counts[order[left]], bytes, starts[order[right]], counts[order[right]]) <= 0) {
+                    next[start] = order[left]
+                    left = left + 1
+                } else {
+                    next[start] = order[right]
+                    right = right + 1
+                }
+                start = start + 1
+            }
+        }
     }
 
     // Sorted `.moi` file names (directories false) or folder names
