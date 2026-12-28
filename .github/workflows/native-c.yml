@@ -1,27 +1,77 @@
 name: Native latency against C
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Published tag to replay, e.g. v0.1.0-preview.1 (empty for current revision)'
+        type: string
+        required: false
+  release:
+    types: [published]
+  # GitHub suppresses release events produced using the built-in token.
+  workflow_run:
+    workflows: [Moil CLI release, CODEOWNER release request]
+    types: [completed]
   push:
-    paths:
-      - .github/workflows/native-c.yml
-      - scripts/benchmark-native-c.zsh
-      - scripts/test-linux-loops.sh
-      - scripts/build-native-benchmark-compiler.sh
-      - bootstrap/src/backend/native/NativeLoop.moi
-      - bootstrap/src/backend/native/LinuxX64.moi
-      - benchmarks/parity/**
-      - benchmarks/workloads/**/Main.moi
-      - benchmarks/workloads/**/reference.c
 permissions:
   contents: read
 jobs:
-  emit:
-    runs-on: macos-15
-    timeout-minutes: 40
+  select:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.head_repository.full_name == github.repository &&
+       (github.event.workflow_run.path == '.github/workflows/release-cli.yml' ||
+        github.event.workflow_run.path == '.github/workflows/release-pr.yml') &&
+       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      revision: ${{ steps.release.outputs.revision }}
+      levels: ${{ steps.release.outputs.levels }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+          STARTED: ${{ github.event.workflow_run.created_at }}
+          FINISHED: ${{ github.event.workflow_run.updated_at }}
+        run: scripts/native-c-release.sh >> "$GITHUB_OUTPUT"
+      - if: steps.release.outputs.revision != ''
+        run: scripts/test-native-c-analytics.sh
+  emit:
+    needs: select
+    if: needs.select.outputs.revision != ''
+    runs-on: macos-15
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: tools
+          sparse-checkout: scripts
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.select.outputs.revision }}
+          path: source
+          persist-credentials: false
+      - name: Require a compatible release benchmark and bootstrap
+        run: |
+          mkdir -p build/asm
+          git rev-parse HEAD > build/asm/revision.txt
+          for file in scripts/build-native-benchmark-compiler.sh scripts/test-parity.zsh benchmarks/parity/Main.moi; do
+            if [ ! -f "$file" ]; then
+              echo "Unsupported release. Missing $file" | tee build/asm/error.txt
+              exit 2
+            fi
+          done
       - name: Bootstrap and verify fixed point
         run: |
           set -eu
@@ -33,69 +83,112 @@ jobs:
           trap 'hdiutil detach "$RUNNER_TEMP/seed"' EXIT
           scripts/build-native-benchmark-compiler.sh build/compiler "$RUNNER_TEMP/seed/Moilang.app/Contents/Resources/moi/bin/moil-dist/0.1.0-preview.15/moil-core"
       - name: Check guarded loops and generate assembly
+        env:
+          LEVELS: ${{ join(fromJSON(needs.select.outputs.levels), ' ') }}
         run: |
           set -eu
-          export MOIL="$PWD/build/compiler"
+          export MOIL="$PWD/build/compiler" MOIL_BENCHMARK_ROOT="$PWD"
           OPT=-O2 scripts/test-native-loops.zsh
           OPT=-O3 scripts/test-native-loops.zsh
+          result=0
           for target in aarch64-apple-darwin aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu; do
             dir="build/asm/$target"
             if [ "$target" != aarch64-apple-darwin ]; then
               OPT=-O2 scripts/test-linux-loops.sh emit "$dir" "$target"
             fi
-            for level in O2 O3; do
-              OPT="-$level" scripts/benchmark-native-c.zsh --emit "$target" "$dir/$level"
-              grep -q Lmois_fast_loop_ "$dir/$level/scalar.s"
+            for level in $LEVELS; do
+              if ! OPT="-$level" ../tools/scripts/benchmark-native-c.zsh --emit "$target" "$dir/$level"; then
+                echo "Failed to emit $target -$level" | tee -a build/asm/error.txt
+                result=1
+                continue
+              fi
+              case "$level" in O2|O3) grep -q Lmois_fast_loop_ "$dir/$level/scalar.s" ;; esac
             done
           done
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+          exit "$result"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: assembly
-          path: build/asm
+          name: assembly-${{ needs.select.outputs.version }}
+          path: source/build/asm
           retention-days: 7
+          overwrite: true
   compare:
-    needs: emit
+    needs: [select, emit]
+    if: >-
+      !cancelled() && needs.select.result == 'success' && needs.select.outputs.revision != ''
     strategy:
       fail-fast: false
       matrix:
-        include:
+        level: ${{ fromJSON(needs.select.outputs.levels || '[]') }}
+        host:
           - runner: macos-15
             target: aarch64-apple-darwin
           - runner: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
           - runner: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    runs-on: ${{ matrix.host.runner }}
+    timeout-minutes: 45
     env:
-      TARGET: ${{ matrix.target }}
+      TARGET: ${{ matrix.host.target }}
+      LEVEL: ${{ matrix.level }}
+      VERSION: ${{ needs.select.outputs.version }}
+      REVISION: ${{ needs.select.outputs.revision }}
+      RUNS: 100
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          path: tools
+          sparse-checkout: scripts
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.select.outputs.revision }}
+          path: source
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: assembly
-          path: build/asm
+          name: assembly-${{ needs.select.outputs.version }}
+          path: source/build/asm
       - if: runner.os == 'Linux'
+        working-directory: source
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y zsh
           scripts/test-linux-loops.sh run "build/asm/$TARGET" "$TARGET"
-      - name: Record both optimization levels on matching hardware
+      - name: Record paired observations on matching hardware
+        timeout-minutes: 35
+        working-directory: source
         run: |
-          result=0
-          for level in O2 O3; do
-            rc=0
-            OUT="build/results/$level" RUNS=100 scripts/benchmark-native-c.zsh --run "build/asm/$TARGET/$level" || rc=$?
-            echo "### $TARGET -$level (exploratory) exit $rc" >> "$GITHUB_STEP_SUMMARY"
-            if [ "$rc" != 0 ]; then result=1; fi
-          done
-          exit "$result"
+          export MOIL_BENCHMARK_ROOT="$PWD" OUT="$PWD/build/results"
+          bundle="build/asm/$TARGET/$LEVEL"
+          mkdir -p "$OUT"
+          cp "$bundle/manifest.sha256" "$OUT/inputs.sha256"
+          rc=0
+          ../tools/scripts/benchmark-native-c.zsh --run "$bundle" > "$OUT/benchmark.log" 2>&1 || rc=$?
+          cat "$OUT/benchmark.log"
+          echo "$rc" > "$OUT/exit.txt"
+      - name: Verify report and propagate parity or execution failures
+        if: always()
+        run: |
+          out=source/build/results
+          mkdir -p "$out"
+          if [ -f source/build/asm/error.txt ]; then cp source/build/asm/error.txt "$out/"; fi
+          rc=2
+          if [ -f "$out/exit.txt" ]; then rc=$(cat "$out/exit.txt"); fi
+          tools/scripts/native-c-report.sh "$out" "$rc"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: results-${{ matrix.target }}
+          name: native-c-${{ env.VERSION }}-${{ env.TARGET }}-${{ env.LEVEL }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 90
+          if-no-files-found: error
           path: |
-            build/results/**/*.txt
-            build/results/**/*.csv
+            source/build/results/**/*.txt
+            source/build/results/**/*.csv
+            source/build/results/*.log
+            source/build/results/*.sha256
+            source/build/results/SHA256SUMS
+            source/build/results/*/expected
+            source/build/results/*/actual

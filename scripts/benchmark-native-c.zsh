@@ -4,7 +4,7 @@ set -eu
 setopt pipefail
 trap 'print -u2 "native C benchmark build or execution failed"; exit 2' ZERR
 export LC_ALL=C
-root=${0:A:h:h}
+root=${MOIL_BENCHMARK_ROOT:-${0:A:h:h}}
 die() { print -ru2 -- "$*"; exit 2; }
 hashInput() {
     if (( $+commands[sha256sum] )); then sha256sum | awk '{ print $1 }'
@@ -52,7 +52,7 @@ emit() {
     mkdir -p "$bundle"
     print -r -- "$target" > "$bundle/target.txt"
     level=${OPT:--O3}
-    [[ $level == -O[23] ]] || die "expected OPT=-O2 or -O3"
+    [[ $level == -O[0123s] ]] || die "expected OPT=-O0, -O1, -O2, -O3 or -Os"
     print -r -- "$level" > "$bundle/level.txt"
     {
         sourceState producer
@@ -139,7 +139,7 @@ cd "$root"
 [[ -f $bundle/target.txt && $(<"$bundle/target.txt") == $target ]] || die "expected assembly for $target"
 manifest | cmp - "$bundle/manifest.sha256" || die 'assembly or workload changed'
 level=$(<"$bundle/level.txt")
-[[ $level == -O[23] ]] || die "invalid optimization level"
+[[ $level == -O[0123s] ]] || die "invalid optimization level"
 out=${OUT:-$root/build/native-c/$target/$level}
 out=${out:a}
 mkdir -p "$out"
