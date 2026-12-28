@@ -970,8 +970,7 @@ bootstrap-prerelease:
 # textBytes belongs to the self-hosted compiler. Keep this fixture out of
 # the predecessor source checker and compare the two supporting backends.
 bootstrap-regex: bootstrap-build
-	@{ cat bootstrap/fixtures/LibraryRegex.moi && grep -hEv '^(package|import) ' $(LIBRARY_ROOT)/text/Regex.moi; } > $(BUILD_DIR)/LibraryRegex.joined.moi
-	$(COMPILER_BUNDLE) $(BUILD_DIR)/LibraryRegex.joined.moi $(BUILD_DIR)/LibraryRegex.mlbc
+	$(COMPILER_BUNDLE) build bootstrap/fixtures/LibraryRegex.moi -o $(BUILD_DIR)/LibraryRegex.mlbc
 	$(COMPILER_BUNDLE) $(BUILD_DIR)/LibraryRegex.mlbc run > $(BUILD_DIR)/LibraryRegex.vm.txt
 	tr -d '\r' < $(BUILD_DIR)/LibraryRegex.vm.txt | grep -Fxq 'regex ok'
 
@@ -983,7 +982,7 @@ bootstrap-meta:
 bootstrap-library: bootstrap-library-root bootstrap-regex
 	$(MAKE) bootstrap-meta MOIL="$(COMPILER_BUNDLE)"
 	@fixture=LibraryRegex; \
-		$(COMPILER_BUNDLE) $(BUILD_DIR)/LibraryRegex.joined.moi $(BUILD_DIR)/LibraryRegex.s native && \
+		$(COMPILER_BUNDLE) build bootstrap/fixtures/LibraryRegex.moi --emit-asm aarch64-apple-darwin -o $(BUILD_DIR)/LibraryRegex.s && \
 		$(NATIVE_LINK) && \
 		MOIS_MEMORY_REPORT=1 $(BUILD_DIR)/LibraryRegex.native > $(BUILD_DIR)/LibraryRegex.native.txt 2> $(BUILD_DIR)/LibraryRegex.memory.txt && \
 		cmp $(BUILD_DIR)/LibraryRegex.vm.txt $(BUILD_DIR)/LibraryRegex.native.txt && \
