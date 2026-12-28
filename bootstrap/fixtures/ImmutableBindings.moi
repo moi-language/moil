@@ -11,11 +11,11 @@ func grow(start: int): int {
 }
 
 func main(): int {
-    let items: int[] = []
-    items.push(5)
+    let items: int[] = [0]
+    items[0] = 5
     let holder = box { value: 1 }
     holder.value = holder.value + 6
     var total = grow(items.len())
-    total = total + holder.value + 5
+    total = total + holder.value + items[0]
     return total + 19
 }

@@ -95,6 +95,15 @@ func testCommand(checks: Assertions): void {
     checks.assertEqual("compile-error", broken.field("files").at(0).field("status").textOr(""))
     includes(checks, output(checks, "tests-failed", 1), "FAIL exact suffix")
     includes(checks, output(checks, "tests-unmatched", 1), "No tests matched")
+    includes(checks, output(checks, "standalone-single", 0), "Tests 1, assertions passed 2, failed 0")
+    includes(checks, output(checks, "standalone-missing", 1), "No tests matched")
+    let implicit = output(checks, "standalone-all", 1)
+    includes(checks, implicit, "<testcase name=\"test_User\"/>")
+    includes(checks, implicit, "<testcase name=\"test_UserSuffix\"><failure")
+    checks.assertFalse(Strings.contains(implicit, "test_Comment"))
+    checks.assertFalse(Strings.contains(implicit, "test_String"))
+    checks.assertFalse(Strings.contains(implicit, "test_WithArgument"))
+    checks.assertFalse(Strings.contains(implicit, "test_ReturnsValue"))
     for name in ["tests-invalid", "tests-parent"] {
         includes(checks, output(checks, name, 1), "No tests found")
     }

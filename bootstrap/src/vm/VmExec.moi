@@ -152,8 +152,9 @@ func vmRuntimeCall(vm: VmState, callId: int32): void {
     }
     if callId == 3 && argumentTag == 3 {
         let path = vm.strings[argumentValue]
-        let bytes = readBytes(path)
-        vmPush(vm, 3, vmNewStringFrom(vm, Runtime.readText(path), bytes, 0, bytes.len()))
+        // Keep one coherent snapshot. Materialize guest bytes lazily if
+        // the program later requests them through vmStringStart.
+        vmPush(vm, 3, vmNewString(vm, Runtime.readText(path)))
         return
     }
     if callId == 12 && argumentTag == 1 && argumentValue > 0 && argumentValue % 256 > 0 {
@@ -161,6 +162,13 @@ func vmRuntimeCall(vm: VmState, callId: int32): void {
         return
     }
     if callId == 10 && argumentTag == 3 {
+        // Host-only text has no guest span yet. Return a fresh mutable
+        // copy without also retaining it in the VM string arena.
+        let spanStart = cellTag(vm.stringSpans[argumentValue])
+        if spanStart < 0 {
+            vmPush(vm, 4, vmBytesArray(vm, textBytes(vm.strings[argumentValue])))
+            return
+        }
         // The host text may be NUL-terminated. Guest strings have exact
         // byte spans, including embedded zeroes and concatenated suffixes.
         let start = vmStringStart(vm, argumentValue)
@@ -216,7 +224,7 @@ func vmRuntimeCall(vm: VmState, callId: int32): void {
 }
 
 func vmHostBytes(vm: VmState, array: VmArray): int32[] {
-    if array.mixed == 0 { return array.values }
+    if array.mixed == 0 && array.length == array.values.len() { return array.values }
     var bytes: int32[] = []
     var index = 0
     while index < arrayLen(array) && vm.failed == 0 {
@@ -229,6 +237,11 @@ func vmHostBytes(vm: VmState, array: VmArray): int32[] {
     }
     return bytes
 }
+
+// Shared with the native runtime. Code 13 already identifies malformed
+// images in the VM and owner-count overflow in the native backend.
+func vmIndexPastEnd(): int32 { return 20 }
+func vmIndexNegative(): int32 { return 21 }
 
 func vmSetIndex(vm: VmState): void {
     let valueTag = vmTopTag(vm)
@@ -243,7 +256,9 @@ func vmSetIndex(vm: VmState): void {
         return
     }
     if arraySet(vm.arrays[arrayHandle], index, valueTag, value) == false {
-        vmFail(vm, 13, index)
+        // Keep the packed task failure positive for negative indices.
+        if index < 0 { vmFail(vm, vmIndexNegative(), -1 - index) }
+        else { vmFail(vm, vmIndexPastEnd(), index) }
         return
     }
     vmPush(vm, valueTag, value)
@@ -251,19 +266,9 @@ func vmSetIndex(vm: VmState): void {
 
 // READ_BYTES (47), WRITE_BYTES (48), ARRAY_LEN (49) e ARRAY_PUSH (50).
 func arrayRemoveLast(array: VmArray): VmCell {
-    let length = array.values.len()
-    let lastIndex = length - 1
+    let lastIndex = array.length - 1
     let result = VmCell { tag: arrayTag(array, lastIndex), value: arrayValue(array, lastIndex) }
-    var values: int32[] = []
-    var tags: int32[] = []
-    var index = 0
-    while index < lastIndex {
-        values.push(array.values[index])
-        if array.mixed != 0 { tags.push(array.tags[index]) }
-        index = index + 1
-    }
-    array.values = values
-    array.tags = tags
+    array.length = lastIndex
     return result
 }
 

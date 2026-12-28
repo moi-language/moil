@@ -54,13 +54,11 @@ class WideFloat {
 
     private static method ratio(a: int32[], b: int32[], scale: int32, sign: int32, p: int32): int32[] {
         let extra = p + 3 + WideMagnitude.bits(b) - WideMagnitude.bits(a)
-        var rem: int32[] = []
         var top = WideMagnitude.cut(a, a.len() * 16)
         var bottom = WideMagnitude.cut(b, b.len() * 16)
         if extra >= 0 { top = WideMagnitude.shift(a, extra) }
         else { bottom = WideMagnitude.shift(b, 0 - extra) }
-        var quotient = WideMagnitude.divide(top, bottom, rem)
-        if WideMagnitude.size(rem) > 0 { quotient[0] = quotient[0] | 1 }
+        let quotient = WideMagnitude.stickyQuotient(top, bottom)
         return WideFloat.pack(quotient, scale - extra, sign, p)
     }
 

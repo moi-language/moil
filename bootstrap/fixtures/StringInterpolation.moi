@@ -3,15 +3,15 @@ package bootstrap.fixture
 import moilang.library.io.Console
 
 func next(values: int[]): int {
-    values.push(0)
-    return values.len()
+    values[0] = values[0] + 1
+    return values[0]
 }
 
 func main(): int {
     let name = "Moi"
-    var values: int[] = []
+    let values: int[] = [0]
     Console.printline("Olá, ${name}! ${6 * 7} ${true} ${1 > 2}")
-    Console.printline("${next(values)}${next(values)}:${values.len()} ${-12345}")
+    Console.printline("${next(values)}${next(values)}:${values[0]} ${-12345}")
     Console.printline("🪐 ${"nested ${"ok"}"} \${literal} $")
     let maximum = 2147483647
     Console.printline("${-maximum - 1} ${maximum} ${1 /* } */ - 1}")

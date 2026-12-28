@@ -1,6 +1,7 @@
 package probe
+import moilang.library.collections.list.ArrayList
 func child() {
-    var values: int[] = []
+    let values = ArrayList<int>()
     values.pop()
 }
 func divide(value: int): int { return 1 / value }

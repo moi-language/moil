@@ -561,3 +561,49 @@ named test cases and failure elements. Compile errors and legacy entries
 use a synthetic case. With coverage enabled, JUnit properties and the JSON
 `coverage` object expose `executedInstructions` and `totalInstructions`.
 Use the process status to distinguish a fully skipped selection from success.
+
+## Fixed arrays and list mutation (#216)
+
+In application source, an array literal determines the length of its
+`T[]`. Indexed writes replace existing elements. A zero-length array
+has no writable slots. The compiler reports MOISL4061 for attempted
+`push` or `pop` calls. The same restriction applies through a read-only
+`List<T>` reference, even when the concrete object is mutable.
+
+```moi
+package example
+import moilang.library.collections.array.Array
+import moilang.library.collections.list.ArrayList
+import moilang.library.collections.list.MutableList
+
+func main(): int {
+    let samples = Array.filled(128, 0)
+    samples[127] = 42
+    let pending: MutableList<int> = ArrayList<int>()
+    pending.push(samples[127])
+    let snapshot = pending.snapshot()
+    let last = pending.pop()
+    if snapshot.len() != 1 || pending.count() != 0 { return 1 }
+    return last
+}
+```
+
+Use `MutableList<T>` with `ArrayList<T>` or `LinkedList<T>` for a
+variable number of elements. Both implementations push at the tail.
+Calling pop on an empty list fails with runtime status 70. Check
+`isEmpty()` before calling pop when underflow is expected. Implementers
+of MutableList must now supply both methods. Existing stack APIs are
+unchanged. A list snapshot copies the slots and retains element references.
+
+The generic library collection `Array<T>` remains a growable builder.
+For JSON quoting, decimal formatting and UTF-8 or UTF-16 encoding,
+replace the former output array with an `Array<int32>`. Call
+`takeElements()` to hand off the completed buffer and empty the builder.
+The compiler uses a private appendTo hook for variadic arguments.
+
+This is a source-level change. The bootstrap compiler, runtime and
+standard library still use internal resizable storage opcodes. The
+physical slot representation is unchanged. A compiler must not use
+this surface restriction alone to eliminate bounds checks across unknown
+calls. Rebuild dependents with the matching library and migrate resizing
+calls before adopting this revision.

@@ -21,19 +21,12 @@ import mois.compiler.ir.cfgVerifyTransfer
 // Reuse the empty compiler state to exercise malformed IR that cannot be
 // expressed as a valid source program.
 func verifyObjectFixtures(state: CompilerState): int {
-    state.st_ns.push(0)
-    state.st_ns.push(1)
-    state.st_kind.push(0)
-    state.st_kind.push(1)
-    state.st_tp_count.push(0)
-    state.st_tp_count.push(0)
-    state.fn_own.push(-1)
-    state.fd_st.push(0)
-    state.fd_st.push(1)
-    state.fd_st.push(0)
-    state.fd_ty.push(-2)
-    state.fd_ty.push(-7)
-    state.fd_ty.push(-7)
+    state.st_ns = [0, 1]
+    state.st_kind = [0, 1]
+    state.st_tp_count = [0, 0]
+    state.fn_own = [-1]
+    state.fd_st = [0, 1, 0]
+    state.fd_ty = [-2, -7, -7]
     if cfgBuildLayouts(state) == false { return 19 }
     if state.fieldSlots[1] != 0 || state.fieldSlots[2] != 1 { return 20 }
     state.fieldSlots[2] = 0
@@ -56,17 +49,15 @@ func verifyObjectFixtures(state: CompilerState): int {
     if cfgVerifyObject(state, 0, write, stack, owners, 2) >= 0 { return 28 }
     stack[0] = -2
     if cfgVerifyObject(state, 0, write, stack, owners, 2) != 1 { return 29 }
-    state.constructors.push(0)
+    state.constructors = [0]
     state.fn_own[0] = 1
-    state.fn_ns.push(0)
-    state.fn_static.push(0)
-    state.fn_return_ty.push(-4)
-    state.fn_ar.push(2)
-    state.par_fn.push(0)
-    state.par_ty.push(-7)
-    state.fd_init.push(-1)
-    state.fd_init.push(-1)
-    state.fd_init.push(-1)
+    state.fn_ns = [0]
+    state.fn_static = [0]
+    state.fn_return_ty = [-4]
+    state.fn_ar = [2]
+    state.par_fn = [0]
+    state.par_ty = [-7]
+    state.fd_init = [-1, -1, -1]
     let transfer = TypedCfgOp(26, 1, -7, 0, 1)
     if cfgVerifyTransfer(state, 0, transfer) == false { return 30 }
     if cfgVerifyTransfer(state, 0, TypedCfgOp(26, 1, -7, 0, 2)) { return 31 }

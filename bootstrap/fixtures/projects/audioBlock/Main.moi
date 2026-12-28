@@ -1,0 +1,45 @@
+package benchmark.audio
+
+import moilang.library.io.Console
+
+// Integer high-pass filter on a reused 128-frame buffer. Carry the
+// low-pass state across block boundaries and add a deterministic input.
+func main(): int {
+    var samples: int[] = [
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ]
+    var i = 0
+    while i < samples.len() {
+        samples[i] = i * 257 - 16384
+        i = i + 1
+    }
+    var state = 0
+    var checksum = 0
+    var block = 0
+    while block < 32768 {
+        let input = block % 113 - 56
+        i = 0
+        while i < samples.len() {
+            let sample = samples[i] + input
+            state = (state * 3 + sample) / 4
+            samples[i] = sample - state
+            i = i + 1
+        }
+        checksum = checksum + samples[block % 128] + state
+        block = block + 1
+    }
+    i = 0
+    while i < samples.len() {
+        checksum = checksum + samples[i] * (i + 1)
+        i = i + 1
+    }
+    Console.printline(checksum)
+    return 0
+}

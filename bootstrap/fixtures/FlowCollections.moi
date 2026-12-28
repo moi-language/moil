@@ -71,5 +71,13 @@ func main(): int {
     if visits[0] != 2 || filtered.limit(0).cursor().advance() { return 18 }
     let reverse = filtered.sorted((a: int, b: int) -> a > b)
     if reverse.firstOr(0) != 3 || reverse.sum() != 2 { return 19 }
+    let sparse = Flow.from([2147483647, 0 - 2147483647 - 1, 0, 1]).sorted().toArray()
+    if sparse[0] != 0 - 2147483647 - 1 || sparse[3] != 2147483647 { return 20 }
+    let dense = Array.filled(65, -1)
+    dense[0] = 2
+    dense[64] = -3
+    let sorted = Flow.from(dense).sorted().toArray()
+    if sorted[0] != -3 || sorted[1] != -1 || sorted[63] != -1 || sorted[64] != 2 { return 21 }
+    if dense[0] != 2 || Flow.from([1, 2, 3]).sorted().firstOr(0) != 1 { return 22 }
     return 0
 }

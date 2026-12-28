@@ -21,8 +21,7 @@ public class HttpClient {
     public method get(url: string): Result<HttpTextResponse, NetworkError> {
         var tls = TlsClient()
         if customTrust { tls = TlsClient.withCaFile(caFile) }
-        let response = tls.getWithStatus(url)!
-        var bytes = textBytes(response)
+        var bytes = tls.getBytesWithStatus(url)!
         let units = bytes.pop()
         let tens = bytes.pop()
         let hundreds = bytes.pop()

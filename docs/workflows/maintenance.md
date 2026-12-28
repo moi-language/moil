@@ -62,6 +62,13 @@ this policy alone.
 
 ## Moidoks
 
+Fixed-size native arrays changed five output parameters in the preview API
+(#216). Use `Array<T>.appendInto(Array<T>)` in place of `appendTo(T[])`.
+Pass a growable `Array<int32>` as the destination of `JsonString.appendQuoted`,
+`DecimalDigits.append`, `Utf16.append` and `Utf8Encoder.append`. Input arrays
+keep their original types. Moidoks checks these exact replacements and their
+documentation when comparing earlier previews.
+
 Write consecutive `///` lines directly above the declaration in
 `bootstrap/library`. Describe the class responsibility and ownership, then
 document each method's inputs, result, errors and side effects where applicable.

@@ -2,6 +2,7 @@
 """Check recovery boundaries, UTF-8 spans, determinism and parser termination."""
 
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -70,9 +71,45 @@ def main():
         image = outputDir / f"{name}.mlbc"
         result = subprocess.run([compiler, str(path), str(image)], capture_output=True, timeout=15)
         assert result.returncode == 1 and not image.exists(), "build accepted incomplete source"
-        if name == "AnalysisIndependentSource":
-            diagnostic = result.stdout + result.stderr
-            assert b"MOISL4001" in diagnostic and b"MOISL4005" not in diagnostic
+        if name in semanticCodes:
+            expected = semanticCodes[name]
+            for args in ([path, image], ["build", path, "-o", image], ["run", path]):
+                result = subprocess.run([compiler, *args], capture_output=True, timeout=15)
+                diagnostic = result.stdout + result.stderr
+                codes = [int(code) for code in re.findall(rb"error\[MOISL(\d+)\]", diagnostic)]
+                assert result.returncode == 1 and not image.exists(), (args, diagnostic)
+                assert codes == expected, (args, diagnostic)
+                if args[0] in ("build", "run"):
+                    assert diagnostic.count(b" --> ") == len(expected), diagnostic
+
+    # The editor's default budget of 100 must not truncate CLI builds.
+    many = outputDir / "ManyErrors.moi"
+    many.write_text("package sample\nfunc main(): int {\n" +
+                    "".join(f"let value{i}: bool = 1\n" for i in range(105)) +
+                    "return 0\n}\n")
+    result = subprocess.run([compiler, "run", many], capture_output=True, timeout=15)
+    assert result.returncode == 1 and (result.stdout + result.stderr).count(b"error[MOISL4001]") == 105
+
+    project = outputDir / "project"
+    (project / "model").mkdir(parents=True, exist_ok=True)
+    (project / "moislang.properties").write_text(
+        "project.name = errors\nproject.version = 0.1.0\nroot.package = demo\nsource.dir = .\n")
+    (project / "model/Foo.moi").write_text(
+        "package demo.model\npublic class Foo {\n public method f(): int {\n"
+        " let first: bool = 7\n return 1\n }\n}\n")
+    entry = project / "Main.moi"
+    entry.write_text("package demo\nimport demo.model.Foo\nfunc main(): int {\n"
+                     " let second: string = 8\n return Foo().f()\n}\n")
+    reports = []
+    for command in ("run", "build"):
+        args = [compiler, command, entry]
+        if command == "build":
+            args.extend(["-o", project / "invalid.mlbc"])
+        result = subprocess.run(args, capture_output=True, timeout=15)
+        assert result.returncode == 1 and not (project / "invalid.mlbc").exists()
+        reports.append(result.stdout + result.stderr)
+    assert reports[0] == reports[1]
+    assert re.findall(rb"(Foo|Main)\.moi:4:6", reports[0]) == [b"Foo", b"Main"], reports[0]
 
     # Editing may stop on any line, including an open call or nested block.
     source = (fixtures / "AnalysisRecoveryBoundaries.moi").read_bytes()

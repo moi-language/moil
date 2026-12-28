@@ -1,29 +1,31 @@
 package moilang.library.serialization.json
+import moilang.library.collections.array.Array
 import moilang.library.binary.HexDigit
 
 /// Escapes a prevalidated UTF-8 sequence into an existing output buffer.
 public class JsonString {
-    public method appendQuoted(output: int32[], value: int32[]): void {
+    /// Appends a quoted JSON string with escaped control characters.
+    public method appendQuoted(output: Array<int32>, value: int32[]): void {
         let hex = HexDigit()
-        output.push(34)
+        output.append(34)
         var index = 0
         while index < value.len() {
             let byte = value[index]
             if byte == 34 || byte == 92 {
-                output.push(92)
-                output.push(byte)
+                output.append(92)
+                output.append(byte)
             } else if byte < 32 {
-                output.push(92)
-                output.push(117)
-                output.push(48)
-                output.push(48)
-                output.push(hex.encode(byte / 16))
-                output.push(hex.encode(byte % 16))
+                output.append(92)
+                output.append(117)
+                output.append(48)
+                output.append(48)
+                output.append(hex.encode(byte / 16))
+                output.append(hex.encode(byte % 16))
             } else {
-                output.push(byte)
+                output.append(byte)
             }
             index = index + 1
         }
-        output.push(34)
+        output.append(34)
     }
 }

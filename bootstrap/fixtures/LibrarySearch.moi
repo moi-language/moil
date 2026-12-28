@@ -18,6 +18,12 @@ func main(): int {
     var empty: int[] = []
     Console.printline(binary.indexOf(empty, 1))
     let unsorted = [9, 4, 7, 4, 1]
+    if linear.indexOf(empty, 1) != -1 || linear.indexOf(unsorted, 1) != 4 { return 1 }
+    if linear.indexOf([2, 3, 4], 4) != 2 || linear.indexOf([2, 3, 4, 5], 5) != 3 { return 2 }
+    let flags = LinearSearch<bool>()
+    if flags.indexOf([false, false, true, true, false], true) != 2 { return 3 }
+    let strings = LinearSearch<string>()
+    if strings.indexOf(["z", "a", "z", "a"], "a") != 1 { return 4 }
     Console.printline(linear.indexOf(unsorted, 4))
     Console.printline(linear.lastIndexOf(unsorted, 4))
     Console.printline(linear.occurrences(unsorted, 4))

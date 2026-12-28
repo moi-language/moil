@@ -1,7 +1,11 @@
 package bootstrap.fixture
+import moilang.library.collections.list.ArrayList
 
 func main(): int {
-    var values = [10, 20, 42]
+    let values = ArrayList<int>()
+    values.add(10)
+    values.add(20)
+    values.add(42)
     let removed = values.pop()
     return removed
 }

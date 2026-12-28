@@ -1,0 +1,732 @@
+package mois.runtime
+
+// Native isolated Pulsars. Only the thread/lock/park ABI lives in the
+// backend. No task borrows its parent's stack, registers or heap arena.
+// Pool: lock, work and drain conditions (128 B each), counters, sentinel
+// parent at 512, injection queue at 1024, then 64-byte worker records.
+// Record: pool, index, OS handle, head, tail, local budget, victim cursor.
+// All mutable queue, completion and recycling fields use the same mutex.
+class PulsarScheduler {
+    // Optional native role. Earlier compilers still run their own scheduler.
+    public static method platform(operation: int, address: int, argument: int): int { return -38 }
+
+    // Optional acquire-load intrinsic. A predecessor that does not inline
+    // this load can still safely query the same flag under the mutex.
+    public static method cancelled(): bool {
+        let state = Primitive.state()
+        if Primitive.load(state + 120) != -1 { return false }
+        let record = Primitive.load(state + 112)
+        if record == 0 { return false }
+        let pool = Primitive.load(Primitive.load(state + 240))
+        PulsarScheduler.lock(pool)
+        let requested = Primitive.load(record + 48) != 0
+        PulsarScheduler.unlock(pool)
+        return requested
+    }
+
+    public static method startWorker(slot: int): int {
+        let size = PulsarScheduler.platform(10, slot, 0)
+        if size > 0 {
+            let stack = System.map(size)
+            if stack <= 0 { return -1 }
+            Primitive.store(stack, slot)
+            Primitive.store(slot + 56, stack)
+        }
+        let status = PulsarScheduler.platform(6, slot, 0)
+        if status != 0 && size > 0 { System.unmap(Primitive.load(slot + 56), size) }
+        return status
+    }
+
+    public static method joinWorker(slot: int): int {
+        let status = PulsarScheduler.platform(7, slot, 0)
+        let size = PulsarScheduler.platform(10, slot, 0)
+        if status == 0 && size > 0 { System.unmap(Primitive.load(slot + 56), size) }
+        return status
+    }
+
+    private static method affinityCount(pool: int): int {
+        var i = 0
+        var count = 0
+        while i < 128 && count < 16 {
+            var bits = Primitive.loadByte(pool + 2048 + i)
+            while bits != 0 {
+                bits = bits & (bits - 1)
+                count = count + 1
+            }
+            i = i + 1
+        }
+        if count == 0 { return 1 }
+        return count
+    }
+
+    private static method packetBytes(): int { return 16384 }
+    private static method queueLimit(): int { return 64 }
+
+    private static method worker(pool: int, index: int): int { return pool + 1024 + index * 64 }
+
+    private static method lock(pool: int): void { PulsarScheduler.platform(1, pool, 0) }
+    private static method unlock(pool: int): void { PulsarScheduler.platform(2, pool, 0) }
+    private static method wake(pool: int): void { PulsarScheduler.platform(4, pool + 128, 0) }
+    private static method notify(pool: int): void { PulsarScheduler.platform(5, pool + 256, 0) }
+
+    // Zero denotes an unset option. Shift a valid value by one so seed zero
+    // remains available. Parse without reading through an allocator in use
+    // by a different thread. Only the root calls this before workers exist.
+    private static method option(name: string): int {
+        let text = Host.environment(Runtime.address(name))
+        let length = Text.byteCount(text)
+        var value = 0
+        var i = 0
+        while i < length {
+            let digit = Primitive.loadByte(text + 8 + i) - 48
+            if digit < 0 || digit > 9 || value > 214748364 || (value == 214748364 && digit > 5) {
+                Heap.free(text)
+                return -1
+            }
+            value = value * 10 + digit
+            i = i + 1
+        }
+        Heap.free(text)
+        if length == 0 { return 0 }
+        return value + 1
+    }
+
+    // The root is the only initializer. A partial pool remains usable.
+    private static method start(root: int): int {
+        let seed = PulsarScheduler.option("MOIL_PULSAR_SEED")
+        let workers = PulsarScheduler.option("MOIL_PULSAR_WORKERS")
+        if seed < 0 || workers < 0 || workers == 1 || workers > 17 {
+            Runtime.outputStringTo(2, "invalid MOIL_PULSAR_SEED (0..2147483645) or MOIL_PULSAR_WORKERS (1..16)\n")
+            System.exit(70)
+        }
+        let pool = System.map(PulsarScheduler.packetBytes())
+        if pool <= 0 { return 0 }
+        var count = PulsarScheduler.platform(0, pool, 0)
+        if count == 0 {
+            count = PulsarScheduler.affinityCount(pool)
+            // Linux writes its temporary 1024-bit affinity mask over
+            // worker 16. Sparse CPU IDs may set any of its queue fields.
+            var offset = 2048
+            while offset < 2176 { Primitive.store(pool + offset, 0); offset = offset + 8 }
+        }
+        if count < 1 { System.unmap(pool, PulsarScheduler.packetBytes()); return 0 }
+        if count > 16 { count = 16 }
+        if workers > 0 { count = workers - 1 }
+        let injector = PulsarScheduler.worker(pool, 0)
+        Primitive.store(injector, pool)
+        Primitive.store(pool + 512 + 112, pool + 3072)
+        if seed > 0 {
+            // Replay has no racing producer. The root runs one seeded job
+            // at a full admission window, then drains the rest on join.
+            Primitive.store(pool + 432, seed)
+            let executor = PulsarScheduler.worker(pool, 1)
+            Primitive.store(executor, pool)
+            Primitive.store(executor + 8, 1)
+            if PulsarScheduler.option("MOIL_PULSAR_TRACE") == 2 {
+                Primitive.store(pool + 440, 1)
+                Runtime.outputStringTo(2, "pulsar seed ")
+                Runtime.outputIntegerTo(2, seed - 1)
+                Runtime.outputByte(2, 10)
+            }
+            Primitive.store(root + 224, 1)
+            Primitive.store(root + 240, injector)
+            return injector
+        }
+        PulsarScheduler.lock(pool)
+        var i = 1
+        while i <= count {
+            let slot = PulsarScheduler.worker(pool, i)
+            Primitive.store(slot, pool)
+            Primitive.store(slot + 8, i)
+            Primitive.store(slot + 48, i)
+            if PulsarScheduler.startWorker(slot) != 0 { break }
+            Primitive.store(pool + 384, i)
+            i = i + 1
+        }
+        PulsarScheduler.unlock(pool)
+        if i == 1 {
+            PulsarScheduler.platform(9, pool, 0)
+            System.unmap(pool, PulsarScheduler.packetBytes())
+            return 0
+        }
+        // Freeze environment changes until the root has joined every child.
+        Primitive.store(root + 224, 1)
+        Primitive.store(root + 240, injector)
+        return injector
+    }
+
+    // Queue link uses the depth word only while a task has no running frame.
+    private static method push(queue: int, task: int): void {
+        let tail = Primitive.load(queue + 32)
+        if tail == 0 { Primitive.store(queue + 24, task) }
+        else { Primitive.store(tail + 40, task) }
+        Primitive.store(queue + 32, task)
+    }
+
+    private static method pop(queue: int): int {
+        let task = Primitive.load(queue + 24)
+        if task != 0 {
+            let next = Primitive.load(task + 40)
+            Primitive.store(queue + 24, next)
+            if next == 0 { Primitive.store(queue + 32, 0) }
+            Primitive.store(task + 40, 0)
+        }
+        return task
+    }
+
+    // Prefer local work but poll injected work at least every eight turns.
+    // Rotate victims rather than always starting at the lowest worker id.
+    private static method take(pool: int, slot: int): int {
+        let budget = Primitive.load(slot + 40)
+        var task = 0
+        if budget < 8 { task = PulsarScheduler.pop(slot) }
+        if task != 0 { Primitive.store(slot + 40, budget + 1); return task }
+        Primitive.store(slot + 40, 0)
+        task = PulsarScheduler.pop(PulsarScheduler.worker(pool, 0))
+        if task != 0 { return task }
+        let workers = Primitive.load(pool + 384)
+        var index = Primitive.load(slot + 48)
+        var i = 0
+        while i < workers {
+            index = index % workers + 1
+            task = PulsarScheduler.pop(PulsarScheduler.worker(pool, index))
+            if task != 0 { Primitive.store(slot + 48, index); return task }
+            i = i + 1
+        }
+        return 0
+    }
+
+    // Packet prefix after native state: entry/frame, argc, launch sequence,
+    // earliest failing child sequence and code, then the copied arguments.
+    // Remaining packet space is the task's first small-object arena.
+    private static method prepare(parent: int, descriptor: int): int {
+        let argc = descriptor & 65535
+        let size = PulsarScheduler.packetBytes()
+        if argc < 0 || argc > (size - 304) / 16 { return 0 }
+        var slot = Primitive.load(parent + 240)
+        if slot == 0 { slot = PulsarScheduler.start(parent) }
+        if slot == 0 { return 0 }
+        let pool = Primitive.load(slot)
+        PulsarScheduler.lock(pool)
+        var task = Primitive.load(pool + 408)
+        if task != 0 {
+            Primitive.store(pool + 408, Primitive.load(task + 40))
+            Primitive.store(pool + 416, Primitive.load(pool + 416) - 1)
+        }
+        PulsarScheduler.unlock(pool)
+        if task == 0 {
+            task = System.map(size)
+            if task <= 0 { return 0 }
+        } else {
+            var offset = 40
+            while offset < 304 { Primitive.store(task + offset, 0); offset = offset + 8 }
+        }
+        Primitive.store(task, Primitive.load(parent))
+        Primitive.store(task + 8, Primitive.load(parent + 8))
+        Primitive.store(task + 16, Primitive.load(parent + 16))
+        Primitive.store(task + 24, task + 304 + argc * 16)
+        Primitive.store(task + 32, task + size)
+        // Snapshot allocations already belong to this packet, even before
+        // a worker installs its active frame and sets +120 to -1.
+        Primitive.store(task + 120, -2)
+        if descriptor >= 65536 {
+            // Parent-owned record, never exposed as an address. Children
+            // publish status under the pool mutex. Only their direct parent
+            // can consume the result through the monotonically assigned id.
+            let record = PulsarScheduler.newRecord()
+            var owner = parent
+            if Primitive.load(slot + 8) == 0 { owner = pool + 512 }
+            // Mixed images may launch a detached parent that creates
+            // managed children. Give it a private scope on demand, with
+            // sequence zero so its own result is never published.
+            if Primitive.load(owner + 112) == 0 { Primitive.store(owner + 112, PulsarScheduler.newRecord()) }
+            PulsarScheduler.append(Primitive.load(owner + 112), record)
+            Primitive.store(task + 112, record)
+        }
+        return task
+    }
+
+    private static method newRecord(): int {
+        let record = Heap.allocate(80)
+        var word = 0
+        while word < 80 { Primitive.store(record + word, 0); word = word + 8 }
+        return record
+    }
+
+    // Only the parent reads or grows this index. Children update individual
+    // records, whose addresses remain stable. Avoid quadratic group joins.
+    private static method append(parent: int, record: int): void {
+        var table = Primitive.load(parent + 56)
+        if table == 0 {
+            table = Heap.allocate(48)
+            Primitive.store(table, 0)
+            Primitive.store(table + 8, 4)
+            Primitive.store(parent + 56, table)
+        }
+        let count = Primitive.load(table)
+        if count == Primitive.load(table + 8) {
+            let next = Heap.allocate(16 + count * 16)
+            Heap.copyWords(next + 16, table + 16, count)
+            Primitive.store(next + 8, count * 2)
+            Primitive.store(parent + 56, next)
+            Heap.free(table)
+            table = next
+        }
+        Primitive.store(table + 16 + count * 8, record)
+        Primitive.store(table, count + 1)
+    }
+
+    private static method submit(parent: int, task: int): void {
+        let slot = Primitive.load(parent + 240)
+        let pool = Primitive.load(slot)
+        var owner = parent
+        if Primitive.load(slot + 8) == 0 { owner = pool + 512 }
+        PulsarScheduler.lock(pool)
+        // Count the running body in addition to unfinished children. Never
+        // park a worker on its own queue: execute overflow on the caller.
+        Primitive.store(owner + 224, Primitive.load(owner + 224) + 1)
+        Primitive.store(task + 224, 1)
+        Primitive.store(task + 232, owner)
+        let sequence = Primitive.load(pool + 400) + 1
+        Primitive.store(pool + 400, sequence)
+        Primitive.store(task + 272, sequence)
+        let record = Primitive.load(task + 112)
+        if record != 0 { Primitive.store(record, sequence) }
+        if Primitive.load(pool + 432) != 0 {
+            PulsarScheduler.unlock(pool)
+            while Primitive.load(pool + 392) >= PulsarScheduler.queueLimit() {
+                if owner != pool + 512 {
+                    Primitive.store(task + 240, slot)
+                    PulsarScheduler.execute(pool, task)
+                    return
+                }
+                PulsarScheduler.replay(pool, pool + 512)
+            }
+            let queued = Primitive.load(pool + 392)
+            Primitive.store(pool + 8192 + queued * 8, task)
+            Primitive.store(pool + 392, queued + 1)
+            return
+        }
+        while Primitive.load(pool + 392) >= PulsarScheduler.queueLimit() {
+            if owner != pool + 512 {
+                Primitive.store(task + 240, slot)
+                PulsarScheduler.unlock(pool)
+                PulsarScheduler.execute(pool, task)
+                return
+            }
+            PulsarScheduler.platform(3, pool + 256, pool)
+        }
+        PulsarScheduler.push(slot, task)
+        Primitive.store(pool + 392, Primitive.load(pool + 392) + 1)
+        PulsarScheduler.wake(pool)
+        if record != 0 || Primitive.load(pool + 4096) > 0 || Primitive.load(pool + 5088) > 0 { PulsarScheduler.notify(pool) }
+        PulsarScheduler.unlock(pool)
+    }
+
+    // Pick one ready continuation from the replay window, using the same
+    // Park-Miller sequence as the VM. Native turns end at body completion.
+    private static method replay(pool: int, owner: int): void {
+        let state = Primitive.load(pool + 432)
+        var next = 16807 * (state % 127773) - 2836 * (state / 127773)
+        if next < 0 { next = next + 2147483647 }
+        Primitive.store(pool + 432, next)
+        let count = Primitive.load(pool + 392)
+        var index = next % count
+        if owner != pool + 512 {
+            // A replay waiter is the only executor. It always has a
+            // queued descendant when one of its children is incomplete.
+            var checked = 0
+            while !PulsarScheduler.descendant(Primitive.load(pool + 8192 + index * 8), owner) {
+                index = (index + 1) % count
+                checked = checked + 1
+                if checked == count { System.exit(70) }
+            }
+        }
+        let choice = pool + 8192 + index * 8
+        let task = Primitive.load(choice)
+        Primitive.store(choice, Primitive.load(pool + 8192 + (count - 1) * 8))
+        Primitive.store(pool + 392, count - 1)
+        Primitive.store(task + 240, PulsarScheduler.worker(pool, 1))
+        PulsarScheduler.execute(pool, task)
+    }
+
+    private static method recycle(pool: int, task: int): void {
+        if Primitive.load(pool + 416) < PulsarScheduler.queueLimit() {
+            Primitive.store(task + 40, Primitive.load(pool + 408))
+            Primitive.store(pool + 408, task)
+            Primitive.store(pool + 416, Primitive.load(pool + 416) + 1)
+        } else { System.unmap(task, PulsarScheduler.packetBytes()) }
+    }
+
+    // This traversal runs only once for each completed managed parent.
+    // Records of a child live inside its parent's private arena. The root
+    // has its own regular heap, so root records must be freed individually.
+    private static method fold(pool: int, owner: int, release: bool): void {
+        let parent = Primitive.load(owner + 112)
+        let table = Primitive.load(parent + 56)
+        if table == 0 { return }
+        var i = 0
+        while i < Primitive.load(table) {
+            let record = Primitive.load(table + 16 + i * 8)
+            let sequence = Primitive.load(record)
+            if Primitive.load(record + 24) == 3 && Primitive.load(record + 40) == 0 &&
+               (Primitive.load(owner + 280) == 0 || sequence < Primitive.load(owner + 280)) {
+                Primitive.store(owner + 280, sequence)
+                Primitive.store(owner + 288, Primitive.load(record + 32))
+            }
+            if release {
+                let retained = Primitive.load(record + 16)
+                if retained != 0 {
+                    PulsarScheduler.dispose(retained)
+                    PulsarScheduler.recycle(pool, retained)
+                }
+                if owner == pool + 512 { Heap.free(record) }
+            }
+            i = i + 1
+        }
+        if release {
+            Primitive.store(parent + 56, 0)
+            if owner == pool + 512 { Heap.free(table) }
+        }
+    }
+
+    // Completion continues up the parent chain, never blocking a worker on
+    // descendants. The last child owns the suspended parent continuation.
+    // Own failure wins, then the earliest failed child in launch order.
+    private static method complete(pool: int, first: int): void {
+        var task = first
+        while true {
+            let pending = Primitive.load(task + 224) - 1
+            Primitive.store(task + 224, pending)
+            if pending != 0 { return }
+            if task == pool + 512 { PulsarScheduler.notify(pool); return }
+            let parent = Primitive.load(task + 232)
+            let sequence = Primitive.load(task + 272)
+            var record = Primitive.load(task + 112)
+            if record != 0 {
+                PulsarScheduler.fold(pool, task, true)
+                if Primitive.load(record) == 0 {
+                    PulsarScheduler.dispose(task)
+                    record = 0
+                }
+            }
+            var failure = Primitive.load(task + 120)
+            if failure == 0 { failure = Primitive.load(task + 288) }
+            var retained = false
+            if record != 0 {
+                var status = 2
+                if failure != 0 { status = 3 }
+                if Primitive.load(record + 48) != 0 { status = 4 }
+                Primitive.store(record + 24, status)
+                Primitive.store(record + 32, failure)
+                Primitive.store(Primitive.load(parent + 112) + 8, 1)
+                let tag = Primitive.load(record + 72)
+                if status == 2 && Ownership.isHeapTag(tag) {
+                    Primitive.store(record + 16, task)
+                    retained = true
+                } else { PulsarScheduler.dispose(task) }
+                PulsarScheduler.notify(pool)
+            } else if failure != 0 && (Primitive.load(parent + 280) == 0 || sequence < Primitive.load(parent + 280)) {
+                Primitive.store(parent + 280, sequence)
+                Primitive.store(parent + 288, failure)
+            }
+            if !retained { PulsarScheduler.recycle(pool, task) }
+            task = parent
+        }
+    }
+
+    private static method execute(pool: int, task: int): void {
+        if Primitive.load(pool + 440) != 0 {
+            Runtime.outputStringTo(2, "pulsar run ")
+            Runtime.outputIntegerTo(2, Primitive.load(task + 272))
+            Runtime.outputByte(2, 10)
+        }
+        // An overflowing nested producer cannot wait for admission on
+        // its own pool. Bound synchronous assistance as well as the queue.
+        // Use a worker-owned depth counter, never shared with thieves.
+        let slot = Primitive.load(task + 240)
+        let guard = pool + 2560 + 8 * Primitive.load(slot + 8)
+        let depth = Primitive.load(guard)
+        let record = Primitive.load(task + 112)
+        var cancelled = false
+        if record != 0 {
+            PulsarScheduler.lock(pool)
+            Primitive.store(record + 24, 1)
+            cancelled = Primitive.load(record + 48) != 0
+            PulsarScheduler.unlock(pool)
+        }
+        if cancelled { Primitive.store(task + 120, 0) }
+        else if depth >= 16 { Primitive.store(task + 120, 3) }
+        else {
+            Primitive.store(guard, depth + 1)
+            PulsarScheduler.platform(8, task, 0)
+            Primitive.store(guard, depth)
+        }
+        // A detached body may have acquired a child scope while running.
+        if Primitive.load(task + 112) == 0 { PulsarScheduler.dispose(task) }
+        PulsarScheduler.lock(pool)
+        PulsarScheduler.complete(pool, task)
+        PulsarScheduler.unlock(pool)
+    }
+
+    private static method dispose(task: int): void {
+        Heap.releaseTaskMappings(task)
+        var chunk = Primitive.load(task + 248)
+        while chunk != 0 {
+            let next = Primitive.load(chunk)
+            System.unmap(chunk, 1048576)
+            chunk = next
+        }
+    }
+
+    private static method claim(pool: int, slot: int): int {
+        let task = PulsarScheduler.take(pool, slot)
+        PulsarScheduler.assign(pool, slot, task)
+        return task
+    }
+
+    private static method assign(pool: int, slot: int, task: int): void {
+        Primitive.store(task + 240, slot)
+        let queued = Primitive.load(pool + 392)
+        Primitive.store(pool + 392, queued - 1)
+        if queued == PulsarScheduler.queueLimit() { PulsarScheduler.notify(pool) }
+    }
+
+    // I/O waiters can lend their worker to a ready task. Keep the number
+    // of stacked assists bounded, even when every task immediately waits.
+    public static method assist(slot: int): bool {
+        if slot == 0 || Primitive.load(slot + 8) <= 0 { return false }
+        let pool = Primitive.load(slot)
+        if Primitive.load(pool + 432) != 0 { return false }
+        let guard = pool + 2304 + 8 * Primitive.load(slot + 8)
+        let depth = Primitive.load(guard)
+        if depth >= 4 { return false }
+        PulsarScheduler.lock(pool)
+        if Primitive.load(pool + 392) == 0 {
+            PulsarScheduler.unlock(pool)
+            return false
+        }
+        let task = PulsarScheduler.claim(pool, slot)
+        PulsarScheduler.unlock(pool)
+        Primitive.store(guard, depth + 1)
+        PulsarScheduler.execute(pool, task)
+        Primitive.store(guard, depth)
+        return true
+    }
+
+    private static method run(slot: int): void {
+        let pool = Primitive.load(slot)
+        PulsarScheduler.lock(pool)
+        while Primitive.load(pool + 424) == 0 {
+            if Primitive.load(pool + 392) == 0 {
+                PulsarScheduler.platform(3, pool + 128, pool)
+            } else {
+                let task = PulsarScheduler.claim(pool, slot)
+                PulsarScheduler.unlock(pool)
+                PulsarScheduler.execute(pool, task)
+                PulsarScheduler.lock(pool)
+            }
+        }
+        PulsarScheduler.unlock(pool)
+    }
+
+    // Every link in the chain points to an older, still-pinned packet.
+    private static method descendant(task: int, owner: int): bool {
+        var parent = Primitive.load(task + 232)
+        let sequence = Primitive.load(owner + 272)
+        while Primitive.load(parent + 272) > sequence { parent = Primitive.load(parent + 232) }
+        return parent == owner
+    }
+
+    // Only run descendants on a joiner's stack. Taking unrelated siblings
+    // here can exhaust the stack even with a task tree of depth two.
+    // A child is never injected by the root, so scan the local queues,
+    // starting with this worker. Total queued packets are bounded.
+    private static method child(pool: int, slot: int, owner: int): int {
+        let count = Primitive.load(pool + 384)
+        var index = Primitive.load(slot + 8)
+        var scanned = 0
+        while scanned < count {
+            let queue = PulsarScheduler.worker(pool, index)
+            var link = queue + 24
+            var previous = 0
+            var task = Primitive.load(link)
+            while task != 0 {
+                let next = Primitive.load(task + 40)
+                if PulsarScheduler.descendant(task, owner) {
+                    Primitive.store(link, next)
+                    if next == 0 { Primitive.store(queue + 32, previous) }
+                    Primitive.store(task + 40, 0)
+                    PulsarScheduler.assign(pool, slot, task)
+                    return task
+                }
+                previous = task
+                link = task + 40
+                task = next
+            }
+            index = index % count + 1
+            scanned = scanned + 1
+        }
+        return 0
+    }
+
+    // Caller owns the pool mutex. A worker awaiting its own child can run
+    // another ready continuation, including on a single-worker scheduler.
+    private static method progress(pool: int, slot: int, owner: int): void {
+        if Primitive.load(pool + 432) != 0 {
+            PulsarScheduler.unlock(pool)
+            PulsarScheduler.replay(pool, owner)
+            PulsarScheduler.lock(pool)
+        } else if Primitive.load(slot + 8) != 0 && Primitive.load(pool + 392) > 0 {
+            let task = PulsarScheduler.child(pool, slot, owner)
+            if task == 0 { PulsarScheduler.platform(3, pool + 256, pool); return }
+            PulsarScheduler.unlock(pool)
+            PulsarScheduler.execute(pool, task)
+            PulsarScheduler.lock(pool)
+        } else { PulsarScheduler.platform(3, pool + 256, pool) }
+    }
+
+    // Transfer a completed graph into the observer's arena. Never expose
+    // the source packet, its owner counts or an address as a public id.
+    private static method consume(pool: int, record: int): int {
+        let retained = Primitive.load(record + 16)
+        Primitive.store(record + 40, 2)
+        PulsarScheduler.unlock(pool)
+        if retained == 0 { return Primitive.tagged(Primitive.load(record + 72), Primitive.load(record + 64)) }
+        let result = Heap.allocate(16)
+        Ownership.taskCopy(record + 64, result, 1)
+        let value = Primitive.load(result)
+        let tag = Primitive.load(result + 8)
+        Heap.free(result)
+        // If the snapshot fails, structured cleanup must still see the
+        // retained packet. Only detach it after all allocations succeed.
+        Primitive.store(record + 16, 0)
+        PulsarScheduler.dispose(retained)
+        PulsarScheduler.lock(pool)
+        PulsarScheduler.recycle(pool, retained)
+        PulsarScheduler.unlock(pool)
+        return Primitive.tagged(tag, value)
+    }
+
+    // Record layout: sequence, child completion flag, retained packet, state, failure,
+    // observation phase, cancellation request, children, payload and tag.
+    public static method handle(operation: int, id: int): int {
+        let state = Primitive.state()
+        let slot = Primitive.load(state + 240)
+        if slot == 0 { return Host.invalidCall() }
+        let pool = Primitive.load(slot)
+        var owner = state
+        if Primitive.load(slot + 8) == 0 { owner = pool + 512 }
+        let parent = Primitive.load(owner + 112)
+        if parent == 0 { return Host.invalidCall() }
+        let table = Primitive.load(parent + 56)
+        if table == 0 { return Host.invalidCall() }
+        let count = Primitive.load(table)
+        if operation == 23 { return count }
+        if operation != 29 && (id < 1 || id > count) { return Host.invalidCall() }
+        PulsarScheduler.lock(pool)
+        if operation == 29 {
+            // The flag closes the race between joinAny's scan and park.
+            // Consume it once so unrelated completed tasks cannot spin us.
+            var running = 1
+            if owner == pool + 512 { running = 0 }
+            if Primitive.load(parent + 8) == 0 && Primitive.load(owner + 224) > running { PulsarScheduler.progress(pool, slot, owner) }
+            Primitive.store(parent + 8, 0)
+            PulsarScheduler.unlock(pool)
+            return Primitive.tagged(0, 0)
+        }
+        let record = Primitive.load(table + 8 + id * 8)
+        while operation == 24 && Primitive.load(record + 24) < 2 { PulsarScheduler.progress(pool, slot, owner) }
+        let status = Primitive.load(record + 24)
+        var result = 0
+        if operation == 28 { result = status }
+        else if operation == 27 {
+            if status < 2 && Primitive.load(record + 48) == 0 {
+                // Loop safepoints read this word without the pool lock.
+                // Previous bootstrap emitters lack the release-store ABI.
+                if PulsarScheduler.platform(12, record + 48, 1) != 0 {
+                    Primitive.store(record + 48, 1)
+                }
+                BlockingIo.interrupt(pool)
+            }
+        } else if operation == 25 {
+            if status == 2 && Primitive.load(record + 40) == 1 { return PulsarScheduler.consume(pool, record) }
+            PulsarScheduler.unlock(pool)
+            return Host.invalidCall()
+        } else if status < 2 { result = 1 }
+        else if Primitive.load(record + 40) != 0 { result = 2 }
+        else {
+            Primitive.store(record + 40, 1)
+            if status == 4 { result = 3 }
+            if status == 3 { result = 100 + Primitive.load(record + 32) % 256 }
+        }
+        PulsarScheduler.unlock(pool)
+        return result
+    }
+
+    // Root-only barrier. A worker waiting on its own ancestry would deadlock.
+    // Keep failures sticky for the implicit join at process exit.
+    public static method awaitAll(root: int): int {
+        if Primitive.load(root + 120) != 0 { return -1 }
+        return PulsarScheduler.drain(root)
+    }
+
+    private static method drain(root: int): int {
+        let slot = Primitive.load(root + 240)
+        if slot == 0 { return 0 }
+        let pool = Primitive.load(slot)
+        let parent = pool + 512
+        if Primitive.load(pool + 432) != 0 {
+            while Primitive.load(pool + 392) != 0 { PulsarScheduler.replay(pool, pool + 512) }
+        }
+        PulsarScheduler.lock(pool)
+        while Primitive.load(parent + 224) != 0 { PulsarScheduler.platform(3, pool + 256, pool) }
+        PulsarScheduler.fold(pool, parent, false)
+        let error = Primitive.load(parent + 288)
+        PulsarScheduler.unlock(pool)
+        return error
+    }
+
+    private static method finish(root: int): int {
+        let slot = Primitive.load(root + 240)
+        if slot == 0 { return 0 }
+        let pool = Primitive.load(slot)
+        let parent = pool + 512
+        PulsarScheduler.drain(root)
+        PulsarScheduler.lock(pool)
+        Primitive.store(pool + 424, 1)
+        PulsarScheduler.platform(5, pool + 128, 0)
+        PulsarScheduler.notify(pool)
+        PulsarScheduler.unlock(pool)
+        var i = 1
+        while i <= Primitive.load(pool + 384) {
+            if PulsarScheduler.joinWorker(PulsarScheduler.worker(pool, i)) != 0 { return -1 }
+            i = i + 1
+        }
+        BlockingIo.finish(pool)
+        PulsarScheduler.fold(pool, parent, true)
+        if Primitive.load(root + 120) == 0 { Primitive.store(root + 120, Primitive.load(parent + 288)) }
+        Primitive.store(root + 224, 0)
+        Primitive.store(root + 240, 0)
+        var packet = Primitive.load(pool + 408)
+        while packet != 0 {
+            let next = Primitive.load(packet + 40)
+            System.unmap(packet, PulsarScheduler.packetBytes())
+            packet = next
+        }
+        PulsarScheduler.platform(9, pool, 0)
+        System.unmap(pool, PulsarScheduler.packetBytes())
+        return 0
+    }
+
+    public static method dispatch(action: int, owner: int, value: int): int {
+        if action == 1 { return PulsarScheduler.prepare(owner, value) }
+        if action == 2 { PulsarScheduler.submit(owner, value) }
+        if action == 3 {
+            if Primitive.load(owner + 8) < 0 { BlockingIo.run(owner) }
+            else { PulsarScheduler.run(owner) }
+        }
+        if action == 4 { return PulsarScheduler.finish(owner) }
+        return 0
+    }
+}

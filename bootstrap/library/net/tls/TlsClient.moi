@@ -32,6 +32,12 @@ public class TlsClient {
     /// The final three bytes contain curl's HTTP status. Keep non-2xx
     /// responses visible to the HTTP layer. Reject incomplete captures.
     public method getWithStatus(url: string): Result<string, NetworkError> {
+        let bytes = getBytesWithStatus(url)!
+        return Success<string>(bytesText(bytes))
+    }
+
+    /// Validated UTF-8 body and three ASCII status digits in one buffer.
+    public method getBytesWithStatus(url: string): Result<int32[], NetworkError> {
         let address = HttpsUrl()
         if !address.valid(url) { return Failure<NetworkError>(NetworkError(1, "invalid HTTPS URL")) }
         var args: string[] = ["--disable", "--silent", "--globoff", "--proto", "=https", "--tlsv1.2",
@@ -43,14 +49,15 @@ public class TlsClient {
             args.push(caFile)
         }
         let host = CheckedProcess()
-        let result = host.capture("/usr/bin/curl", args, "")
+        let result = host.captureUtf8("/usr/bin/curl", args, "")
         if !result.isSuccess() {
             let error = result.errorOr(ProcessError(5))
             return Failure<NetworkError>(providerError(error.exitCode()))
         }
-        let response = result.valueOr("")
-        let count = textBytes(response).len()
+        var empty: int32[] = []
+        let response = result.valueOr(empty)
+        let count = response.len()
         if count < 3 || count > 1048579 { return Failure<NetworkError>(NetworkError(3, "invalid HTTPS response size")) }
-        return Success<string>(response)
+        return Success<int32[]>(response)
     }
 }

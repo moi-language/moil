@@ -64,6 +64,10 @@ capture tests-mixed test --coverage --list
 capture tests-failed test alpha.test.moi --report console
 capture tests-unmatched test alpha.test.moi --filter ex
 capture tests-compile test broken.test.moi --report json
+cp "$root/bootstrap/fixtures/StandaloneTestProbe.moi" standalone.test.moi
+capture standalone-single test standalone.test.moi --filter test_User
+capture standalone-all test standalone.test.moi --report junit
+capture standalone-missing test standalone.test.moi --filter test_Use
 capture tests-usage test --filter
 capture tests-format test --report xml
 capture tests-duplicate test --filter one --filter two

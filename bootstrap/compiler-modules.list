@@ -50,10 +50,14 @@ bootstrap/src/backend/CallingConvention.moi|root|native
 bootstrap/src/backend/ExecutableFormat.moi|root|native
 bootstrap/src/backend/native/NativeToolchain.moi|root|native
 bootstrap/src/backend/native/NativeValueEmitter.moi|root|native
+bootstrap/src/backend/native/NativeLoopEmitter.moi|root|native
+bootstrap/src/backend/native/NativeLoop.moi|root|native
 bootstrap/src/backend/native/NativeInstructionEmitter.moi|root|native
 bootstrap/src/backend/NativeTargetResolver.moi|root|native
+bootstrap/src/backend/native/NativePulsar.moi|root|native
 bootstrap/src/backend/native/NativeBoundary.moi|root|native
 bootstrap/src/backend/native/LinuxX64.moi|root|native
+bootstrap/src/backend/native/NativeForeign.moi|root|native
 bootstrap/src/backend/native/NativeBackend.moi|root|native
 bootstrap/src/source/SourceJoin.moi|root|native
 bootstrap/src/pipeline/CompilationPipeline.moi|root|native

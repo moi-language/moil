@@ -34,6 +34,10 @@ class Text {
         let length = Primitive.load(left)
         if length != Primitive.load(right) { return false }
         var index = 0
+        while index + 8 <= length {
+            if Primitive.load(left + 8 + index) != Primitive.load(right + 8 + index) { return false }
+            index = index + 8
+        }
         while index < length {
             if Primitive.loadByte(left + 8 + index) != Primitive.loadByte(right + 8 + index) { return false }
             index = index + 1

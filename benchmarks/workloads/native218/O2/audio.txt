@@ -1,0 +1,9 @@
+moi_p50_us=18600
+moi_p95_us=25790
+moi_p99_us=28916
+c_p50_us=18073
+c_p95_us=24634
+c_p99_us=25848
+ratio_ppm=1028955
+lower_ppm=1023674
+upper_ppm=1035963

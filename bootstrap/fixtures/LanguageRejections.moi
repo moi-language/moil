@@ -92,7 +92,7 @@ func main(): int {
     if rejects("package example\nfunc main():int32 {let a=[42] return a[-1]}\n", 4047) == false { return 76 }
     if rejects("package example\nfunc main():int32 {let a=[42] a[false]=1 return 0}\n", 4009) == false { return 77 }
     if rejects("package example\nfunc main():int32 {let a=[42] return a.get(false)}\n", 4009) == false { return 78 }
-    if rejects("package example\nfunc main():int32 {let a:uint8[]=[] a.push(256) return 0}\n", 4047) == false { return 79 }
+    if rejects("package example\nfunc main():int32 {let a:uint8[]=[256] return 0}\n", 4047) == false { return 79 }
     if rejects("package example\nfunc main():int32 {let a:uint8[]=[42] a[0]=256 return 0}\n", 4047) == false { return 80 }
     if rejects("package example\nclass Array<T>{public var data:T[]} func main():int32 {let a=Array<int32>([42]) return a[0]}\n", 4050) == false { return 81 }
     if rejects("package example\nfunc main():int32 {return uint8(256)}\n", 4047) == false { return 82 }

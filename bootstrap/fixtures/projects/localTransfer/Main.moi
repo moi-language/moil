@@ -1,0 +1,25 @@
+package benchmark.transfer
+
+func decorate(value: string): string {
+    return "[" + value + "]"
+}
+
+func main(): int {
+    var first = decorate("a")
+    var second = decorate("b")
+    let alias = first
+    second = first
+    first = first
+    if first != "[a]" || second != alias { return 1 }
+    var i = 0
+    while i < 100 {
+        if i % 2 == 0 { first = decorate(second) }
+        else { first = second }
+        i = i + 1
+    }
+    var values = [first, second]
+    second = values[0]
+    values[0] = decorate(second)
+    if values[0] != "[[a]]" || second != "[a]" || alias != "[a]" { return 2 }
+    return 0
+}

@@ -219,9 +219,25 @@ processor methods. Intrinsic mappings and codecs lower directly to instructions.
 | Profile | Application image |
 | --- | --- |
 | `debug` | Preserve all instructions, functions and constants |
-| `balanced` (default) | Drop unreachable instructions, functions and unused constants |
+| `balanced` (default) | Fold safe integer constants and drop unreachable instructions, functions and unused constants |
 | `speed` | Also remove unconditional jumps to the next instruction |
 | `size` | Additionally eliminate discarded literals when the pop has no incoming branch |
+
+Short flags select these same application profiles. Use `-O0` for debug,
+`-O1` or `-O2` for balanced, `-O3` for speed and `-Os` for size. The last
+profile option wins. Both middle levels share the existing balanced
+policy. The default is unchanged.
+
+`--stats` and `--optimization-report` print a summary. For tools, request
+`--optimization-report=json` alone and check that the build exited
+successfully. It cannot be mixed with text, macro or generation reports.
+Schema 1 reports the effective profile (0 debug, 1 balanced, 2 speed,
+3 size), verified stack instructions and folded integer operations before
+linking, linked image bytes, generic instances, and warnings with numeric
+code and line. For native builds the image includes runtime code and its
+size is measured before assembly. The instruction count measures compiler
+work, not executed machine instructions. Use `--no-integer-folding` to
+compare the same profile with this transformation disabled.
 
 The application linker retains runtime roots, closures and possible virtual
 receivers. The native emitter consumes the linked image. The compiler

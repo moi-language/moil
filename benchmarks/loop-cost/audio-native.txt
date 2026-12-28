@@ -1,0 +1,15 @@
+1d5b320a654b1338c31869997d2333161b623806
+Darwin 25.5.0 arm64
+Apple clang version 21.0.0 (clang-2100.1.1.101)
+rustc 1.100.1 (20ddd0171 2026-11-25)
+goose v2026.6 (runtime 7dae532b125a)
+runs=60 warmups=5 samples=4194304 rss=unmeasured
+columns_us=moi,previous,c,rust,goose
+moi=-O3 previous=-O3,--no-native-loops
+compiler 9e18d41f379c864b6ea7e52fc02fb2aefa99bb01a80876bec2f8be4ffbee8b54  -
+check 1bff59619b1dfaba3a2dfee6cab450cada5d813047a5b50de8ca729d0e37d6a6  -
+moi d2fbfb48ebb10edf926b1266aac1a71a27d60e9ca478b43fecf24dde47a77260  -
+previous fd7cfdadbf0e0e3de7c96627b99870a37bb40303d980b13e3cee31f8b1653a47  -
+c 6b34a49f441d2f190cab454c29681ac3cb4f842d203b25c92d4be9fb815dfef1  -
+rust a2b2370a22ec29291c0e74c362996ed600dab062a55043c7f80b6081e0285e80  -
+goose 5b50342c4608d939691ad27534457eb45466890bbb9f726e9c473ede382926d9  -

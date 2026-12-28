@@ -2,6 +2,10 @@ package mois.compiler.vm
 
 import mois.compiler.runtime
 import mois.compiler.runtime.taskError
+import moilang.library.runtime.Runtime
+import mois.compiler.runtime.textBytes
+import mois.compiler.runtime.bytesText
+import mois.compiler.runtime.stderrWrite
 
 // Runs the predecoded image iteratively. The current function's locals take
 // stack[base .. base + locals - 1] and the operand stack starts right above.
@@ -290,13 +294,22 @@ func vmClone(vm: VmState, tag: int32, value: int32, memo: int32[]): int32 {
     while i < vm.leaseTypes.len() {
         if vm.leaseTypes[i] == vm.objectType[value] {
             vmLeaseChange(vm, target, 1)
-            vm.leases.push(vm.fibers.len())
-            vm.leases.push(target)
+            vmTrackLease(vm, vm.fibers.len(), target)
             break
         }
         i = i + 1
     }
     return target
+}
+
+// A task visits only its own endpoints at shutdown. Links are offsets
+// into the append-only lease arena, never references to moving elements.
+func vmTrackLease(vm: VmState, owner: int32, endpoint: int32): void {
+    while vm.leaseHeads.len() <= owner { vm.leaseHeads.push(-1) }
+    let link = vm.leases.len()
+    vm.leases.push(vm.leaseHeads[owner])
+    vm.leases.push(endpoint)
+    vm.leaseHeads[owner] = link
 }
 
 // Sender/Receiver fields are state, released and shared ChannelCount.
@@ -353,8 +366,7 @@ func vmSchedulerCall(vm: VmState, op: int32): void {
         var i = 0
         while i < vm.leaseTypes.len() && vm.leaseTypes[i] != vm.objectType[id] { i = i + 1 }
         if i == vm.leaseTypes.len() { vm.leaseTypes.push(vm.objectType[id]) }
-        vm.leases.push(vm.current)
-        vm.leases.push(id)
+        vmTrackLease(vm, vm.current, id)
         vmPush(vm, 0, 0)
         return
     }
@@ -417,11 +429,13 @@ func vmSuspend(task: VmFiber, pc: int32, fn: int32, floor: int32, base: int32, d
     task.top = top
 }
 
-func vmChildError(task: VmFiber, other: VmFiber, id: int32): void {
+func vmChildError(task: VmFiber, other: VmFiber, id: int32): bool {
     if other.parent == id && other.observed == 0 && other.error != 0 && other.error != 17 {
         task.error = other.error
         task.detail = other.detail
+        return true
     }
+    return false
 }
 
 // A task publishes completion only after all descendants finish.
@@ -429,9 +443,15 @@ func vmComplete(vm: VmState, task: VmFiber, id: int32): int32 {
     if task.pending > 0 || task.state != 1 { return -1 }
     // The successful path is constant time, independent of sibling count.
     var child = 0
-    while task.error == 0 && child < vm.failedChildren.len() {
-        vmChildError(task, vm.fibers[vm.failedChildren[child]], id)
-        child = child + 1
+    if task.error == 0 {
+        // Completion order varies under replay. The first unobserved
+        // failure in submission order wins, after the parent's own error.
+        var best = vm.fibers.len()
+        while child < vm.failedChildren.len() {
+            let candidate = vm.failedChildren[child]
+            if candidate < best && vmChildError(task, vm.fibers[candidate], id) { best = candidate }
+            child = child + 1
+        }
     }
     if task.error != 0 && task.error != 17 { vm.failedChildren.push(id) }
     task.state = 2
@@ -458,10 +478,11 @@ func vmTick(vm: VmState, task: VmFiber, i: int32): bool {
     vm.returnValue = 0
     if vm.failed == 0 { vmRun(vm, task.fn) }
     if vm.paused != 0 { return false }
-    var lease = 0
-    while lease < vm.leases.len() {
-        if vm.leases[lease] == i { vmLeaseChange(vm, vm.leases[lease + 1], -1) }
-        lease = lease + 2
+    var lease = -1
+    if i < vm.leaseHeads.len() { lease = vm.leaseHeads[i] }
+    while lease >= 0 {
+        vmLeaseChange(vm, vm.leases[lease + 1], -1)
+        lease = vm.leases[lease]
     }
     task.tag = vm.returnTag
     task.value = vm.returnValue
@@ -473,6 +494,57 @@ func vmTick(vm: VmState, task: VmFiber, i: int32): bool {
     return true
 }
 
+// Zero denotes normal scheduling. A configured decimal seed is shifted
+// by one to keep zero out of the Park-Miller generator's state space.
+func vmReplaySeed(): int32 {
+    let bytes = textBytes(Runtime.environment("MOIL_PULSAR_SEED"))
+    if bytes.len() == 0 { return 0 }
+    if bytes.len() > 10 { return -1 }
+    var seed = 0
+    var i = 0
+    while i < bytes.len() {
+        let digit = bytes[i] - 48
+        if digit < 0 || digit > 9 { return -1 }
+        if seed > 214748364 || (seed == 214748364 && digit > 5) { return -1 }
+        seed = seed * 10 + digit
+        i = i + 1
+    }
+    return seed + 1
+}
+
+// Shuffle each runnable task exactly once per round. Schrage's method
+// avoids overflow even on hosts with signed 32-bit arithmetic.
+func vmShuffle(ready: int32[], count: int32, seed: int32): int32 {
+    var state = seed
+    var i = count - 1
+    while i > 0 {
+        state = 16807 * (state % 127773) - 2836 * (state / 127773)
+        if state < 0 { state = state + 2147483647 }
+        let j = state % (i + 1)
+        let item = ready[i]
+        ready[i] = ready[j]
+        ready[j] = item
+        i = i - 1
+    }
+    return state
+}
+
+func vmTraceNumber(value: int32): string {
+    var digits: int32[] = []
+    var divisor = 1
+    while divisor <= value / 10 { divisor = divisor * 10 }
+    while divisor > 0 {
+        digits.push(48 + (value / divisor) % 10)
+        divisor = divisor / 10
+    }
+    return bytesText(digits)
+}
+
+func vmEnqueue(ready: int32[], index: int32, task: int32): void {
+    if index == ready.len() { ready.push(task) }
+    else { ready[index] = task }
+}
+
 func vmSchedule(vm: VmState): void {
     var i = 0
     var managed = false
@@ -480,19 +552,52 @@ func vmSchedule(vm: VmState): void {
         if vm.instructionOpcode[i] == 57 && ((vm.instructionOperand[i] >= 23 && vm.instructionOperand[i] <= 33) || vm.instructionOperand[i] == 36 || vm.instructionOperand[i] == 37) { managed = true }
         i = i + 1
     }
-    if !managed { vmRun(vm, vm.mainIndex); return }
+    var seed = vmReplaySeed()
+    if seed < 0 {
+        stderrWrite("MOIL_PULSAR_SEED must be a decimal integer from 0 through 2147483645\n")
+        vmFail(vm, vmInvalidSchedule(), 0)
+        return
+    }
+    if !managed && seed == 0 { vmRun(vm, vm.mainIndex); return }
+    let trace = seed > 0 && Runtime.environment("MOIL_PULSAR_TRACE") == "1"
+    if trace { stderrWrite("pulsar seed " + vmTraceNumber(seed - 1) + "\n") }
+    var ready: int32[] = [0]
+    var count = 1
     vmSubmit(vm, vm.mainIndex, 0, 0)
     while vm.active > 0 {
         vm.progressed = false
+        if seed > 0 { seed = vmShuffle(ready, count, seed) }
+        var next = 0
+        var submitted = vm.fibers.len()
         i = 0
-        while i < vm.fibers.len() {
-            if vmTick(vm, vm.fibers[i], i) { vm.progressed = true }
+        while i < count {
+            let id = ready[i]
+            if trace { stderrWrite("pulsar run " + vmTraceNumber(id) + "\n") }
+            if vmTick(vm, vm.fibers[id], id) { vm.progressed = true }
+            else { ready[next] = id; next = next + 1 }
+            // Keep the default submission order. During replay newcomers
+            // enter the next shuffle instead of bypassing it on creation.
+            if seed == 0 {
+                while submitted < vm.fibers.len() {
+                    vmEnqueue(ready, count, submitted)
+                    count = count + 1
+                    submitted = submitted + 1
+                }
+            }
             i = i + 1
+        }
+        count = next
+        while submitted < vm.fibers.len() {
+            vmEnqueue(ready, count, submitted)
+            count = count + 1
+            submitted = submitted + 1
         }
         if vm.progressed == false && vm.active > 0 { vmFail(vm, 16, 0); return }
     }
     vmRoot(vm, vm.fibers[0])
 }
+
+func vmInvalidSchedule(): int32 { return 18 }
 
 func vmRoot(vm: VmState, root: VmFiber): void {
     vm.failed = root.error

@@ -132,6 +132,38 @@ func reportGeneration(src: int32[], bg: CompilerState, image: int32[]): void {
         Console.print("generic instances ")
         Console.printline(bg.irInstances.len())
     }
+    if (bg.reporting & 32) != 0 {
+        Console.print("Verified stack instructions ")
+        Console.printline(bg.verifiedInstructions)
+        Console.print("Integer operations folded ")
+        Console.printline(bg.foldedOperations)
+        Console.print("Image bytes ")
+        Console.printline(image.len())
+    }
+    if (bg.reporting & 64) != 0 {
+        Console.print("{\"schemaVersion\":1,\"profile\":")
+        Console.print(bg.optimization)
+        Console.print(",\"verifiedInstructions\":")
+        Console.print(bg.verifiedInstructions)
+        Console.print(",\"foldedOperations\":")
+        Console.print(bg.foldedOperations)
+        Console.print(",\"imageBytes\":")
+        Console.print(image.len())
+        Console.print(",\"genericInstances\":")
+        Console.print(bg.irInstances.len())
+        Console.print(",\"warnings\":[")
+        var warning = 0
+        while warning < bg.warningCodes.len() {
+            if warning > 0 { Console.print(",") }
+            Console.print("{\"code\":")
+            Console.print(bg.warningCodes[warning])
+            Console.print(",\"line\":")
+            Console.print(bg.warningLines[warning])
+            Console.print("}")
+            warning = warning + 1
+        }
+        Console.printline("]}")
+    }
     if (bg.reporting & 2) != 0 {
         var i = 0
         while i < bg.macroTargets.len() {

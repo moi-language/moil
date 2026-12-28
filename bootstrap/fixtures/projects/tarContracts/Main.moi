@@ -1,4 +1,5 @@
 package example
+import moilang.library.collections.list.ArrayList
 import moilang.library.testing.TestRunner
 import moilang.library.testing.assertions.Assertions
 import moilang.library.archive.tar.TarReader
@@ -7,9 +8,9 @@ import moilang.library.archive.tar.TarPath
 import moilang.library.binary.ByteBuffer
 
 func blocks(count: int): int[] {
-    var data: int[] = []
-    while data.len() < count * 512 { data.push(0) }
-    return data
+    let data = ArrayList<int>()
+    while data.count() < count * 512 { data.add(0) }
+    return data.snapshot()
 }
 
 func put(data: int[], offset: int, value: string): void {

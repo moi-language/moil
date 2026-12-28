@@ -1,4 +1,5 @@
 package example
+import moilang.library.collections.array.Array
 import moilang.library.binary.ByteBuffer
 import moilang.library.text.StringBuilder
 import moilang.library.text.StringJoiner
@@ -47,18 +48,20 @@ func scalarCases(checks: Assertions): void {
     let encoder = Utf8Encoder()
     let decoder = Utf8Decoder()
     let scalars = [0, 127, 128, 2047, 2048, 55295, 57344, 65535, 65536, 1114111]
-    var bytes: int[] = []
+    let buffer = Array<int32>()
     var i = 0
     while i < scalars.len() {
-        checks.assertTrue(encoder.append(bytes, scalars[i]))
+        checks.assertTrue(encoder.append(buffer, scalars[i]))
         i = i + 1
     }
-    let count = bytes.len()
-    checks.assertFalse(encoder.append(bytes, -1))
-    checks.assertFalse(encoder.append(bytes, 55296))
-    checks.assertFalse(encoder.append(bytes, 57343))
-    checks.assertFalse(encoder.append(bytes, 1114112))
+    let count = buffer.count()
+    checks.assertFalse(encoder.append(buffer, -1))
+    checks.assertFalse(encoder.append(buffer, 55296))
+    checks.assertFalse(encoder.append(buffer, 57343))
+    checks.assertFalse(encoder.append(buffer, 1114112))
+    let bytes = buffer.takeElements()
     checks.assertEqual(count, bytes.len())
+    checks.assertTrue(buffer.isEmpty())
     i = 0
     var index = 0
     while i < count {
@@ -192,7 +195,10 @@ func utf16Cases(checks: Assertions): void {
     checks.assertFailureWhere(Utf16.decode([55296, 65]), e -> e.offset == 1)
     checks.assertFalse(Utf16.decode([65536]).isSuccess())
     checks.assertFalse(Utf16.encode(bytesText([255])).isSuccess())
-    checks.assertFalse(Utf16.append(units, 55296))
+    let buffer = Array<int32>()
+    checks.assertTrue(Utf16.append(buffer, 233))
+    checks.assertFalse(Utf16.append(buffer, 55296))
+    checks.assertEqual(1, buffer.count())
     checks.assertEqual(3, units.len())
 }
 

@@ -44,7 +44,8 @@ func printUsage(): void {
     Console.printline("Projects")
     Console.printline("  check <entry> [--root-package <name>]")
     Console.printline("  test [file.test.moi|directory] [--filter <name>] [--report console|json|junit] [--coverage] [--list] [--native]")
-    Console.printline("  build options --opt debug|balanced|speed|size --codegen-report --macro-report --emit-generated")
+    Console.printline("  build options --opt debug|balanced|speed|size (-O0, -O1/-O2 with guarded loops at -O2, -O3, -Os) --codegen-report --macro-report --emit-generated")
+    Console.printline("  --stats  --optimization-report[=json]  --no-integer-folding  --no-native-loops  --foreign-abi")
     Console.printline("  run <entry> [--root-package <name>] [args...]")
     Console.printline("      Compile and run in the VM. Remaining arguments go to the program.")
     Console.printline("  build                        Build Main.moi or the compiler in its source tree.")
@@ -209,14 +210,14 @@ func compilerMain(): int32 {
     }
     var nativeImage: int32[] = []
     var wasmRoles: int32[] = []
-    let assembly = AssemblyRequest(0, "", nativeImage, wasmRoles)
+    let assembly = AssemblyRequest(0, "", nativeImage, wasmRoles, false, false)
     let projectStatus = project.dispatch(resolver, argc, assembly)
     if projectStatus == 0 && assembly.targetKind < 0 {
         let wasm = WasmBuild()
         return wasm.write(assembly)
     }
     if projectStatus == 0 && assembly.targetKind != 0 {
-        return emitAssembly(assembly.image, assembly.destination, assembly.targetKind)
+        return emitAssembly(assembly.image, assembly.destination, assembly.targetKind, assembly.optimizeLoops, assembly.foreignAbi)
     }
     if projectStatus >= 0 { return projectStatus }
     if argc == 1 {
@@ -262,15 +263,15 @@ func compilerMain(): int32 {
                 return 1
             }
         }
-        return emitAssembly(image, imagePath(), targetKind)
+        return emitAssembly(image, imagePath(), targetKind, false, false)
     }
     writeImageFile(imagePath(), image)
     return 0
 }
 
-func emitAssembly(image: int32[], destination: string, targetKind: int32): int32 {
+func emitAssembly(image: int32[], destination: string, targetKind: int32, optimizeLoops: bool, foreignAbi: bool): int32 {
     let backend = NativeBackend()
-    let unsupported = backend.emit(image, destination, targetKind)
+    let unsupported = backend.emit(image, destination, targetKind, optimizeLoops, foreignAbi)
     if unsupported == -2 { Console.printline("unsupported target instruction"); return 1 }
     if unsupported == -3 { Console.printline("cannot write assembly: " + destination); return 1 }
     if unsupported < 0 {

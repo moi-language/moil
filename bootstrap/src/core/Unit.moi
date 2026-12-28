@@ -497,6 +497,8 @@ struct CompilerState {
     public var hostModules: int32[]
     public var optimization: int32
     public var reporting: int32
+    public var verifiedInstructions: int32
+    public var foldedOperations: int32
     public var scopeBytes: int32[]
     public var scopeProjectIds: int32[]
     public var scopeModuleStarts: int32[]
@@ -527,6 +529,8 @@ struct CompilerState {
     public var closures: CallableBody[]
     // Closed task types and their source spans, checked after closure emission.
     public var taskProofs: int32[]
+    public var emittingFunction: int32
+    public var inferredReturns: int32[]
     public var hasFlowTasks: bool
     public var emittingClosure: bool
     public var irInstances: TypedIrInstance[]
@@ -991,3 +995,5 @@ func invalidConstructorReturnPhase(): int32 { return 76 }
 func missingResultPhase(): int32 { return 77 }
 func constructorConflictPhase(): int32 { return 78 }
 func resultMemberPhase(): int32 { return 79 }
+
+func fixedArrayResizePhase(): int32 { return 80 }

@@ -1,0 +1,28 @@
+package benchmark.slots
+import moilang.library.io.Console
+import moilang.library.collections.list.ArrayList
+
+func main(): int {
+    var checksum = 0
+    var i = 0
+    while i < 60000 {
+        let pair = [i, 17]
+        let row = [pair, [18, i]]
+        let values = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        checksum = checksum + row[0][1] + row[1][0] + values[i % 16]
+        i = i + 1
+    }
+    let rows = ArrayList<int[]>()
+    i = 0
+    while i < 8192 {
+        rows.add([i, i + 1])
+        i = i + 1
+    }
+    while rows.count() > 0 {
+        let item = rows.pop()
+        if item[0] != rows.count() || item[1] != item[0] + 1 { return 1 }
+    }
+    Console.printline(checksum)
+    if checksum != 2610000 { return 2 }
+    return 0
+}

@@ -1,0 +1,22 @@
+package example
+import moilang.library.io.StandardInput
+import moilang.library.io.stream.BufferedReader
+import moilang.library.runtime.process.CheckedProcess
+
+// Input: ABC followed by a CRLF-terminated line, then NUL and 0xff.
+func main(): int {
+    let input = StandardInput()
+    var data = [1,2,3,4,5]
+    if input.readBlock(data, 5, 0) != 0 || input.readBlock(data, 4, 2) != -2 { return 1 }
+    var n = 0
+    while n < 3 {
+        let count = input.readBlock(data, n + 1, 3 - n)
+        if count <= 0 { return 2 }
+        n = n + count
+    }
+    if data[0] != 1 || data[1] != 65 || data[2] != 66 || data[3] != 67 || data[4] != 5 { return 3 }
+    if CheckedProcess().readLine().valueOr("") != "line" { return 4 }
+    let reader = BufferedReader(input, 4096)
+    if reader.readByte() != 0 || reader.readByte() != 255 || reader.readByte() != -1 { return 5 }
+    return 42
+}

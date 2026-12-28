@@ -1,0 +1,145 @@
+package tools.foreign
+
+import moilang.library.collections.list.ArrayList
+import tools.foreign.ForeignSource
+
+// The interface is parametric. Only concrete clients can cross the ABI.
+// The C++ compiler instantiates each requested signature in its own type.
+public class CppTemplates {
+    public var api: string = ""
+    public var entries: string = ""
+    public var wrappers: string = ""
+    private var contract: string = ""
+    private var integers: string = ""
+    private var booleans: string = ""
+    public constructor() {}
+
+    private method contains(names: ArrayList<string>, word: string): bool {
+        var i = 0
+        while i < names.count() {
+            if names.get(i, "") == word { return true }
+            i = i + 1
+        }
+        return false
+    }
+
+    private method specialize(moduleName: string, original: string, name: string, count: int, boolean: bool): void {
+        var cpp = "int"
+        var moi = "int32"
+        var wire = name + "Int32"
+        if boolean {
+            cpp = "bool"
+            moi = "bool"
+            wire = name + "Bool"
+        }
+        var wireParams = ""
+        var signature = ""
+        var cppArgs = ""
+        var cppTypes = ""
+        var params = ""
+        var actual = ""
+        var conversions = ""
+        var n = 0
+        while n < count {
+            if n > 0 {
+                wireParams = wireParams + ", "
+                signature = signature + ", "
+                cppArgs = cppArgs + ", "
+                cppTypes = cppTypes + ", "
+                params = params + ", "
+                actual = actual + ", "
+            }
+            wireParams = wireParams + "arg${n}: int32"
+            signature = signature + "int arg${n}"
+            cppTypes = cppTypes + cpp
+            params = params + "arg${n}: " + moi
+            if boolean {
+                cppArgs = cppArgs + "(arg${n} != 0)"
+                actual = actual + "flag${n}"
+                conversions = conversions + "var flag${n}: int32 = 0; if arg${n} { flag${n} = 1 } "
+            } else {
+                cppArgs = cppArgs + "arg${n}"
+                actual = actual + "arg${n}"
+            }
+            n = n + 1
+        }
+        let symbol = "moi_ffi_" + moduleName + "_" + wire + "_${count}"
+        let pointer = "static_cast<" + cpp + " (*)(" + cppTypes + ")>(&::" + original + "<" + cpp + ">)"
+        wrappers = wrappers + "extern \"C\" int " + symbol + "(" + signature + ") noexcept { return " + pointer + "(" + cppArgs + "); }\n"
+        entries = entries + "    public static method " + wire + "(" + wireParams + "): int32 { return missing" + moduleName + "()!! }\n"
+        let methodHead = "    public method " + name + "(" + params + "): " + moi + " { "
+        let call = "MoiForeign" + moduleName + "." + wire + "(" + actual + ")"
+        if boolean {
+            booleans = booleans + methodHead + conversions + "return " + call + " != 0 }\n"
+        } else {
+            integers = integers + methodHead + "return " + call + " }\n"
+        }
+    }
+
+    private method definition(scan: ForeignSource, moduleName: string, seen: ArrayList<string>): bool {
+        if !scan.take("template") || !scan.take("<") { return false }
+        if !scan.take("typename") && !scan.take("class") { return false }
+        let parameter = scan.token
+        if !identifier(parameter, false) { return false }
+        scan.next()
+        if !scan.take(">") || !scan.take(parameter) { return false }
+        let original = scan.token
+        if !identifier(original, false) { return false }
+        let name = sdkName(original)
+        if name == "" || contains(seen, name) || textBytes(name).len() + textBytes(moduleName).len() + 5 > 129 { return false }
+        seen.add(name)
+        scan.next()
+        if !scan.take("(") { return false }
+        let args = ArrayList<string>()
+        var params = ""
+        while scan.token != ")" {
+            let n = args.count()
+            if n >= 8 { return false }
+            if n > 0 {
+                if !scan.take(",") { return false }
+                params = params + ", "
+            }
+            if !scan.take(parameter) || !identifier(scan.token, false) || contains(args, scan.token) { return false }
+            args.add(scan.token)
+            params = params + "arg${n}: T"
+            scan.next()
+        }
+        scan.next()
+        if args.count() == 0 || !scan.take("{") { return false }
+        var depth = 1
+        while depth > 0 {
+            if scan.token == "" || scan.token == "#" || scan.token == "\"" || scan.token == "'" { return false }
+            if scan.token == "{" { depth = depth + 1 }
+            if scan.token == "}" { depth = depth - 1 }
+            scan.next()
+        }
+        contract = contract + "    method " + name + "(" + params + "): T;\n"
+        specialize(moduleName, original, name, args.count(), false)
+        specialize(moduleName, original, name, args.count(), true)
+        return true
+    }
+
+    public method parse(data: int[], moduleName: string): bool {
+        api = ""
+        entries = ""
+        wrappers = ""
+        contract = ""
+        integers = ""
+        booleans = ""
+        let seen = ArrayList<string>()
+        let scan = ForeignSource(data)
+        scan.next()
+        while scan.token != "" {
+            if !definition(scan, moduleName, seen) { return false }
+        }
+        if seen.count() == 0 { return false }
+        let sdk = moduleName + "Sdk"
+        api = "public interface " + sdk + "<T> {\n" + contract + "}\n"
+        api = api + "public class " + moduleName + "Int32Client : " + sdk + "<int32> {\n    public constructor() {}\n" + integers + "}\n"
+        api = api + "public class " + moduleName + "BoolClient : " + sdk + "<bool> {\n    public constructor() {}\n" + booleans + "}\n"
+        api = api + "public class " + moduleName + " {\n"
+        api = api + "    public static method int32Client(): " + sdk + "<int32> { return " + moduleName + "Int32Client() }\n"
+        api = api + "    public static method boolClient(): " + sdk + "<bool> { return " + moduleName + "BoolClient() }\n}\n"
+        return true
+    }
+}

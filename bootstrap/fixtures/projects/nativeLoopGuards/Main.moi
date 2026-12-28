@@ -1,0 +1,73 @@
+package benchmark.loopGuards
+
+import moilang.library.runtime.process.ProcessArguments
+
+func quarter(values: int[], start: int): int {
+    var i = start
+    var total = 0
+    while i < values.len() {
+        let scaled = values[i] / 4
+        values[i] = scaled
+        total = total + scaled
+        i = i + 1
+    }
+    return total
+}
+
+func writeFour(values: int[], start: int): int {
+    var i = start
+    while i < 4 {
+        values[i] = i * 5 - 3
+        i = i + 1
+    }
+    return i
+}
+
+func twice(value: int): int { return value * 2 }
+
+func main(): int {
+    let mode = ProcessArguments.at(0)
+    var short = [5, 6]
+    if mode == "negative" { return writeFour(short, -1) }
+    if mode == "past" { return writeFour(short, 0) }
+    var empty: int[] = []
+    if mode == "empty" { return writeFour(empty, 0) }
+    if quarter(empty, 0) != 0 || writeFour(empty, 7) != 7 { return 1 }
+    if quarter(short, 2) != 0 || quarter(short, 8) != 0 { return 2 }
+
+    // Signed division truncates toward zero, including negative remainders.
+    let low = 0 - 2147483647 - 1
+    var values = [low, -7, -3, 3, 7, 2147483647]
+    if quarter(values, 0) != -1 { return 3 }
+    if values[0] != -536870912 || values[5] != 536870911 { return 4 }
+    if values[1] != -1 || values[2] != 0 || values[3] != 0 || values[4] != 1 { return 5 }
+    if writeFour(values, 1) != 4 || values[0] != -536870912 || values[3] != 12 { return 6 }
+
+    var index = 0
+    var total = 0
+    while index < 10 {
+        total = total + index * 3
+        index = index + 1
+    }
+    if total != 135 || index != 10 { return 7 }
+
+    // Keep control flow and calls on the ordinary path.
+    index = 0
+    while index < short.len() {
+        if index == 0 { short[index] = twice(short[index]) }
+        else { short[index] = short[index] - 1 }
+        index = index + 1
+    }
+    if short[0] != 10 || short[1] != 5 { return 8 }
+
+    // An array of references must keep normal retain/release semantics.
+    var labels = ["a", "b"]
+    let original = labels[0]
+    index = 0
+    while index < labels.len() {
+        labels[index] = labels[index] + "!"
+        index = index + 1
+    }
+    if original != "a" || labels[0] != "a!" || labels[1] != "b!" { return 9 }
+    return 42
+}

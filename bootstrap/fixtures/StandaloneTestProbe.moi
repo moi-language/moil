@@ -1,0 +1,18 @@
+package example
+import moilang.library.testing.assertions.Assertions
+
+// func test_Comment() { Assertions().assertFalse(true) }
+private func test_User() {
+    let checks = Assertions()
+    checks.assertTrue(true)
+    checks.assertEqual("func test_String() {}", "func test_String() {}")
+}
+
+/* func main(): int32 { return 1 } */
+private func test_UserSuffix(): void {
+    let checks = Assertions(0, 0)
+    checks.assertTrue(false)
+}
+
+private func test_WithArgument(value: int32): void {}
+private func test_ReturnsValue(): int32 { return 1 }

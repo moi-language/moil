@@ -8,17 +8,16 @@ struct Counter {
     public var items: int[]
 }
 
-func record(target: Counter, amount: int): void {
+func record(target: Counter, index: int, amount: int): void {
     target.hits = target.hits + amount
-    target.items.push(amount)
+    target.items[index] = amount
 }
 
 func main(): int {
-    var tally = Counter { label: "tally", hits: 0, items: [] }
-    record(tally, 5)
-    record(tally, 7)
-    var values = [10, 20, 30]
-    values.push(40)
+    var tally = Counter { label: "tally", hits: 0, items: [0, 0] }
+    record(tally, 0, 5)
+    record(tally, 1, 7)
+    let values = [10, 20, 30, 40]
     Console.print(tally.label + ":")
     Console.printline(tally.hits)
     Console.printline(values[3] + values.len())

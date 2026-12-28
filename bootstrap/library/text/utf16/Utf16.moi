@@ -1,4 +1,5 @@
 package moilang.library.text.utf16
+import moilang.library.collections.array.Array
 import moilang.library.core.Result
 import moilang.library.core.Success
 import moilang.library.core.Failure
@@ -19,12 +20,12 @@ public class Utf16 {
     }
 
     /// Invalid input leaves the destination unchanged.
-    public static method append(units: int32[], point: int32): bool {
+    public static method append(units: Array<int32>, point: int32): bool {
         if UnicodeScalar.isValid(point) == false { return false }
-        if point < 65536 { units.push(point) }
+        if point < 65536 { units.append(point) }
         else {
-            units.push(55296 + (point - 65536) / 1024)
-            units.push(56320 + (point - 65536) % 1024)
+            units.append(55296 + (point - 65536) / 1024)
+            units.append(56320 + (point - 65536) % 1024)
         }
         return true
     }
@@ -32,7 +33,7 @@ public class Utf16 {
     /// A malformed input string reports its first invalid or missing byte.
     public static method encode(text: string): Result<int32[], TextError> {
         let reader = StringReader(text)
-        var units: int32[] = []
+        let units = Array<int32>()
         var point = reader.read()
         while point >= 0 {
             Utf16.append(units, point)
@@ -41,13 +42,13 @@ public class Utf16 {
         if point == -2 {
             return Failure<TextError>(TextError(5, reader.errorOffset(), "invalid UTF-8 input"))
         }
-        return Success<int32[]>(units)
+        return Success<int32[]>(units.takeElements())
     }
 
     /// The error offset counts UTF-16 code units, including a missing low surrogate.
     public static method decode(units: int32[]): Result<string, TextError> {
         let encoder = Utf8Encoder()
-        var output: int32[] = []
+        let output = Array<int32>()
         var i = 0
         while i < units.len() {
             var point = units[i]
@@ -65,6 +66,6 @@ public class Utf16 {
             }
             i = i + 1
         }
-        return Success<string>(bytesText(output))
+        return Success<string>(bytesText(output.takeElements()))
     }
 }

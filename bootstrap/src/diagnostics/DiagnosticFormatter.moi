@@ -1,4 +1,5 @@
 package mois.compiler.diagnostics
+import mois.compiler.core.fixedArrayResizePhase
 import mois.compiler.core.resultMemberPhase
 import mois.compiler.core.constructorConflictPhase
 import mois.compiler.core.missingResultPhase
@@ -22,6 +23,19 @@ import mois.compiler.vm
 
 import moilang.library.io.Console
 import mois.compiler.vm.printSourceSpan
+
+func reportAdditional(code: int32, message: string, line: int32, start: int32, end: int32): void {
+    Console.print("error[MOISL")
+    Console.print(code)
+    Console.print("]: ")
+    Console.print(message)
+    Console.print(" at line ")
+    Console.print(line)
+    Console.print(", span ")
+    Console.print(start)
+    Console.print("..")
+    Console.printline(end)
+}
 
 func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     // The test driver emits its own machine-readable file status.
@@ -316,6 +330,16 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         Console.printline(cx.error_end)
         return
     }
+    if cx.error_phase == fixedArrayResizePhase() {
+        Console.print("error[MOISL4061]: array length is fixed at line ")
+        Console.print(cx.error_line)
+        Console.print(", span ")
+        Console.print(cx.error_start)
+        Console.print("..")
+        Console.printline(cx.error_end)
+        Console.printline("hint: use an indexed assignment or a MutableList<T> such as ArrayList<T> for push and pop")
+        return
+    }
     if cx.error_phase == 36 {
         Console.print("error[MOISL5004]: direct native runtime access bypasses memory isolation at line ")
         Console.print(cx.error_line)
@@ -327,13 +351,13 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 35 {
-        Console.print("error[MOISL5003]: cannot prove pulsar capture is isolated at line ")
+        Console.print("error[MOISL5003]: cannot prove Pulsar transfer is isolated at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
         Console.print("..")
         Console.printline(cx.error_end)
-        Console.printline("hint: pass a concrete value whose fields and array elements can be copied into the task")
+        Console.printline("hint: keep LocalOnly resources in their owner and transfer isolated data instead. Check arguments, receiver, captures and return type")
         return
     }
     if cx.error_phase == 34 {

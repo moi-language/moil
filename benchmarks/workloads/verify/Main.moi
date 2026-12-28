@@ -1,0 +1,36 @@
+package benchmark.verify
+
+func transform(values: int[], start: int, bias: int): int {
+    var i = start
+    while i < values.len() {
+        values[i] = (values[i] * 5 - i + bias) / 8
+        i = i + 1
+    }
+    return i
+}
+
+func scalar(value: int, i: int, bias: int): int {
+    return (value * 5 - i + bias) / 8
+}
+
+func main(): int {
+    var start = 0
+    while start <= 19 {
+        // Cover every tail length, multiple vector groups, zero trips,
+        // unaligned starts and signed intermediate values wider than 32 bits.
+        var values = [-2147483647, -97, 8, 0, 1, -2, 3, -4, 2147483647,
+                      -6, 7, -9, 13, 23, 42, 88, -2147483647, 18, -20]
+        var expected = [-2147483647, -97, 8, 0, 1, -2, 3, -4, 2147483647,
+                        -6, 7, -9, 13, 23, 42, 88, -2147483647, 18, -20]
+        let bias = start * 2 - 17
+        if transform(values, start, bias) != values.len() { return 2 }
+        var j = 0
+        while j < values.len() {
+            if j >= start { expected[j] = scalar(expected[j], j, bias) }
+            if expected[j] != values[j] { return 3 }
+            j = j + 1
+        }
+        start = start + 1
+    }
+    return 0
+}

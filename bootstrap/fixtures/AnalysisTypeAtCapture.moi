@@ -24,62 +24,26 @@ func findNth(source: int[], pattern: int[], occurrence: int): int {
 
 func copyTypes(result: AnalysisResult, types: AnalysisTypes): void {
     types.reset()
-    var index = 0
-    while index < result.types.sourceBytes.len() {
-        types.sourceBytes.push(result.types.sourceBytes[index])
-        index = index + 1
-    }
-    index = 0
-    while index < result.types.expressionStarts.len() {
-        types.expressionStarts.push(result.types.expressionStarts[index])
-        types.expressionEnds.push(result.types.expressionEnds[index])
-        types.expressionTypes.push(result.types.expressionTypes[index])
-        index = index + 1
-    }
-    index = 0
-    while index < result.types.localStarts.len() {
-        types.localStarts.push(result.types.localStarts[index])
-        types.localLengths.push(result.types.localLengths[index])
-        types.localTypes.push(result.types.localTypes[index])
-        types.localScopes.push(result.types.localScopes[index])
-        index = index + 1
-    }
-    index = 0
-    while index < result.types.scopeStarts.len() {
-        types.scopeStarts.push(result.types.scopeStarts[index])
-        types.scopeEnds.push(result.types.scopeEnds[index])
-        index = index + 1
-    }
-    index = 0
-    while index < result.types.dotStarts.len() {
-        types.dotStarts.push(result.types.dotStarts[index])
-        index = index + 1
-    }
-    index = 0
-    while index < result.types.parameterStarts.len() {
-        types.parameterStarts.push(result.types.parameterStarts[index])
-        types.parameterLengths.push(result.types.parameterLengths[index])
-        types.parameterTypes.push(result.types.parameterTypes[index])
-        index = index + 1
-    }
-    index = 0
-    while index < result.types.structureStarts.len() {
-        types.structureStarts.push(result.types.structureStarts[index])
-        types.structureLengths.push(result.types.structureLengths[index])
-        index = index + 1
-    }
-    index = 0
-    while index < result.types.genericBases.len() {
-        types.genericBases.push(result.types.genericBases[index])
-        types.genericArgStarts.push(result.types.genericArgStarts[index])
-        types.genericArgCounts.push(result.types.genericArgCounts[index])
-        index = index + 1
-    }
-    index = 0
-    while index < result.types.genericArgs.len() {
-        types.genericArgs.push(result.types.genericArgs[index])
-        index = index + 1
-    }
+    types.sourceBytes = result.types.sourceBytes
+    types.expressionStarts = result.types.expressionStarts
+    types.expressionEnds = result.types.expressionEnds
+    types.expressionTypes = result.types.expressionTypes
+    types.localStarts = result.types.localStarts
+    types.localLengths = result.types.localLengths
+    types.localTypes = result.types.localTypes
+    types.localScopes = result.types.localScopes
+    types.scopeStarts = result.types.scopeStarts
+    types.scopeEnds = result.types.scopeEnds
+    types.dotStarts = result.types.dotStarts
+    types.parameterStarts = result.types.parameterStarts
+    types.parameterLengths = result.types.parameterLengths
+    types.parameterTypes = result.types.parameterTypes
+    types.structureStarts = result.types.structureStarts
+    types.structureLengths = result.types.structureLengths
+    types.genericBases = result.types.genericBases
+    types.genericArgStarts = result.types.genericArgStarts
+    types.genericArgCounts = result.types.genericArgCounts
+    types.genericArgs = result.types.genericArgs
 }
 
 func main(): int {

@@ -196,10 +196,26 @@ class NativeInstructionEmitter {    public var functionIndex: int32
         stack.release(output, "x2", "x3")
     }
 
+    // STORE_LOCAL followed by an untargeted POP transfers the stack
+    // owner directly into the local. Other borrows of the overwritten
+    // local must survive. Retain borrowed inputs before releasing the old
+    // value, including self-assignment and aliases to the same object.
+    private method moveToLocal(output: NativeAssembly, stack: NativeOwnership, slot: int32): void {
+        stack.upgradeOrigin(output, slot)
+        let source = stack.popSlot()
+        output.popPair("x0", "x1")
+        if source >= 0 { stack.retain(output, "x0", "x1") }
+        output.localAddress(slot)
+        output.line("ldp x2, x3, [x10]")
+        output.line("stp x0, x1, [x10]")
+        stack.release(output, "x2", "x3")
+    }
+
     // JUMP (30), JUMP_IF_FALSE (31), JUMP_IF_TRUE (32): slots that cross the
     // jump are owners, so the target sees the same model on every edge.
-    private method jump(output: NativeAssembly, stack: NativeOwnership, opcode: int32, target: int32): void {
-        let label = output.codeLabel(functionIndex, target)
+    private method jump(output: NativeAssembly, stack: NativeOwnership, opcode: int32, target: int32, forward: bool): void {
+        var label = output.codeLabel(functionIndex, target)
+        if forward && output.optimizeLoops && !runtimeCode { label = label + "_entry" }
         if opcode == 30 {
             stack.upgradeAll(output)
             stack.recordJump(target)
@@ -217,8 +233,32 @@ class NativeInstructionEmitter {    public var functionIndex: int32
     }
 
     // CALL (33): arguments move into the callee, which owns its parameters.
-    private method spawn(output: NativeAssembly, stack: NativeOwnership, count: int32): void {
-        output.loadConstant("x16", count)
+    // A typed launch is followed immediately by the nullary task id call.
+    // Reserve bit 16 in the internal launch ABI, outside the packet's argc.
+    private method managedLaunch(image: NativeImage, next: int32): bool {
+        return next + 9 <= image.bytes.len() && image.byteAt(next) == 57 && image.u32(next + 1) == 23 && image.u32(next + 5) == 0
+    }
+
+    // A standalone launch discards its handle immediately. Drop the
+    // compiler-generated id/constructor/drop sequence as a unit so the
+    // scheduler need not retain an unobservable result or task record.
+    private method discardedHandle(image: NativeImage, stack: NativeOwnership, start: int32, offset: int32): bool {
+        let next = start + offset
+        if next + 19 > image.bytes.len() || image.byteAt(next + 9) != 36 ||
+           image.u32(next + 14) != 1 || image.byteAt(next + 18) != 6 { return false }
+        var i = 0
+        while i < stack.jumpTargets.len() {
+            let target = stack.jumpTargets[i]
+            if target >= offset && target < offset + 19 { return false }
+            i = i + 1
+        }
+        return true
+    }
+
+    private method spawn(output: NativeAssembly, stack: NativeOwnership, count: int32, managed: bool): void {
+        var descriptor = count
+        if managed { descriptor = descriptor + 65536 }
+        output.loadConstant("x16", descriptor)
         output.line("bl Lmois_spawn")
         var remaining = count
         while remaining > 0 {
@@ -227,7 +267,27 @@ class NativeInstructionEmitter {    public var functionIndex: int32
         }
     }
 
+    private method cancellationRole(): int32 { return 36 }
+
     private method call(output: NativeAssembly, stack: NativeOwnership, callee: int32, argumentCount: int32): void {
+        if argumentCount == 0 && callee == output.roleFunction[cancellationRole()] {
+            // Root +112 is a display lock, never a result record. A worker
+            // keeps its record pinned until all descendants finish.
+            let done = output.newLabel()
+            output.line("mov x0, #0")
+            output.line("ldr x9, [x28, #120]")
+            output.line("cmp x9, #0")
+            output.line("b.ge " + done)
+            output.line("ldr x0, [x28, #112]")
+            output.line("cbz x0, " + done)
+            output.line("add x0, x0, #48")
+            output.line("ldar x0, [x0]")
+            output.label(done)
+            output.line("mov x1, #2")
+            output.pushPair()
+            stack.pushSlot(-1)
+            return
+        }
         stack.upgradeRange(output, 0, argumentCount)
         output.line("bl " + output.symbol(callee))
         if argumentCount > 0 { output.offset("sp", "sp", 16 * argumentCount, false) }
@@ -243,7 +303,7 @@ class NativeInstructionEmitter {    public var functionIndex: int32
     // CALL_INTERFACE (59): each call site owns a jump table indexed by the
     // concrete type pool id stored in the object's native header. Dispatch is
     // O(1) at runtime; table construction resolves methods while compiling.
-    private method virtualCall(output: NativeAssembly, stack: NativeOwnership, image: NativeImage, methodIndex: int32, argumentCount: int32, label: string, launch: bool): void {
+    private method virtualCall(output: NativeAssembly, stack: NativeOwnership, image: NativeImage, methodIndex: int32, argumentCount: int32, label: string, launch: bool, managed: bool): void {
         stack.upgradeRange(output, 0, argumentCount)
         let receiverOffset = 16 * (argumentCount - 1)
         output.line("ldr x9, [sp, #" + output.decimal(receiverOffset) + "]")
@@ -263,7 +323,7 @@ class NativeInstructionEmitter {    public var functionIndex: int32
         }
         output.line("ldr x17, [x17, x16, lsl #3]")
         if launch {
-            spawn(output, stack, argumentCount)
+            spawn(output, stack, argumentCount, managed)
         } else {
             output.line("blr x17")
             output.offset("sp", "sp", 16 * argumentCount, false)
@@ -325,13 +385,23 @@ class NativeInstructionEmitter {    public var functionIndex: int32
 
     // Emits one instruction; returns the next code offset, or -1 for an
     // opcode outside the native subset.
-    public method emit(output: NativeAssembly, stack: NativeOwnership, values: NativeValueEmitter, image: NativeImage, codeStart: int32, offset: int32): int32 {
+    public method emit(output: NativeAssembly, stack: NativeOwnership, values: NativeValueEmitter, image: NativeImage, codeStart: int32, offset: int32, codeLength: int32): int32 {
         let opcode = image.byteAt(codeStart + offset)
         let operandAt = codeStart + offset + 1
         let nextOffset = offset + 1 + image.operandWidth(opcode)
         let label = output.codeLabel(functionIndex, offset)
-        stack.enter(output, offset)
-        output.label(label)
+        if stack.enter(output, offset) {
+            // Forward jumps (including entry from an else arm) can take the
+            // fast path. Slow back edges bypass the guards after a bailout.
+            if output.optimizeLoops && !runtimeCode {
+                output.label(label + "_entry")
+                if opcode == image.localLoadOpcode() && stack.depth == 0 {
+                    let loop = NativeLoop([0,0,0,0,0,0,0,0], [0,0,0,0,0,0,0,0], [0,0,0,0,0,0,0,0], 0)
+                    loop.attempt(image, output, functionIndex, codeStart, offset, codeLength)
+                }
+            }
+            output.label(label)
+        }
         if opcode == 1 {
             pushConstant(output, stack, image.signed32(operandAt + 4) * 65536 * 65536 + image.u32(operandAt), 1)
         } else if opcode == 4 {
@@ -353,13 +423,18 @@ class NativeInstructionEmitter {    public var functionIndex: int32
         } else if opcode == 8 {
             loadLocal(output, stack, image.u32(operandAt))
         } else if opcode == 9 {
+            if nextOffset < codeLength && image.byteAt(codeStart + nextOffset) == 6 && stack.isTarget(nextOffset) == false {
+                moveToLocal(output, stack, image.u32(operandAt))
+                return nextOffset + 1
+            }
             storeLocal(output, stack, image.u32(operandAt))
         } else if opcode >= 12 && opcode <= 16 || opcode >= 19 && opcode <= 29 {
             binary(output, stack, opcode, label)
         } else if opcode == 17 || opcode == 18 {
             values.unary(output, stack, opcode, label)
         } else if opcode == 30 || opcode == 31 || opcode == 32 {
-            jump(output, stack, opcode, nextOffset + image.signed32(operandAt))
+            let target = nextOffset + image.signed32(operandAt)
+            jump(output, stack, opcode, target, target > offset && target < codeLength)
         } else if opcode == 54 {
             let callee = output.symbol(image.u32(operandAt))
             if output.targetKind == 1 {
@@ -369,7 +444,10 @@ class NativeInstructionEmitter {    public var functionIndex: int32
                 output.line("adrp x17, " + callee)
                 output.line("add x17, x17, :lo12:" + callee)
             }
-            spawn(output, stack, image.u32(operandAt + 4))
+            let managed = managedLaunch(image, codeStart + nextOffset)
+            let discarded = managed && discardedHandle(image, stack, codeStart, nextOffset)
+            spawn(output, stack, image.u32(operandAt + 4), managed && discarded == false)
+            if discarded { return nextOffset + 19 }
         } else if opcode == 33 {
             call(output, stack, image.u32(operandAt), image.u32(operandAt + 4))
         } else if opcode == 35 {
@@ -401,7 +479,11 @@ class NativeInstructionEmitter {    public var functionIndex: int32
         } else if opcode == 58 {
             values.arrayPop(output, stack, label)
         } else if opcode == 59 || opcode == 60 {
-            virtualCall(output, stack, image, image.u32(operandAt), image.u32(operandAt + 4), label, opcode == 60)
+            let launch = opcode == 60
+            let managed = launch && managedLaunch(image, codeStart + nextOffset)
+            let discarded = managed && discardedHandle(image, stack, codeStart, nextOffset)
+            virtualCall(output, stack, image, image.u32(operandAt), image.u32(operandAt + 4), label, launch, managed && discarded == false)
+            if discarded { return nextOffset + 19 }
         } else if opcode == 52 {
             stopWith(output, stack, 5, functionIndex)
         } else if opcode == 57 {

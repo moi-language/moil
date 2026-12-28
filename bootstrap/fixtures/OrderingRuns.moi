@@ -1,0 +1,39 @@
+package bootstrap.fixture
+
+import moilang.library.algorithms.ordering.Ordering
+
+class Row {
+    public var key: int
+    public var position: int
+}
+
+func main(): int {
+    let order = Ordering<Row>((a: Row, b: Row) -> a.key < b.key)
+    let rows = [
+        Row(3, 0), Row(2, 1), Row(2, 2), Row(3, 3), Row(1, 4), Row(2, 5),
+        Row(1, 6), Row(1, 7), Row(2, 8), Row(3, 9), Row(2, 10), Row(1, 11),
+        Row(1, 12), Row(3, 13), Row(3, 14), Row(2, 15), Row(1, 16)
+    ]
+    // Equal keys straddle insertion runs and both merge passes.
+    let sorted = order.sorted(rows)
+    let expected = [4, 6, 7, 11, 12, 16, 1, 2, 5, 8, 10, 15, 0, 3, 9, 13, 14]
+    if sorted.len() != expected.len() { return 1 }
+    var i = 0
+    while i < expected.len() {
+        if sorted[i].position != expected[i] || rows[i].position != i { return 2 }
+        i = i + 1
+    }
+    if order.indexOf(sorted, rows[8]) != 6 || order.upperBound(sorted, rows[8]) != 12 { return 3 }
+    if order.lowerBound(sorted, Row(0, 0)) != 0 || order.indexOf(sorted, Row(4, 0)) != -1 { return 4 }
+    let descending = Ordering<int>((a: int, b: int) -> a > b)
+    if descending.sorted([]).len() != 0 || descending.sorted([7])[0] != 7 { return 5 }
+    let forward = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    let reversed = descending.sorted(forward)
+    if reversed[0] != 9 || reversed[8] != 1 || forward[0] != 1 { return 6 }
+    var copy = descending.sorted(reversed)
+    copy[0] = 0
+    if reversed[0] != 9 { return 7 }
+    let odd = descending.sorted([1, 1, 3, 4, 1, 2, 2, 1, 4])
+    if !descending.isSorted(odd) || descending.indexOf(odd, 2) != 3 { return 8 }
+    return 0
+}
