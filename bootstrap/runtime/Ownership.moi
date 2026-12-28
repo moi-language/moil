@@ -122,7 +122,8 @@ class Ownership {
         if tag == 4 {
             let elements = Primitive.load(payload + 16)
             Ownership.releaseSlots(elements, Container.arrayLength(payload))
-            Heap.free(elements)
+            Container.freeArray(payload)
+            return
         }
         if tag == 5 {
             Ownership.releaseSlots(payload + 16, Container.fieldCount(payload))

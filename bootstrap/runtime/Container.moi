@@ -10,12 +10,21 @@ package mois.runtime
 // NativeValueEmitter.moi too (ADR-0006).
 class Container {
     public static method newArray(capacity: int): int {
-        var reserved = capacity
-        if reserved < 4 { reserved = 4 }
+        // Fit the header and aligned slots in one 64 or 128 byte heap
+        // class. Empty builders can grow to five elements in place.
+        if capacity <= 5 {
+            var reserved = 5
+            if capacity == 1 { reserved = 1 }
+            let small = Heap.allocate(32 + 16 * reserved)
+            Primitive.store(small, 0)
+            Primitive.store(small + 8, reserved)
+            Primitive.store(small + 16, small + 32)
+            return small
+        }
         let array = Heap.allocate(24)
         Primitive.store(array, 0)
-        Primitive.store(array + 8, reserved)
-        Primitive.store(array + 16, Heap.allocate(16 * reserved))
+        Primitive.store(array + 8, capacity)
+        Primitive.store(array + 16, Heap.allocate(16 * capacity))
         return array
     }
 
@@ -27,18 +36,22 @@ class Container {
         return Primitive.load(array + 16) + 16 * index
     }
 
-    // Appends a value and returns the new length; doubles the capacity when
-    // full and frees the previous element block.
+    // Slots move with their owner counts intact. Only detached storage
+    // has its own heap header. Keep the array address stable for aliases.
     public static method append(array: int, tag: int, payload: int): int {
         let length = Primitive.load(array)
         let capacity = Primitive.load(array + 8)
         if length == capacity {
-            let elements = Heap.allocate(32 * capacity)
+            // Include the heap header in each geometric size class.
+            var next = 2 * capacity + 1
+            if capacity == 5 { next = 15 }
+            if capacity >= 4095 { next = 2 * capacity }
+            let elements = Heap.allocate(16 * next)
             let previous = Primitive.load(array + 16)
             Heap.copyWords(elements, previous, 2 * length)
-            Heap.free(previous)
+            if previous != array + 32 { Heap.free(previous) }
             Primitive.store(array + 16, elements)
-            Primitive.store(array + 8, 2 * capacity)
+            Primitive.store(array + 8, next)
         }
         let slot = Container.slot(array, length)
         Primitive.store(slot, payload)
@@ -49,7 +62,8 @@ class Container {
 
     // Frees an array whose elements own nothing (runtime scratch arrays).
     public static method freeArray(array: int): void {
-        Heap.free(Primitive.load(array + 16))
+        let elements = Primitive.load(array + 16)
+        if elements != array + 32 { Heap.free(elements) }
         Heap.free(array)
     }
 
@@ -67,12 +81,16 @@ class Container {
     // into the array: the backend drops their slots without releasing them.
     public static method arrayFromStack(top: int, count: int): int {
         let array = Container.newArray(count)
-        var index = 0
-        while index < count {
-            let slot = top + 16 * (count - 1 - index)
-            Container.append(array, Primitive.load(slot + 8), Primitive.load(slot))
-            index = index + 1
+        let first = Primitive.load(array + 16)
+        var destination = first + 16 * count
+        var source = top
+        while destination > first {
+            destination = destination - 16
+            Primitive.store(destination, Primitive.load(source))
+            Primitive.store(destination + 8, Primitive.load(source + 8))
+            source = source + 16
         }
+        Primitive.store(array, count)
         return Primitive.tagged(4, array)
     }
 
