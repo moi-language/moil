@@ -996,4 +996,5 @@ func missingResultPhase(): int32 { return 77 }
 func constructorConflictPhase(): int32 { return 78 }
 func resultMemberPhase(): int32 { return 79 }
 
+func templatePhase(): int32 { return 81 }
 func fixedArrayResizePhase(): int32 { return 80 }

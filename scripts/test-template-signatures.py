@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Compile independent consumers against the project library."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+root = Path(__file__).resolve().parents[1]
+compiler = Path(sys.argv[1]).resolve()
+library = root / 'bootstrap/library'
+env = dict(os.environ, MOIL_RUNTIME_ROOT=str(root), MOIL_LIBRARY_ROOT=str(library))
+fixture = root / 'bootstrap/fixtures/projects/pathTemplate'
+header = (fixture / 'Main.moi').read_text().split('func main')[0]
+header = header.replace('class User', 'import moilang.library.meta.template.ParameterPack\nclass User')
+command = """
+class Command {
+    @CompilationTime(source = "spec", target = "run", pattern = "<{key:identifier}:{value:type}>", delimiter = " ")
+    public static method register(spec: string, run: func(ParameterPack) -> void): void {}
+}
+"""
+options = """
+class Options {
+    @CompilationTime(source = "text", target = "run", pattern = ";@{key:identifier}={value:type}?", defaultType = "string", names = "exact")
+    public static method parse(text: string, run: func(bool, ParameterPack, int32) -> void): void {}
+}
+"""
+cases = [
+    ('middle', 'Options.parse("@a;@b=int64", (flag,a,b,end) -> { let text: string = a let x: int64 = b })', ''),
+    ('names', 'Options.parse("@a", (flag,b,end) -> {})', 'MOIL4062'),
+    ('mixed', 'Route.POST<User>("/:id:int32", (r,id:int32) -> { let key: int32 = r.body.id })', ''),
+    ('mismatch', 'Route.POST<User>("/:id:int32", (r:HttpRequest<string>,id) -> {})', 'MOIL4007'),
+    ('invalidName', 'Route.POST<User>("/:4a:int32", (r,id) -> {})', 'MOIL4062'),
+    ('invalidGeneric', 'Route.POST<User>("/:a:HttpRequest", (r,id) -> {})', 'MOIL4062'),
+    ('excess', 'Route.POST<User>("' + ''.join(f'/:n{i}:int32' for i in range(129)) + '", (r) -> {})', 'MOIL4062'),
+    ('escape', r'Route.POST<User>("/\\:literal", (r) -> {})', ''),
+    ('empty', 'Route.POST<User>("/users", (r) -> {})', ''),
+    ('ambiguous', '', 'MOIL4062'),
+    ('unknownSource', '', 'MOIL4062'),
+    ('boolean', 'Command.register("flag <on:true>", (on) -> { let enabled: bool = on })', ''),
+    ('integer', 'Command.register("size <n:-2>", (n) -> { let value: int64 = n })', ''),
+    ('string', 'Command.register("key <name:text>", (s) -> { let value: string = s })', ''),
+    ('badInteger', 'Command.register("size <n:x>", (n) -> {})', 'MOIL4062'),
+    ('arity', 'Route.POST<User>("/:id:int64", (request) -> {})', 'MOIL4006'),
+    ('extra', 'Route.POST<User>("/", (request,x) -> {})', 'MOIL4006'),
+    ('wrong', 'Route.POST<User>("/:id:int64", (request,id:string) -> {})', 'MOIL4007'),
+    ('generic', 'Route.POST("/", (request) -> {})', 'MOIL4031'),
+    ('unknown', 'Route.POST<User>("/:id:Missing", (r,x) -> {})', 'MOIL4062'),
+    ('duplicate', 'Route.POST<User>("/:id:int32/:id:int64", (r,x,y) -> {})', 'MOIL4062'),
+    ('invalid', 'Route.POST<User>("/:bad", (r,x) -> {})', 'MOIL4062'),
+    ('dynamic', 'var path = "/users"\n Route.POST<User>(path, (r) -> {})', 'MOIL4062'),
+    ('let', 'let path = "/users/:id:int64"\n Route.POST<User>(path, (r,x) -> {})', ''),
+    ('concat', 'Route.POST<User>("/users" + "/:id:int64", (r,x) -> {})', ''),
+    ('user', 'Route.POST<User>("/:item:User", (r,x) -> { let id: int32 = x.id })', ''),
+    ('nested', 'Route.POST<User>("/:item:HttpRequest<User>", (r,x) -> { let id: int32 = x.body.id })', ''),
+    ('cli', 'Command.register("create <name:string> <age:int32>", (name, age) -> { let s: string = name let a: int32 = age })', ''),
+]
+failed = []
+with TemporaryDirectory() as tmp:
+    folder = Path(tmp)
+    source = folder / 'Main.moi'
+    props = (fixture / 'moilang.properties').read_text().replace('../../../library', str(library))
+    (folder / 'moilang.properties').write_text(props)
+    for label, body, expected in cases:
+        declaration = command
+        if label == 'ambiguous':
+            declaration = command.replace('}:{', '}{')
+        if label == 'unknownSource':
+            declaration = command.replace('"spec"', '"missing"')
+        if label in ('integer', 'boolean', 'string', 'badInteger'):
+            kind = 'integer' if label == 'badInteger' else label
+            declaration = command.replace('value:type', 'value:' + kind)
+        source.write_text(header + declaration + options + 'func main(): int32 {\n    ' + body + '\n    return 42\n}\n')
+        out = folder / 'test.mlbc'
+        result = subprocess.run([compiler,'build',source,'-o',out],env=env,capture_output=True,text=True,timeout=30)
+        log = result.stdout + result.stderr
+        ok = result.returncode > 0 and expected in log if expected else result.returncode == 0
+        if ok and not expected:
+            ok = subprocess.run([compiler,out,'run'],env=env,timeout=30).returncode == 42
+        if not ok:
+            failed.append(label)
+            print(label, result.returncode, log[-440:])
+print(len(cases)-len(failed), 'passed of', len(cases), failed)
+sys.exit(bool(failed))

@@ -575,6 +575,13 @@ func emitArgsCheckedForInstance(src: int32[], bg: CompilerState, cx: CompilerCon
         if owner < 0 { owner = 0 - fn - 1 }
         let classType = substituteGenericType(bg, owner, declared, instance)
         var wanted = substituteGenericType(bg, methodScope, classType, explicitTypes)
+        if isCallableTypeCode(wanted) && bg.macroTargets.len() > 0 {
+            let annotation = macroAt(src,bg,bg.fn_ns[fn],"CompilationTime")
+            if annotation >= 0 {
+                wanted = templateSignature(src,bg,cx,annotation,fn,args,i,arg,wanted,keys,inferredValues)
+                if cx.failed != 0 { return 0 }
+            }
+        }
         if explicitTypes == 0 && isCallableTypeCode(wanted) { wanted = partialSignature(bg, methodScope, wanted, keys, inferredValues) }
         var contextType = wanted
         if keys.len() > 0 { contextType = partialSignature(bg, methodScope, contextType, keys, inferredValues) }

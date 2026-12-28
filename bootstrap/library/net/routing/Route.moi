@@ -1,0 +1,8 @@
+package moilang.library.net.routing
+import moilang.library.net.routing.HttpRequest
+import moilang.library.meta.template.ParameterPack
+
+public class Route {
+    @CompilationTime(source = "path", pattern = "/:{name:identifier}:{type:typeName}", target = "handler")
+    public static method POST<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): void {}
+}

@@ -1,0 +1,7 @@
+package moilang.library.net.routing
+
+/// Inbound request with a decoded body of type T.
+public class HttpRequest<T> {
+    public var path: string
+    public var body: T
+}

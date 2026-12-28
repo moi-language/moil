@@ -1,4 +1,5 @@
 package moi.compiler.diagnostics
+import moi.compiler.core.templatePhase
 import moi.compiler.core.fixedArrayResizePhase
 import moi.compiler.core.resultMemberPhase
 import moi.compiler.core.constructorConflictPhase
@@ -323,6 +324,15 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         } else {
             Console.print("error[MOIL4023]: member is private to its declaring type at line ")
         }
+        Console.print(cx.error_line)
+        Console.print(", span ")
+        Console.print(cx.error_start)
+        Console.print("..")
+        Console.printline(cx.error_end)
+        return
+    }
+    if cx.error_phase == templatePhase() {
+        Console.print("error[MOIL4062]: invalid compile-time template or capture at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)

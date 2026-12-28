@@ -18,6 +18,7 @@ bootstrap/src/codegen/Emit.moi|root|native
 bootstrap/src/codegen/Callable.moi|root|native
 bootstrap/src/codegen/Reflection.moi|root|native
 bootstrap/src/codegen/CodecEmit.moi|root|native
+bootstrap/src/codegen/Template.moi|root|native
 bootstrap/src/codegen/Macros.moi|root|native
 bootstrap/src/codegen/Metadata.moi|root|native
 bootstrap/src/codegen/Derive.moi|root|native

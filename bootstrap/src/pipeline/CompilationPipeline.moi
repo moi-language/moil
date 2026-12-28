@@ -5,6 +5,7 @@ import moi.compiler.core.unreadablePropertyPhase
 import moi.compiler.core.lexicalPhase
 import moi.compiler.frontend
 import moi.compiler.codegen
+import moi.compiler.codegen.validateTemplates
 import moi.compiler.codegen.validateMacros
 import moi.compiler.codegen.expandProcessors
 import moi.compiler.codegen.validateDerivations
@@ -352,6 +353,7 @@ func compileUnit(src: int32[], image: int32[], failure: int32[], analysisMode: i
     if cx.failed == 0 { parseFile(src, bg, cx) }
     if cx.failed == 0 && bg.processorRanges.len() > 0 { expandProcessors(src,bg,cx) }
     if cx.failed == 0 && bg.macroTargets.len() > 0 { validateDerivations(src,bg,cx) }
+    if cx.failed == 0 && bg.macroTargets.len() > 0 { validateTemplates(src,bg,cx) }
     // Unresolved type annotations retain a complete syntax tree. Keep
     // collecting independent diagnostics until emission has finished.
     var issue = 0
