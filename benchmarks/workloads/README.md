@@ -59,3 +59,19 @@ last three columns of each row. All runs verified checksum 809917188.
 Replay any CSV with the compiled checker. Run
 `scripts/test-native-vector.zsh "$COMPILER"` to exercise nonzero start
 indices, every tail length, wide intermediate values and signed division.
+
+## Integrated run on Darwin ARM64
+
+[Revision and toolchain hashes](integrated/metadata.txt) identify the
+clean build at 2a56259. The same driver ran 100 paired rounds per workload
+with four warmups. All checksums passed. The last column divides the Moi
+median by the fastest reference median and reports the paired 95% interval.
+
+| Workload | Moi µs | C µs | Rust µs | Goose µs | Ratio and interval |
+|---|---:|---:|---:|---:|---:|
+| [Scalar](integrated/scalar.csv) | 11715.5 | 11476 | 11750.5 | 12013.5 | 1.020870 [0.997222, 1.040566] |
+| [Array](integrated/array.csv) | 6370 | 3343.5 | 3703 | 3721 | 1.905190 [1.856769, 1.950062] |
+| [Audio](integrated/audio.csv) | 12426.5 | 12278 | 12515.5 | 12733.5 | 1.012095 [0.997791, 1.049903] |
+
+Scalar and audio passed the 5% gate. Array failed. This measurement
+predates the transitive Pulsar proof and SDK installation changes.
