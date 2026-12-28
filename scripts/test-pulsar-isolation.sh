@@ -118,6 +118,39 @@ checkUnknownResults() {
 }
 checkUnknownResults
 checkUnknownResults --emit-asm aarch64-apple-darwin
+# Preserve unproven conversions through ordinary direct calls, generic
+# instances and mutually recursive helpers. Only the unsafe launches fail.
+cat >"$work/unsafe/Main.moi" <<'EOF'
+package example
+import moilang.library.memory.contract.LocalOnly
+class PrivateState { public var id: int }
+impl LocalOnly for PrivateState {}
+func main(): int {
+    indirect()
+    pulsar recursive()
+    genericWorker()
+    unrelated()
+    return 0
+}
+func hidden() { return PrivateState(42) }
+func annotated(): string { return hidden() }
+func helper(): string { return annotated() }
+pulsar func indirect(): string { return helper() }
+func recursive(): string { return first(2) }
+func first(n: int): string { if n == 0 { return annotated() } return second(n - 1) }
+func second(n: int): string { return first(n) }
+func genericHelper<T>(value: T): string { return helper() }
+pulsar func genericWorker(): string { return genericHelper<int>(3) }
+pulsar func unrelated(): string { return safe(2) }
+func safe(n: int): string { if n == 0 { return "ok" } return safe(n - 1) }
+EOF
+checkIndirectResults() {
+    rejectTransfer "$@"
+    test "$(grep -c 'error\[MOISL5003\]' "$work/log")" = 3
+    for line in 6 7 8; do grep -q "Main.moi:$line:" "$work/log"; done
+}
+checkIndirectResults
+checkIndirectResults --emit-asm aarch64-apple-darwin
 # A discarded scalar and a worker with no return remain valid.
 cat >"$work/unsafe/Main.moi" <<'EOF'
 package example

@@ -2,6 +2,7 @@ package mois.compiler.codegen
 import mois.compiler.core
 import mois.compiler.core.unresolvedType
 import mois.compiler.core.recordAnalysisError
+import mois.compiler.core.instanceFunctionIndex
 import mois.compiler.core.clearAnalysisError
 import mois.compiler.core.incompleteMatchPhase
 import mois.compiler.core.duplicatePatternPhase
@@ -982,8 +983,8 @@ func checkTaskCapture(src: int32[], bg: CompilerState, cx: CompilerContext, ty: 
     bg.taskProofs.push(length)
 }
 
-func recordTaskReturn(bg: CompilerState, valueType: int32): void {
-    bg.inferredReturns.push(bg.emittingFunction)
+func recordTaskReturn(bg: CompilerState, fn: int32, valueType: int32): void {
+    bg.inferredReturns.push(fn)
     bg.inferredReturns.push(valueType)
 }
 
@@ -992,10 +993,70 @@ func recordTaskReturn(bg: CompilerState, valueType: int32): void {
 func recordTaskConversion(bg: CompilerState, actual: int32, expected: int32, expression: int32): void {
     if actual != unresolvedType() || expected == unresolvedType() || expression < 0 || bg.emittingClosure { return }
     if bg.nk[expression] != syntaxKindId(SyntaxKind.Call) && bg.nk[expression] != syntaxKindId(SyntaxKind.Name) { return }
-    recordTaskReturn(bg, unresolvedType())
+    recordTaskReturn(bg, bg.emittingFunction, unresolvedType())
+}
+
+func taskDeclaration(bg: CompilerState, target: int32): int32 {
+    if target < bg.fn_ns.len() { return target }
+    let instance = target - bg.fn_ns.len()
+    if instance >= bg.irInstances.len() { return -1 }
+    return instanceFunctionIndex(bg.irInstances[instance])
+}
+
+func unresolvedTaskReturn(bg: CompilerState, fn: int32): bool {
+    var index = 0
+    while index < bg.inferredReturns.len() {
+        if bg.inferredReturns[index] == fn && bg.inferredReturns[index + 1] == unresolvedType() { return true }
+        index = index + 2
+    }
+    return false
+}
+
+// An ordinary direct call executes inside its caller's task. Retain the
+// unresolved conversion across helper boundaries, including closed generic
+// instances. Nested launches have their own independent transfer proofs.
+func taskCallsUnresolved(bg: CompilerState, body: int32): bool {
+    var pos = bg.fn_off[body]
+    let end = pos + bg.fn_len[body]
+    while pos < end {
+        let instruction = bg.allc[pos]
+        if instruction == 33 {
+            let target = bg.allc[pos + 1] + 256 * bg.allc[pos + 2] + 65536 * bg.allc[pos + 3] + 16777216 * bg.allc[pos + 4]
+            let callee = taskDeclaration(bg, target)
+            if callee >= 0 && unresolvedTaskReturn(bg, callee) { return true }
+        }
+        pos = pos + stackWidth(instruction)
+    }
+    return false
+}
+
+func propagateTaskConversions(bg: CompilerState): void {
+    if bg.taskProofs.len() == 0 || bg.inferredReturns.len() == 0 { return }
+    // Analysis recovery may omit failed bodies. Never interpret a partial
+    // table as a complete mapping from declaration indices to code.
+    if bg.fn_off.len() != bg.fn_ns.len() + bg.irInstances.len() { return }
+    var seed = 1
+    while seed < bg.inferredReturns.len() && bg.inferredReturns[seed] != unresolvedType() { seed = seed + 2 }
+    if seed >= bg.inferredReturns.len() { return }
+    // Each declaration gains at most one unresolved marker. In particular,
+    // mutually recursive helpers converge without a recursive graph walk.
+    var changed = true
+    while changed {
+        changed = false
+        var body = bg.fn_off.len()
+        while body > 0 {
+            body = body - 1
+            let fn = taskDeclaration(bg, body)
+            if !unresolvedTaskReturn(bg, fn) && taskCallsUnresolved(bg, body) {
+                recordTaskReturn(bg, fn, unresolvedType())
+                changed = true
+            }
+        }
+    }
 }
 
 func validateTaskProofs(src: int32[], bg: CompilerState, cx: CompilerContext): void {
+    propagateTaskConversions(bg)
     var i = 0
     while i < bg.taskProofs.len() && cx.failed == 0 {
         let nativeScope = cx.user_end < src.len()
