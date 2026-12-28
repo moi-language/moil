@@ -18,6 +18,9 @@ struct VmCell {
 // empty; the first element of another type materializes the tags.
 struct VmArray {
     public var mixed: int32
+    // Only [0, length) is guest-visible. A pop retains the backing
+    // storage so a channel can drain and refill in linear time.
+    public var length: int32
     public var tags: int32[]
     public var values: int32[]
 }
@@ -58,6 +61,7 @@ struct VmState {
     public var shared: int32[]
     public var failedChildren: int32[]
     public var leases: int32[]
+    public var leaseHeads: int32[]
     public var leaseTypes: int32[]
     public var current: int32
     public var progressed: bool
@@ -174,7 +178,7 @@ func vmPop(vm: VmState): int32 {
 }
 
 func arrayLen(array: VmArray): int32 {
-    return array.values.len()
+    return array.length
 }
 
 func arrayTag(array: VmArray, index: uint64): int32 {
@@ -195,12 +199,18 @@ func arrayPush(array: VmArray, tag: int32, value: int32): void {
         }
         array.mixed = 1
     }
-    if array.mixed != 0 { array.tags.push(tag) }
-    array.values.push(value)
+    if array.length == array.values.len() {
+        if array.mixed != 0 { array.tags.push(tag) }
+        array.values.push(value)
+    } else {
+        if array.mixed != 0 { array.tags[array.length] = tag }
+        array.values[array.length] = value
+    }
+    array.length = array.length + 1
 }
 
 func arraySet(array: VmArray, index: int32, tag: int32, value: int32): bool {
-    if index < 0 || index >= array.values.len() { return false }
+    if index < 0 || index >= array.length { return false }
     if array.mixed == 0 && tag != 1 {
         var current = 0
         while current < array.values.len() {
@@ -219,7 +229,7 @@ func vmNewArray(vm: VmState, count: int32): int32 {
         vmFail(vm, 1, 0)
         return 0
     }
-    var array = VmArray { mixed: 0, tags: [], values: [] }
+    var array = VmArray { mixed: 0, length: 0, tags: [], values: [] }
     let first = vm.stackTop - count
     var index = 0
     while index < count {
@@ -232,7 +242,7 @@ func vmNewArray(vm: VmState, count: int32): int32 {
 }
 
 func vmBytesArray(vm: VmState, bytes: int32[]): int32 {
-    vm.arrays.push(VmArray { mixed: 0, tags: [], values: bytes })
+    vm.arrays.push(VmArray { mixed: 0, length: bytes.len(), tags: [], values: bytes })
     return vm.arrays.len() - 1
 }
 

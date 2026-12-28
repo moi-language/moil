@@ -1,5 +1,15 @@
 package mois.compiler.semantic
 import mois.compiler.core
+import mois.compiler.core.findLocalStruct
+import mois.compiler.core.constructionType
+import mois.compiler.core.sourceSpanText
+import mois.compiler.core.implementsContract
+import mois.compiler.core.declaredReceiverType
+import mois.compiler.core.internGenericType
+import mois.compiler.frontend.lexBuffer
+import mois.compiler.frontend.scopeParseEnum
+import mois.compiler.core.sourceTextBytes
+import mois.compiler.core.scopeModuleAt
 import mois.compiler.core.arrayStorageSlot
 import mois.compiler.core.signatureParameters
 import mois.compiler.core.callableSignatureIndex
@@ -87,6 +97,7 @@ class LoopEdges {
 
 struct BorrowLocals {
     public var fieldEnd: int32
+    public var failures: int32[]
     public var inConstructor: bool
     public var returned: int32
     public var stableNames: int32[]
@@ -599,7 +610,15 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
     let k = bg.nk[nd]
     if k == syntaxKindId(SyntaxKind.Propagation) {
         let result = borrowExpr(src, bg, cx, frame, bg.na[nd], 0)
-        if matchResultType(src, bg, result) != unresolvedType() { return genericTypeArg(bg, result, 0) }
+        if matchResultType(src, bg, result) != unresolvedType() {
+            let reason = genericTypeArg(bg, result, 1)
+            if frame.inConstructor && bg.nc[nd] < 0 && reason > 0 {
+                // Mark only direct propagation, never a bang inside a callback.
+                bg.nb[nd] = reason
+                if containsValue(frame.failures, reason) == false { frame.failures.push(reason) }
+            }
+            return genericTypeArg(bg, result, 0)
+        }
         return unresolvedType()
     }
     if k == syntaxKindId(SyntaxKind.Lambda) {
@@ -617,10 +636,11 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
             return 0
         }
     }
-    if k == 1 { return numericLiteralType(bg, nd) }
-    if k == 2 { return -2 }
-    if k == 3 { return -3 }
-    if k == 4 {
+    if k == syntaxKindId(SyntaxKind.Integer) { return numericLiteralType(bg, nd) }
+    if k == syntaxKindId(SyntaxKind.Boolean) { return -2 }
+    if k == syntaxKindId(SyntaxKind.StringLiteral) { return -3 }
+    if k == syntaxKindId(SyntaxKind.Name) {
+        if explicitReceiver(src, bg, nd) && cx.decl_owner >= 0 { return declaredReceiverType(bg, cx.decl_owner) }
         let idx = borrowFind(src, frame, bg.na[nd], bg.nb[nd])
         if idx < 0 { return 0 }
         if cx.analysisMode != 0 && frame.ty[idx] == analysisErrorType() {
@@ -698,20 +718,32 @@ func borrowExpr(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
             let fn = findFunc(src, bg, bg.na[callee], bg.nb[callee])
             if fn < 0 && slot < 0 {
                 let owner = findStruct(src, bg, bg.na[callee], bg.nb[callee])
-                if owner >= 0 { return owner + 1 }
+                if owner >= 0 { return constructionType(bg, owner, owner + 1) }
             }
             return borrowCallResult(src, bg, fn, callResultType(bg, fn), arguments)
         }
-        if callee >= 0 && bg.nk[callee] == 18 {
+        if callee >= 0 && bg.nk[callee] == syntaxKindId(SyntaxKind.GenericName) {
             let instance = bg.nc[callee]
-            if genericTypeBase(bg, instance) >= 0 { return instance }
+            if genericTypeBase(bg, instance) >= 0 { return constructionType(bg, genericTypeBase(bg, instance), instance) }
             let fn = findFunc(src, bg, bg.na[callee], bg.nb[callee])
             if fn >= 0 { return substituteGenericType(bg, 0 - fn - 1, callResultType(bg, fn), instance) }
         }
-        if callee >= 0 && bg.nk[callee] == 10 {
+        if callee >= 0 && bg.nk[callee] == syntaxKindId(SyntaxKind.Field) {
             let base = genericTypeBase(bg, receiverType)
             if base >= 0 && base < bg.st_kind.len() {
-                let methodId = scopeFindMethod(src, bg, base, bg.nc[callee], bg.nd[callee])
+                var methodId = scopeFindMethod(src, bg, base, bg.nc[callee], bg.nd[callee])
+                if arguments.len() == 1 {
+                    var pair = 0
+                    while pair < bg.overloadPairs.len() {
+                        if bg.overloadPairs[pair] == methodId && paramTypeAt(bg, bg.overloadPairs[pair + 1], 0) == singleArgumentType(arguments) {
+                            methodId = bg.overloadPairs[pair + 1]
+                            bg.overloadCalls.push(nd)
+                            bg.overloadCalls.push(methodId)
+                            break
+                        }
+                        pair = pair + 2
+                    }
+                }
                 if methodId >= 0 {
                     let result = substituteGenericType(bg, base, callResultType(bg, methodId), receiverType)
                     if bg.na[callee] != 0 { return substituteGenericType(bg, 0 - methodId - 1, result, bg.na[callee]) }
@@ -975,7 +1007,16 @@ func borrowWalkCons(src: int32[], bg: CompilerState, cx: CompilerContext, frame:
     // Cons lists are prepended, so the first source item is at the end of
     // the chain. Recurse first, like emitForward, to walk in source order.
     borrowWalkCons(src, bg, cx, frame, bg.nc[head], asStmt)
-    if cx.failed != 0 || frame.stopped { return }
+    if cx.failed != 0 { return }
+    if frame.stopped {
+        // An unreachable return still contributes to the constructor signature.
+        if frame.inConstructor && asStmt != 0 {
+            frame.stopped = false
+            borrowStmt(src, bg, cx, frame, bg.nb[head])
+            frame.stopped = true
+        }
+        return
+    }
     if asStmt != 0 {
         let item = bg.nb[head]
         let savedCount = frame.n
@@ -1049,9 +1090,23 @@ func borrowStmt(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
     if k == 23 {
         if bg.nb[nd] >= 0 {
             let result = borrowExpr(src, bg, cx, frame, bg.nb[nd], 0)
+            if frame.inConstructor && cx.failed == 0 { bg.na[nd] = result }
             if frame.returned == unresolvedType() { frame.returned = result }
         }
-        if frame.inConstructor { requireInitializedReceiver(src, bg, cx, frame) }
+        if frame.inConstructor && cx.failed == 0 {
+            let ty = bg.na[nd]
+            let base = genericTypeBase(bg, ty)
+            let contract = constructorCore(src, bg, "Error")
+            if base < 0 || base >= bg.st_kind.len() || contract < 0 || implementsContract(src, bg, contract + 1, ty) == false {
+                bg.na[nd] = 0
+                var start = bg.ts[bg.nd[nd]]
+                if bg.nb[nd] >= 0 { start = exprStart(bg, bg.nb[nd]) }
+                borrowFail(src, cx, 76, start)
+                if bg.nb[nd] < 0 { cx.error_end = start + 6 }
+                return
+            }
+            if containsValue(frame.failures, ty) == false { frame.failures.push(ty) }
+        }
         frame.stopped = true
         return
     }
@@ -1138,8 +1193,98 @@ func borrowStmt(src: int32[], bg: CompilerState, cx: CompilerContext, frame: Bor
     }
 }
 
+func constructorCore(src: int32[], bg: CompilerState, name: string): int32 {
+    var st = 0
+    while st < bg.st_ns.len() {
+        if coreResultVariant(src, bg, st, name) { return st }
+        st = st + 1
+    }
+    return -1
+}
+
+// Parse the inferred sum in the owner's scope so ordinary match checking,
+// contract dispatch and metadata all see the same payload variants.
+func constructorResult(src: int32[], bg: CompilerState, cx: CompilerContext, fi: int32, failures: int32[]): void {
+    let owner = bg.fn_own[fi]
+    let result = constructorCore(src, bg, "Result")
+    if result < 0 { borrowFail(src, cx, 77, bg.fn_ns[fi]); return }
+    let className = sourceSpanText(src, bg.st_ns[owner], bg.st_nl[owner])
+    var name = className + "Error"
+    var candidate = 0
+    while candidate < failures.len() {
+        let base = genericTypeBase(bg, failures[candidate])
+        if base < 0 || base >= bg.st_ns.len() {
+            borrowFail(src, cx, 76, bg.fn_ns[fi])
+            return
+        }
+        if sourceWord(src, bg.st_ns[base], bg.st_nl[base], name) {
+            name = className + "ConstructionError"
+            break
+        }
+        candidate = candidate + 1
+    }
+    var declaration = "enum " + name + " : Error { "
+    var codes = ""
+    var messages = ""
+    var i = 0
+    while i < failures.len() {
+        let st = genericTypeBase(bg, failures[i])
+        let variant = sourceSpanText(src, bg.st_ns[st], bg.st_nl[st])
+        declaration = declaration + variant + "(int32) "
+        if i > 0 { codes = codes + ", "; messages = messages + ", " }
+        let arm = name + "." + variant + "(reason) -> reason."
+        codes = codes + arm + "code()"
+        messages = messages + arm + "message()"
+        i = i + 1
+    }
+    declaration = declaration + "public method code(): int32 { return match this { " + codes + " } } "
+    declaration = declaration + "public method message(): string { return match this { " + messages + " } } }"
+    let start = src.len()
+    let file = scopeModuleAt(bg, bg.fn_ns[fi])
+    bg.generatedScopes.push(start)
+    bg.generatedScopes.push(file)
+    let bytes = sourceTextBytes(declaration)
+    i = 0
+    while i < bytes.len() { src.push(bytes[i]); i = i + 1 }
+    let saved = cx.pos
+    var sum = bg.st_ns.len()
+    i = 0
+    while i < bg.pendingErrors.len() {
+        if bg.pendingErrors[i] == owner && sourceWord(src, bg.st_ns[bg.pendingErrors[i + 1]], bg.st_nl[bg.pendingErrors[i + 1]], name) {
+            sum = bg.pendingErrors[i + 1]
+            bg.pendingErrors[i] = -1
+            bg.st_ns[sum] = start + 5
+        }
+        i = i + 2
+    }
+    if sum == bg.st_ns.len() && findLocalStruct(src, bg, start + 5, sourceTextBytes(name).len()) >= 0 {
+        borrowFail(src, cx, 78, bg.st_ns[owner])
+        return
+    }
+    let savedPhase = cx.phase
+    let savedLine = bg.parse_line
+    let payload = bg.variantTypes.len()
+    cx.pos = bg.tk.len()
+    lexBuffer(src, bg, cx, start, 1, 0)
+    if cx.failed == 0 { scopeParseEnum(src, bg, cx) }
+    cx.pos = saved
+    cx.phase = savedPhase
+    bg.parse_line = savedLine
+    cx.decl_owner = owner
+    if cx.failed == 0 {
+        // Preserve the resolved type IDs, including generic arguments and
+        // types reached via factory calls in a different source module.
+        i = 0
+        while i < failures.len() {
+            bg.variantTypes[payload + i] = failures[i]
+            i = i + 1
+        }
+        bg.fn_return_ty[fi] = internGenericType(bg, result, [declaredReceiverType(bg, owner), sum + 1])
+    }
+}
+
 func borrowCheckFunc(src: int32[], bg: CompilerState, cx: CompilerContext, fi: int32): void {
-    var frame = BorrowLocals { fieldEnd: 0, inConstructor: false, returned: 0, stableNames: [], guardNames: [], onTrue: [], onFalse: [],
+    var frame = BorrowLocals { fieldEnd: 0, failures: [], inConstructor: false, returned: 0, stableNames: [], guardNames: [], onTrue: [], onFalse: [],
         loops: [], activeLoop: -1, stopped: false, loans: [], initializer: -1, binding: -1, ns: [], nl: [], ty: [], st: [], n: 0 }
     if bg.fn_own[fi] >= 0 && bg.fn_static[fi] == 0 {
         borrowPush(frame, 0, 0, bg.fn_own[fi] + 1)
@@ -1168,6 +1313,10 @@ func borrowCheckFunc(src: int32[], bg: CompilerState, cx: CompilerContext, fi: i
         borrowStmt(src, bg, cx, frame, bg.fn_body[fi])
         if frame.stopped == false { requireInitializedReceiver(src, bg, cx, frame) }
     }
+    if cx.failed == 0 && frame.failures.len() > 0 {
+        constructorResult(src, bg, cx, fi, frame.failures)
+        return
+    }
     if cx.failed == 0 && bg.fn_body[fi] >= 0 &&
        bg.fn_return_ty[fi] != 0 && bg.fn_return_ty[fi] != -4 &&
        frame.stopped == false {
@@ -1179,11 +1328,22 @@ func borrowCheckFunc(src: int32[], bg: CompilerState, cx: CompilerContext, fi: i
 func borrowCheck(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
     var fi = 0
     var found = 0
-    while fi < bg.fn_ns.len() {
+    var cursor = 0
+    while cursor < bg.constructors.len() + bg.fn_ns.len() {
+        fi = cursor - bg.constructors.len()
+        cursor = cursor + 1
+        if fi < 0 { fi = bg.constructors[cursor - 1] }
+        else if containsValue(bg.constructors, fi) { continue }
         if cx.failed != 0 { return 1 }
         let savedOwner = cx.decl_owner
         cx.decl_owner = bg.fn_own[fi]
-        borrowCheckFunc(src, bg, cx, fi)
+        // A compiled unit has signatures only. Its producer checked returns
+        // and constructor initialization before emitting the paired image.
+        var binding = 0
+        while binding < bg.monBindings.len() && bg.monBindings[binding] != scopeModuleAt(bg, bg.fn_ns[fi]) {
+            binding = binding + 4
+        }
+        if binding == bg.monBindings.len() { borrowCheckFunc(src, bg, cx, fi) }
         cx.decl_owner = savedOwner
         if cx.failed != 0 && cx.analysisMode != 0 {
             recordAnalysisError(cx)
@@ -1193,5 +1353,16 @@ func borrowCheck(src: int32[], bg: CompilerState, cx: CompilerContext): int32 {
         fi = fi + 1
     }
     if cx.failed != 0 { return 1 }
+    var pending = 0
+    while pending < bg.pendingErrors.len() {
+        if bg.pendingErrors[pending] >= 0 {
+            let st = bg.pendingErrors[pending + 1]
+            borrowFail(src, cx, 43, bg.st_ns[st])
+            cx.error_end = cx.error_start + bg.st_nl[st]
+            return 1
+        }
+        pending = pending + 2
+    }
     return found
 }
+func singleArgumentType(types: int32[]): int32 { return types[0] }

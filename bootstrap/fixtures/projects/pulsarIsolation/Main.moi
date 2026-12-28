@@ -1,0 +1,53 @@
+package example
+import moilang.library.concurrency.pulsar.Pulsar
+import moilang.library.concurrency.pulsar.PulsarGroup
+
+class Packet<T> {
+    public var left: T[]
+    public var right: T[]
+}
+
+pulsar func mutate(packet: Packet<int>, delta: int): Packet<int> {
+    packet.left[0] = packet.left[0] + delta
+    return packet
+}
+
+func main(): int {
+    var shared = [0]
+    let packet = Packet<int>(shared, shared)
+    let group = PulsarGroup<Packet<int>>()
+    var i = 0
+    while i < 128 {
+        shared[0] = i * 2
+        group.add(mutate(packet, i + 1))
+        shared[0] = -1
+        i = i + 1
+    }
+    let results = group.joinAll()
+    if results.len() != 128 || shared[0] != -1 { return 1 }
+    i = 0
+    while i < 128 {
+        if results[i].isSuccess() == false { return 2 }
+        let result = results[i].valueOr(packet)
+        if result.right[0] != i * 3 + 1 { return 3 }
+        result.right[0] = -2
+        if result.left[0] != -2 || shared[0] != -1 { return 4 }
+        i = i + 1
+    }
+    // Cancellation can lose to completion. Both outcomes must be stable
+    // through repeated cancellation and a move of the same handle.
+    i = 0
+    while i < 64 {
+        let job = mutate(packet, 43)
+        job.cancel()
+        let alias = job
+        alias.cancel()
+        let outcome = alias.join()
+        if outcome.isSuccess() {
+            if alias.isCompleted() == false || outcome.valueOr(packet).right[0] != 42 { return 5 }
+        } else if alias.isCancelled() == false { return 6 }
+        if alias.tryJoin().isSuccess() || shared[0] != -1 { return 7 }
+        i = i + 1
+    }
+    return 42
+}

@@ -1,0 +1,214 @@
+package mois.compiler.project
+
+import moilang.library.runtime.Runtime
+import moilang.library.io.Console
+import mois.compiler.runtime
+import mois.compiler.core
+import mois.compiler.runtime.writeImageFile
+
+// A bounded, deterministic LZ dictionary shared by the units in one library.
+// A probe examines only the most recent occurrence of its three-byte prefix.
+class MonCommand {
+    private method writeNumber(out: int32[], value: int32, width: int32): void {
+        if width == 3 { out.push(value / 65536) }
+        if width >= 2 { out.push((value / 256) % 256) }
+        out.push(value % 256)
+    }
+
+    private method literals(out: int32[], raw: int32[], start: int32, end: int32): void {
+        if start == end { return }
+        out.push(end - start - 1)
+        var i = start
+        while i < end { out.push(raw[i]); i = i + 1 }
+    }
+
+    private method compress(raw: int32[]): int32[] {
+        var table: int32[] = []
+        var out: int32[] = []
+        while table.len() < 8192 { table.push(-1) }
+        var i = 0
+        var start = 0
+        while i < raw.len() {
+            var length = 0
+            var distance = 0
+            if i + 3 < raw.len() {
+                let slot = (raw[i] * 251 + raw[i + 1] * 31 + raw[i + 2]) % 8192
+                let prev = table[slot]
+                table[slot] = i
+                distance = i - prev
+                if prev >= 0 && distance <= 65535 {
+                    while length < 131 && i + length < raw.len() && raw[prev + length] == raw[i + length] {
+                        length = length + 1
+                    }
+                }
+            }
+            if length >= 4 {
+                literals(out, raw, start, i)
+                out.push(128 + length - 4)
+                writeNumber(out, distance, 2)
+                i = i + length
+                start = i
+            } else {
+                i = i + 1
+                if i - start == 128 { literals(out, raw, start, i); start = i }
+            }
+        }
+        literals(out, raw, start, i)
+        return out
+    }
+
+    private method usage(): int32 {
+        Console.printline("usage: moil mon pack <root.package> <file.moi>... -o <library.mon>")
+        Console.printline("       moil mon inspect <library.mon>")
+        return 2
+    }
+
+    public method run(argc: int32, text: ProjectText): int32 {
+        if argc < 3 { return usage() }
+        let action = text.bytesOf(Runtime.argument(1))
+        var packages: string[] = []
+        var names: string[] = []
+        var sources: string[] = []
+        if text.same(action, text.bytesOf("inspect")) && argc == 3 {
+            let path = text.bytesOf(Runtime.argument(2))
+            if text.negate(text.fileExists(path)) { Console.printline("MON library not found"); return 1 }
+            let reader = MonArchive(readBytes(Runtime.argument(2)), 0, false, "")
+            if text.negate(reader.unpack("", packages, names, sources)) { Console.printline("invalid MON v1 library"); return 1 }
+            var n = 0
+            while n < names.len() {
+                Console.printline(packages[n] + "." + names[n])
+                n = n + 1
+            }
+            return 0
+        }
+        if argc < 6 || argc > 1029 || text.negate(text.same(action, text.bytesOf("pack"))) { return usage() }
+        if text.negate(text.same(text.bytesOf(Runtime.argument(argc - 2)), text.bytesOf("-o"))) { return usage() }
+        let root = text.bytesOf(Runtime.argument(2))
+        let target = text.bytesOf(Runtime.argument(argc - 1))
+        if root.len() > 255 || text.negate(text.isQualifiedName(root)) || text.negate(text.isMon(target)) { return usage() }
+        var raw: int32[] = []
+        raw.push(root.len())
+        text.appendBytes(raw, root)
+        writeNumber(raw, argc - 5, 2)
+        var i = 3
+        while i < argc - 2 {
+            let file = text.normalPath(text.bytesOf(Runtime.argument(i)))
+            let filename = text.lastName(file)
+            if filename.len() <= 4 || filename.len() > 259 || text.negate(text.endsWith(filename, text.moiSuffix())) || text.negate(text.fileExists(file)) {
+                Console.printline("invalid MON input: " + text.text(file))
+                return 1
+            }
+            let name = text.slice(filename, 0, filename.len() - 4)
+            let source = readBytes(text.text(file))
+            if raw.len() + name.len() + source.len() + 4 > 4194304 { Console.printline("MON library exceeds 4 MiB"); return 1 }
+            raw.push(name.len())
+            text.appendBytes(raw, name)
+            writeNumber(raw, source.len(), 3)
+            text.appendBytes(raw, source)
+            i = i + 1
+        }
+        var digest: int32[] = []
+        return emitFrame(raw, root, target, digest, text)
+    }
+
+    // The parser records exact byte spans, including expression-bodied methods.
+    // Only signatures, field layout and initializers survive in the dictionary.
+    public method dictionary(scope: CompilerScope, entry: int32, image: int32[], output: int32[], text: ProjectText): int32 {
+        let root = text.bytesOf(text.exportRoot)
+        if root.len() > 255 { return 2 }
+        var raw: int32[] = []
+        raw.push(root.len())
+        text.appendBytes(raw, root)
+        let countAt = raw.len()
+        writeNumber(raw, 0, 2)
+        var count = 0
+        var i = 0
+        while i < scope.files.len() {
+            let unit = i
+            let pkg = text.slice(scope.bytes, scope.packageStarts[i], scope.packageCounts[i])
+            i = i + 1
+            if text.underPackage(pkg, root) && unitIndex(scope.files[unit]) != entry {
+                if text.negate(appendUnit(scope.files[unit], scope, raw, text)) { return 1 }
+                count = count + 1
+            }
+        }
+        if count == 0 || count > 1024 { Console.printline("expected 1..1024 imported library units under --emit-mon root"); return 1 }
+        raw[countAt] = count / 256
+        raw[countAt + 1] = count % 256
+        let digest = PackageDigest()
+        let target = text.bytesOf(text.text(text.slice(output, 0, output.len() - 5)) + ".mon")
+        if emitFrame(raw, root, target, text.bytesOf(digest.digest(image)), text) != 0 { return 1 }
+        writeImageFile(text.text(output), image)
+        if text.negate(text.fileExists(output)) || text.negate(text.same(readBytes(text.text(output)), image)) { return 1 }
+        return 0
+    }
+
+    private method unitIndex(file: CompilerFile): int32 { return file.fileIndex }
+
+    private method appendUnit(file: CompilerFile, scope: CompilerScope, raw: int32[], text: ProjectText): bool {
+        let name = text.lastName(file.path)
+        if name.len() <= 4 || name.len() > 259 || text.negate(text.endsWith(name, text.moiSuffix())) { return false }
+        raw.push(name.len() - 4)
+        text.appendBytes(raw, text.slice(name, 0, name.len() - 4))
+        var stub: int32[] = []
+        var cursor = 0
+        var first = 0
+        var methods = 0
+        var j = 0
+        while j < scope.monBodies.len() {
+            if scope.monBodies[j] >= file.firstByte && scope.monBodies[j] < file.firstByte + file.source.len() {
+                if methods == 0 { first = j / 3 }
+                if first + methods != j / 3 { return false }
+                methods = methods + 1
+                let start = scope.monBodies[j + 1] - file.firstByte
+                let end = scope.monBodies[j + 2] - file.firstByte
+                if end > start {
+                    if start < cursor || end > file.source.len() { return false }
+                    while cursor < start { stub.push(file.source[cursor]); cursor = cursor + 1 }
+                    stub.push(123)
+                    stub.push(125)
+                    cursor = end
+                }
+            }
+            j = j + 3
+        }
+        while cursor < file.source.len() { stub.push(file.source[cursor]); cursor = cursor + 1 }
+        if first > 16777215 || methods > 65535 || raw.len() + stub.len() + 8 > 4194304 { return false }
+        writeNumber(raw, first, 3)
+        writeNumber(raw, methods, 2)
+        writeNumber(raw, stub.len(), 3)
+        text.appendBytes(raw, stub)
+        return true
+    }
+
+    private method emitFrame(raw: int32[], root: int32[], target: int32[], digest: int32[], text: ProjectText): int32 {
+        var packages: string[] = []
+        var names: string[] = []
+        var sources: string[] = []
+        let packed = compress(raw)
+        var frame: int32[] = [77, 79, 78, 1, 0]
+        var codec = 0
+        if packed.len() < raw.len() { codec = 1 }
+        if digest.len() > 0 { codec = codec + 2 }
+        frame.push(codec)
+        writeNumber(frame, raw.len(), 3)
+        let reader = MonArchive(frame, 0, false, "")
+        text.appendBytes(frame, reader.checksum(raw))
+        text.appendBytes(frame, digest)
+        if packed.len() < raw.len() { text.appendBytes(frame, packed) } else { text.appendBytes(frame, raw) }
+        if text.negate(reader.unpack(text.text(root), packages, names, sources)) {
+            Console.printline("invalid MON library: check package root, duplicate names, UTF-8 and main declarations")
+            return 1
+        }
+        writeImageFile(text.text(target), frame)
+        if text.negate(text.fileExists(target)) || text.negate(text.same(readBytes(text.text(target)), frame)) {
+            Console.printline("cannot write MON library: " + text.text(target))
+            return 1
+        }
+        Console.print("MON v1 units: ")
+        Console.print(names.len())
+        Console.print(", bytes: ")
+        Console.printline(frame.len())
+        return 0
+    }
+}

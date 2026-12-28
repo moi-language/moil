@@ -1,6 +1,10 @@
 package mois.compiler.project
 
 import moilang.library.runtime.Runtime
+import mois.compiler.core
+import mois.compiler.vm.validateImage
+import mois.compiler.core.emptyArray
+import mois.compiler.core.isSpace
 import mois.compiler.runtime
 import mois.compiler.runtime.bytesText
 import mois.compiler.runtime.read_dir
@@ -10,6 +14,193 @@ import mois.compiler.runtime.textBytes
 class ProjectText {
     // Empty for ordinary projects; self-build supplies the compiler manifest.
     public var manifestPath: string
+    private var monPaths: string[] = emptyArray<string>()
+    private var monUnits: string[] = emptyArray<string>()
+    private var monOrigins: string[] = emptyArray<string>()
+    private var monPackages: string[] = emptyArray<string>()
+    private var monNames: string[] = emptyArray<string>()
+
+    private var boundUnits: int32[] = emptyArray<int32>()
+    private var imageHashes: string[] = emptyArray<string>()
+    public var exportRoot: string = ""
+
+    public method bindUnit(scope: CompilerScope, path: int32[], moduleIndex: int32): void {
+        var i = 0
+        while i < boundUnits.len() {
+            if same(bytesOf(monPaths[boundUnits[i]]), path) {
+                scope.monBindings.push(moduleIndex)
+                scope.monBindings.push(boundUnits[i + 1])
+                scope.monBindings.push(boundUnits[i + 2])
+                scope.monBindings.push(boundUnits[i + 3])
+                return
+            }
+            i = i + 4
+        }
+    }
+
+    // Indexing and completion only need the dictionary. Read and verify
+    // each reachable image once, immediately before compilation.
+    public method attachImages(scope: CompilerScope, report: ProjectReport): void {
+        if scope.monBindings.len() == 0 { return }
+        let home = Runtime.environment("HOME")
+        let digest = PackageDigest()
+        var offsets: int32[] = []
+        while offsets.len() < imageHashes.len() { offsets.push(-1) }
+        var b = 1
+        while b < scope.monBindings.len() {
+            let id = scope.monBindings[b]
+            if offsets[id] < 0 {
+                let companion = home + "/.moilang/mlbc/" + imageHashes[id] + ".mlbc"
+                if home == "" || negate(fileExists(bytesOf(companion))) { report.fail(6023, bytesOf(companion), 0, 0, 0); return }
+                let image = readBytes(companion)
+                if negate(same(bytesOf(imageHashes[id]), bytesOf(digest.digest(image)))) || validateImage(image) == 0 {
+                    report.fail(6023, bytesOf(companion), 0, 0, 0)
+                    return
+                }
+                offsets[id] = scope.monImages.len()
+                appendBytes(scope.monImages, image)
+            }
+            scope.monBindings[b] = offsets[id]
+            b = b + 4
+        }
+    }
+
+    public method isMon(path: int32[]): bool {
+        let n = path.len()
+        return n > 4 && path[n - 4] == 46 && path[n - 3] == 109 && path[n - 2] == 111 && path[n - 1] == 110
+    }
+
+    private method cacheArchive(key: string, expected: string, archive: MonArchive, report: ProjectReport): void {
+        var packages: string[] = []
+        var names: string[] = []
+        var sources: string[] = []
+        var bindings: int32[] = []
+        if negate(archive.unpackBound(expected, packages, names, sources, bindings)) {
+            report.fail(6022, bytesOf(key), 0, 0, 0)
+            return
+        }
+        let offset = imageHashes.len()
+        if archive.paired() {
+            let hash = slice(archive.data, 13, 64)
+            if negate(validDigest(hash)) { report.fail(6023, bytesOf(key), 0, 0, 0); return }
+            imageHashes.push(text(hash))
+        }
+        var member = 0
+        while member < names.len() {
+            if archive.paired() {
+                boundUnits.push(monPaths.len())
+                boundUnits.push(offset)
+                boundUnits.push(bindings[member * 2])
+                boundUnits.push(bindings[member * 2 + 1])
+            }
+            monPaths.push(key + "!" + packages[member] + "/" + names[member] + ".moi")
+            monOrigins.push(key)
+            monPackages.push(packages[member])
+            monNames.push(names[member])
+            monUnits.push(sources[member])
+            member = member + 1
+        }
+    }
+
+    public method validDigest(hash: int32[]): bool {
+        if hash.len() != 64 { return false }
+        var i = 0
+        while i < hash.len() {
+            let b = hash[i]
+            if (b < 48 || b > 57) && (b < 97 || b > 102) { return false }
+            i = i + 1
+        }
+        return true
+    }
+
+    public method registerLibrary(path: int32[], report: ProjectReport): string {
+        if negate(fileExists(path)) { report.fail(6004, path, 0, 0, 0); return "" }
+        return registerBytes(path, readBytes(text(path)), report)
+    }
+
+    public method registerBytes(path: int32[], data: int32[], report: ProjectReport): string {
+        let key = text(path)
+        let archive = MonArchive(data, 0, false, "")
+        cacheArchive(key, "", archive, report)
+        return archive.packageRoot
+    }
+
+    // Keep the virtual unit and the on-disk path together for the lifetime
+    // of this compilation. Never write generated source into a library.
+    public method loadMon(path: int32[], pkg: int32[], requested: int32[], matches: int32[], report: ProjectReport): void {
+        let key = text(path)
+        let filename = lastName(path)
+        let name = slice(filename, 0, filename.len() - 4)
+        let root = dottedJoin(pkg, name)
+        var cached = false
+        var i = 0
+        while i < monOrigins.len() {
+            if same(bytesOf(monOrigins[i]), path) { cached = true; break }
+            i = i + 1
+        }
+        if negate(cached) {
+            let data = readBytes(key)
+            let archive = MonArchive(data, 0, false, "")
+            if archive.library() {
+                cacheArchive(key, text(root), archive, report)
+                if report.failed() { return }
+            } else {
+                if negate(same(root, requested)) { return }
+                let reader = MonSource(data, 0, false)
+                let unit = reader.render(text(pkg), text(name))
+                if unit == "" { report.fail(6021, path, 0, reader.pos, reader.pos); return }
+                monPaths.push(key)
+                monOrigins.push(key)
+                monPackages.push(text(pkg))
+                monNames.push(text(name))
+                monUnits.push(unit)
+            }
+        }
+        findUnits(path, requested, matches)
+    }
+
+    public method findUnits(path: int32[], requested: int32[], matches: int32[]): void {
+        var i = 0
+        while i < monOrigins.len() && negate(same(bytesOf(monOrigins[i]), path)) { i = i + 1 }
+        let start = i
+        while i < monOrigins.len() && same(bytesOf(monOrigins[i]), path) {
+            let declared = bytesOf(monPackages[i])
+            if requested.len() == 0 || same(declared, requested) || same(dottedJoin(declared, bytesOf(monNames[i])), requested) {
+                matches.push(i)
+            }
+            i = i + 1
+        }
+        // Use the normal function-import fallback only after type lookup.
+        if matches.len() > 0 || requested.len() == 0 { return }
+        let tail = segment(requested, segmentCount(requested) - 1)
+        if tail.len() >= requested.len() { return }
+        let parent = slice(requested, 0, requested.len() - tail.len() - 1)
+        var j = start
+        while j < i {
+            if same(bytesOf(monPackages[j]), parent) {
+                var starts: int32[] = []
+                var counts: int32[] = []
+                var lines: int32[] = []
+                let header = SourceHeader(-1, 0, 0, 0, starts, counts, lines, 0, 0)
+                if header.topLevelFunction(bytesOf(monUnits[j]), tail, true) > 0 { matches.push(j) }
+            }
+            j = j + 1
+        }
+    }
+
+    public method monPath(index: int32): int32[] { return bytesOf(monPaths[index]) }
+    public method monPackage(index: int32): int32[] { return bytesOf(monPackages[index]) }
+
+    public method virtualUnit(path: int32[]): bool {
+        if monPaths.len() == 0 { return false }
+        if isMon(path) { return true }
+        var i = 0
+        while i < path.len() {
+            if path[i] == 33 { return true }
+            i = i + 1
+        }
+        return false
+    }
 
     public method moduleManifest(): string {
         if manifestPath != "" { return manifestPath }
@@ -242,7 +433,32 @@ class ProjectText {
         return Runtime.fileExists(text(path))
     }
 
+    private var testPath: int32[] = emptyArray<int32>()
+    private var testBuffer: string = ""
+
+    public method prepareTest(path: int32[]): void {
+        testPath = emptyArray<int32>()
+        testBuffer = ""
+        if endsWith(path, bytesOf(".test.moi")) == false || fileExists(path) == false { return }
+        var starts: int32[] = []
+        var counts: int32[] = []
+        var lines: int32[] = []
+        let header = SourceHeader(-1, 0, 0, 0, starts, counts, lines, 0, 0)
+        let source = readFile(path)
+        let adapter = StandaloneTests()
+        testBuffer = text(adapter.testSource(header, source, ProjectText("")))
+        testPath = slice(path, 0, path.len())
+    }
+
     public method readFile(path: int32[]): int32[] {
+        if testPath.len() > 0 && same(path, testPath) { return bytesOf(testBuffer) }
+        if virtualUnit(path) {
+            var i = 0
+            while i < monPaths.len() {
+                if same(bytesOf(monPaths[i]), path) { return bytesOf(monUnits[i]) }
+                i = i + 1
+            }
+        }
         return readBytes(text(path))
     }
 

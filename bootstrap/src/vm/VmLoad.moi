@@ -95,15 +95,19 @@ func vmErrorText(failureCode: int32): string {
     if failureCode == 11 { return "pop from empty array" }
     if failureCode == 12 { return "method not found for concrete type " }
     if failureCode == 14 { return "division by zero" }
+    if failureCode == vmIndexPastEnd() || failureCode == vmIndexNegative() { return "array index out of bounds: " }
     if failureCode == 18 { return "invalid concurrency configuration or inactive guard" }
     if failureCode == 16 { return "Pulsar deadlock: no runnable task" }
     return "invalid SnBC image"
 }
 
 func vmReportError(vm: VmState): void {
-    if vm.session.json { return }
+    // The panic instruction already reported the original typed error.
+    if vm.session.json || vm.failed == 19 { return }
     Console.print("runtime error: ")
     Console.print(vmErrorText(vm.failed))
+    if vm.failed == vmIndexNegative() { Console.print(-1 - vm.failureDetail) }
+    if vm.failed == vmIndexPastEnd() { Console.print(vm.failureDetail) }
     if vm.failed == 2 || vm.failed == 4 || vm.failed == 6 || vm.failed == 8 || vm.failed == 12 {
         Console.print(vm.failureDetail)
     }
@@ -121,7 +125,7 @@ public func runImage(data: int32[], argumentBase: int32): int32 {
 public func runImageWithSession(data: int32[], argumentBase: int32, session: VmTestSession): int32 {
     var vm = VmState {
         session: session,
-        fibers: [], shared: [], failedChildren: [], leases: [], leaseTypes: [], current: 0, progressed: false, paused: 0, active: 0, lastTask: 0,
+        fibers: [], shared: [], failedChildren: [], leases: [], leaseHeads: [], leaseTypes: [], current: 0, progressed: false, paused: 0, active: 0, lastTask: 0,
         data: data, functionFirst: [], functionLength: [], instructionOpcode: [], instructionOperand: [], instructionSecondOperand: [], functionArity: [], functionLocals: [], functionName: [], functionOrder: [],
         poolHandles: [], strings: [], stringSpans: [], stringBytes: [], stack: [], frames: [], arrays: [],
         resumeFunction: 0, resumeBase: 0, resumeFloor: 0, resumeInstruction: 0,
@@ -148,6 +152,7 @@ public func runImageWithSession(data: int32[], argumentBase: int32, session: VmT
     }
     vmPrepareCoverage(session.coverage,vm.instructionOpcode.len())
     vmSchedule(vm)
+    if vm.failed == 19 { return 70 }
     if vm.failed != 0 {
         // Submit the main failure before join so a child cannot report a
         // second diagnostic. The seed has no completion channel.

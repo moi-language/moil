@@ -1,0 +1,56 @@
+package example
+import moilang.library.concurrency.pulsar.PulsarScope
+import moilang.library.runtime.files.Files
+import moilang.library.runtime.files.CheckedFiles
+import moilang.library.runtime.process.CheckedProcess
+
+pulsar func copyChecked(name: string, payload: string): void {
+    if PulsarScope.supported() || PulsarScope.awaitAll() { return }
+    if !PulsarScope.sleep(3) { return }
+    let temp = name + ".part"
+    let files = CheckedFiles()
+    if !files.writeExclusive(temp, payload) || files.writeExclusive(temp, "changed") { return }
+    if Files.readText(temp) != payload { return }
+    if !files.replaceFile(temp, name) { return }
+}
+
+pulsar func pipeCopy(name: string): void {
+    let output = CheckedProcess().capture("/bin/cat", [name], "")
+    if output.valueOr("") != "queued" { return }
+    let echoed = CheckedProcess().capture("/bin/cat", [], name)
+    if echoed.valueOr("") != name { return }
+    let missing = CheckedProcess().capture("/no-such-moil-program", [], "")
+    if missing.valueOr("failed") == "failed" { Files.writeText(name + ".done", "ok") }
+}
+
+// Run with a private working directory and one or several workers. The
+// barrier must include descendants and the pool must survive repeated use.
+pulsar func parent(name: string): void { copyChecked(name, "queued") }
+
+func main(): int {
+    if !PulsarScope.supported() { return 38 }
+    if PulsarScope.sleep(-1) || !PulsarScope.sleep(0) || !PulsarScope.sleep(1) { return 7 }
+    if !PulsarScope.awaitAll() { return 1 }
+    let files = CheckedFiles()
+    if !files.supportsAtomicMove() || files.replaceFile("", "bad") || files.replaceFile("missing", "bad") { return 2 }
+    var i = 0
+    while i < 16 {
+        parent("item-" + bytesText([65 + i]))
+        i = i + 1
+    }
+    if !PulsarScope.awaitAll() { return 3 }
+    i = 0
+    while i < 16 {
+        let name = "item-" + bytesText([65 + i])
+        if Files.readText(name) != "queued" || Files.exists(name + ".part") { return 4 }
+        pipeCopy(name)
+        i = i + 1
+    }
+    if !PulsarScope.awaitAll() { return 5 }
+    i = 0
+    while i < 16 {
+        if Files.readText("item-" + bytesText([65 + i]) + ".done") != "ok" { return 6 }
+        i = i + 1
+    }
+    return 42
+}

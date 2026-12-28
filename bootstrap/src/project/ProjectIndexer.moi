@@ -92,7 +92,19 @@ class ProjectIndexer {
             let projectPath = model.rootDirectory(root)
             let rootName = packageName.bytes()
             let rootPath = projectPath.bytes()
-            if model.isLockedSource(root) {
+            if model.isArchive(root) {
+                var units: int32[] = []
+                var all: int32[] = []
+                text.findUnits(rootPath, all, units)
+                var i = 0
+                while i < units.len() && report.passing() {
+                    let id = units[i]
+                    let declared = text.monPackage(id)
+                    Console.printline("package " + text.text(declared))
+                    collectFileExports(declared, text.monPath(id), text, report, exports)
+                    i = i + 1
+                }
+            } else if model.isLockedSource(root) {
                 checkFile(rootName, rootPath, text, report)
                 if report.passing() {
                     Console.printline("package " + text.text(rootName))
@@ -117,8 +129,7 @@ class ProjectIndexer {
         }
         let listing = ProjectListing()
         let files = listing.names(entries, folder, false, text)
-        let fileCount = listing.nameCount(files)
-        if fileCount > 0 {
+        if files.len() > 0 {
             if text.negate(valid) {
                 report.fail(6014, folder, 0, 0, 0)
                 return
@@ -126,27 +137,28 @@ class ProjectIndexer {
             Console.print("package ")
             Console.printline(text.text(name))
         }
-        var which = 0
-        while which < fileCount && report.passing() {
-            let fileName = listing.nameAt(files, which)
-            checkFile(name, text.joinPath(folder, fileName), text, report)
+        var offset = 0
+        while offset < files.len() && report.passing() {
+            let fileName = listing.nameFrom(files, offset)
+            let filePath = text.joinPath(folder, fileName)
+            checkFile(name, filePath, text, report)
             if report.passing() {
                 Console.print("  ")
                 Console.printline(text.text(fileName))
-                collectFileExports(name, text.joinPath(folder, fileName), text, report, exports)
+                collectFileExports(name, filePath, text, report, exports)
             }
-            which = which + 1
+            offset = offset + fileName.len() + 1
         }
         let folders = listing.names(entries, folder, true, text)
-        which = 0
-        while which < listing.nameCount(folders) && report.passing() {
-            let child = listing.nameAt(folders, which)
+        offset = 0
+        while offset < folders.len() && report.passing() {
+            let child = listing.nameFrom(folders, offset)
             let childFolder = text.joinPath(folder, child)
             if child[0] != 46 && text.negate(text.fileExists(text.joinPath(childFolder, text.propertiesName()))) {
                 let childValid = valid && text.isIdentifier(child, 0, child.len())
                 walk(text.dottedJoin(name, child), childFolder, childValid, text, report, exports)
             }
-            which = which + 1
+            offset = offset + child.len() + 1
         }
     }
 

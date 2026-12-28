@@ -1,0 +1,34 @@
+package example
+import moilang.library.concurrency.pulsar.Pulsar
+import moilang.library.concurrency.pulsar.PulsarGroup
+
+// Values fit int32 throughout. All tasks perform the same number of steps.
+pulsar func work(seed: int): int {
+    var value = seed
+    var i = 0
+    while i < 150000 {
+        value = (value * 17 + 3) % 65521
+        i = i + 1
+    }
+    return value
+}
+
+func main(): int {
+    let group = PulsarGroup<int>()
+    var i = 0
+    while i < 32 {
+        group.add(work(i))
+        i = i + 1
+    }
+    let results = group.joinAll()
+    if results.len() != 32 { return 1 }
+    var sum = 0
+    i = 0
+    while i < 32 {
+        if !results[i].isSuccess() { return 2 }
+        sum = sum + results[i].valueOr(0)
+        i = i + 1
+    }
+    if sum != 999564 { return 3 }
+    return 42
+}

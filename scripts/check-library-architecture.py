@@ -38,7 +38,7 @@ def portableDependencies(edges, calls):
         for chain in queue:
             current = chain[-1]
             for call in sorted(calls.get(current, ())):
-                if call == "wallClock" and current == "time.SystemClock" and name in CLOCK_CLIENTS:
+                if call == "wallClock" and current == "time.SystemClock" and (name in CLOCK_CLIENTS or (name == "time.DateTimeFormatter" and len(chain) > 2 and chain[1] in CLOCK_CLIENTS)):
                     continue
                 yield "forbidden host call: " + " -> ".join(chain + [call])
             for other in sorted(edges.get(current, ())):

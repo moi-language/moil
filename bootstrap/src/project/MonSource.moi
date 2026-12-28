@@ -1,0 +1,294 @@
+package mois.compiler.project
+
+import mois.compiler.runtime
+import mois.compiler.runtime.bytesText
+import mois.compiler.runtime.textBytes
+
+// Shared with the editor. The bootstrap cannot depend on the application
+// Result implementation. Only validated identifiers and decimal integers
+// enter source text. No expression is run while reading a contract.
+class MonSource {
+    public var data: int32[]
+    public var pos: int32
+    public var failed: bool
+
+    // MON v1 instruction set, independent of compiler opcode IDs.
+    private method integerTag(): int32 { return 1 }
+    private method booleanTag(): int32 { return 2 }
+    private method fieldBase(): int32 { return 16 }
+    private method addOp(): int32 { return 48 }
+    private method subtractOp(): int32 { return 49 }
+    private method multiplyOp(): int32 { return 50 }
+    private method lessOp(): int32 { return 51 }
+    private method equalOp(): int32 { return 52 }
+    private method literalBase(): int32 { return 64 }
+
+    // The seed compares string handles, so compare identifier bytes.
+    private method same(left: string, right: string): bool {
+        let a = textBytes(left)
+        let b = textBytes(right)
+        if a.len() != b.len() { return false }
+        var i = 0
+        while i < a.len() {
+            if a[i] != b[i] { return false }
+            i = i + 1
+        }
+        return true
+    }
+
+    private method take(): int32 {
+        if failed || pos >= data.len() { failed = true; return 0 }
+        let value = data[pos]
+        pos = pos + 1
+        if value < 0 || value > 255 { failed = true; return 0 }
+        return value
+    }
+
+    private method number(value: int32): string {
+        if value < 0 { return "-" + number(0 - value) }
+        var digit: int32[] = []
+        digit.push(48 + value % 10)
+        if value < 10 { return bytesText(digit) }
+        return number(value / 10) + bytesText(digit)
+    }
+
+    private method label(names: string[], count: int32): string {
+        if count < 1 || count > 63 { failed = true; return "" }
+        var bytes: int32[] = []
+        while bytes.len() < count {
+            let c = take()
+            if c != 95 && (c < 65 || c > 90) && (c < 97 || c > 122) && (bytes.len() == 0 || c < 48 || c > 57) {
+                failed = true
+                return ""
+            }
+            bytes.push(c)
+        }
+        let name = bytesText(bytes)
+        var i = 0
+        while i < names.len() {
+            if same(names[i], name) { failed = true; return "" }
+            i = i + 1
+        }
+        names.push(name)
+        return name
+    }
+
+    private method scalar(tag: int32): string {
+        if tag == integerTag() { return "int32" }
+        if tag != booleanTag() { failed = true }
+        return "bool"
+    }
+
+    private method inputType(tag: int32, compact: bool): string {
+        if compact && tag == integerTag() { return "int16" }
+        return scalar(tag)
+    }
+
+    private method minimum(a: int32, b: int32): int32 {
+        if a < b { return a }
+        return b
+    }
+
+    private method maximum(a: int32, b: int32): int32 {
+        if a > b { return a }
+        return b
+    }
+
+    private method checkRange(value: string, code: int32, offset: int32): string {
+        return "        if " + value + " < -32768 || " + value + " > 32767 { return Failure<MonError>(MonError(" + number(code) + ", " + number(offset) + ", \"MON integer outside i16 range\")) }\n"
+    }
+
+    // Each instruction references earlier temporaries. This keeps source
+    // size linear and avoids nesting a 255-instruction syntax tree.
+    private method operation(names: string[], fields: int32[], compact: bool, effects: int32[]): string {
+        let name = label(names, take())
+        let header = take()
+        var arity = header
+        var mask = 0
+        if compact {
+            arity = header & 31
+            if (header & 64) != 0 {
+                mask = take()
+                if arity > 8 { mask = mask + 256 * take() }
+                if mask == 0 || arity > 16 || mask >= (1 << arity) { return "" }
+            }
+        }
+        if failed || arity > 16 { return "" }
+        var args: int32[] = []
+        var source = "    public method " + name + "("
+        var body = ""
+        while args.len() < arity {
+            let index = args.len()
+            let arg = "arg" + number(index)
+            var tag = integerTag()
+            if compact {
+                if (mask & (1 << index)) != 0 { tag = booleanTag() }
+            } else { tag = take() }
+            if index > 0 { source = source + ", " }
+            source = source + arg + ": " + inputType(tag, compact)
+            if compact == false && tag == integerTag() { body = body + checkRange(arg, 6, index) }
+            args.push(tag)
+        }
+        var result = integerTag()
+        var size = 0
+        if compact {
+            if (header & 32) != 0 { result = booleanTag() }
+            if (header & 128) != 0 {
+                size = take()
+                if size == 0 { return "" }
+            }
+        } else {
+            result = take()
+            size = take()
+        }
+        let output = scalar(result)
+        if failed { return "" }
+        let checked = source + "): Result<" + output + ", MonError> {\n"
+        if size == 0 {
+            effects.push(1)
+            return checked + "        return Failure<MonError>(MonError(5, 0, \"declaration has no behavior\"))\n    }\n"
+        }
+        var fallible = compact == false
+        var lower: int32[] = []
+        var upper: int32[] = []
+        var stack: int32[] = []
+        var tags: int32[] = []
+        var depth = 0
+        var pc = 0
+        while pc < size {
+            let op = take()
+            if failed { return "" }
+            var tag = integerTag()
+            var expression = ""
+            // Mutable fields and arguments range over their whole declared
+            // domain. Never specialize against the initial instance value.
+            var low = -32768
+            var high = 32767
+            if op < fieldBase() {
+                if op >= arity { return "" }
+                tag = args[op]
+                expression = "arg" + number(op)
+            } else if op < addOp() {
+                let index = op - fieldBase()
+                if index >= fields.len() { return "" }
+                tag = fields[index]
+                expression = "this." + names[index]
+            } else if op >= literalBase() {
+                low = op - literalBase()
+                high = low
+                expression = number(low)
+            } else {
+                if op > equalOp() || depth < 2 { return "" }
+                depth = depth - 2
+                let left = stack[depth]
+                let right = stack[depth + 1]
+                if tags[left] != tags[right] || (tags[left] != integerTag() && op != equalOp()) { return "" }
+                var symbol = " + "
+                if op == subtractOp() { symbol = " - " }
+                if op == multiplyOp() { symbol = " * " }
+                if op == lessOp() { symbol = " < "; tag = booleanTag() }
+                if op == equalOp() { symbol = " == "; tag = booleanTag() }
+                if op == addOp() {
+                    low = lower[left] + lower[right]
+                    high = upper[left] + upper[right]
+                } else if op == subtractOp() {
+                    low = lower[left] - upper[right]
+                    high = upper[left] - lower[right]
+                } else if op == multiplyOp() {
+                    let a = lower[left] * lower[right]
+                    let b = lower[left] * upper[right]
+                    let c = upper[left] * lower[right]
+                    let d = upper[left] * upper[right]
+                    low = minimum(minimum(a, b), minimum(c, d))
+                    high = maximum(maximum(a, b), maximum(c, d))
+                }
+                expression = "v" + number(left) + symbol + "v" + number(right)
+            }
+            let local = "v" + number(pc)
+            body = body + "        let " + local + ": " + scalar(tag) + " = " + expression + "\n"
+            if low < -32768 || high > 32767 || (compact == false && tag == integerTag() && op >= fieldBase() && op < addOp()) {
+                fallible = true
+                body = body + checkRange(local, 7, pc)
+                // Only the success edge reaches the next instruction.
+                low = -32768
+                high = 32767
+            }
+            lower.push(low)
+            upper.push(high)
+            tags.push(tag)
+            if depth == stack.len() { stack.push(pc) } else { stack[depth] = pc }
+            depth = depth + 1
+            pc = pc + 1
+        }
+        // Every instruction produces one value, including the last one.
+        if depth != 1 || tags[size - 1] != result { return "" }
+        if fallible {
+            effects.push(1)
+            return checked + body + "        return Success<" + output + ">(v" + number(size - 1) + ")\n    }\n"
+        }
+        return source + "): " + output + " {\n" + body + "        return v" + number(size - 1) + "\n    }\n"
+    }
+
+    public method render(pkg: string, expected: string): string {
+        if take() != 77 || take() != 79 || take() != 78 { return "" }
+        let format = take()
+        if format != 1 { return "" }
+        let identitySize = take()
+        if identitySize == 0 || identitySize >= 128 { return "" }
+        let compact = identitySize >= 64
+        var identity: string[] = []
+        let name = label(identity, identitySize % 64)
+        let revision = take()
+        let count = take()
+        if failed || same(name, expected) == false || revision == 0 || count > 32 { return "" }
+        var source = ""
+        var effects: int32[] = []
+        source = source + "/// MON revision " + number(revision) + "\npublic class " + name + " {\n"
+        var names: string[] = []
+        var fields: int32[] = []
+        while fields.len() < count {
+            let header = take()
+            var width = header
+            if compact { width = header % 64 }
+            let field = label(names, width)
+            var tag = integerTag()
+            var value = 0
+            if compact {
+                if header >= 128 { tag = booleanTag(); value = header / 64 - 2 }
+                else { value = take() }
+            } else { tag = take(); value = take() }
+            let kind = inputType(tag, compact)
+            var initial = "false"
+            if tag == integerTag() {
+                if compact && header < 64 {
+                    if value >= 128 { value = value - 256 }
+                } else {
+                    value = value * 256 + take()
+                    if value >= 32768 { value = value - 65536 }
+                    if compact && value >= -128 && value <= 127 { return "" }
+                }
+                initial = number(value)
+            } else if value == 1 { initial = "true" }
+            else if value != 0 { return "" }
+            if failed { return "" }
+            source = source + "    public var " + field + ": " + kind + " = " + initial + "\n"
+            fields.push(tag)
+        }
+        source = source + "    public constructor() {}\n"
+        let methods = take()
+        if methods > 32 { return "" }
+        var i = 0
+        while i < methods {
+            let body = operation(names, fields, compact, effects)
+            if body == "" { return "" }
+            source = source + body
+            i = i + 1
+        }
+        if failed || pos != data.len() { return "" }
+        var imports = "package " + pkg + "\n"
+        if effects.len() > 0 {
+            imports = imports + "import moilang.library.core.Result\nimport moilang.library.core.Success\nimport moilang.library.core.Failure\nimport moilang.library.serialization.mon.MonError\n"
+        }
+        return imports + source + "}\n"
+    }
+}

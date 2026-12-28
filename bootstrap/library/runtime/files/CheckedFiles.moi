@@ -26,6 +26,23 @@ public class CheckedFiles {
         return invalidPath(path) < 0 && registryIO("R" + path) == "1"
     }
 
+    /// Reports whether this runtime supports atomic file moves.
+    public method supportsAtomicMove(): bool { return registryIO("M") == "1" }
+
+    /// Create a private file without following or replacing an existing
+    /// entry. Publish with replaceFile after validation.
+    public method writeExclusive(path: string, body: string): bool {
+        if invalidPath(path) >= 0 { return false }
+        return registryIO("E" + path + bytesText([0]) + body) == "1"
+    }
+
+    /// Atomically move a staged file on the same filesystem. Older hosts
+    /// return false without touching the destination.
+    public method replaceFile(source: string, destination: string): bool {
+        if invalidPath(source) >= 0 || invalidPath(destination) >= 0 { return false }
+        return registryIO("M" + source + bytesText([0]) + destination) == "1"
+    }
+
     private method invalidPath(path: string): int32 {
         let name = textBytes(path)
         if name.len() == 0 { return 0 }

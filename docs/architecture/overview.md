@@ -10,6 +10,16 @@ external effects; business aggregates and events do not apply to this domain.
 Editor tooling consumes the shared analysis contract in
 [`compiler-analysis-api.md`](compiler-analysis-api.md).
 
+## Trace a language feature
+
+| Starting point | Implementation and regression evidence |
+| --- | --- |
+| [Enum payloads and exhaustiveness](../book/tipos/unioes/unioes.md) | [ScopeParse](../../bootstrap/src/frontend/ScopeParse.moi) records variants and their argument ranges. [MatchCheck](../../bootstrap/src/codegen/MatchCheck.moi) checks the owner, binding count, repeated names and coverage. See [LanguageContracts](../../bootstrap/fixtures/LanguageContracts.moi). |
+| [Static descriptors and generated members](metaprogramming.md) | Compare [Metadata](../../bootstrap/src/codegen/Metadata.moi) with [Macros](../../bootstrap/src/codegen/Macros.moi). A generated member must still type-check. |
+| [Property references and Flow](reflection-flow.md) | [MemberReferences](../../bootstrap/fixtures/MemberReferences.moi) exercises bound and unbound access. See also [collection call resolution](../roadmap/subset.md#extension-functions). |
+| [Typed serialization](codecs.md) | [CodecEmit](../../bootstrap/src/codegen/CodecEmit.moi) generates model operations. The [codec fixture](../../bootstrap/fixtures/projects/codec/Main.moi) checks external names and private state. |
+| [MON frame selection](../mon.md#choose-a-reader) | [Object tests](../../bootstrap/fixtures/projects/mon/Main.moi) cover scalar behavior. [Library tests](../../scripts/test-mon-library.sh) exercise archive and image linking. |
+
 ## Goal
 
 Build a compiler that compiles its own source code, keeping Moislang as the implementation language. Reference compiler comparisons are recorded as migration evidence; this repository is the implementation source.

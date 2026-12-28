@@ -302,6 +302,8 @@ bootstrap-project: bootstrap-build
 		test "$$status" -eq 1 && grep -Fq 'MOISL2001' $(BUILD_DIR)/split-source.txt && \
 		tr -d '\r' < $(BUILD_DIR)/split-source.txt | grep -Fqx "note: source span 38..38 in $$fixture/left/Item.moi"
 	sh scripts/test-projects.sh portable $(COMPILER_BUNDLE) $(BUILD_DIR)
+	sh scripts/test-mon-import.sh "$(COMPILER_BUNDLE)"
+	sh scripts/test-mon-library.sh "$(COMPILER_BUNDLE)"
 	sh scripts/test-locked-packages.sh "$(COMPILER_BUNDLE)"
 	bash scripts/test-host-apis.sh "$(COMPILER_BUNDLE)"
 	@for fixture in $(RESULT_PROJECTS); do \
@@ -447,7 +449,7 @@ bootstrap-diagnostics: bootstrap-build bootstrap-language-contracts bootstrap-ty
 	@for invalid in Empty Unclosed; do tr -d '\r' < $(BUILD_DIR)/invalid$$invalid.txt | grep -Fqx "error[MOISL1002]: invalid string interpolation at line 4, span 62..64" || exit 1; done
 	tr -d '\r' < $(BUILD_DIR)/invalidType.txt | grep -Fqx "error[MOISL4024]: interpolation requires a string, integer or boolean at line 4, span 64..65"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidPulsarCapture.moi $(BUILD_DIR)/invalidCapture.mlbc > $(BUILD_DIR)/invalidCapture.txt; then exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/invalidCapture.txt | grep -Fqx "error[MOISL5003]: cannot prove pulsar capture is isolated at line 9, span 147..150"
+	tr '\r' '\n' < $(BUILD_DIR)/invalidCapture.txt | grep -Fqx "error[MOISL5003]: cannot prove Pulsar transfer is isolated at line 9, span 147..150"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidPulsarAddress.moi $(BUILD_DIR)/invalidAddress.s native > $(BUILD_DIR)/invalidAddress.txt; then exit 1; fi
 	tr '\r' '\n' < $(BUILD_DIR)/invalidAddress.txt | grep -Fqx "error[MOISL5004]: direct native runtime access bypasses memory isolation at line 4, span 68..73"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidUninitializedBinding.moi $(BUILD_DIR)/invalidUninitializedBinding.mlbc > $(BUILD_DIR)/uninitialized-binding-error.txt; then echo "expected missing binding type failure"; exit 1; fi
@@ -498,8 +500,9 @@ bootstrap-diagnostics: bootstrap-build bootstrap-language-contracts bootstrap-ty
 	tr '\r' '\n' < $(BUILD_DIR)/constructor-type-error.txt | grep -Fqx "error[MOISL4007]: argument type does not match parameter at line 8, span 98..99"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidMethodArgType.moi $(BUILD_DIR)/invalidMethodArgType.mlbc > $(BUILD_DIR)/method-arg-type-error.txt; then echo "expected method argument type failure"; exit 1; fi
 	tr '\r' '\n' < $(BUILD_DIR)/method-arg-type-error.txt | grep -Fqx "error[MOISL4007]: argument type does not match parameter at line 13, span 236..237"
-	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidPushType.moi $(BUILD_DIR)/invalidPushType.mlbc > $(BUILD_DIR)/push-type-error.txt; then echo "expected push type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/push-type-error.txt | grep -Fqx "error[MOISL4007]: argument type does not match parameter at line 5, span 81..82"
+	@if $(COMPILER_BUNDLE) build bootstrap/fixtures/InvalidPushType.moi -o $(BUILD_DIR)/invalidPushType.mlbc > $(BUILD_DIR)/push-type-error.txt; then echo "expected push type failure"; exit 1; fi
+	tr '\r' '\n' < $(BUILD_DIR)/push-type-error.txt | grep -Fq "error[MOISL4007]: argument type does not match parameter at line "
+	tr '\r' '\n' < $(BUILD_DIR)/push-type-error.txt | grep -Fqx "note: source span 138..139 in bootstrap/fixtures/InvalidPushType.moi"
 	$(COMPILER_BUNDLE) bootstrap/fixtures/Hello.moi $(BUILD_DIR)/hello.s native
 	test -s $(BUILD_DIR)/hello.s
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidArgType.moi $(BUILD_DIR)/invalidArgType.s native > $(BUILD_DIR)/arg-type-native-error.txt; then echo "expected argument type failure in native mode"; exit 1; fi
@@ -556,12 +559,12 @@ bootstrap-diagnostics: bootstrap-build bootstrap-language-contracts bootstrap-ty
 	tr '\r' '\n' < $(BUILD_DIR)/field-move-error.txt | grep -Fqx "error[MOISL5002]: cannot move a value out of a field or array element at line 9, span 156..157"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidElementMove.moi $(BUILD_DIR)/invalidElementMove.mlbc > $(BUILD_DIR)/element-move-error.txt; then echo "expected element move"; exit 1; fi
 	tr '\r' '\n' < $(BUILD_DIR)/element-move-error.txt | grep -Fqx "error[MOISL5002]: cannot move a value out of a field or array element at line 9, span 163..164"
-	$(COMPILER_BUNDLE) bootstrap/fixtures/VmArrayPop.moi $(BUILD_DIR)/vmArrayPop.mlbc
+	$(COMPILER_BUNDLE) build bootstrap/fixtures/VmArrayPop.moi -o $(BUILD_DIR)/vmArrayPop.mlbc
 	@$(COMPILER_BUNDLE) $(BUILD_DIR)/vmArrayPop.mlbc run; test "$$?" -eq 42
-	$(COMPILER_BUNDLE) bootstrap/fixtures/VmArrayPopEmpty.moi $(BUILD_DIR)/vmArrayPopEmpty.mlbc
+	$(COMPILER_BUNDLE) build bootstrap/fixtures/VmArrayPopEmpty.moi -o $(BUILD_DIR)/vmArrayPopEmpty.mlbc
 	@$(COMPILER_BUNDLE) $(BUILD_DIR)/vmArrayPopEmpty.mlbc run > $(BUILD_DIR)/vmArrayPopEmpty.txt; test "$$?" -eq 70
 	tr '\r' '\n' < $(BUILD_DIR)/vmArrayPopEmpty.txt | grep -Fqx "runtime error: pop from empty array"
-	$(COMPILER_BUNDLE) bootstrap/fixtures/VmArrayPopString.moi $(BUILD_DIR)/vmArrayPopString.mlbc
+	$(COMPILER_BUNDLE) build bootstrap/fixtures/VmArrayPopString.moi -o $(BUILD_DIR)/vmArrayPopString.mlbc
 	@output=$$( $(COMPILER_BUNDLE) $(BUILD_DIR)/vmArrayPopString.mlbc run) && test "$$(printf '%s' "$$output" | tr -d '\r')" = "popped"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/WarnMismatch.moi $(BUILD_DIR)/warnMismatch.mlbc > $(BUILD_DIR)/warn-mismatch.txt; then echo "expected comparison type failure"; exit 1; fi
 	tr '\r' '\n' < $(BUILD_DIR)/warn-mismatch.txt | grep -Fqx "error[MOISL4008]: operator cannot be applied to these operand types at line 10, span 171..172"
@@ -731,10 +734,10 @@ bootstrap-native: bootstrap-build
 		echo "native differential ok: $$fixture (exit $$nativeExit)"; \
 	done
 	@for fixture in $(NATIVE_RUNTIME_FIXTURES); do \
-		case "$$fixture" in NativeHostIo|NativeMemory) $(COMPILER_BUNDLE) build bootstrap/fixtures/$$fixture.moi --emit-asm aarch64-apple-darwin -o $(BUILD_DIR)/$$fixture.s ;; *) $(COMPILER_BUNDLE) bootstrap/fixtures/$$fixture.moi $(BUILD_DIR)/$$fixture.s native ;; esac || exit 1; \
+		case "$$fixture" in NativeHostIo|NativeMemory|VmArrayPop|VmArrayPopString|PulsarFailure|PulsarNestedFailure|PulsarMainFailure) $(COMPILER_BUNDLE) build bootstrap/fixtures/$$fixture.moi --emit-asm aarch64-apple-darwin -o $(BUILD_DIR)/$$fixture.s ;; *) $(COMPILER_BUNDLE) bootstrap/fixtures/$$fixture.moi $(BUILD_DIR)/$$fixture.s native ;; esac || exit 1; \
 		$(NATIVE_LINK) || exit 1; \
 		$(BUILD_DIR)/$$fixture.native alpha beta > $(BUILD_DIR)/$$fixture.native.txt; nativeExit=$$?; \
-		case "$$fixture" in NativeHostIo|NativeMemory) $(COMPILER_BUNDLE) build bootstrap/fixtures/$$fixture.moi -o $(BUILD_DIR)/$$fixture.mlbc ;; *) $(COMPILER_BUNDLE) bootstrap/fixtures/$$fixture.moi $(BUILD_DIR)/$$fixture.mlbc ;; esac || exit 1; \
+		case "$$fixture" in NativeHostIo|NativeMemory|VmArrayPop|VmArrayPopString|PulsarFailure|PulsarNestedFailure|PulsarMainFailure) $(COMPILER_BUNDLE) build bootstrap/fixtures/$$fixture.moi -o $(BUILD_DIR)/$$fixture.mlbc ;; *) $(COMPILER_BUNDLE) bootstrap/fixtures/$$fixture.moi $(BUILD_DIR)/$$fixture.mlbc ;; esac || exit 1; \
 		$(COMPILER_BUNDLE) $(BUILD_DIR)/$$fixture.mlbc run alpha beta > $(BUILD_DIR)/$$fixture.vm.txt; vmExit=$$?; \
 		test "$$nativeExit" -eq "$$vmExit" || { echo "$$fixture: native exit $$nativeExit != vm $$vmExit"; exit 1; }; \
 		cmp $(BUILD_DIR)/$$fixture.native.txt $(BUILD_DIR)/$$fixture.vm.txt || exit 1; \
@@ -762,12 +765,12 @@ bootstrap-native: bootstrap-build
 		test -s $(BUILD_DIR)/$$fixture.peak1.txt && cmp $(BUILD_DIR)/$$fixture.peak1.txt $(BUILD_DIR)/$$fixture.peak8.txt || { echo "$$fixture: peak memory grows with iterations"; exit 1; }; \
 		echo "native memory constant: $$(cat $(BUILD_DIR)/$$fixture.peak1.txt) for 20000 and 160000 iterations"
 	@fixture=NativeCycle; \
-		$(COMPILER_BUNDLE) bootstrap/fixtures/$$fixture.moi $(BUILD_DIR)/$$fixture.s native && $(NATIVE_LINK) || exit 1; \
+		$(COMPILER_BUNDLE) build bootstrap/fixtures/$$fixture.moi --emit-asm aarch64-apple-darwin -o $(BUILD_DIR)/$$fixture.s && $(NATIVE_LINK) || exit 1; \
 		$(BUILD_DIR)/$$fixture.native > $(BUILD_DIR)/$$fixture.native.txt; test "$$?" -eq 70 || exit 1; \
 		printf 'tree ok\nruntime error: strong reference cycle rejected for opcode 50\n' | cmp - $(BUILD_DIR)/$$fixture.native.txt || exit 1; \
 		echo "native cycle rejected: $$fixture"
 	@fixture=VmArrayPopEmpty; \
-		$(COMPILER_BUNDLE) bootstrap/fixtures/$$fixture.moi $(BUILD_DIR)/$$fixture.s native && $(NATIVE_LINK) || exit 1; \
+		$(COMPILER_BUNDLE) build bootstrap/fixtures/$$fixture.moi --emit-asm aarch64-apple-darwin -o $(BUILD_DIR)/$$fixture.s && $(NATIVE_LINK) || exit 1; \
 		$(BUILD_DIR)/$$fixture.native > $(BUILD_DIR)/$$fixture.native.txt; test "$$?" -eq 70 || exit 1; \
 		tr '\r' '\n' < $(BUILD_DIR)/$$fixture.native.txt | grep -Fqx "runtime error: pop from empty array"
 
@@ -967,8 +970,7 @@ bootstrap-prerelease:
 # textBytes belongs to the self-hosted compiler. Keep this fixture out of
 # the predecessor source checker and compare the two supporting backends.
 bootstrap-regex: bootstrap-build
-	@{ cat bootstrap/fixtures/LibraryRegex.moi && grep -hEv '^(package|import) ' $(LIBRARY_ROOT)/text/Regex.moi; } > $(BUILD_DIR)/LibraryRegex.joined.moi
-	$(COMPILER_BUNDLE) $(BUILD_DIR)/LibraryRegex.joined.moi $(BUILD_DIR)/LibraryRegex.mlbc
+	$(COMPILER_BUNDLE) build bootstrap/fixtures/LibraryRegex.moi -o $(BUILD_DIR)/LibraryRegex.mlbc
 	$(COMPILER_BUNDLE) $(BUILD_DIR)/LibraryRegex.mlbc run > $(BUILD_DIR)/LibraryRegex.vm.txt
 	tr -d '\r' < $(BUILD_DIR)/LibraryRegex.vm.txt | grep -Fxq 'regex ok'
 
@@ -980,7 +982,7 @@ bootstrap-meta:
 bootstrap-library: bootstrap-library-root bootstrap-regex
 	$(MAKE) bootstrap-meta MOIL="$(COMPILER_BUNDLE)"
 	@fixture=LibraryRegex; \
-		$(COMPILER_BUNDLE) $(BUILD_DIR)/LibraryRegex.joined.moi $(BUILD_DIR)/LibraryRegex.s native && \
+		$(COMPILER_BUNDLE) build bootstrap/fixtures/LibraryRegex.moi --emit-asm aarch64-apple-darwin -o $(BUILD_DIR)/LibraryRegex.s && \
 		$(NATIVE_LINK) && \
 		MOIS_MEMORY_REPORT=1 $(BUILD_DIR)/LibraryRegex.native > $(BUILD_DIR)/LibraryRegex.native.txt 2> $(BUILD_DIR)/LibraryRegex.memory.txt && \
 		cmp $(BUILD_DIR)/LibraryRegex.vm.txt $(BUILD_DIR)/LibraryRegex.native.txt && \

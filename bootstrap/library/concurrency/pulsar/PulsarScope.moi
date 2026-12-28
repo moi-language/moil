@@ -1,0 +1,22 @@
+package moilang.library.concurrency.pulsar
+
+/// Root barrier for native detached jobs. The pool stays available between
+/// batches. Typed VM handles retain their own independent join semantics.
+public class PulsarScope {
+    /// False inside workers and on runtimes without a native pool.
+    public static method supported(): bool { return registryIO("J") == "1" }
+
+    /// Wait for all descendants. False means unsupported or failed. An
+    /// unhandled worker failure still reaches the implicit process join.
+    public static method awaitAll(): bool { return registryIO("J1") == "1" }
+
+    /// Wait at least the requested duration. A worker can assist queued
+    /// jobs during the wait. False indicates an invalid duration, host
+    /// error, interruption or missing timer support.
+    public static method sleep(milliseconds: int32): bool {
+        if milliseconds < 0 { return false }
+        if milliseconds == 0 { return true }
+        return registryIO(bytesText([84, milliseconds % 256, milliseconds / 256 % 256,
+            milliseconds / 65536 % 256, milliseconds / 16777216])) == "1"
+    }
+}

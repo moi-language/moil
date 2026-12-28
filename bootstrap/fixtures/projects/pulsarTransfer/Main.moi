@@ -1,0 +1,88 @@
+package example
+import moilang.library.collections.list.ArrayList
+import moilang.library.concurrency.pulsar.Pulsar
+import moilang.library.concurrency.pulsar.PulsarGroup
+import moilang.library.concurrency.pulsar.Supervisor
+
+class Pair {
+    public var left: int[]
+    public var right: int[]
+    public var label: string
+}
+
+pulsar func echo<T>(value: T): T { return value }
+
+pulsar func divide(x: int): int { return 42 / x }
+
+pulsar func nested(): int {
+    let group = PulsarGroup<int>()
+    group.add(divide(2))
+    group.add(divide(3))
+    let first = group.joinAny().valueOr(0)
+    let rest = group.joinAll()
+    return first + rest[0].valueOr(0)
+}
+
+pulsar func detached(): void {
+    let task = nested()
+    if task.join().valueOr(0) != 35 {
+        let empty = ArrayList<int>()
+        empty.pop()
+    }
+}
+
+pulsar func build(seed: int): Pair {
+    let builder = ArrayList<int>()
+    builder.push(seed)
+    var i = 0
+    while i < 5000 { builder.push(i); i = i + 1 }
+    let values = builder.snapshot()
+    let label = "task" + "-owned"
+    return Pair(values, values, label)
+}
+
+func main(): int {
+    detached()
+    // Many sibling joins must not grow the worker stack as if each
+    // sibling were a child of the previous one.
+    let siblings = PulsarGroup<int>()
+    var n = 0
+    while n < 64 {
+        siblings.add(nested())
+        n = n + 1
+    }
+    let joined = siblings.joinAll()
+    n = 0
+    while n < 64 {
+        if joined[n].valueOr(0) != 35 { return 7 }
+        n = n + 1
+    }
+    let worker = nested()
+    let ready = worker.tryJoin()
+    var total = ready.valueOr(0)
+    if ready.isSuccess() == false { total = worker.join().valueOr(0) }
+    if total != 35 || worker.tryJoin().isSuccess() { return 4 }
+    let supervisor = Supervisor<int>()
+    var i = 0
+    while i < 128 {
+        supervisor.add(divide(i))
+        i = i + 1
+    }
+    let results = supervisor.joinAll()
+    if results.len() != 128 || results[0].isSuccess() { return 5 }
+    i = 1
+    while i < 128 {
+        if results[i].valueOr(-1) != 42 / i { return 6 }
+        i = i + 1
+    }
+    let text = echo("hello" + " world")
+    let pair = build(40)
+    let alias = pair
+    var fallback = [0]
+    let data = alias.join().valueOr(Pair(fallback, fallback, ""))
+    if text.join().valueOr("") != "hello world" { return 1 }
+    if alias.tryJoin().isSuccess() || data.label != "task-owned" { return 2 }
+    data.left[0] = data.left[0] + 2
+    if data.right[5000] != 4999 { return 3 }
+    return data.right[0]
+}

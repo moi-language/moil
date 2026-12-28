@@ -1,0 +1,33 @@
+package benchmark.audio.load
+
+import moilang.library.runtime.files.Files
+import moilang.library.runtime.process.ProcessArguments
+
+// Isolated worker processes keep load generation outside the measured
+// callback. Signal readiness only after a complete successful work unit.
+func main(): int {
+    if ProcessArguments.count() != 3 { return 2 }
+    let mode = ProcessArguments.at(0)
+    let source = ProcessArguments.at(1)
+    let ready = ProcessArguments.at(2)
+    if mode != "cpu" && mode != "io" { return 2 }
+    var state = 1
+    var started = false
+    while true {
+        if mode == "cpu" {
+            var i = 0
+            while i < 65536 {
+                state = (state * 31 + i) % 1000003
+                i = i + 1
+            }
+            if state < 0 { return 1 }
+        } else {
+            if Files.readBytes(source).len() != 1048576 { return 1 }
+        }
+        if !started {
+            if !Files.writeText(ready, mode) { return 2 }
+            started = true
+        }
+    }
+    return 0
+}

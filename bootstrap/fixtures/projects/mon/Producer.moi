@@ -1,0 +1,25 @@
+package example
+import moilang.library.serialization.mon.Mon
+import moilang.library.serialization.mon.MonObject
+import moilang.library.serialization.mon.MonField
+import moilang.library.serialization.mon.MonMethod
+import moilang.library.serialization.mon.MonValue
+
+import moilang.library.serialization.mon.MonOp
+import moilang.library.runtime.process.ProcessArguments
+import moilang.library.io.FileSystem
+
+func main(): int {
+    if ProcessArguments.count() != 1 { return 1 }
+    let factor = MonField("factor", MonValue(1, 6))
+    let body = [MonOp.argument(0), MonOp.field(0), MonOp.multiply()]
+    let scale = MonMethod("scale", [1], 1, body)
+    let rate = MonObject("Rate", 1, [factor], [scale])
+    let bytes = Mon().encode(rate).valueOr([])
+    if bytes.len() != 31 { return 2 }
+    let file = FileSystem()
+    let path = ProcessArguments.at(0)
+    file.writeBytes(path, bytes)
+    if file.readBytes(path).len() != bytes.len() { return 3 }
+    return 0
+}

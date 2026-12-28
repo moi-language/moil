@@ -1,18 +1,50 @@
 package mois.runtime
 
 // Private runtime ABI shared with HttpSockets. No pointer crosses this boundary.
-// All descriptors are nonblocking and close-on-exec from the creation syscall.
+// Linux sets flags at creation. Darwin configures before publishing the fd.
 class Sockets {
+    private static method darwin(): bool { return System.registry(19, 0, 0, 0) == 1 }
+
+    private static method normalize(status: int): int {
+        if status == -35 { return -11 }
+        if status == -36 { return -115 }
+        return status
+    }
+
+    private static method configure(fd: int, socket: bool): int {
+        if fd < 0 { return Sockets.normalize(fd) }
+        var status = System.registry(8, fd, 2, 1)
+        if status == 0 && socket {
+            status = System.registry(8, fd, 4, 4)
+            if status == 0 {
+                let enabled = Heap.allocate(8)
+                Primitive.store(enabled, 1)
+                status = System.registry(28, fd, 4130, enabled)
+                Heap.free(enabled)
+            }
+        }
+        if status == 0 { return fd }
+        System.close(fd)
+        return status
+    }
+
     private static method loopback(fd: int, port: int, operation: int): int {
         let address = Heap.allocate(16)
         Primitive.store(address, 2)
+        var command = operation
+        if Sockets.darwin() {
+            // sin_len and sin_family are individual bytes on Darwin.
+            Primitive.store(address, 528)
+            command = operation + 11
+        }
         Primitive.store(address + 8, 0)
         Primitive.storeByte(address + 2, port / 256)
         Primitive.storeByte(address + 3, port % 256)
         Primitive.storeByte(address + 4, 127)
         Primitive.storeByte(address + 7, 1)
-        let status = System.registry(operation, fd, address, 16)
+        let status = System.registry(command, fd, address, 16)
         Heap.free(address)
+        if command != operation { return Sockets.normalize(status) }
         return status
     }
 
@@ -27,9 +59,20 @@ class Sockets {
         let flags = 524288 + 2048 // SOCK_CLOEXEC | SOCK_NONBLOCK
         var protocol = 1 // SOCK_STREAM
         if op == Sockets.datagramRequest() { protocol = 2 }
-        let fd = System.registry(9, 2, flags + protocol, 0)
+        var fd = -1
+        let mac = Sockets.darwin()
+        if mac { fd = Sockets.configure(System.registry(20, 2, protocol, 0), true) }
+        else { fd = System.registry(9, 2, flags + protocol, 0) }
         if fd < 0 { return fd }
         var status = 0
+        if mac && op == Sockets.listenRequest() {
+            // Allow a listener to restart while closed peers are in TIME_WAIT.
+            let enabled = Heap.allocate(8)
+            Primitive.store(enabled, 1)
+            status = System.registry(28, fd, 4, enabled)
+            Heap.free(enabled)
+            if status != 0 { System.close(fd); return status }
+        }
         if op == Sockets.connectRequest() {
             status = Sockets.loopback(fd, port, 18)
             // The caller must wait for readiness and check the first I/O.
@@ -37,7 +80,10 @@ class Sockets {
         } else {
             status = Sockets.loopback(fd, port, 10)
             if status == 0 {
-                if op == Sockets.listenRequest() { status = System.registry(11, fd, option, 0) }
+                if op == Sockets.listenRequest() {
+                    if mac { status = System.registry(22, fd, option, 0) }
+                    else { status = System.registry(11, fd, option, 0) }
+                }
                 else { status = Sockets.loopback(fd, option, 18) }
             }
         }
@@ -46,8 +92,29 @@ class Sockets {
         return status
     }
 
+    // struct kevent: ident, filter/flags/fflags, data, udata.
+    private static method change(event: int, fd: int, token: int, write: int, action: int): void {
+        Primitive.store(event, fd)
+        Primitive.store(event + 8, (action << 16) + 65535 - write)
+        Primitive.store(event + 16, 0)
+        Primitive.store(event + 24, token)
+    }
+
     private static method watch(queue: int, fd: int, token: int, flags: int): int {
         if fd < 0 || token < 0 || token > 2147483647 || flags < 0 || flags > 3 { return -22 }
+        if Sockets.darwin() {
+            let changes = Heap.allocate(64)
+            let writable = flags % 2
+            var count = 1
+            if flags >= 2 {
+                Sockets.change(changes, fd, token, 1 - writable, 2)
+                count = 2
+            }
+            Sockets.change(changes + (count - 1) * 32, fd, token, writable, 1)
+            let changed = System.registry(26, queue, changes, count)
+            Heap.free(changes)
+            return changed
+        }
         let event = Heap.allocate(24)
         // Write the same low 32-bit token for both epoll_event layouts.
         Primitive.store(event, (token << 32) + 1 + (flags % 2) * 3)
@@ -58,11 +125,49 @@ class Sockets {
         return result
     }
 
+    private static method readinessQueue(): int {
+        if Sockets.darwin() { return Sockets.configure(System.registry(25, 0, 0, 0), false) }
+        return System.registry(14, 524288, 0, 0)
+    }
+
+    // An empty private readiness queue has no early wakeups from other
+    // descriptors. A signal or failed wait is reported to the caller.
+    public static method delay(timeout: int): bool {
+        if timeout == 0 { return true }
+        if timeout < 0 || timeout > 2147483647 { return false }
+        let queue = Sockets.readinessQueue()
+        if queue < 0 { return false }
+        let events = Heap.allocate(1040)
+        let count = Sockets.waitEvents(queue, timeout, events)
+        Heap.free(events)
+        let closed = System.close(queue)
+        return closed == 0 && count == 0
+    }
+
+    private static method waitEvents(queue: int, timeout: int, events: int): int {
+        var count = 0
+        if Sockets.darwin() {
+            var deadline = 0
+            if timeout >= 0 {
+                deadline = events + 1024
+                Primitive.store(deadline, timeout / 1000)
+                Primitive.store(deadline + 8, (timeout % 1000) * 1000 * 1000)
+            }
+            if timeout == 0 { count = System.registry(27, queue, events, deadline) }
+            else { count = BlockingIo.call(27, queue, events, deadline) }
+        } else {
+            if timeout == 0 { count = System.registry(16, queue, events, timeout) }
+            else { count = BlockingIo.call(16, queue, events, timeout) }
+        }
+        return count
+    }
+
     private static method poll(queue: int, timeout: int, tokens: int): int {
         if timeout < -1 || timeout > 2147483647 || Primitive.load(tokens) != 64 { return -22 }
-        let events = Heap.allocate(1032)
-        let count = System.registry(16, queue, events, timeout)
-        let stride = Primitive.load(events + 1024)
+        let events = Heap.allocate(1040)
+        let count = Sockets.waitEvents(queue, timeout, events)
+        var stride = 32
+        if count > 0 && !Sockets.darwin() { stride = Primitive.load(events + 1024) }
         var i = 0
         while i < count {
             let slot = Container.slot(tokens, i)
@@ -78,9 +183,12 @@ class Sockets {
     private static method command(request: int, fd: int, first: int, second: int): int {
         let op = Primitive.load(request + 16)
         if op == Sockets.listenRequest() || op == Sockets.datagramRequest() || op == Sockets.connectRequest() { return Sockets.open(op, first, second) }
-        if op == 5 { return System.registry(14, 524288, 0, 0) }
+        if op == 5 { return Sockets.readinessQueue() }
         if fd < 0 { return -9 }
-        if op == 2 { return System.registry(12, fd, 0, 0) }
+        if op == 2 {
+            if Sockets.darwin() { return Sockets.configure(System.registry(23, fd, 0, 0), true) }
+            return System.registry(12, fd, 0, 0)
+        }
         if op == 3 {
             if Primitive.load(request + 88) != 3 { return -22 }
             let data = Primitive.load(request + 80)
@@ -88,10 +196,14 @@ class Sockets {
             if first < 0 || first > length { return -22 }
             if length > 1048576 { return -90 }
             Primitive.store(request + 64, length)
+            if Sockets.darwin() { return Sockets.normalize(System.registry(24, fd, data + 8 + first, length - first)) }
             return System.registry(13, fd, data + 8 + first, length - first)
         }
         if op == 4 { return System.close(fd) }
-        if op == 8 { return System.registry(17, fd, 6, request + 48) }
+        if op == 8 {
+            if Sockets.darwin() { return System.registry(30, fd, 6, request + 48) }
+            return System.registry(17, fd, 6, request + 48)
+        }
         if op == 6 {
             if Primitive.load(request + 104) != 1 { return -22 }
             return Sockets.watch(fd, first, second, Primitive.load(request + 96))
@@ -112,7 +224,8 @@ class Sockets {
         if callId == 35 {
             if fd < 0 || first < 1 || first > 65507 { return Host.invalidCall() }
             let data = Text.create(first)
-            let result = System.read(fd, data + 8, first)
+            var result = System.read(fd, data + 8, first)
+            if result < 0 && Sockets.darwin() { result = Sockets.normalize(result) }
             Primitive.store(request + 64, result)
             if result > 0 { Primitive.store(data, result) }
             else { Primitive.store(data, 0) }

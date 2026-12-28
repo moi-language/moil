@@ -14,6 +14,10 @@ public class ArrayList<T> : List<T>, MutableList<T> {
     /// Appends one element to the list.
     public method add(value: T): void { this.data.append(value) }
     public method append(value: T): void { this.data.append(value) }
+    /// Appends a value at the end of this list.
+    public method push(value: T): void { this.data.append(value) }
+    /// Removes and returns the last value. Fails if the list is empty.
+    public method pop(): T { return this.data.removeLastOrFail() }
     /// Reads a zero-based index, returning missing for an invalid index.
     public method get(index: int32, missing: T): T { return this.data.at(index, missing) }
     public method at(index: int32, missing: T): T { return this.data.at(index, missing) }

@@ -26,6 +26,7 @@ import mois.compiler.core.fail
 import mois.compiler.core.instanceFunctionIndex
 import mois.compiler.core.signatureParameters
 import mois.compiler.diagnostics.reportFailure
+import mois.compiler.diagnostics.reportAdditional
 import mois.compiler.diagnostics.reportWarnings
 import mois.compiler.frontend.checkAmbiguousCalls
 import mois.compiler.frontend.isolateRuntimeTypes
@@ -42,7 +43,7 @@ import mois.compiler.core.containsValue
 import mois.compiler.core.scopeModuleAt
 import mois.compiler.core.sourceWord
 
-func writeImage(src: int32[], bg: CompilerState, cx: CompilerContext, image: int32[]): void {
+func writeImage(src: int32[], bg: CompilerState, cx: CompilerContext, image: int32[], scope: CompilerScope, extra: int32[]): void {
     image.push(77)
     image.push(76)
     image.push(66)
@@ -50,7 +51,7 @@ func writeImage(src: int32[], bg: CompilerState, cx: CompilerContext, image: int
     pushU32(image, 1)
     var functions: int32[] = []
     var constants: int32[] = []
-    let functionCount = linkApplication(src,bg,cx,functions,constants)
+    let functionCount = linkApplication(src,bg,cx,functions,constants,scope.monImages,extra)
     pushU32(image, functions[cx.main_idx])
     pushU32(image, countLinked(constants))
     var i = 0
@@ -70,7 +71,12 @@ func writeImage(src: int32[], bg: CompilerState, cx: CompilerContext, image: int
         if functions[i] < 0 { i = i + 1; continue }
         var fn = i
         let closure = i - bg.fn_ns.len() - bg.irInstances.len()
-        if closure >= 0 {
+        if closure >= bg.closures.len() {
+            let start = extra[closure - bg.closures.len()]
+            let end = start + 8 + linkIndex(scope.monImages, start)
+            var index = start
+            while index < end { image.push(scope.monImages[index]); index = index + 1 }
+        } else if closure >= 0 {
             let signature = callableSignatureIndex(callableSignature(bg.closures[closure]))
             let name = textBytes(closureName(closure) + "." + callableMethod(bg.signatures[signature]))
             pushU32(image, name.len())
@@ -178,7 +184,7 @@ func emptyCompilerScope(compilerBuild: bool): CompilerScope {
     return CompilerScope(files, projectIds, bytes, moduleStarts, packageStarts, packageCounts, importFiles, importStarts, importCounts, compilerBuild, hostModules, 0, 0)
 }
 
-// Build mode fills the image or reports the first failure. Analysis mode
+// Build mode fills the image or reports recoverable failures. Analysis mode
 // captures diagnostics without writing an image.
 func compileSource(src: int32[], image: int32[], userEnd: int32, failure: int32[], analysisMode: int32, analysis: AnalysisResult): int32 {
     return compileScopedSource(src, image, userEnd, failure, analysisMode, analysis, emptyCompilerScope(false))
@@ -206,24 +212,25 @@ func compileForTarget(src: int32[], image: int32[], userEnd: int32, failure: int
 func compileMeasured(src: int32[], image: int32[], userEnd: int32, failure: int32[], analysisMode: int32, analysis: AnalysisResult, scope: CompilerScope, wasm: bool, roles: int32[], coverage: EmissionCoverage, legacy: bool): int32 {
     var bg: CompilerState = CompilerState {
         compilerBuild: scope.compilerBuild, hostModules: scope.hostModules, optimization: scope.optimization, reporting: scope.reporting,
+        verifiedInstructions: 0, foldedOperations: 0,
         scopeBytes: scope.bytes, scopeModuleStarts: scope.moduleStarts, scopeProjectIds: scope.projectIds,
         scopePackageStarts: scope.packageStarts, scopePackageCounts: scope.packageCounts,
         scopeImportFiles: scope.importFiles, scopeImportStarts: scope.importStarts,
         scopeImportCounts: scope.importCounts,
         tk: [], ts: [], tn: [], tv: [], tl: [],
         objectLayouts: [], fieldSlots: [],
-        nk: [], na: [], nb: [], nc: [], nd: [], ir_integers: [], ir_integer_index: [], ir_integer_binaries: [], ir_integer_binary_index: [], irExpressionTypes: [], productTargets: [], signatures: [], lambdas: [], closures: [], taskProofs: [], hasFlowTasks: false, emittingClosure: false, irInstances: [], activeInstance: -1, ir_direct_calls: [], ir_direct_call_index: [], ir_return_blocks: [], ir_return_block_index: [], ir_local_return_blocks: [], ir_local_return_block_index: [], ir_if_return_blocks: [], ir_if_return_block_index: [], ir_while_return_blocks: [], ir_while_return_block_index: [], cfg_ops: [], cfg_blocks: [], cfg_functions: [], cfg_function_index: [],
+        nk: [], na: [], nb: [], nc: [], nd: [], ir_integers: [], ir_integer_index: [], ir_integer_binaries: [], ir_integer_binary_index: [], irExpressionTypes: [], productTargets: [], signatures: [], lambdas: [], closures: [], taskProofs: [], emittingFunction: -1, inferredReturns: [], hasFlowTasks: false, emittingClosure: false, irInstances: [], activeInstance: -1, ir_direct_calls: [], ir_direct_call_index: [], ir_return_blocks: [], ir_return_block_index: [], ir_local_return_blocks: [], ir_local_return_block_index: [], ir_if_return_blocks: [], ir_if_return_block_index: [], ir_while_return_blocks: [], ir_while_return_block_index: [], cfg_ops: [], cfg_blocks: [], cfg_functions: [], cfg_function_index: [],
         loc_slot: [], loc_ns: [], loc_nl: [], loc_ty: [], loc_mut: [], nline: [], parse_line: 0,
         fd_st: [], fd_ns: [], fd_nl: [], fd_ty: [],
         st_ns: [], st_nl: [],
         tp_scope: [], tp_ns: [], tp_nl: [], tp_ty: [], tp_bound: [], tp_extra_param: [], tp_extra_bound: [],
-        fn_ns: [], fn_nl: [], fn_ar: [], fn_ty: [], fn_body: [],
+        fn_ns: [], fn_nl: [], fn_ar: [], fn_ty: [], fn_body: [], monBodies: scope.monBodies, monBindings: scope.monBindings,
         fn_off: [], fn_len: [], fn_loc: [],
         par_fn: [], par_ns: [], par_nl: [], par_ty: [],
         restFunctions: [], spreadArguments: [],
         poolBuckets: [], poolLinks: [], pool_b: [], pool_s: [], pool_n: [],
         allc: [],
-        fn_own: [], fn_pulsar: [], fn_static: [], constructors: [],
+        fn_own: [], fn_pulsar: [], fn_static: [], overloadPairs: [], overloadCalls: [], pendingErrors: [], generatedScopes: [], constructors: [],
         fn_return_ty: [], errorEffectFunction: [], errorEffectType: [], errorCallFrom: [], errorCallTo: [], st_kind: [], st_tp_count: [], callExpectations: [], typeApplications: [], ti_base: [], ti_arg_start: [], ti_arg_count: [], ti_arg: [], impl_owner: [], inlineContract: [], contractTypes: [], impl_ns: [], impl_nl: [], fd_init: [], privateFields: [], privateMethods: [], privateTypes: [], internalTypes: [],
         emittedCfg: 0, emittedRestricted: 0, emittedStack: 0, legacyDispatch: legacy, emittedDirect: 0, firstDirectStart: -1,
         processorRanges: [], macroBindings: [], macroDefinitions: [], macroEnds: [], macroTargets: [], annotationTokens: [], annotationStarts: [], annotationLengths: [],
@@ -243,9 +250,74 @@ func compileMeasured(src: int32[], image: int32[], userEnd: int32, failure: int3
         analysisInvalidNodes: [], analysisErrorCount: 0
     }
     let status = compileUnit(src, image, failure, analysisMode, analysis, scope, bg, cx)
+    if status == 1 && analysisMode == 0 && (scope.reporting & 8) == 0 {
+        // Recovery relaxes some editor checks. Only run it after rejection,
+        // with a separate image and context. Keep the original diagnostic
+        // and its detailed hints even if recovery does not rediscover it.
+        if legacy == false && scope.compilerBuild == false && failure.len() >= 3 && failure[1] <= userEnd && invalidUtf8(src, 0, userEnd) < 0 {
+            let recovered = AnalysisResult()
+            recovered.maxDiagnostics = userEnd + 1
+            var scratch: int32[] = []
+            var ignored: int32[] = []
+            var unusedRoles: int32[] = []
+            compileMeasured(src, scratch, userEnd, ignored, 2, recovered, scope, wasm, unusedRoles, EmissionCoverage(0, 0, 0, -1, 0), false)
+            reportBuildErrors(src, bg, cx, failure, recovered)
+        } else { reportFailure(src, bg, cx) }
+    }
     recordCoverage(bg, coverage)
     if status == 0 && wasm { collectWasmRoles(src,bg,cx,roles) }
     return status
+}
+
+func reportBuildErrors(src: int32[], bg: CompilerState, cx: CompilerContext, failure: int32[], recovered: AnalysisResult): void {
+    let original = AnalysisResult()
+    original.addFailure(src, bg, cx)
+    let primaryCode = original.diagnosticCodes[0]
+    let primaryLine = failure[0]
+    let primary = failure[1]
+    let primaryEnd = failure[2]
+    var file = -1
+    if failure.len() > 3 { file = failure[3] }
+    var locations: int32[] = []
+    // Preserve the original rich message once. Some lowering failures
+    // only have a line, and a recovered lexer error has a narrower span.
+    var matched = false
+    var printed = false
+    var i = 0
+    while i < recovered.diagnosticCodes.len() {
+        let index = i
+        i = i + 1
+        let start = recovered.diagnosticStarts[index]
+        if recovered.diagnosticSeverities[index] != 1 || start > cx.user_end { continue }
+        let line = recovered.diagnosticLines[index]
+        let code = recovered.diagnosticCodes[index]
+        let same = !matched && code == primaryCode && (start == original.diagnosticStarts[0] || ((primary < 0 || primaryCode == 1001) && line == primaryLine))
+        if !printed && (same || (primary >= 0 && start >= primary) || (primary < 0 && line >= primaryLine)) {
+            reportFailure(src, bg, cx)
+            appendLocation(locations, primaryLine, primary, primaryEnd, file)
+            printed = true
+        }
+        if same { matched = true; continue }
+        let end = recovered.diagnosticEnds[index]
+        reportAdditional(code, recovered.diagnosticMessages[index], line, start, end)
+        appendLocation(locations, line, start, end, -1)
+    }
+    if !printed {
+        reportFailure(src, bg, cx)
+        appendLocation(locations, primaryLine, primary, primaryEnd, file)
+    }
+    i = 0
+    while i < locations.len() {
+        if i < failure.len() { failure[i] = locations[i] } else { failure.push(locations[i]) }
+        i = i + 1
+    }
+}
+
+func appendLocation(failure: int32[], line: int32, start: int32, end: int32, file: int32): void {
+    failure.push(line)
+    failure.push(start)
+    failure.push(end)
+    failure.push(file)
 }
 
 func recordCoverage(bg: CompilerState, coverage: EmissionCoverage): void {
@@ -272,7 +344,6 @@ func compileUnit(src: int32[], image: int32[], failure: int32[], analysisMode: i
     let lexerCursor = lexSources(src, bg, cx, scope)
     if cx.failed != 0 {
         if analysisMode != 0 { analysis.capture(src, bg, cx, lexerCursor, 1) }
-        if analysisMode == 0 { reportFailure(src, bg, cx) }
         recordFailure(src, bg, cx, failure)
         return 1
     }
@@ -293,7 +364,6 @@ func compileUnit(src: int32[], image: int32[], failure: int32[], analysisMode: i
     }
     if cx.failed != 0 {
         if analysisMode != 0 { analysis.capture(src, bg, cx, lexerCursor, 1) }
-        if analysisMode == 0 { reportFailure(src, bg, cx) }
         recordFailure(src, bg, cx, failure)
         if cx.error_phase == 2 && failure.len() == 3 {
             let position = scope.tokenFile(cx.error_token)
@@ -303,14 +373,12 @@ func compileUnit(src: int32[], image: int32[], failure: int32[], analysisMode: i
     }
     if checkAmbiguousCalls(src, bg, cx) != 0 {
         if analysisMode != 0 { analysis.capture(src, bg, cx, lexerCursor, 1) }
-        if analysisMode == 0 { reportFailure(src, bg, cx) }
         recordFailure(src, bg, cx, failure)
         return 1
     }
     if bg.fn_ns.len() == 0 {
         fail(cx)
         if analysisMode != 0 { analysis.capture(src, bg, cx, lexerCursor, 1) }
-        if analysisMode == 0 { reportFailure(src, bg, cx) }
         recordFailure(src, bg, cx, failure)
         return 1
     }
@@ -323,27 +391,25 @@ func compileUnit(src: int32[], image: int32[], failure: int32[], analysisMode: i
         }
         ownerIndex = ownerIndex + 1
     }
-    checkTypeApplications(src, bg, cx)
+    if bg.pendingErrors.len() == 0 { checkTypeApplications(src, bg, cx) }
     if cx.failed != 0 {
-        reportFailure(src, bg, cx)
+        if analysisMode != 0 { analysis.capture(src, bg, cx, lexerCursor, 1) }
         recordFailure(src, bg, cx, failure)
         return 1
     }
     let borrowStatus = borrowCheck(src, bg, cx)
-    if borrowStatus != 0 && analysisMode == 0 {
-        reportFailure(src, bg, cx)
+    if bg.pendingErrors.len() > 0 && cx.failed == 0 { checkTypeApplications(src, bg, cx) }
+    if (borrowStatus != 0 || cx.failed != 0) && analysisMode == 0 {
         recordFailure(src, bg, cx, failure)
         return 1
     }
     if buildTypedIr(src, bg, cx) != 0 {
         if analysisMode != 0 { analysis.capture(src, bg, cx, lexerCursor, 1) }
-        if analysisMode == 0 { reportFailure(src, bg, cx) }
         recordFailure(src, bg, cx, failure)
         return 1
     }
     if inferFunctionErrorEffects(src, bg, cx) != 0 {
         if analysisMode != 0 { analysis.capture(src, bg, cx, lexerCursor, 1) }
-        if analysisMode == 0 { reportFailure(src, bg, cx) }
         recordFailure(src, bg, cx, failure)
         return 1
     }
@@ -355,14 +421,12 @@ func compileUnit(src: int32[], image: int32[], failure: int32[], analysisMode: i
     }
     if cx.failed != 0 {
         if analysisMode != 0 { analysis.capture(src, bg, cx, lexerCursor, 1) }
-        if analysisMode == 0 { reportFailure(src, bg, cx) }
         recordFailure(src, bg, cx, failure)
         return 1
     }
     if bg.fn_loc.len() != bg.fn_ns.len() + bg.irInstances.len() + bg.closures.len() {
         fail(cx)
         if analysisMode != 0 { analysis.capture(src, bg, cx, lexerCursor, 1) }
-        if analysisMode == 0 { reportFailure(src, bg, cx) }
         recordFailure(src, bg, cx, failure)
         return 1
     }
@@ -370,8 +434,12 @@ func compileUnit(src: int32[], image: int32[], failure: int32[], analysisMode: i
         analysis.capture(src, bg, cx, lexerCursor, 0)
         return 0
     }
-    reportWarnings(bg)
-    writeImage(src, bg, cx, image)
+    if (bg.reporting & 64) == 0 { reportWarnings(bg) }
+    var extra: int32[] = []
+    if scope.monBindings.len() > 0 && bindMon(src, bg, cx, scope, extra) == false {
+        return 6025
+    }
+    writeImage(src, bg, cx, image, scope, extra)
     if bg.reporting != 0 { reportGeneration(src,bg,image) }
     return 0
 }

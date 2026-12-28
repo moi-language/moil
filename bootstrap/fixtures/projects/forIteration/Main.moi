@@ -1,4 +1,5 @@
 package example
+import moilang.library.collections.list.ArrayList
 import moilang.library.collections.array.Array
 import moilang.library.collections.iteration.Iterable
 import moilang.library.collections.iteration.Iterator
@@ -31,8 +32,8 @@ func find(source: Iterable<User>): int {
     return value
 }
 
-func once(counter: int[]): Users {
-    counter.push(1)
+func once(counter: ArrayList<int>): Users {
+    counter.add(1)
     return Users()
 }
 
@@ -62,9 +63,9 @@ func snapshotCases(checks: Assertions): void {
     }
     checks.assertEqual(14, sum)
     checks.assertEqual(4, values.count())
-    let calls: int[] = []
+    let calls = ArrayList<int>()
     for user in once(calls) { sum = sum + user.id }
-    checks.assertEqual(1, calls.len())
+    checks.assertEqual(1, calls.count())
     checks.assertEqual(74, sum)
 }
 

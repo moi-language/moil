@@ -1,0 +1,39 @@
+package example
+import moilang.library.concurrency.pulsar.Pulsar
+import moilang.library.concurrency.pulsar.PulsarGroup
+import moilang.library.concurrency.pulsar.PulsarScope
+import moilang.library.net.udp.UdpSocket
+
+// Each task owns its pair and queue. Exercise arrivals and timeouts
+// concurrently, with a stable join order even when deadlines differ.
+pulsar func exchange(index: int): int {
+    let tx = UdpSocket()
+    let rx = UdpSocket()
+    let port = 21000 + 2 * index
+    if tx.connectLoopback(port, port + 1) != 0 { return -1 }
+    if rx.connectLoopback(port + 1, port) != 0 { tx.close(); return -2 }
+    var result = -3
+    if rx.waitReadable(1 + (index % 5)) == 0 && tx.send([index]) == 1 && rx.waitReadable(1000) == 1 {
+        let data = rx.receive()
+        if data.len() == 1 && rx.waitReadable(0) == 0 { result = data[0] }
+    }
+    if tx.close() != 0 || rx.close() != 0 { return -4 }
+    return result
+}
+
+func main(): int {
+    let group = PulsarGroup<int>()
+    var i = 0
+    while i < 32 {
+        group.add(exchange(i))
+        i = i + 1
+    }
+    let results = group.joinAll()
+    if results.len() != 32 { return 1 }
+    i = 0
+    while i < 32 {
+        if results[i].valueOr(-5) != i { return 2 }
+        i = i + 1
+    }
+    return 42
+}

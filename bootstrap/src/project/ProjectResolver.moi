@@ -153,12 +153,16 @@ class ProjectResolver {
         // use scalar indexing only. Automatically importing Numeric64 also
         // pulls in closures that the seed image reader cannot load.
         var mode = 0
-        while text.manifestPath == "" && mode < 2 {
+        while text.manifestPath == "" && mode < 3 {
+            let constructorSupport = mode == 2
             let wide = mode == 1
             mode = mode + 1
-            if header.needsNumericSupport(source, wide) == false { continue }
+            if constructorSupport {
+                if header.needsConstructorResult(source) == false { continue }
+            } else if header.needsNumericSupport(source, wide) == false { continue }
             var support = text.bytesOf("moilang.library.math.primitive.Numeric64")
             if wide { support = text.bytesOf("moilang.library.math.primitive.NumericWide") }
+            if constructorSupport { support = text.bytesOf("moilang.library.core.Result") }
             addLibraryRoot(model, support, text)
             let dependencies = resolveImport(model, support, path, 1, 0, text, report)
             var dependency = 0
@@ -198,11 +202,15 @@ class ProjectResolver {
             if files.len() == 0 { report.fail(6009, importer, line, start, spanEnd) }
         } else if root < 0 {
             report.fail(6009, importer, line, start, spanEnd)
+        } else if model.isArchive(root) {
+            let archive = model.rootDirectory(root)
+            var units: int32[] = []
+            text.findUnits(archive.bytes(), name, units)
+            addUnits(model, units, files, text)
+            if files.len() == 0 { report.fail(6009, importer, line, start, spanEnd) }
         } else {
-            let typeFile = typeImport(model, root, name, text)
-            if typeFile >= 0 {
-                files.push(typeFile)
-            } else {
+            typeImport(model, root, name, files, text, report)
+            if files.len() == 0 && report.passing() {
                 var all: int32[] = []
                 var status = packageImport(model, root, name, files, text, all)
                 let base = model.rootPackage(root)
@@ -225,15 +233,23 @@ class ProjectResolver {
         return files
     }
 
-    // `root.a.B` as the file `<root folder>/a/B.moi`: its file index, or -1
-    // when that file does not exist.
-    private method typeImport(model: Project, root: int32, name: int32[], text: ProjectText): int32 {
+    private method addUnits(model: Project, units: int32[], files: int32[], text: ProjectText): void {
+        var i = 0
+        while i < units.len() {
+            let id = units[i]
+            files.push(model.addFile(ProjectPath(text.monPath(id)), PackageName(text.monPackage(id)), text))
+            i = i + 1
+        }
+    }
+
+    // A named source takes precedence over a MON contract with the same stem.
+    private method typeImport(model: Project, root: int32, name: int32[], files: int32[], text: ProjectText, report: ProjectReport): void {
         let rootPackageValue = model.rootPackage(root)
         let rootFolderValue = model.rootDirectory(root)
         let rootPackage = rootPackageValue.bytes()
         let rootFolder = rootFolderValue.bytes()
         let relative = text.relativeName(name, rootPackage)
-        if relative.len() == 0 { return -1 }
+        if relative.len() == 0 { return }
         let segments = text.segmentCount(relative)
         let last = text.segment(relative, segments - 1)
         var parent: int32[] = []
@@ -242,8 +258,27 @@ class ProjectResolver {
         if parent.len() > 0 { folder = text.joinPath(rootFolder, text.folderPath(parent)) }
         var typeFile = text.joinPath(folder, last)
         text.appendBytes(typeFile, text.moiSuffix())
-        if text.negate(text.fileExists(typeFile)) { return -1 }
-        return model.addFile(ProjectPath(typeFile), PackageName(text.dottedJoin(rootPackage, parent)), text)
+        let pkg = text.dottedJoin(rootPackage, parent)
+        if text.fileExists(typeFile) {
+            files.push(model.addFile(ProjectPath(typeFile), PackageName(pkg), text))
+            return
+        }
+        if text.manifestPath != "" { return }
+        // A named import may be a member of an enclosing library archive.
+        var prefix = text.slice(relative, 0, relative.len())
+        while prefix.len() > 0 && files.len() == 0 && report.passing() {
+            let candidate = text.joinPath(rootFolder, text.folderPath(prefix))
+            text.appendBytes(candidate, text.bytesOf(".mon"))
+            let tail = text.segment(prefix, text.segmentCount(prefix) - 1)
+            var preceding: int32[] = []
+            if prefix.len() > tail.len() { preceding = text.slice(prefix, 0, prefix.len() - tail.len() - 1) }
+            if text.fileExists(candidate) {
+                var matches: int32[] = []
+                text.loadMon(candidate, text.dottedJoin(rootPackage, preceding), name, matches, report)
+                addUnits(model, matches, files, text)
+            }
+            prefix = preceding
+        }
     }
 
     // `root.a.b` as the folder `<root folder>/a/b`: appends the index of
@@ -261,10 +296,10 @@ class ProjectResolver {
         if entries[0] == 0 || entries[0] == 3 {
             let listing = ProjectListing()
             let names = listing.names(entries, packageFolder, false, text)
-            let count = listing.nameCount(names)
-            var which = 0
-            while which < count {
-                let file = text.joinPath(packageFolder, listing.nameAt(names, which))
+            var offset = 0
+            while offset < names.len() {
+                let fileName = listing.nameFrom(names, offset)
+                let file = text.joinPath(packageFolder, fileName)
                 if functionName.len() == 0 {
                     files.push(model.addFile(ProjectPath(file), PackageName(name), text))
                 } else {
@@ -276,7 +311,7 @@ class ProjectResolver {
                         files.push(model.addFile(ProjectPath(file), PackageName(name), text))
                     }
                 }
-                which = which + 1
+                offset = offset + fileName.len() + 1
             }
         }
         if entries[0] == 3 { return 0 }
@@ -405,11 +440,12 @@ class ProjectResolver {
             let path = projectPath.bytes()
             let source = text.readFile(path)
             let packageName = model.filePackage(file)
+            text.bindUnit(scope, path, position)
             scope.addModule(storage.len(), packageName.bytes())
             // A matching package declaration in application code grants no host access.
             let root = model.longestRoot(packageName.bytes(), text)
             scope.projectIds.push(model.projectId(root))
-            if root >= 0 && model.isLibrary(root) && model.isLockedSource(root) == false {
+            if root >= 0 && model.isLibrary(root) && model.isLockedSource(root) == false && text.negate(text.virtualUnit(path)) {
                 let filename = text.lastName(path)
                 if text.underPackage(packageName.bytes(), textBytes("moilang.library.concurrency")) ||
                    (text.same(packageName.bytes(), textBytes("moilang.library.meta")) && text.same(filename, textBytes("Meta.moi"))) ||

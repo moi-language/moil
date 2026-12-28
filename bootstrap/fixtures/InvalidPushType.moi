@@ -1,7 +1,8 @@
 package bootstrap.fixture
+import moilang.library.collections.list.ArrayList
 
 func main(): int {
-    var xs: int[] = []
+    let xs = ArrayList<int>()
     xs.push("a")
     return 0
 }

@@ -1,0 +1,12 @@
+package example.Shop
+
+import moilang.library.core.Error
+
+public class BillError {
+    public constructor() {}
+}
+
+impl Error for BillError {
+    public method code(): int32 { return 17 }
+    public method message(): string { return "quantidade inválida" }
+}

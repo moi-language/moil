@@ -5,7 +5,28 @@ public class LinearSearch<T> {
     // First index of target, or -1 when it is absent.
     public method indexOf(values: T[], target: T): int32 {
         var index = 0
-        while index < values.len() {
+        let count = values.len()
+        while index < count {
+            if values[index] == target { return index }
+            index = index + 1
+        }
+        return -1
+    }
+
+    // Integer and boolean equality have no observable side effects.
+    // Preserve the first match and keep each read inside the array.
+    private method indexOfScalar(values: T[], target: T): int32 {
+        let count = values.len()
+        let lastGroup = count - 4
+        var index = 0
+        while index <= lastGroup {
+            if values[index] == target { return index }
+            if values[index + 1] == target { return index + 1 }
+            if values[index + 2] == target { return index + 2 }
+            if values[index + 3] == target { return index + 3 }
+            index = index + 4
+        }
+        while index < count {
             if values[index] == target { return index }
             index = index + 1
         }
@@ -26,7 +47,8 @@ public class LinearSearch<T> {
     public method occurrences(values: T[], target: T): int32 {
         var found = 0
         var index = 0
-        while index < values.len() {
+        let count = values.len()
+        while index < count {
             if values[index] == target { found = found + 1 }
             index = index + 1
         }
@@ -38,7 +60,8 @@ public class LinearSearch<T> {
         if values.len() == 0 { return -1 }
         var best = 0
         var index = 1
-        while index < values.len() {
+        let count = values.len()
+        while index < count {
             if less(values[index], values[best]) { best = index }
             index = index + 1
         }

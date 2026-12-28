@@ -16,7 +16,7 @@ import moilang.library.runtime.Runtime
 class NativeBackend {
     // Returns 0 on success, the first unsupported opcode, or -1 when the
     // native runtime is missing from the image.
-    public method emit(bytes: int32[], outputPath: string, targetKind: int32): int32 {
+    public method emit(bytes: int32[], outputPath: string, targetKind: int32, optimizeLoops: bool, foreignAbi: bool): int32 {
         let resolver = NativeTargetResolver()
         if targetKind < 1 || targetKind > 3 { return -2 }
         var roleFunction: int32[] = []
@@ -33,13 +33,13 @@ class NativeBackend {
         let image = NativeImage(bytes, poolOffsets, 0)
         image.indexPool()
         let roles = NativeRoles(roleFunction, functionRole, runtimeFunction)
-        let output = NativeAssembly(lines, 0, roleCopy, dispatchData, resolver.symbolPrefix(targetKind), targetKind)
+        let output = NativeAssembly(lines, 0, roleCopy, dispatchData, resolver.symbolPrefix(targetKind), targetKind, optimizeLoops)
         let stack = NativeOwnership(slots, 0, 0, 1, targets, offsets, depths)
         let values = NativeValueEmitter()
         let boundary = NativeBoundary()
         if roles.resolve(image) == false { return -1 }
         output.useRoles(roles)
-        let failed = translate(image, roles, output, stack, values, boundary, targetKind)
+        let failed = translate(image, roles, output, stack, values, boundary, targetKind, foreignAbi)
         if failed != 0 { return failed }
         if targetKind == 2 {
             let linux = LinuxX64()
@@ -49,7 +49,7 @@ class NativeBackend {
         return 0
     }
 
-    private method translate(image: NativeImage, roles: NativeRoles, output: NativeAssembly, stack: NativeOwnership, values: NativeValueEmitter, boundary: NativeBoundary, targetKind: int32): int32 {
+    private method translate(image: NativeImage, roles: NativeRoles, output: NativeAssembly, stack: NativeOwnership, values: NativeValueEmitter, boundary: NativeBoundary, targetKind: int32, foreignAbi: bool): int32 {
         let resolver = NativeTargetResolver()
         let symbolPrefix = resolver.symbolPrefix(targetKind)
         boundary.entry(output, image.mainFunction(), symbolPrefix, resolver.textSection(targetKind), targetKind)
@@ -57,14 +57,18 @@ class NativeBackend {
         let functionCount = image.u32(offset)
         offset = offset + 4
         var functionIndex = 0
+        let bridge = NativeForeign()
         while functionIndex < functionCount {
+            let nameOffset = offset
             offset = offset + 4 + image.u32(offset)
             let arity = image.u32(offset)
             let localCount = image.u32(offset + 4)
             let codeLength = image.u32(offset + 8)
             let codeStart = offset + 12
             let role = roles.roleOf(functionIndex)
-            if roles.needsStub(role) {
+            if foreignAbi && bridge.emit(image, output, nameOffset, functionIndex, arity) {
+                // The bridge owns the entire function entry.
+            } else if roles.needsStub(role) {
                 boundary.nativeStub(output, functionIndex, role, symbolPrefix, targetKind, roles)
             } else {
                 let instructions = NativeInstructionEmitter(functionIndex, localCount, roles.isRuntime(functionIndex))
@@ -86,7 +90,7 @@ class NativeBackend {
         instructions.prologue(output, stack, arity)
         var codeOffset = 0
         while codeOffset < codeLength {
-            codeOffset = instructions.emit(output, stack, values, image, codeStart, codeOffset)
+            codeOffset = instructions.emit(output, stack, values, image, codeStart, codeOffset, codeLength)
             if codeOffset < 0 { return 0 - codeOffset }
         }
         return 0

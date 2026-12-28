@@ -23,6 +23,7 @@ class NativeAssembly {
     public var dispatchData: string[]
     public var symbolPrefix: string
     public var targetKind: int32
+    public var optimizeLoops: bool
 
     public method useRoles(roles: NativeRoles): void {
         var role = 0
@@ -133,6 +134,17 @@ class NativeAssembly {
     }
 
     public method popPair(payload: string, tag: string): void {
+        // Only a physically adjacent push may be forwarded. Any branch
+        // destination puts a label between the instructions. Copy the tag
+        // first because binary operations need the right payload in x1.
+        if tag != "x0" && lines.len() > 0 && lines[lines.len() - 1] == "    stp x0, x1, [sp, #-16]!" {
+            // The bootstrap compiler supports indexed writes but not pop.
+            let previous = lines.len() - 1
+            if tag != "x1" { lines[previous] = "    mov " + tag + ", x1" }
+            else { lines[previous] = "" }
+            if payload != "x0" { line("mov " + payload + ", x0") }
+            return
+        }
         line("ldp " + payload + ", " + tag + ", [sp], #16")
     }
 

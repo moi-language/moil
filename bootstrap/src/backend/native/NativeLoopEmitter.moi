@@ -1,0 +1,228 @@
+package mois.compiler.backend.native
+
+// Render guarded loop operations into the shared native instruction stream.
+// AMD64 legalizes the scalar region between loopBegin and loopEnd. ARM64
+// additionally accepts vector stores. Keep all physical register spellings,
+// branch labels and tagged-slot layout here, outside bytecode recognition.
+class NativeLoopEmitter {
+    private method linuxX64Target(): int32 { return 2 }
+
+    public method temporaryCapacity(out: NativeAssembly): int32 {
+        if out.targetKind == linuxX64Target() { return 4 }
+        return 6
+    }
+
+    public method temporary(depth: int32): int32 { return 12 + depth }
+
+    private method scalar(out: NativeAssembly, index: int32): string {
+        return "x" + out.decimal(index)
+    }
+
+    private method vector(out: NativeAssembly, index: int32): string {
+        return "v" + out.decimal(index) + ".2d"
+    }
+
+    public method readElement(out: NativeAssembly, result: int32, cursor: int32): void {
+        out.line("ldr " + scalar(out, result) + ", [" + scalar(out, cursor) + "]")
+    }
+
+    public method writeElement(out: NativeAssembly, cursor: int32, value: int32): void {
+        out.line("str " + scalar(out, value) + ", [" + scalar(out, cursor) + "]")
+    }
+
+    public method assign(out: NativeAssembly, result: int32, value: int32): void {
+        out.line("mov " + scalar(out, result) + ", " + scalar(out, value))
+    }
+
+    public method constant(out: NativeAssembly, result: int32, value: int32): void {
+        out.loadConstant(scalar(out, result), value)
+    }
+
+    public method multiplyByShiftPlusOne(out: NativeAssembly, result: int32, value: int32, shift: int32): void {
+        let input = scalar(out, value)
+        out.line("add " + scalar(out, result) + ", " + input + ", " + input + ", lsl #" + out.decimal(shift))
+    }
+
+    public method divideByPower(out: NativeAssembly, result: int32, value: int32, shift: int32): void {
+        let input = scalar(out, value)
+        let quotient = scalar(out, result)
+        // Bias negative dividends to round toward zero.
+        out.line("cmp " + input + ", #0")
+        out.line("add x11, " + input + ", #" + out.decimal((1 << shift) - 1))
+        out.line("csel " + quotient + ", x11, " + input + ", lt")
+        out.line("asr " + quotient + ", " + quotient + ", #" + out.decimal(shift))
+    }
+
+    private method operands(out: NativeAssembly, result: int32, left: int32, right: int32): string {
+        return scalar(out, result) + ", " + scalar(out, left) + ", " + scalar(out, right)
+    }
+
+    public method add(out: NativeAssembly, result: int32, left: int32, right: int32): void {
+        out.line("add " + operands(out, result, left, right))
+    }
+
+    public method subtract(out: NativeAssembly, result: int32, left: int32, right: int32): void {
+        out.line("sub " + operands(out, result, left, right))
+    }
+
+    public method multiply(out: NativeAssembly, result: int32, left: int32, right: int32): void {
+        out.line("mul " + operands(out, result, left, right))
+    }
+
+    public method foldInvariant(out: NativeAssembly, index: int32, subtractValue: bool): void {
+        var mnemonic = "add "
+        if subtractValue { mnemonic = "sub " }
+        out.line(mnemonic + "v16.2d, v16.2d, " + vector(out, 18 + index))
+    }
+
+    public method accumulatePair(out: NativeAssembly, pair: int32, index: int32, subtractValue: bool): void {
+        var source = 18 + index
+        if index == 0 { source = 16 }
+        var mnemonic = "add "
+        if subtractValue { mnemonic = "sub " }
+        let lane = vector(out, 2 * pair)
+        out.line(mnemonic + lane + ", " + lane + ", " + vector(out, source))
+    }
+
+    public method multiplyPairByShiftPlusOne(out: NativeAssembly, pair: int32, shift: int32): void {
+        let lane = vector(out, 2 * pair)
+        out.line("shl v28.2d, " + lane + ", #" + out.decimal(shift))
+        out.line("add " + lane + ", " + lane + ", v28.2d")
+    }
+
+    public method dividePairByPower(out: NativeAssembly, pair: int32, shift: int32): void {
+        // Add divisor minus one only to negative lanes without narrowing.
+        let lane = vector(out, 2 * pair)
+        out.line("sshr v28.2d, " + lane + ", #63")
+        out.line("usra " + lane + ", v28.2d, #" + out.decimal(64 - shift))
+        out.line("sshr " + lane + ", " + lane + ", #" + out.decimal(shift))
+    }
+
+    public method startGroup(out: NativeAssembly, fast: string): void {
+        out.line("sub x9, x8, x0")
+        out.line("cmp x9, #8")
+        out.line("b.lt " + fast)
+        out.line("dup v16.2d, x0")
+        out.line("add x9, x0, #1")
+        out.line("ins v16.d[1], x9")
+        out.line("mov x9, #2")
+        out.line("dup v17.2d, x9")
+        out.line("mov x9, #1")
+        out.line("dup v27.2d, x9")
+    }
+
+    public method broadcast(out: NativeAssembly, index: int32): void {
+        out.line("dup " + vector(out, 18 + index) + ", " + scalar(out, index))
+    }
+
+    public method checkedGroup(out: NativeAssembly, fast: string, cursor: int32): void {
+        out.label(fast + "_vector")
+        var n = 0
+        while n < 4 {
+            let tagName = vector(out, 2 * n + 1)
+            out.line("ldp q30, q31, [" + scalar(out, cursor) + ", #" + out.decimal(n * 32) + "]")
+            out.line("uzp1 " + vector(out, 2 * n) + ", v30.2d, v31.2d")
+            out.line("uzp2 " + tagName + ", v30.2d, v31.2d")
+            if n == 0 { out.line("cmeq v26.2d, " + tagName + ", v27.2d") }
+            else {
+                out.line("cmeq v29.2d, " + tagName + ", v27.2d")
+                out.line("and v26.16b, v26.16b, v29.16b")
+            }
+            n = n + 1
+        }
+        out.line("uminv s29, v26.4s")
+        out.line("fmov w9, s29")
+        out.line("cbz w9, " + fast)
+    }
+
+    public method storePair(out: NativeAssembly, cursor: int32, index: int32): void {
+        out.line("add v16.2d, v16.2d, v17.2d")
+        let pair = vector(out, 2 * index) + ", " + vector(out, 2 * index + 1)
+        out.line("zip1 v30.2d, " + pair)
+        out.line("zip2 v31.2d, " + pair)
+        out.line("stp q30, q31, [" + scalar(out, cursor) + ", #" + out.decimal(32 * index) + "]")
+    }
+
+    public method finishGroup(out: NativeAssembly, fast: string, index: int32): void {
+        let cursor = scalar(out, index)
+        out.line("add " + cursor + ", " + cursor + ", #128")
+        out.line("add x0, x0, #8")
+        out.line("sub x9, x8, x0")
+        out.line("cmp x9, #8")
+        out.line("b.ge " + fast + "_vector")
+        out.line("cbz x9, " + fast + "_resume")
+    }
+
+    public method fastLabel(slow: string): string { return "Lmois_fast_loop_" + slow }
+
+    public method checkedLocal(out: NativeAssembly, slot: int32, index: int32, array: bool, overwritten: bool, slow: string): void {
+        out.localAddress(slot)
+        out.line("ldp " + scalar(out, index) + ", x9, [x10]")
+        if array {
+            out.line("cmp x9, #4")
+            out.line("b.ne " + slow)
+        } else {
+            out.line("cmp x9, #1")
+            if overwritten { out.line("b.hi " + slow) }
+            else { out.line("b.ne " + slow) }
+        }
+    }
+
+    public method checkedRange(out: NativeAssembly, bound: int32, count: int32, slow: string): void {
+        if bound >= 0 { out.line("ldr x8, [" + scalar(out, bound) + "]") }
+        else { out.loadConstant("x8", count) }
+        out.line("cmp x0, #0")
+        out.line("b.lt " + slow)
+        out.line("cmp x0, x8")
+        out.line("b.ge " + slow)
+        out.line("mov x10, x0")
+    }
+
+    public method checkedCursor(out: NativeAssembly, index: int32, slow: string): void {
+        let pointer = scalar(out, index)
+        out.line("ldr x9, [" + pointer + "]")
+        out.line("cmp x8, x9")
+        out.line("b.hi " + slow)
+        out.line("ldr " + pointer + ", [" + pointer + ", #16]")
+        out.line("add " + pointer + ", " + pointer + ", x0, lsl #4")
+    }
+
+    public method supportsGroups(out: NativeAssembly): bool { return out.targetKind != linuxX64Target() }
+
+    public method startScalar(out: NativeAssembly, fast: string, used: int32): void {
+        if supportsGroups(out) == false { out.line("loopBegin #" + out.decimal(used)) }
+        out.label(fast)
+    }
+
+    public method checkElement(out: NativeAssembly, index: int32, fast: string): void {
+        out.line("ldr x9, [" + scalar(out, index) + ", #8]")
+        out.line("cmp x9, #1")
+        out.line("b.ne " + fast + "_resume")
+    }
+
+    public method advanceCursor(out: NativeAssembly, index: int32): void {
+        let cursor = scalar(out, index)
+        out.line("add " + cursor + ", " + cursor + ", #16")
+    }
+
+    public method finishScalar(out: NativeAssembly, fast: string, slow: string, used: int32): void {
+        out.line("add x0, x0, #1")
+        out.line("cmp x0, x8")
+        out.line("b.lt " + fast)
+        out.label(fast + "_resume")
+        if supportsGroups(out) == false { out.line("loopEnd #" + out.decimal(used)) }
+        out.line("cmp x0, x10")
+        out.line("b.eq " + slow)
+        out.line("mov x9, #1")
+    }
+
+    public method commitLocal(out: NativeAssembly, slot: int32, index: int32): void {
+        out.localAddress(slot)
+        out.line("stp " + scalar(out, index) + ", x9, [x10]")
+    }
+
+    public method exitIfComplete(out: NativeAssembly, destination: string): void {
+        out.line("cmp x0, x8")
+        out.line("b.eq " + destination)
+    }
+}

@@ -143,6 +143,15 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(len(set(assets)), 24)
             self.assertIn(str(msi), assets)
             self.assertNotIn(str(root / 'dist/unexpected'), assets)
+            msiChecksum = Path(str(msi) + '.sha256')
+            for invalid in ('*other.msi', '**' + msi.name, '../' + msi.name, msi.name + ' extra'):
+                with self.subTest(label=invalid), self.assertRaisesRegex(ValueError, 'Invalid checksum'):
+                    msiChecksum.write_text(f'{digest}  {invalid}\n')
+                    workflow.candidateAssets(env, root)
+            msiChecksum.write_text(f'{digest.upper()}  {msi.name}\r\n')
+            win = root / 'dist/moil-1.2.3-windows-x86_64.zip'
+            Path(str(win) + '.sha256').write_text(f'{digest} *dist/{win.name}\n')
+            self.assertEqual(workflow.candidateAssets(env, root), assets)
             tagged = dict(env, GITHUB_EVENT_NAME='push', GITHUB_REF_TYPE='tag', GITHUB_REF_NAME='v1.2.3')
             self.assertEqual(workflow.candidateAssets(tagged, root), assets)
             for change in (dict(TESTED_DIGEST=''), dict(TESTED_DIGEST='0' * 64),

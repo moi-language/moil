@@ -1,0 +1,29 @@
+package example
+import moilang.library.concurrency.pulsar.Pulsar
+import moilang.library.io.Console
+import moilang.library.io.FileSystem
+
+pulsar func work(): int {
+    let files = FileSystem()
+    defer { Console.printline("released") }
+    if files.writeText("started", "1") == false { return 1 }
+    var i = 0
+    while i < 100000000 {
+        i = i + 1
+    }
+    Console.printline("missed cancellation")
+    return 2
+}
+
+func main(): int {
+    let files = FileSystem()
+    let job = work()
+    var attempts = 0
+    while attempts < 20000 && files.exists("started") == false {
+        attempts = attempts + 1
+    }
+    if attempts == 20000 { return 3 }
+    job.cancel()
+    if job.join().isSuccess() || job.isCancelled() == false { return 4 }
+    return 42
+}

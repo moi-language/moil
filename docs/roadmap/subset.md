@@ -17,6 +17,20 @@ a previous stage can compile it.
 | Full compatibility | Not demonstrated                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `moisc` corpus with differential results and explicit gaps                                                                                                                                                     |
 | Analysis API       | Schema 2 collects bounded lexical, parse, borrow and independent emission diagnostics. Schema 3 adds AST node relationships, declaration ranges and doc spans. Schema 4 adds source-local scopes, `let`/`var`/parameter symbols and direct identifier uses. The CLI defaults to schema 1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Complete semantic diagnostics before emission, full name resolution, types, project analysis and incremental indexes.                                                                                          |
 
+## Extension functions
+
+The [roadmap](stages.md#extension-functions) tracks single declarations
+such as `extension Ticket.pair(): int { return price * 2 }`. Moil
+`0.1.0-preview.13` reports `MOISL2001` at `extension` for that declaration
+and for the block form `extension Ticket { func pair(): int { return price * 2 } }`.
+The same version accepts `let extension = 8` as a local binding.
+
+Collection calls such as `items.flow()` have a narrower resolution path.
+In [ScopeEmit](../../bootstrap/src/codegen/ScopeEmit.moi), `flowFactory`
+checks for the name `flow`, a matching collection type and a static
+factory with one argument returning `Flow`. It excludes `fromKeys`.
+This rule does not turn arbitrary free functions into members.
+
 ## Console and byte input
 
 ```moi
@@ -325,6 +339,21 @@ parameters define the arguments of the class call. Field initializers and
 defaults run before the constructor body. A class without an explicit
 constructor retains positional field initialization. A method named
 `new` is an ordinary method.
+
+Required fields such as `int8`, `string` and `int[]` must have a value
+on every construction path. A declaration initializer satisfies this
+requirement. Otherwise assign the field in the constructor, or supply
+it during positional construction when there is no explicit constructor.
+An assignment inside just one branch can leave another path uninitialized
+and trigger `MOISL4055`. Merely accepting a parameter with the field's
+name does not assign it.
+
+Use `moilang.library.core.Option<T>` (also written `T?`) when absence
+is meaningful. An omitted optional field starts empty. In particular,
+an absent `Option<int[]>` differs from a present array with no elements.
+See the [construction examples](../book/dados/modelagem/inicializacao.md),
+the [optional type check](../../bootstrap/src/core/TypeContracts.moi)
+and the [constructor analysis](../../bootstrap/src/semantic/BorrowCheck.moi).
 
 ```mois
 package demo

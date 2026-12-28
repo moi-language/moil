@@ -1,0 +1,16 @@
+package moilang.library.serialization.mon
+import moilang.library.serialization.mon.MonValue
+
+/// Named scalar state accessible by its zero-based declaration index.
+public class MonField {
+    /// Unique member identifier.
+    public var name: string
+    /// Typed scalar stored in the object.
+    public var data: MonValue
+
+    /// Pair an identifier with its value.
+    public constructor(label: string, scalar: MonValue) {
+        name = label
+        data = scalar
+    }
+}

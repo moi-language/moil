@@ -1,0 +1,50 @@
+package moilang.library.serialization.mon
+
+/// Length-prefixed slices. A short read is sticky, including at exact EOF.
+public class MonReader {
+    private var bytes: int32[]
+    /// Index of the next octet.
+    public var pos: int32 = 0
+    /// Sticky failure flag. Discard the current frame on failure.
+    public var failed: bool = false
+
+    /// Begin at the first octet.
+    public constructor(input: int32[]) { bytes = input }
+
+    /// Read one octet or flag an invalid read.
+    public method take(): int32 {
+        if failed || pos < 0 || pos >= bytes.len() || bytes[pos] < 0 || bytes[pos] > 255 {
+            failed = true
+            return 0
+        }
+        pos = pos + 1
+        return bytes[pos - 1]
+    }
+
+    /// Read a block prefixed by its octet length.
+    public method block(): int32[] {
+        let size = this.take()
+        var data: int32[] = []
+        while data.len() < size && !failed { data.push(this.take()) }
+        return data
+    }
+
+    /// Read a non-NUL ASCII block for identifier validation.
+    public method label(): string {
+        return this.identifier(this.take())
+    }
+
+    /// Read the name after unpacking its length from a MON field header.
+    public method identifier(size: int32): string {
+        if size < 1 || size > 63 { failed = true; return "" }
+        var data: int32[] = []
+        var i = 0
+        while i < size {
+            let byte = this.take()
+            if byte == 0 || byte > 127 { failed = true; return "" }
+            data.push(byte)
+            i = i + 1
+        }
+        return bytesText(data)
+    }
+}

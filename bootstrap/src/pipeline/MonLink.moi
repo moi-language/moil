@@ -1,0 +1,165 @@
+package mois.compiler.pipeline
+
+import mois.compiler.core
+import mois.compiler.core.scopeModuleAt
+import mois.compiler.core.instanceFunctionIndex
+import mois.compiler.codegen.stackWidth
+import mois.compiler.codegen.scopeWriteFnName
+import mois.compiler.codegen.internSpan
+
+func monCallee(bg: CompilerState, records: int32[], targets: int32[], queue: int32[], extra: int32[], callee: int32): void {
+    if targets[callee] >= 0 { return }
+    targets[callee] = bg.fn_loc.len()
+    queue.push(callee)
+    extra.push(records[callee])
+    bg.fn_loc.push(0)
+    bg.fn_len.push(0)
+    bg.fn_off.push(0)
+}
+
+// Match the method suffix after the receiver name in an MlBC record.
+func monSelector(images: int32[], record: int32, bg: CompilerState, key: int32): bool {
+    let length = linkIndex(images, record)
+    let size = bg.pool_n[key]
+    if length <= size + 1 { return false }
+    let start = record + 4 + length - size
+    if images[start - 1] != 46 { return false }
+    var index = 0
+    while index < size {
+        if images[start + index] != bg.pool_b[bg.pool_s[key] + index] { return false }
+        index = index + 1
+    }
+    return true
+}
+
+// Each image was validated before joining the buffer. Remap by dictionary
+// index, never by an unqualified method name. Check names and arities too.
+func bindMonImage(src: int32[], bg: CompilerState, cx: CompilerContext, images: int32[], base: int32, bindings: int32[], extra: int32[]): bool {
+    var pos = base + 16
+    var constants: int32[] = []
+    var selectors: bool[] = []
+    while constants.len() < linkIndex(images, base + 12) {
+        let size = linkIndex(images, pos)
+        selectors.push(false)
+        constants.push(internSpan(images, pos + 4, size, bg))
+        pos = pos + 4 + size
+    }
+    let count = linkIndex(images, pos)
+    pos = pos + 4
+    var records: int32[] = []
+    var targets: int32[] = []
+    var queue: int32[] = []
+    while records.len() < count {
+        records.push(pos)
+        targets.push(-1)
+        pos = pos + 4 + linkIndex(images, pos)
+        pos = pos + 12 + linkIndex(images, pos + 8)
+    }
+    var b = 0
+    while b < bindings.len() {
+        if bindings[b + 1] == base {
+            let first = bindings[b + 2]
+            let limit = first + bindings[b + 3]
+            if limit > count { return false }
+            var id = first
+            var fn = 0
+            while fn < bg.fn_ns.len() {
+                if scopeModuleAt(bg, bg.fn_ns[fn]) == bindings[b] {
+                    if id >= limit || targets[id] >= 0 { return false }
+                    var name: int32[] = []
+                    scopeWriteFnName(src, bg, name, fn, cx.user_end)
+                    let at = records[id]
+                    if name.len() != 4 + linkIndex(images, at) || bg.fn_ar[fn] != linkIndex(images, at + name.len()) { return false }
+                    var byteIndex = 0
+                    while byteIndex < name.len() {
+                        if name[byteIndex] != images[at + byteIndex] { return false }
+                        byteIndex = byteIndex + 1
+                    }
+                    targets[id] = fn
+                    queue.push(id)
+                    id = id + 1
+                }
+                fn = fn + 1
+            }
+            if id != limit { return false }
+        }
+        b = b + 4
+    }
+    // Additional callees get slots after the application's functions. The
+    // ordinary reachability pass removes unused functions and constants.
+    var next = 0
+    while next < queue.len() {
+        let id = queue[next]
+        let dest = targets[id]
+        let header = records[id] + 4 + linkIndex(images, records[id])
+        bg.fn_loc[dest] = linkIndex(images, header + 4)
+        bg.fn_len[dest] = linkIndex(images, header + 8)
+        bg.fn_off[dest] = bg.allc.len()
+        pos = header + 12
+        let end = pos + bg.fn_len[dest]
+        while pos < end {
+            let op = images[pos]
+            let offset = bg.allc.len()
+            var byteIndex = 0
+            let width = stackWidth(op)
+            if pos + width > end { return false }
+            while byteIndex < width { bg.allc.push(images[pos + byteIndex]); byteIndex = byteIndex + 1 }
+            if linkConstant(op) {
+                let key = linkIndex(images, pos + 1)
+                if key < 0 || key >= constants.len() { return false }
+                linkPatch(bg.allc, offset + 1, constants[key])
+                if linkVirtual(op) && selectors[key] == false {
+                    selectors[key] = true
+                    var candidate = 0
+                    while candidate < count {
+                        if monSelector(images, records[candidate], bg, constants[key]) {
+                            monCallee(bg, records, targets, queue, extra, candidate)
+                        }
+                        candidate = candidate + 1
+                    }
+                }
+            }
+            if linkCall(op) {
+                let callee = linkIndex(images, pos + 1)
+                if callee < 0 || callee >= count { return false }
+                monCallee(bg, records, targets, queue, extra, callee)
+                linkPatch(bg.allc, offset + 1, targets[callee])
+            }
+            pos = pos + width
+        }
+        next = next + 1
+    }
+    return true
+}
+
+func bindMon(src: int32[], bg: CompilerState, cx: CompilerContext, scope: CompilerScope, extra: int32[]): bool {
+    var i = 0
+    while i < scope.monBindings.len() {
+        let base = scope.monBindings[i + 1]
+        var prior = 0
+        while prior < i && scope.monBindings[prior + 1] != base { prior = prior + 4 }
+        if prior == i && bindMonImage(src, bg, cx, scope.monImages, base, scope.monBindings, extra) == false { return false }
+        i = i + 4
+    }
+    // Specializations of imported declarations share the erased MlBC body.
+    var j = 0
+    while j < bg.irInstances.len() {
+        let fn = instanceFunctionIndex(bg.irInstances[j])
+        let owner = scopeModuleAt(bg, bg.fn_ns[fn])
+        var b = 0
+        while b < scope.monBindings.len() {
+            if scope.monBindings[b] == owner {
+                let dest = bg.fn_ns.len() + j
+                bg.fn_loc[dest] = bg.fn_loc[fn]
+                bg.fn_len[dest] = bg.fn_len[fn]
+                bg.fn_off[dest] = bg.allc.len()
+                var byteIndex = 0
+                while byteIndex < bg.fn_len[fn] { bg.allc.push(bg.allc[bg.fn_off[fn] + byteIndex]); byteIndex = byteIndex + 1 }
+                break
+            }
+            b = b + 4
+        }
+        j = j + 1
+    }
+    return true
+}

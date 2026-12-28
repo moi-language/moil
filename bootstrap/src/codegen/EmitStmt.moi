@@ -1,5 +1,8 @@
 package mois.compiler.codegen
+import mois.compiler.core.voidTypeCode
+import mois.compiler.core.invalidConstructorReturnPhase
 import mois.compiler.core
+import mois.compiler.runtime.textBytes
 import mois.compiler.core.unresolvedType
 import mois.compiler.core.isTypeVariable
 import mois.compiler.core.genericTypeArgCount
@@ -705,6 +708,32 @@ func contextualConstructor(src: int32[], bg: CompilerState, init: int32, expecte
     }
 }
 
+func constructorTag(bg: CompilerState, code: StackPlan, name: string): void {
+    stackOp(code, variantOp())
+    stackArg(code, internBytes(textBytes(name), bg))
+    stackArg(code, 0)
+}
+
+func wrapConstructorResult(bg: CompilerState, code: StackPlan): void {
+    stackOp(code, enumObjectOp())
+    stackArg(code, internBytes(textBytes("Result"), bg))
+    stackArg(code, 2)
+}
+
+// Use a normal return edge. The standard lowering runs defers,
+// release bindings and local drops, including on continue paths.
+func emitCancellationPoint(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan): void {
+    if bg.currentTask < 0 || bg.emittingClosure || hasTaskHandles(bg) == false { return }
+    let poll = schedulerEntry(src, bg, cx, "cancelled")
+    if poll < 0 { return }
+    scopeCallOp(bg, code, poll, 0, 0)
+    let proceed = emitJump(code, restOpcode(RestOperation.ExitIfFalse))
+    stackOp(code, nullValueOp())
+    releaseBindings(src, bg, cx, code, cx.firstBinding, -1)
+    stackOp(code, deferOpcode(DeferOperation.Return))
+    patchAt(code, proceed)
+}
+
 func emitStmtAt(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, nd: int32): void {
     if cx.failed != 0 { return }
     if nd < 0 {
@@ -740,6 +769,7 @@ func emitStmtAt(src: int32[], bg: CompilerState, cx: CompilerContext, code: Stac
         }
         if bg.nc[nd] >= 0 { emitImplicit(src,bg,cx,code,declaredType,exprStart(bg,bg.nc[nd])) }
         let inferredType = cx.expr_ty
+        recordTaskConversion(bg, cx.expr_ty, declaredType, bg.nc[nd])
         let emptyOrValidIntegerArray = isArrayType(declaredType) && isIntType(elementType(declaredType)) && integerArrayLiteralFits(src, exprStart(bg, bg.nc[nd]), elementType(declaredType))
         if bg.nc[nd] >= 0 && (integerWidth(declaredType) > 0 || (isArrayType(declaredType) && isIntType(elementType(declaredType)))) && inferredType == 0 && emptyOrValidIntegerArray == false {
             typeFail(src, cx, argumentMismatchPhase(), exprStart(bg, bg.nc[nd]))
@@ -784,10 +814,31 @@ func emitStmtAt(src: int32[], bg: CompilerState, cx: CompilerContext, code: Stac
         return
     }
     if k == 23 {
-        if bg.nb[nd] >= 0 {
+        if bg.na[nd] > 0 && bg.emittingClosure == false && genericTypeArgCount(bg, cx.ret_ty) == 2 {
+            let errorType = genericTypeBase(bg, bg.na[nd])
+            let sum = genericTypeArg(bg, cx.ret_ty, 1) - 1
+            constructorTag(bg, code, "Failure")
+            scopeEmitVariant(src, bg, code, bg.st_ns[errorType], bg.st_nl[errorType])
+            emitExpr(src, bg, cx, code, bg.nb[nd])
+            if cx.failed != 0 { return }
+            // A forward constructor call may itself resolve to a Result.
+            // Never put that wrapper into a variant expecting a bare error.
+            if cx.expr_ty != irActiveType(bg, bg.na[nd]) {
+                typeFail(src, cx, invalidConstructorReturnPhase(), tokenStart(bg, bg.nd[nd]))
+                return
+            }
+            stackOp(code, enumObjectOp())
+            stackArg(code, internSpan(src, bg.st_ns[sum], bg.st_nl[sum], bg))
+            stackArg(code, 2)
+            wrapConstructorResult(bg, code)
+        } else if bg.nb[nd] >= 0 {
             contextualConstructor(src, bg, bg.nb[nd], cx.ret_ty)
             emitExpr(src, bg, cx, code, bg.nb[nd])
             emitImplicit(src,bg,cx,code,cx.ret_ty,exprStart(bg,bg.nb[nd]))
+            recordTaskConversion(bg, cx.expr_ty, cx.ret_ty, bg.nb[nd])
+            if bg.emittingClosure == false && cx.ret_ty == unresolvedType() {
+                recordTaskReturn(bg, bg.emittingFunction, cx.expr_ty)
+            }
             if bg.emittingClosure && cx.ret_ty == 0 { cx.ret_ty = cx.expr_ty }
             if checkReturnType(src, bg, cx, nd, cx.expr_ty) != 0 { return }
         } else {
@@ -817,6 +868,7 @@ func emitStmtAt(src: int32[], bg: CompilerState, cx: CompilerContext, code: Stac
     if k == 25 {
         let start = stackPosition(code)
         scopeLoopEnter(bg, cx, start, 1)
+        emitCancellationPoint(src, bg, cx, code)
         emitExpr(src, bg, cx, code, bg.nb[nd])
         if checkBoolCondition(src, bg, cx, bg.nb[nd], cx.expr_ty) != 0 { return }
         let jexit = emitJump(code, 31)
@@ -1064,6 +1116,7 @@ func emitFunc(src: int32[], bg: CompilerState, cx: CompilerContext, fi: int32): 
     cx.water = 0
     cx.loc_base = bg.loc_slot.len()
     cx.expr_ty = 0
+    bg.emittingFunction = fi
     bg.currentTask = -1
     if bg.fn_pulsar[fi] != 0 { bg.currentTask = fi }
     cx.ret_ty = irActiveType(bg, bg.fn_return_ty[fi])
@@ -1167,7 +1220,12 @@ func emitFunc(src: int32[], bg: CompilerState, cx: CompilerContext, fi: int32): 
         cx.owner = -1
         return
     }
-    stackOp(code, 5)
+    if containsValue(bg.constructors, fi) && cx.ret_ty != voidTypeCode() {
+        constructorTag(bg, code, "Success")
+        stackOp(code, loadLocalOp())
+        stackArg(code, 0)
+        wrapConstructorResult(bg, code)
+    } else { stackOp(code, 5) }
     stackOp(code, 35)
     cx.owner = -1
     let off = bg.allc.len()

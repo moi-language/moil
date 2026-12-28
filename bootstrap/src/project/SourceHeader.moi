@@ -242,6 +242,36 @@ class SourceHeader {
         return types
     }
 
+    // A fallible constructor needs the Result implementation even if
+    // callers only use inference. Ignore strings and commented examples.
+    public method needsConstructorResult(source: int32[]): bool {
+        var at = headerEnd
+        var depth = 0
+        var body = -1
+        while at < source.len() {
+            at = skipTrivia(source, at)
+            if at >= source.len() { break }
+            if source[at] == 34 { at = skipString(source, at); continue }
+            if isIdentifierStart(source[at]) {
+                let end = identifierEnd(source, at)
+                if depth == 1 && end - at == 11 && wordEquals(source, at, 11, [99,111,110,115,116,114,117,99,116,111,114]) {
+                    let next = skipTrivia(source, end)
+                    if next < source.len() && source[next] == 40 { body = depth + 1 }
+                }
+                if body >= 0 && depth >= body && end - at == 6 && wordEquals(source, at, 6, [114,101,116,117,114,110]) { return true }
+                at = end
+                continue
+            }
+            if source[at] == 123 { depth = depth + 1 }
+            if source[at] == 125 {
+                if body == depth { body = -1 }
+                depth = depth - 1
+            }
+            at = at + 1
+        }
+        return false
+    }
+
     // Discover implicit numeric support without treating comments, quoted
     // text or the dot in a member access as a floating-point literal.
     public method needsNumericSupport(source: int32[], wide: bool): bool {
@@ -280,7 +310,7 @@ class SourceHeader {
         return false
     }
 
-    private method skipString(source: int32[], start: int32): int32 {
+    public method skipString(source: int32[], start: int32): int32 {
         var at = start + 1
         while at < source.len() && source[at] != 34 && source[at] != 10 {
             if source[at] == 92 && at + 1 < source.len() { at = at + 2 } else { at = at + 1 }
@@ -289,7 +319,7 @@ class SourceHeader {
         return at
     }
 
-    private method skipTrivia(source: int32[], start: int32): int32 {
+    public method skipTrivia(source: int32[], start: int32): int32 {
         var at = start
         var skipping = true
         while skipping && at < source.len() {
@@ -308,7 +338,7 @@ class SourceHeader {
         return at
     }
 
-    private method isIdentifierStart(code: int32): bool {
+    public method isIdentifierStart(code: int32): bool {
         return (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code == 95
     }
 
@@ -316,13 +346,13 @@ class SourceHeader {
         return isIdentifierStart(code) || (code >= 48 && code <= 57)
     }
 
-    private method identifierEnd(source: int32[], start: int32): int32 {
+    public method identifierEnd(source: int32[], start: int32): int32 {
         var at = start
         while at < source.len() && isIdentifierPart(source[at]) { at = at + 1 }
         return at
     }
 
-    private method wordEquals(source: int32[], start: int32, count: int32, word: int32[]): bool {
+    public method wordEquals(source: int32[], start: int32, count: int32, word: int32[]): bool {
         if count != word.len() || start < 0 || start + count > source.len() { return false }
         var index = 0
         while index < count {

@@ -1,0 +1,104 @@
+package moilang.library.serialization.mon
+import moilang.library.serialization.mon.MonField
+import moilang.library.serialization.mon.MonValue
+import moilang.library.serialization.mon.MonError
+import moilang.library.core.Result
+import moilang.library.core.Success
+import moilang.library.core.Failure
+
+/// Typed method declaration with an optional straight-line expression.
+public class MonMethod {
+    /// Identifier used for dispatch.
+    public var name: string
+    /// Ordered scalar tags for up to sixteen arguments.
+    public var parameters: int32[]
+    /// Expected scalar tag of the single result.
+    public var returns: int32
+    /// Up to 255 instructions. Empty means declaration only.
+    public var body: int32[]
+
+    /// Bind a signature to a portable expression.
+    public constructor(label: string, inputs: int32[], output: int32, program: int32[]) {
+        name = label
+        parameters = inputs
+        returns = output
+        body = program
+    }
+
+    /// Verification follows the same stack rules but never evaluates arithmetic.
+    public method verify(fields: MonField[]): MonError {
+        if parameters.len() > 16 || body.len() > 255 || returns < 1 || returns > 2 {
+            return MonError(3, 0, "invalid method signature or size")
+        }
+        var i = 0
+        while i < parameters.len() {
+            if parameters[i] < 1 || parameters[i] > 2 { return MonError(3, i, "unknown parameter type") }
+            i = i + 1
+        }
+        let ok = MonError(0, 0, "")
+        if body.len() == 0 { return ok }
+        return this.walk(fields, [], false).errorOr(ok)
+    }
+
+    /// Invoke with explicit state and checked arguments, rejecting overflow.
+    public method invoke(fields: MonField[], args: MonValue[]): Result<MonValue, MonError> {
+        if body.len() == 0 { return Failure<MonError>(MonError(5, 0, "declaration has no behavior")) }
+        if args.len() != parameters.len() { return Failure<MonError>(MonError(6, 0, "wrong argument count")) }
+        var i = 0
+        while i < args.len() {
+            if args[i].kind != parameters[i] || !args[i].valid() { return Failure<MonError>(MonError(6, i, "invalid argument")) }
+            i = i + 1
+        }
+        return this.walk(fields, args, true)
+    }
+
+    private method walk(fields: MonField[], args: MonValue[], execute: bool): Result<MonValue, MonError> {
+        // One scalar stack. 32768 and 32769 are outside i16 and encode bool.
+        var stack: int32[] = []
+        var depth = 0
+        var pc = 0
+        while pc < body.len() {
+            let op = body[pc]
+            if op < 0 || op > 255 || (op > 52 && op < 64) { return Failure<MonError>(MonError(4, pc, "unknown operation")) }
+            var value = 0
+            if op < 16 {
+                if op >= parameters.len() { return Failure<MonError>(MonError(4, pc, "unknown argument")) }
+                if parameters[op] == 2 { value = 32768 }
+                if execute { value = value + args[op].value }
+            } else if op < 48 {
+                let index = op - 16
+                if index >= fields.len() || !fields[index].data.valid() { return Failure<MonError>(MonError(4, pc, "invalid field")) }
+                value = fields[index].data.value
+                if fields[index].data.kind == MonValue.booleanTag() { value = value + 32768 }
+            } else if op >= 64 {
+                value = op - 64
+            } else {
+                if depth < 2 { return Failure<MonError>(MonError(4, pc, "stack underflow")) }
+                depth = depth - 2
+                let left = stack[depth]
+                let right = stack[depth + 1]
+                if (left >= 32768) != (right >= 32768) || (left >= 32768 && op != 52) {
+                    return Failure<MonError>(MonError(4, pc, "operand type mismatch"))
+                }
+                if op >= 51 {
+                    value = 32768
+                    if execute && ((op == 51 && left < right) || (op == 52 && left == right)) { value = 32769 }
+                } else if execute {
+                    if op == 48 { value = left + right }
+                    else if op == 49 { value = left - right }
+                    else { value = left * right }
+                    if value < -32768 || value > 32767 { return Failure<MonError>(MonError(7, pc, "signed 16-bit overflow")) }
+                }
+            }
+            if depth == stack.len() { stack.push(value) } else { stack[depth] = value }
+            depth = depth + 1
+            pc = pc + 1
+        }
+        if depth != 1 { return Failure<MonError>(MonError(4, pc, "expected one result")) }
+        var result = stack[0]
+        var kind = 1
+        if result >= 32768 { kind = 2; result = result - 32768 }
+        if kind != returns { return Failure<MonError>(MonError(4, pc, "result type mismatch")) }
+        return Success<MonValue>(MonValue(kind, result))
+    }
+}

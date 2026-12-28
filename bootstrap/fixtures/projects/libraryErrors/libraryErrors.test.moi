@@ -1,4 +1,5 @@
 package example
+import moilang.library.collections.list.ArrayList
 
 import moilang.library.core.Error
 import moilang.library.core.ErrorGroup
@@ -59,10 +60,11 @@ func mixedCases(checks: Assertions): void {
     checks.assertTrue(Json.parse("[1]").isSuccess())
     checks.assertTrue(LocalDate(2024, 2, 29).epochDay().isSuccess())
     let missing = FieldError("name")
-    var failures: Error[] = []
-    invalid.ifError(reason -> { failures.push(reason) })
-    date.ifError(reason -> { failures.push(reason) })
-    failures.push(missing)
+    let collected = ArrayList<Error>()
+    invalid.ifError(reason -> { collected.add(reason) })
+    date.ifError(reason -> { collected.add(reason) })
+    collected.add(missing)
+    let failures = collected.snapshot()
     let group = ErrorGroup<Error>(failures)
     checks.assertEqual(3, group.count())
     checks.assertErrorCode(1, group)
@@ -78,16 +80,16 @@ func mixedCases(checks: Assertions): void {
 }
 
 func validate(name: string, email: string): Result<void, ErrorGroup<FieldError>> {
-    var problems: FieldError[] = []
-    if name == "" { problems.push(FieldError("name")) }
-    if email == "" { problems.push(FieldError("email")) }
-    if problems.len() > 0 { return Failure(ErrorGroup<FieldError>(problems)) }
+    let problems = ArrayList<FieldError>()
+    if name == "" { problems.add(FieldError("name")) }
+    if email == "" { problems.add(FieldError("email")) }
+    if problems.count() > 0 { return Failure(ErrorGroup<FieldError>(problems.snapshot())) }
     return Success()
 }
 
 func applicationCases(checks: Assertions): void {
-    var items: FieldError[] = []
-    let empty = ErrorGroup<FieldError>(items)
+    let items = ArrayList<FieldError>()
+    let empty = ErrorGroup<FieldError>(items.snapshot())
     let fallback = FieldError("missing")
     checks.assertTrue(empty.isEmpty())
     checks.assertErrorCode(0, empty)
@@ -103,10 +105,11 @@ func applicationCases(checks: Assertions): void {
         checks.assertEqual("missing", group.at(group.count(), fallback).field)
     })
     let repeated = FieldError("city")
-    items.push(repeated)
-    items.push(repeated)
-    let snapshot = ErrorGroup<FieldError>(items)
-    items[0] = fallback
+    items.add(repeated)
+    items.add(repeated)
+    let values = items.snapshot()
+    let snapshot = ErrorGroup<FieldError>(values)
+    values[0] = fallback
     items.pop()
     checks.assertTrue(empty.isEmpty())
     checks.assertEqual(2, snapshot.count())

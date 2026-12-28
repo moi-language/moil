@@ -18,8 +18,7 @@ func twice(amount: int): int {
 
 func main(): int {
     let box = Box(20)
-    var xs: int[] = []
-    xs.push(1)
+    let xs: int[] = [1]
     let counter = Counter(0)
     return twice(box.value) + counter.add(1) + xs.len()
 }

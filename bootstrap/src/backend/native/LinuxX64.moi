@@ -119,7 +119,8 @@ class LinuxX64 {
             code = code + load(out,p[1],"%rax")
             var instruction = "movq %rax, (%rsi)\n"
             if same(raw(p[0]), [115, 116, 114, 98]) { instruction = "movb %al, (%rsi)\n" }
-            if same(raw(p[0]), [115, 116, 108, 114]) { instruction = "movl %eax, (%rsi)\n" }
+            let source = raw(p[1])
+            if same(raw(p[0]), [115, 116, 108, 114]) && source[0] == 119 { instruction = "movl %eax, (%rsi)\n" }
             code = code + instruction
             if pair { code = code + load(out,p[2],"%rax") + "movq %rax, 8(%rsi)\n" }
         }
@@ -141,6 +142,7 @@ class LinuxX64 {
             24 -> 33,
             25 -> 72,
             32 -> 73,
+            35 -> 263,
             38 -> 264,
             56 -> 257,
             57 -> 3,
@@ -148,11 +150,13 @@ class LinuxX64 {
             61 -> 217,
             63 -> 0,
             64 -> 1,
+            73 -> 271, // ppoll
             79 -> 262,
             93 -> 60,
             94 -> 231,
             98 -> 202,
             113 -> 228, // clock_gettime
+            123 -> 204, // sched_getaffinity
             215 -> 11,
             220 -> 56,
             221 -> 59,
@@ -274,9 +278,110 @@ class LinuxX64 {
         }
     }
 
+    // A validated, straight-line NativeLoop region has no calls or other
+    // side exits. x0..7 are values, x8 is immutable, x9 and x11 have
+    // disjoint lifetimes (tag checks and division bias), x12..15 are
+    // expression temporaries. r15 always remains the thread's register file.
+    private method loopEnterOp(): int32 { return 46 }
+    private method loopLeaveOp(): int32 { return 47 }
+    private method loopRegister(index: int32): string {
+        return match index {
+            0 -> "%r8",
+            1 -> "%r9",
+            2 -> "%r10",
+            3 -> "%r11",
+            4 -> "%rdi",
+            5 -> "%rbx",
+            6 -> "%rbp",
+            7 -> "%r12",
+            8 -> "%rsi",
+            9 -> "%rdx",
+            11 -> "%rdx",
+            12 -> "%rax",
+            13 -> "%rcx",
+            14 -> "%r13",
+            15 -> "%r14",
+            _ -> ""
+        }
+    }
+
+    private method loopOperand(value: X64Token): string {
+        let bytes = raw(value)
+        if bytes[0] == 36 { return spelling(value) }
+        return loopRegister(number(value))
+    }
+
+    private method loopBoundary(out: NativeAssembly, used: int32, enter: bool): string {
+        // Save nonvolatile hardware registers in volatile SIMD registers.
+        // No stack traffic or virtual register accesses on the back edge.
+        let saved = [5, 6, 7, 14, 15]
+        var result = ""
+        var i = 0
+        while i < saved.len() {
+            let hardware = loopRegister(saved[i])
+            let backup = "%xmm" + out.decimal(i)
+            if enter { result = result + "movq " + hardware + ", " + backup + "\n" }
+            i = i + 1
+        }
+        i = 0
+        while i < used {
+            let regName = loopRegister(i)
+            let memorySlot = out.decimal(i * 8) + "(%r15)"
+            if enter { result = result + "movq " + memorySlot + ", " + regName + "\n" }
+            else { result = result + "movq " + regName + ", " + memorySlot + "\n" }
+            i = i + 1
+        }
+        if enter { return result + "movq 64(%r15), %rsi" }
+        i = 0
+        while i < saved.len() {
+            result = result + "movq %xmm" + out.decimal(i) + ", " + loopRegister(saved[i]) + "\n"
+            i = i + 1
+        }
+        return result
+    }
+
+    private method loopInstruction(out: NativeAssembly, p: X64Token[], operation: int32): string {
+        if operation == 38 { return "jne " + spelling(p[1]) }
+        if operation == 43 { return "jl " + spelling(p[1]) }
+        let dest = loopOperand(p[1])
+        let left = loopOperand(p[2])
+        if operation == 0 || operation == 1 { return "movq " + left + ", " + dest }
+        if operation == 6 {
+            if p.len() == 4 { return "movq 8(" + left + "), " + dest }
+            return "movq (" + left + "), " + dest
+        }
+        if operation == 7 { return "movq " + dest + ", (" + left + ")" }
+        if operation == 14 { return "cmpq " + left + ", " + dest }
+        if p.len() < 4 { return "" }
+        let right = loopOperand(p[3])
+        if operation == 16 {
+            // NativeLoop only emits CSEL with signed LT for truncating division.
+            return "movq " + right + ", " + dest + "\ncmovlq " + left + ", " + dest
+        }
+        if operation == 28 {
+            if p.len() == 6 {
+                let shift = number(p[5])
+                let factor = 1 << shift
+                if shift <= 3 { return "leaq (" + left + "," + right + "," + out.decimal(factor) + "), " + dest }
+                return "imulq $" + out.decimal(factor + 1) + ", " + left + ", " + dest
+            }
+            let operand = raw(p[3])
+            // LEA preserves the flags between the sign test and CMOV.
+            if operand[0] == 36 { return "leaq " + out.decimal(number(p[3])) + "(" + left + "), " + dest }
+            return "leaq (" + left + "," + right + "), " + dest
+        }
+        var prefix = ""
+        if number(p[1]) != number(p[2]) { prefix = "movq " + left + ", " + dest + "\n" }
+        if operation == 29 { return prefix + "subq " + right + ", " + dest }
+        if operation == 31 { return prefix + "imulq " + right + ", " + dest }
+        if operation == 36 { return prefix + "sarq " + right + ", " + dest }
+        return ""
+    }
+
     public method lower(out: NativeAssembly): bool {
-        let names = tokens(textBytes("    mov movz movk adrp ldp stp ldr str ldrb strb ldar ldaxr stlr stxr cmp cset csel neg sdiv msub ret bl blr cbz cbnz tbnz brk svc add sub subs mul and orr eor lsl asr b b.ne b.eq b.hi b.hs b.ls b.lt b.le b.ge"))
+        let names = tokens(textBytes("    mov movz movk adrp ldp stp ldr str ldrb strb ldar ldaxr stlr stxr cmp cset csel neg sdiv msub ret bl blr cbz cbnz tbnz brk svc add sub subs mul and orr eor lsl asr b b.ne b.eq b.hi b.hs b.ls b.lt b.le b.ge loopBegin loopEnd"))
         var id = -1
+        var loopActive = false
         var i = 0
         while i < out.lines.len() {
             let line = out.lines[i]
@@ -291,11 +396,20 @@ class LinuxX64 {
                 if op == names.len() { return false }
                 if op == 27 && syscallId(id) < 0 { return false }
                 if op == 0 && same(raw(parts[1]), [120, 56]) { id = number(parts[2]) }
-                let code = instruction(out,parts,op,id)
+                var code = ""
+                if op == loopEnterOp() || op == loopLeaveOp() {
+                    if loopActive == (op == loopEnterOp()) { return false }
+                    loopActive = op == loopEnterOp()
+                    code = loopBoundary(out,number(parts[1]),loopActive)
+                } else if loopActive {
+                    code = loopInstruction(out,parts,op)
+                    if textBytes(code).len() == 0 { return false }
+                } else { code = instruction(out,parts,op,id) }
                 out.lines[i] = code
             }
             i = i + 1
         }
+        if loopActive { return false }
         out.directive(".section .bss\n.balign 16\nLmois_registers: .zero 256\n.section .note.GNU-stack,\"\",@progbits")
         return true
     }

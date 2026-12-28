@@ -10,13 +10,18 @@ import moilang.library.core.Result
 import moilang.library.core.Success
 import moilang.library.core.Failure
 
+/// JSON documents and typed conversions. The input limit is 1 MiB, 64 nested
+/// containers and 1,024 distinct keys per object, after unescaping.
 public class Json {
+    /// Validate a single root and return a view that retains the source document.
+    /// Use raw() to preserve the spelling of a number without converting it.
     public static method parse(text: string): Result<JsonValue, DecodingError> {
         let document = JsonDocument(textBytes(text))
         if !document.canBuild() { return Failure<DecodingError>(document.error()) }
         return Success<JsonValue>(JsonValue(document, 0))
     }
 
+    /// Serialize T into an owned array of UTF-8 bytes. A failed write yields no buffer.
     public static method encode<T>(value: T): Result<int32[], EncodingError> {
         let writer = JsonWriter()
         writer.initialize()
@@ -25,11 +30,14 @@ public class Json {
         return Success<int32[]>(writer.takeBytes())
     }
 
+    /// Return JSON text. A string value includes the surrounding JSON quotes.
     public static method toString<T>(value: T): Result<string, EncodingError> {
         let output = Json.encode(value)!
         return Success<string>(bytesText(output))
     }
 
+    /// Validate UTF-8 and the complete JSON document, then check the fields of T.
+    /// Failure offsets count bytes from the start of data.
     public static method decode<T>(data: int32[]): Result<T, DecodingError> {
         let input = JsonInput(data)
         if input.canBuild() == false { return Failure<DecodingError>(input.error()) }
@@ -38,6 +46,8 @@ public class Json {
         return Success<T>(decoded)
     }
 
+    /// Decode JSON text using T as the schema. Supply T explicitly or through
+    /// a declared Result<T, DecodingError> when inference lacks a target.
     public static method from<T>(text: string): Result<T, DecodingError> {
         return Json.decode<T>(textBytes(text))
     }

@@ -82,9 +82,9 @@ Run `bash packaging/scripts/moi-sdk.sh` with the arguments in the format
 guide. Keep the compiler checkout and client revision consistent when
 advancing the packaging pin. The signed-in release workflow can attach
 SDKs to Moil releases. Set `MOIL_DOWNLOAD_BASE` for compiler archives,
-`MOI_SDK_BASE` for SDK archives in the packaging downloader and
-`MOIL_REGISTRY` for dependencies. The services may use independent HTTPS
-origins without DNS changes.
+`MOI_SDK_BASE` for SDK archives in the packaging downloader. The updated
+native mpkg client sets `MPKG_PROXY` and `MOIL_REGISTRY` to
+`https://mpkg.aggitech.com` independently of the archive locations.
 
 ## Using the bundled library
 

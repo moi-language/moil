@@ -95,6 +95,7 @@ func main(): int {
 - [moilang.library.serialization.csv](#moilanglibraryserializationcsv)
 - [moilang.library.serialization.json](#moilanglibraryserializationjson)
 - [moilang.library.serialization.json.reader](#moilanglibraryserializationjsonreader)
+- [moilang.library.serialization.mon](#moilanglibraryserializationmon)
 - [moilang.library.testing](#moilanglibrarytesting)
 - [moilang.library.testing.assertions](#moilanglibrarytestingassertions)
 - [moilang.library.testing.property](#moilanglibrarytestingproperty)
@@ -118,7 +119,7 @@ func main(): int {
 - `public method upperBound(values: T[], target: T): int32`
 - `public method isSorted(values: T[]): bool`
 - `public method indexOf(values: T[], target: T): int32` — First equivalent element in a sorted array.
-- `public method sorted(values: T[]): T[]` — Stable bottom-up merge sort. The input remains untouched.
+- `public method sorted(values: T[]): T[]` — Stable bottom-up merge sort on an independent, shallow copy.
 
 ## moilang.library.algorithms.search
 
@@ -269,16 +270,19 @@ func main(): int {
 
 - `public class Array<T> : Iterable<T>` — Resizable, zero-based array. Insertion and removal shift later elements. @example let cars = Array&lt;Car&gt;()
 - `public constructor()`
+- `public static method filled<E>(count: int32, value: E): E[]` — Build an indexed array of fixed length. Reference elements share the supplied value. A non-positive count produces an empty array.
 - `public method count(): int32`
 - `public method isEmpty(): bool`
 - `public method append(value: T): void` — Adds one element at the end.
-- `public method appendTo(target: T[]): void` — Append a shallow copy in index order without exposing the backing array.
+- `public method appendInto(target: Array<T>): void` — Copies the original elements in order into a growable destination.
+- `public method removeLastOrFail(): T` — Removes the final element. Fails on empty storage.
 - `public method at(index: uint64, missing: T): T` — Returns the element at index or missing when out of bounds.
 - `public method put(index: uint64, value: T): bool` — Replaces an existing element and returns whether index was valid.
 - `public method insert(index: uint64, value: T): bool` — Inserts before index. The end position is valid.
 - `public method remove(index: uint64, missing: T): T` — Removes and returns the element or returns missing for an invalid index.
 - `public method removeLast(missing: T): T`
 - `public method swap(first: uint64, second: uint64): bool`
+- `public method takeElements(): T[]` — Transfer the backing array. Subsequent appends use fresh storage.
 - `public method snapshot(): T[]`
 - `public method iterator(): Iterator<T>` — A shallow snapshot isolates traversal from later slot and size changes.
 - `public method mutableIterator(): MutableIterator<T>` — Traverses live slots. Do not insert or remove during traversal.
@@ -348,6 +352,8 @@ func main(): int {
 - `public method isEmpty(): bool`
 - `public method add(value: T): void` — Appends one element to the list.
 - `public method append(value: T): void`
+- `public method push(value: T): void` — Appends a value at the end of this list.
+- `public method pop(): T` — Removes and returns the last value. Fails if the list is empty.
 - `public method get(index: int32, missing: T): T` — Reads a zero-based index, returning missing for an invalid index.
 - `public method at(index: int32, missing: T): T`
 - `public method put(index: int32, value: T): bool`
@@ -368,6 +374,8 @@ func main(): int {
 - `public method insert(index: int32, value: T): bool` — Inserts before index or appends when index equals count.
 - `public method add(value: T): void` — Appends one element without traversing the list.
 - `public method append(value: T): void`
+- `public method push(value: T): void` — Appends a value at the end of this list.
+- `public method pop(): T` — Removes and returns the last value. Fails if the list is empty.
 - `public method discard(index: int32): bool`
 - `public method remove(index: int32, missing: T): T`
 - `public method snapshot(): T[]` — Copies elements in list order.
@@ -388,6 +396,8 @@ func main(): int {
 - `method isEmpty(): bool`
 - `method add(value: T): void` — Appends one element to the list.
 - `method append(value: T): void`
+- `method push(value: T): void` — Appends one element to the end of the list.
+- `method pop(): T` — Removes and returns the final element. Fails on an empty list.
 - `method get(index: int32, missing: T): T` — Returns missing for an invalid zero-based index.
 - `method at(index: int32, missing: T): T`
 - `method put(index: int32, value: T): bool`
@@ -749,6 +759,13 @@ func main(): int {
 - `public method cancelAll(): void`
 - `public method joinAny(): Result<T, PulsarError>`
 - `public method joinAll(): Result<T, PulsarError>[]`
+
+### PulsarScope
+
+- `public class PulsarScope` — Root barrier for native detached jobs. The pool stays available between batches. Typed VM handles retain their own independent join semantics.
+- `public static method supported(): bool` — False inside workers and on runtimes without a native pool.
+- `public static method awaitAll(): bool` — Wait for all descendants. False means unsupported or failed. An unhandled worker failure still reaches the implicit process join.
+- `public static method sleep(milliseconds: int32): bool` — Wait at least the requested duration. A worker can assist queued jobs during the wait. False indicates an invalid duration, host error, interruption or missing timer support.
 
 ### Supervisor
 
@@ -1291,6 +1308,12 @@ func main(): int {
 - `public method writeText(path: string, text: string): bool`
 - `public method exists(path: string): bool`
 
+### StandardInput
+
+- `public class StandardInput : Reader<int32>` — Borrow standard input for one block at a time. Wrap in BufferedReader for lookahead and keep that reader until all buffered bytes are consumed. A zero-length read never touches the descriptor. Unsupported hosts return -2.
+- `public method readBlock(buffer: int32[], offset: int32, count: int32): int32` — Reads up to count bytes into existing slots, returning -1 at EOF or -2 on error.
+- `impl LocalOnly for StandardInput`
+
 ## moilang.library.io.fs
 
 ### Directory
@@ -1795,23 +1818,23 @@ func main(): int {
 ### Meta
 
 - `public class Meta` — Static queries specialize for the concrete type. Only requested descriptors are materialized, without a runtime type registry.
-- `public static method typeOf<T>(): TypeInfo<T>`
-- `public static method nameOf<T>(): string`
-- `public static method kindOf<T>(): string`
-- `public static method sizeOf<T>(): int32`
-- `public static method argumentsOf<T>(): string[]`
-- `public static method methodsOf<T>(): string[]`
-- `public static method macrosOf<T>(): string[]`
-- `public static method contractsOf<T>(): string[]`
-- `public static method fieldsOf<T>(): FieldInfo[]`
-- `public static method isClass<T>(): bool`
-- `public static method isStruct<T>(): bool`
-- `public static method isTrait<T>(): bool`
-- `public static method isInterface<T>(): bool`
-- `public static method isEnum<T>(): bool`
-- `public static method isGeneric<T>(): bool`
-- `public static method implements<T, U>(): bool`
-- `public static method isAssignable<T, U>(): bool`
+- `public static method typeOf<T>(): TypeInfo<T>` — Builds a new snapshot with the resolved arguments, fields, methods and contracts of T.
+- `public static method nameOf<T>(): string` — Returns the resolved type name, including its concrete generic arguments.
+- `public static method kindOf<T>(): string` — Returns struct, class, trait, enum, interface, primitive or array.
+- `public static method sizeOf<T>(): int32` — Reports the compiler representation width in bytes. Do not use it for wire lengths.
+- `public static method argumentsOf<T>(): string[]` — Lists the names of the immediate type arguments in parameter order.
+- `public static method methodsOf<T>(): string[]` — Lists public method names, excluding constructors.
+- `public static method macrosOf<T>(): string[]` — Lists macro names on the type without their argument values.
+- `public static method contractsOf<T>(): string[]` — Lists the contracts recorded for the declaring type.
+- `public static method fieldsOf<T>(): FieldInfo[]` — Builds descriptors for public fields with concrete types and directional keys.
+- `public static method isClass<T>(): bool` — Tests whether the declaration is a class.
+- `public static method isStruct<T>(): bool` — Tests whether the declaration is a struct.
+- `public static method isTrait<T>(): bool` — Tests whether the declaration is a trait.
+- `public static method isInterface<T>(): bool` — Tests whether the declaration is an interface.
+- `public static method isEnum<T>(): bool` — Tests whether the declaration is an enum.
+- `public static method isGeneric<T>(): bool` — Tests whether T has concrete type arguments.
+- `public static method implements<T, U>(): bool` — Checks the compiler contract relation for T as an implementation of U.
+- `public static method isAssignable<T, U>(): bool` — Checks whether a value of type T can be assigned to a destination of type U.
 
 ### MetaNames
 
@@ -1861,14 +1884,14 @@ func main(): int {
 
 - `public class TypeInfo<T>` — A snapshot for one closed T. Its arrays are local to this query.
 - `public constructor(name: string, kind: string, size: int32, params: string[], fields: FieldInfo[], methods: string[], macros: string[], bases: string[])`
-- `public method name(): string`
-- `public method kind(): string`
-- `public method size(): int32`
-- `public method genericArguments(): string[]`
-- `public method fields(): FieldInfo[]`
-- `public method methods(): string[]`
-- `public method macros(): string[]`
-- `public method contracts(): string[]`
+- `public method name(): string` — Returns the resolved name of this specialization.
+- `public method kind(): string` — Returns the declaration category reported by Meta.kindOf.
+- `public method size(): int32` — Returns the representation width reported by Meta.sizeOf.
+- `public method genericArguments(): string[]` — Returns the stored argument names in parameter order.
+- `public method fields(): FieldInfo[]` — Returns the stored array. Changes to its entries remain visible in this snapshot.
+- `public method methods(): string[]` — Returns the stored list of public method names.
+- `public method macros(): string[]` — Returns the stored macro names without argument values.
+- `public method contracts(): string[]` — Returns the stored contract names.
 
 ## moilang.library.net.address
 
@@ -2046,6 +2069,7 @@ func main(): int {
 - `public class TlsClient` — Host HTTPS provider for text GETs. No shell, redirects or curl startup file. Trust store and hostname validation belong to the system provider.
 - `public static method withCaFile(path: string): TlsClient`
 - `public method getWithStatus(url: string): Result<string, NetworkError>` — The final three bytes contain curl's HTTP status. Keep non-2xx responses visible to the HTTP layer. Reject incomplete captures.
+- `public method getBytesWithStatus(url: string): Result<int32[], NetworkError>` — Validated UTF-8 body and three ASCII status digits in one buffer.
 
 ## moilang.library.net.udp
 
@@ -2056,6 +2080,7 @@ func main(): int {
 - `public method send(bytes: int32[]): int32`
 - `public method receive(): int32[]`
 - `public method bytesRead(): int32`
+- `public method waitReadable(timeoutMs: int32): int32` — One for a ready datagram (including zero length), zero on timeout, negative errno on failure. Reuse the registration between packets.
 - `public method close(): int32`
 - `public method release(): void`
 - `impl LocalOnly for UdpSocket`
@@ -2096,25 +2121,25 @@ func main(): int {
 
 - `public class Property0<R>` — A bound property such as user::name. Reads the current field value.
 - `public var name: string`
-- `public method get(): R`
-- `public method getter(): func() -> R`
+- `public method get(): R` — Invokes the bound reader each time, so later field updates are visible.
+- `public method getter(): func() -> R` — Returns the bound reader without invoking it.
 
 ### Property1
 
 - `public class Property1<T, R>` — A property such as User::name with one explicit receiver.
 - `public var name: string`
-- `public method get(receiver: T): R`
+- `public method get(receiver: T): R` — Invokes the reader on the supplied receiver.
 - `public method getter(): func(T) -> R` — Use the generated getter as a mapper in a Flow.
-- `public method bind(receiver: T): Property0<R>`
+- `public method bind(receiver: T): Property0<R>` — Captures this receiver for later reads without evaluating the getter.
 
 ### Property2
 
 - `public class Property2<D, E, R>` — A computed property with a dispatch receiver and an extension receiver.
 - `public var name: string`
 - `public constructor(label: string, read: func(D, E) -> R)`
-- `public method get(first: D, second: E): R`
-- `public method getter(): func(D, E) -> R`
-- `public method bind(first: D): Property1<E, R>`
+- `public method get(first: D, second: E): R` — Calls the computed getter with the instance and its explicit argument.
+- `public method getter(): func(D, E) -> R` — Returns the callable with both arguments still required.
+- `public method bind(first: D): Property1<E, R>` — Captures the instance and leaves the second argument to the caller.
 
 ## moilang.library.runtime.environment
 
@@ -2133,6 +2158,9 @@ func main(): int {
 - `public method supportsAtomicReplace(): bool` — Capability probe for native process-scoped locks and sibling rename.
 - `public method lockForProcess(path: string): bool` — Acquire once per process. The OS releases the lock at process exit.
 - `public method replaceNext(path: string): bool` — Atomically rename the already written path.next over path.
+- `public method supportsAtomicMove(): bool` — Reports whether this runtime supports atomic file moves.
+- `public method writeExclusive(path: string, body: string): bool` — Create a private file without following or replacing an existing entry. Publish with replaceFile after validation.
+- `public method replaceFile(source: string, destination: string): bool` — Atomically move a staged file on the same filesystem. Older hosts return false without touching the destination.
 - `public method metadata(path: string): Result<FileMetadata, FileError>`
 - `public method listNames(path: string): Result<string[], FileError>` — The host encodes each entry as a kind followed by a NUL-terminated name.
 - `public method readBytes(path: string): Result<int32[], FileError>`
@@ -2199,8 +2227,10 @@ func main(): int {
 - `public method removeVariable(name: string): Result<bool, ProcessError>`
 - `public method run(path: string, arguments: string[]): Result<int32, ProcessError>` — Wait for a program without shell expansion. Nonzero exits are results.
 - `public method capture(path: string, arguments: string[], input: string): Result<string, ProcessError>` — Return bounded UTF-8 stdout only after a successful program exit. Input travels through stdin and never becomes an argument.
+- `public method captureUtf8(path: string, arguments: string[], input: string): Result<int32[], ProcessError>` — Return validated UTF-8 bytes so protocol consumers can inspect trailers without allocating a second array for the entire response.
 - `public method argument(index: int32): Result<string, ProcessError>`
 - `public method readLine(): Result<string, ProcessError>`
+- `public method readInput(limit: int32): Result<int32[], ProcessError>` — Borrow stdin for at most one block. Never convert binary input to UTF-8. An empty success denotes EOF.
 - `public method writeOut(value: string): Result<int32, ProcessError>`
 - `public method writeError(value: string): Result<int32, ProcessError>`
 - `public method exitStatus(value: int32): Result<int32, ProcessError>` — Validate the value returned by main without exiting the caller.
@@ -2256,8 +2286,8 @@ func main(): int {
 ### Codec
 
 - `public class Codec` — Each concrete T gets a statically compiled traversal.
-- `public static method write<T>(writer: Writer, value: T): void`
-- `public static method read<T>(reader: Reader): T`
+- `public static method write<T>(writer: Writer, value: T): void` — Emit the fields selected for T. Check writer.isValid() after the root closes.
+- `public static method read<T>(reader: Reader): T` — Traverse T using the reader's schema checks. Discard the result if canBuild() is false.
 
 ### Decoder
 
@@ -2332,19 +2362,19 @@ func main(): int {
 ### CsvRecord
 
 - `public class CsvRecord` — One UTF-8 record without its terminating line break. Quoted fields may contain CR/LF. Errors are byte offsets, including EOF for missing quotes.
-- `public method decode(input: int32[]): Result<string[], CsvError>`
+- `public method decode(input: int32[]): Result<string[], CsvError>` — Decode one comma-separated record. Double a quote inside a quoted field. Empty input produces one empty field. A trailing comma adds an empty field.
 - `public method encode(fields: string[]): int32[]` — Quote every field for deterministic output, including empty fields.
 
 ## moilang.library.serialization.json
 
 ### Json
 
-- `public class Json`
-- `public static method parse(text: string): Result<JsonValue, DecodingError>`
-- `public static method encode<T>(value: T): Result<int32[], EncodingError>`
-- `public static method toString<T>(value: T): Result<string, EncodingError>`
-- `public static method decode<T>(data: int32[]): Result<T, DecodingError>`
-- `public static method from<T>(text: string): Result<T, DecodingError>`
+- `public class Json` — JSON documents and typed conversions. The input limit is 1 MiB, 64 nested containers and 1,024 distinct keys per object, after unescaping.
+- `public static method parse(text: string): Result<JsonValue, DecodingError>` — Validate a single root and return a view that retains the source document. Use raw() to preserve the spelling of a number without converting it.
+- `public static method encode<T>(value: T): Result<int32[], EncodingError>` — Serialize T into an owned array of UTF-8 bytes. A failed write yields no buffer.
+- `public static method toString<T>(value: T): Result<string, EncodingError>` — Return JSON text. A string value includes the surrounding JSON quotes.
+- `public static method decode<T>(data: int32[]): Result<T, DecodingError>` — Validate UTF-8 and the complete JSON document, then check the fields of T. Failure offsets count bytes from the start of data.
+- `public static method from<T>(text: string): Result<T, DecodingError>` — Decode JSON text using T as the schema. Supply T explicitly or through a declared Result&lt;T, DecodingError&gt; when inference lacks a target.
 
 ### JsonDocument
 
@@ -2400,7 +2430,7 @@ func main(): int {
 ### JsonString
 
 - `public class JsonString` — Escapes a prevalidated UTF-8 sequence into an existing output buffer.
-- `public method appendQuoted(output: int32[], value: int32[]): void`
+- `public method appendQuoted(output: Array<int32>, value: int32[]): void` — Appends a quoted JSON string with escaped control characters.
 
 ### JsonValue
 
@@ -2409,16 +2439,17 @@ func main(): int {
 - `public method kind(): string`
 - `public method exists(): bool`
 - `public method raw(): string` — Original UTF-8 spelling including quotes, whitespace within containers and exact decimal and exponent syntax.
-- `public method textOr(fallback: string): string`
-- `public method field(name: string): JsonValue`
-- `public method at(index: int32): JsonValue`
+- `public method textOr(fallback: string): string` — Unescape a string value. Missing, null and all other kinds return fallback.
+- `public method field(name: string): JsonValue` — Look up an unescaped key. A missing key or non-object returns a missing view.
+- `public method at(index: int32): JsonValue` — Select a zero-based array element. Out-of-range and non-array lookups yield a missing view.
 
 ### JsonWriter
 
 - `public class JsonWriter : Writer`
 - `public method putText(value: string): bool`
 - `public method putKey(key: string): bool`
-- `public method initialize(): void`
+- `public constructor()` — Creates a writer with an empty output buffer.
+- `public method initialize(): void` — Start a fresh root, discarding the previous output and any pending frames.
 - `public method writeKey(key: int32[]): bool`
 - `public method writeString(value: int32[]): bool`
 - `public method writeInteger(value: int32): bool`
@@ -2428,9 +2459,9 @@ func main(): int {
 - `public method endObject(): bool`
 - `public method beginArray(): bool`
 - `public method endArray(): bool`
-- `public method isValid(): bool`
-- `public method takeBytes(): int32[]`
-- `public method bytes(): int32[]`
+- `public method isValid(): bool` — True only after completing one root within the output limit and closing all frames.
+- `public method takeBytes(): int32[]` — Transfer the backing array and invalidate this writer until initialize(). Check isValid() first because the transfer itself accepts incomplete output.
+- `public method bytes(): int32[]` — Copy the bytes written so far without changing the writer's state.
 
 ## moilang.library.serialization.json.reader
 
@@ -2448,7 +2479,7 @@ func main(): int {
 
 - `public class JsonReader` — Validates one JSON root and emits ordered spans. Duplicate keys and numeric lexemes are retained. The caller owns the original bytes.
 - `public constructor(maxBytes: int32, maxDepth: int32)`
-- `public method parse(input: int32[]): Result<JsonToken[], JsonError>`
+- `public method parse(input: int32[]): Result<JsonToken[], JsonError>` — Validate UTF-8 and JSON syntax within the configured byte and depth limits. A depth of zero permits scalar roots. Object keys may repeat at this layer.
 
 ### JsonScanner
 
@@ -2469,6 +2500,88 @@ func main(): int {
 - `public method kind(): string`
 - `public method start(): int32`
 - `public method end(): int32`
+
+## moilang.library.serialization.mon
+
+### Mon
+
+- `public class Mon` — MON v1 object codec. Library frames are handled only by the compiler.
+- `public method encode(obj: MonObject): Result<int32[], MonError>` — Validate and write a compact MON v1 frame in declaration order.
+- `public method encodeChecked(obj: MonObject): Result<int32[], MonError>` — Write the original scalar layout with checked method signatures.
+- `public method decode(input: int32[]): Result<MonObject, MonError>` — Check all octets, signatures and bodies without invoking any method.
+
+### MonError
+
+- `public class MonError` — Recoverable MON format, verification or invocation error.
+- `public var errorCode: int32` — Zero denotes successful validation.
+- `public var offset: int32` — Cursor, member, argument or instruction index according to the error.
+- `public var detail: string` — Human-readable cause.
+- `public constructor(code: int32, position: int32, description: string)` — Record a failure and its position.
+- `impl Error for MonError` — Expose the category through the standard error trait.
+- `public method code(): int32` — Return the MON error category.
+- `public method message(): string` — Describe the failed check.
+
+### MonField
+
+- `public class MonField` — Named scalar state accessible by its zero-based declaration index.
+- `public var name: string` — Unique member identifier.
+- `public var data: MonValue` — Typed scalar stored in the object.
+- `public constructor(label: string, scalar: MonValue)` — Pair an identifier with its value.
+
+### MonMethod
+
+- `public class MonMethod` — Typed method declaration with an optional straight-line expression.
+- `public var name: string` — Identifier used for dispatch.
+- `public var parameters: int32[]` — Ordered scalar tags for up to sixteen arguments.
+- `public var returns: int32` — Expected scalar tag of the single result.
+- `public var body: int32[]` — Up to 255 instructions. Empty means declaration only.
+- `public constructor(label: string, inputs: int32[], output: int32, program: int32[])` — Bind a signature to a portable expression.
+- `public method verify(fields: MonField[]): MonError` — Verification follows the same stack rules but never evaluates arithmetic.
+- `public method invoke(fields: MonField[], args: MonValue[]): Result<MonValue, MonError>` — Invoke with explicit state and checked arguments, rejecting overflow.
+
+### MonObject
+
+- `public class MonObject` — One versioned contract with ordered fields and methods.
+- `public var name: string` — Contract identifier.
+- `public var version: int32` — Application revision from 1 through 255.
+- `public var fields: MonField[]` — State in instruction index order.
+- `public var methods: MonMethod[]` — Declared operations, including signatures without bodies.
+- `public constructor(label: string, revision: int32, state: MonField[], operations: MonMethod[])` — Assemble a contract for validation or encoding.
+- `public method invoke(label: string, args: MonValue[]): Result<MonValue, MonError>` — Dispatch a checked expression by exact name.
+- `public method validate(): MonError` — Check identifiers, limits, uniqueness, types and method bodies.
+
+### MonOp
+
+- `public class MonOp` — Single-byte instructions. Invalid operands produce a rejected opcode.
+- `public static method argument(index: int32): int32` — Load a zero-based argument slot.
+- `public static method field(index: int32): int32` — Load a zero-based state slot.
+- `public static method literal(number: int32): int32` — Push an unsigned constant from 0 through 191 as an i16.
+- `public static method add(): int32` — Add two signed integers.
+- `public static method subtract(): int32` — Subtract the top integer from its predecessor.
+- `public static method multiply(): int32` — Multiply two signed integers.
+- `public static method less(): int32` — Compare two integers in source order.
+- `public static method equal(): int32` — Compare two scalars of the same type.
+
+### MonReader
+
+- `public class MonReader` — Length-prefixed slices. A short read is sticky, including at exact EOF.
+- `public var pos: int32 = 0` — Index of the next octet.
+- `public var failed: bool = false` — Sticky failure flag. Discard the current frame on failure.
+- `public constructor(input: int32[])` — Begin at the first octet.
+- `public method take(): int32` — Read one octet or flag an invalid read.
+- `public method block(): int32[]` — Read a block prefixed by its octet length.
+- `public method label(): string` — Read a non-NUL ASCII block for identifier validation.
+- `public method identifier(size: int32): string` — Read the name after unpacking its length from a MON field header.
+
+### MonValue
+
+- `public class MonValue` — MON scalar. Booleans use exactly 0 or 1.
+- `public var kind: int32` — Scalar tag, 1 for i16 or 2 for bool.
+- `public var value: int32` — Signed number or boolean representation.
+- `public constructor(tag: int32, number: int32)` — Pair a wire tag with an integer payload.
+- `public static method integerTag(): int32` — Wire type for signed 16-bit values.
+- `public static method booleanTag(): int32` — Wire type for boolean values.
+- `public method valid(): bool` — Check both the tag and its permitted range.
 
 ## moilang.library.testing
 
@@ -2687,7 +2800,7 @@ func main(): int {
 ### DecimalDigits
 
 - `public class DecimalDigits` — Emit decimal ASCII directly into a caller-owned buffer. Only individual digits are negated, so the minimum signed value needs no special case.
-- `public method append(output: int32[], value: int32): void`
+- `public method append(output: Array<int32>, value: int32): void` — Appends the signed decimal representation to the output buffer.
 
 ### NumberFormatter
 
@@ -2714,7 +2827,7 @@ func main(): int {
 - `public static method isHigh(unitValue: int32): bool`
 - `public static method isLow(unitValue: int32): bool`
 - `public static method decodePair(high: int32, low: int32): int32` — A malformed pair returns -1.
-- `public static method append(units: int32[], point: int32): bool` — Invalid input leaves the destination unchanged.
+- `public static method append(units: Array<int32>, point: int32): bool` — Invalid input leaves the destination unchanged.
 - `public static method encode(text: string): Result<int32[], TextError>` — A malformed input string reports its first invalid or missing byte.
 - `public static method decode(units: int32[]): Result<string, TextError>` — The error offset counts UTF-16 code units, including a missing low surrogate.
 
@@ -2730,7 +2843,7 @@ func main(): int {
 ### Utf8Encoder
 
 - `public class Utf8Encoder` — Append one scalar to a stream. Invalid input leaves the output unchanged.
-- `public method append(output: int32[], value: int32): bool`
+- `public method append(output: Array<int32>, value: int32): bool` — Appends the UTF-8 bytes for one valid Unicode scalar.
 
 ## moilang.library.time
 
@@ -2742,6 +2855,14 @@ func main(): int {
 - `public method code(): int32`
 - `public method message(): string`
 
+### CalendarPeriod
+
+- `public class CalendarPeriod : DateSpan` — A year count has no elapsed length until applied to a date.
+- `public constructor(years: int64)` — Store a signed count of calendar years.
+- `public method calendarYears(): int64` — Return the signed year component, resolved against the target calendar.
+- `public method elapsedMilliseconds(): int64` — Return the fixed elapsed component, excluding calendar years.
+- `public method equals(other: CalendarPeriod): bool` — Check whether both components have the same numeric value.
+
 ### CalendarReason
 
 - `enum CalendarReason`
@@ -2749,6 +2870,7 @@ func main(): int {
 - `OutOfRange`
 - `InvalidTime`
 - `InvalidOffset`
+- `PartialDay`
 
 ### Clock
 
@@ -2779,9 +2901,35 @@ func main(): int {
 - `public method instant(): Instant`
 - `public method offset(): ZoneOffset`
 
+### DateSpan
+
+- `interface DateSpan` — A civil shift applies calendar years first, then elapsed milliseconds.
+- `method calendarYears(): int64` — Return the signed year component, resolved against the target calendar.
+- `method elapsedMilliseconds(): int64` — Return the fixed elapsed component, excluding calendar years.
+
+### DateTimeFormatter
+
+- `public class DateTimeFormatter` — Numeric Gregorian formatting. Pattern errors identify the byte offset.
+- `public constructor(layout: string)` — Store the layout for subsequent formatting calls.
+- `public static method ofPattern(layout: string): DateTimeFormatter` — Create a formatter from the supplied layout.
+- `public method format(value: LocalDateTime): Result<string, TextError>` — Apply the layout to a local date and time.
+- `public method formatDate(value: LocalDate): Result<string, TextError>` — Apply the layout to a date without a time or offset.
+- `public method formatTime(value: LocalTime): Result<string, TextError>` — Apply the layout to a time without a date or offset.
+- `public method formatOffset(value: OffsetDateTime): Result<string, TextError>` — Apply the layout using the supplied date, time and UTC offset.
+
+### Day
+
+- `public class Day : Comparable<Day>, Equatable<Day>` — Day component, valid from 1 through 31 inclusive.
+- `public constructor(value: int32)` — Store the Day component without normalization.
+- `public method value(): int32` — Return the original numeric component without normalization.
+- `public method isValid(): bool` — Check the component against its supported range.
+- `public method equals(other: Day): bool` — Check whether both components have the same numeric value.
+- `public method compareTo(other: Day): int32` — Return a negative number, zero or a positive number in numeric order.
+- `public method isValidFor(year: Year, month: Month): bool` — Check this day of the month against a particular Gregorian date.
+
 ### Duration
 
-- `public class Duration : Comparable<Duration>, Equatable<Duration>` — Signed elapsed milliseconds. Whole seconds truncate toward zero.
+- `public class Duration : Comparable<Duration>, Equatable<Duration>, DateSpan` — Signed elapsed milliseconds. Whole seconds truncate toward zero.
 - `public constructor(milliseconds: int64)` — Store a signed interval in milliseconds, including negative intervals.
 - `public method milliseconds(): int64` — Return the exact signed interval without rounding.
 - `public method wholeSeconds(): int64` — Discard fractional seconds toward zero. For example, -1500 ms gives -1.
@@ -2789,6 +2937,15 @@ func main(): int {
 - `public method compareTo(other: Duration): int32` — Return -1 for a shorter interval, 0 for equality and 1 for a longer one.
 - `public method plus(other: Duration): Result<Duration, TimeError>` — Return a new sum or a TimeError if the signed millisecond count overflows.
 - `public method minus(other: Duration): Result<Duration, TimeError>` — Return a new difference or a TimeError if subtraction would overflow.
+- `public static method seconds(count: int32): Duration` — A signed count of fixed seconds. Widen before multiplying.
+- `public static method minutes(count: int32): Duration` — A signed count of fixed minutes. Widen before multiplying.
+- `public static method hours(count: int32): Duration` — A signed count of fixed hours. Widen before multiplying.
+- `public static method days(count: int32): Duration` — A signed count of fixed days. Widen before multiplying.
+- `public static method weeks(count: int32): Duration` — A signed count of fixed weeks. Widen before multiplying.
+- `public method calendarYears(): int64` — Return the signed year component, resolved against the target calendar.
+- `public method elapsedMilliseconds(): int64` — Return the fixed elapsed component, excluding calendar years.
+- `public static method years(count: int32): CalendarPeriod` — Shift the input date by Gregorian years, preserving its month.
+- `public static method decades(count: int32): CalendarPeriod` — One decade advances ten calendar years in a single step.
 
 ### Gregorian
 
@@ -2796,6 +2953,15 @@ func main(): int {
 - `public method isLeapYear(year: int32): bool`
 - `public method daysInMonth(year: int32, month: int32): int32`
 - `public method startOfYear(year: int32): int32` — Offset of January 1 relative to 1970-01-01.
+
+### Hour
+
+- `public class Hour : Comparable<Hour>, Equatable<Hour>` — Hour component, valid from 0 through 23 inclusive.
+- `public constructor(value: int32)` — Store the Hour component without normalization.
+- `public method value(): int32` — Return the original numeric component without normalization.
+- `public method isValid(): bool` — Check the component against its supported range.
+- `public method equals(other: Hour): bool` — Check whether both components have the same numeric value.
+- `public method compareTo(other: Hour): int32` — Return a negative number, zero or a positive number in numeric order.
 
 ### Instant
 
@@ -2806,6 +2972,7 @@ func main(): int {
 - `public method compareTo(other: Instant): int32`
 - `public method plus(span: Duration): Result<Instant, TimeError>`
 - `public method until(end: Instant): Result<Duration, TimeError>`
+- `public method minus(span: Duration): Result<Instant, TimeError>` — Subtract the span and report any range error.
 
 ### Interval
 
@@ -2815,11 +2982,20 @@ func main(): int {
 
 ### LocalDate
 
-- `public class LocalDate` — Calendar date without a time zone. A directly constructed instance must pass isValid() before conversion. Invalid dates never silently roll over.
+- `public class LocalDate : Comparable<LocalDate>` — Calendar date without a time zone. A directly constructed instance must pass isValid() before conversion. Invalid dates never silently roll over.
 - `public constructor(year: int32, month: int32, day: int32)`
+- `public static method of(year: Year, month: Month, day: Day): Result<LocalDate, CalendarError>` — Build a checked value from typed components.
+- `public method yearPart(): Year` — Return the year as a typed component.
+- `public method monthPart(): Month` — Return the month as a typed component.
+- `public method dayPart(): Day` — Return the day as a typed component.
 - `public method year(): int32`
 - `public method month(): int32`
 - `public method day(): int32`
+- `public method compareTo(other: LocalDate): int32` — Chronological ordering by year, month and day.
+- `public method isLeapYear(): bool` — Check the Gregorian leap-year rule, including century exceptions.
+- `public method daysInMonth(): int32` — Return the month length for the supplied Gregorian year.
+- `public method plusYears(count: int32): Result<LocalDate, CalendarError>` — Keep the month and clamp February 29 to February 28 in common years.
+- `public method minusYears(count: int32): Result<LocalDate, CalendarError>` — Subtract calendar years, clamping to the last valid day of the month.
 - `public method isValid(): bool`
 - `public static method now(): Result<LocalDate, ClockError>` — Read the date in the host's local time zone.
 - `public static method nowWith(clock: WallClock): Result<LocalDate, ClockError>`
@@ -2827,6 +3003,10 @@ func main(): int {
 - `public static method fromEpochDay(days: int32): Result<LocalDate, CalendarError>`
 - `public method dayOfWeek(): int32` — ISO weekday, Monday 1 through Sunday 7. Invalid dates return zero.
 - `public method plusDays(count: int32): Result<LocalDate, CalendarError>`
+- `public method plus(span: DateSpan): Result<LocalDate, CalendarError>` — Add the span and report any range error.
+- `public method minus(span: DateSpan): Result<LocalDate, CalendarError>` — Subtract the span and report any range error.
+- `public method minus(start: LocalDate): Result<int32, CalendarError>` — Signed whole anniversaries. February 29 follows plusYears in common years.
+- `public method minusDays(count: int32): Result<LocalDate, CalendarError>` — Move back by the given number of calendar days.
 
 ### LocalDateTime
 
@@ -2837,11 +3017,22 @@ func main(): int {
 - `public method isValid(): bool`
 - `public static method now(): Result<LocalDateTime, ClockError>` — Read the host's local date and time together.
 - `public static method nowWith(clock: WallClock): Result<LocalDateTime, ClockError>`
+- `public method plus(span: DateSpan): Result<LocalDateTime, CalendarError>` — Add the span and report any range error.
+- `public method minus(span: DateSpan): Result<LocalDateTime, CalendarError>` — Subtract the span and report any range error.
+- `public method minus(start: LocalDateTime): Result<Duration, CalendarError>` — Elapsed time from start to this value.
+- `public method until(end: LocalDateTime): Result<Duration, CalendarError>` — Return the signed elapsed duration from this value to the end.
+- `public method plusYears(count: int32): Result<LocalDateTime, CalendarError>` — Add calendar years, clamping to the last valid day of the month.
+- `public method minusYears(count: int32): Result<LocalDateTime, CalendarError>` — Subtract calendar years, clamping to the last valid day of the month.
 
 ### LocalTime
 
 - `public class LocalTime` — Local wall time with millisecond precision. Leap seconds are excluded.
-- `public constructor(hour: int32, minute: int32, second: int32, millisecond: int32)`
+- `public constructor(hour: int32, minute: int32, second: int32, millisecond: int32...)` — Omit milliseconds for whole seconds. More than one makes the time invalid.
+- `public static method of(hour: Hour, minute: Minute, second: Second, millisecond: Millisecond...): Result<LocalTime, CalendarError>` — Build a checked time with zero or one millisecond component.
+- `public method hourPart(): Hour` — Return the hour as a typed component.
+- `public method minutePart(): Minute` — Return the minute as a typed component.
+- `public method secondPart(): Second` — Return the second as a typed component.
+- `public method millisecondPart(): Millisecond` — Return the millisecond as a typed component.
 - `public method hour(): int32`
 - `public method minute(): int32`
 - `public method second(): int32`
@@ -2851,6 +3042,17 @@ func main(): int {
 - `public static method nowWith(clock: WallClock): Result<LocalTime, ClockError>`
 - `public method millisecondsOfDay(): Result<int32, CalendarError>`
 - `public static method fromMillisecondsOfDay(value: int32): Result<LocalTime, CalendarError>`
+- `public method plus(span: Duration): Result<LocalTime, CalendarError>` — Add the span and report any range error.
+- `public method minus(span: Duration): Result<LocalTime, CalendarError>` — Subtract the span and report any range error.
+
+### Millisecond
+
+- `public class Millisecond : Comparable<Millisecond>, Equatable<Millisecond>` — Millisecond component, valid from 0 through 999 inclusive.
+- `public constructor(value: int32)` — Store the Millisecond component without normalization.
+- `public method value(): int32` — Return the original numeric component without normalization.
+- `public method isValid(): bool` — Check the component against its supported range.
+- `public method equals(other: Millisecond): bool` — Check whether both components have the same numeric value.
+- `public method compareTo(other: Millisecond): int32` — Return a negative number, zero or a positive number in numeric order.
 
 ### Milliseconds
 
@@ -2858,10 +3060,29 @@ func main(): int {
 - `public method canAdd(left: int64, right: int64): bool`
 - `public method canSubtract(left: int64, right: int64): bool`
 
+### Minute
+
+- `public class Minute : Comparable<Minute>, Equatable<Minute>` — Minute component, valid from 0 through 59 inclusive.
+- `public constructor(value: int32)` — Store the Minute component without normalization.
+- `public method value(): int32` — Return the original numeric component without normalization.
+- `public method isValid(): bool` — Check the component against its supported range.
+- `public method equals(other: Minute): bool` — Check whether both components have the same numeric value.
+- `public method compareTo(other: Minute): int32` — Return a negative number, zero or a positive number in numeric order.
+
 ### MonotonicClock
 
 - `interface MonotonicClock` — Nonnegative, nondecreasing milliseconds within one clock lifetime.
 - `method milliseconds(): int32`
+
+### Month
+
+- `public class Month : Comparable<Month>, Equatable<Month>` — Month component, valid from 1 through 12 inclusive.
+- `public constructor(value: int32)` — Store the Month component without normalization.
+- `public method value(): int32` — Return the original numeric component without normalization.
+- `public method isValid(): bool` — Check the component against its supported range.
+- `public method equals(other: Month): bool` — Check whether both components have the same numeric value.
+- `public method compareTo(other: Month): int32` — Return a negative number, zero or a positive number in numeric order.
+- `public method daysInMonth(year: Year): int32` — Zero indicates an invalid month or year.
 
 ### OffsetDateTime
 
@@ -2874,6 +3095,21 @@ func main(): int {
 - `public static method nowWith(clock: WallClock): Result<OffsetDateTime, ClockError>` — A single reading supplies all civil fields, including the offset.
 - `public method toInstant(): Result<Instant, CalendarError>`
 - `public static method fromInstant(value: Instant, offset: ZoneOffset): Result<OffsetDateTime, CalendarError>`
+- `public method plus(span: DateSpan): Result<OffsetDateTime, CalendarError>` — Add the span and report any range error.
+- `public method minus(span: DateSpan): Result<OffsetDateTime, CalendarError>` — Subtract the span and report any range error.
+- `public method minus(start: OffsetDateTime): Result<Duration, CalendarError>` — Elapsed time from start to this value.
+- `public method until(end: OffsetDateTime): Result<Duration, CalendarError>` — Return the signed elapsed duration from this value to the end.
+- `public method plusYears(count: int32): Result<OffsetDateTime, CalendarError>` — Add calendar years, clamping to the last valid day of the month.
+- `public method minusYears(count: int32): Result<OffsetDateTime, CalendarError>` — Subtract calendar years, clamping to the last valid day of the month.
+
+### Second
+
+- `public class Second : Comparable<Second>, Equatable<Second>` — Second component, valid from 0 through 59 inclusive.
+- `public constructor(value: int32)` — Store the Second component without normalization.
+- `public method value(): int32` — Return the original numeric component without normalization.
+- `public method isValid(): bool` — Check the component against its supported range.
+- `public method equals(other: Second): bool` — Check whether both components have the same numeric value.
+- `public method compareTo(other: Second): int32` — Return a negative number, zero or a positive number in numeric order.
 
 ### SystemClock
 
@@ -2893,6 +3129,17 @@ func main(): int {
 
 - `interface WallClock` — A fallible civil clock. The offset and instant must be sampled together.
 - `method read(): Result<ClockReading, ClockError>`
+
+### Year
+
+- `public class Year : Comparable<Year>, Equatable<Year>` — Year component, valid from 1 through 9999 inclusive.
+- `public constructor(value: int32)` — Store the Year component without normalization.
+- `public method value(): int32` — Return the original numeric component without normalization.
+- `public method isValid(): bool` — Check the component against its supported range.
+- `public method equals(other: Year): bool` — Check whether both components have the same numeric value.
+- `public method compareTo(other: Year): int32` — Return a negative number, zero or a positive number in numeric order.
+- `public method isLeapYear(): bool` — Check the Gregorian leap-year rule, including century exceptions.
+- `public method daysInYear(): int32` — Return 365 or 366 for a valid year and zero otherwise.
 
 ## moilang.library.time.timezone
 

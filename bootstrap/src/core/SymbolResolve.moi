@@ -4,6 +4,11 @@ import mois.compiler.runtime.bytesText
 import mois.compiler.runtime.textBytes
 
 func scopeModuleAt(bg: CompilerState, offset: int32): int32 {
+    var generated = bg.generatedScopes.len()
+    while generated > 0 {
+        generated = generated - 2
+        if offset >= bg.generatedScopes[generated] { return bg.generatedScopes[generated + 1] }
+    }
     var found = 0
     var index = 0
     while index < bg.scopeModuleStarts.len() {
@@ -171,3 +176,4 @@ func sourceSpanText(src: int32[], start: int32, length: int32): string {
     while i < length { data.push(src[start + i]); i = i + 1 }
     return bytesText(data)
 }
+func sourceTextBytes(value: string): int32[] { return textBytes(value) }

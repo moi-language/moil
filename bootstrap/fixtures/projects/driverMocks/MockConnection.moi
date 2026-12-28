@@ -1,4 +1,5 @@
 package demo.drivers
+import moilang.library.collections.list.ArrayList
 import moilang.library.core.Failure
 import moilang.library.core.Option
 import moilang.library.core.Result
@@ -28,7 +29,7 @@ private class MockStatement : DriverStatement {
     public method query(parameters: SqlValue[]): Result<Row[], DatabaseError> {
         let trace = log
         trace.step("query", 20)!
-        var rows: Row[] = []
+        let rows = ArrayList<Row>()
         if parameters.len() > 0 {
             let decoded = parameters[0].asText()
             if !decoded.isSuccess() { return Failure<DatabaseError>(DatabaseError("bind", 23, "expected text")) }
@@ -37,9 +38,9 @@ private class MockStatement : DriverStatement {
             let row = Row()
             row.add("name", SqlValue.text(name))
             row.add("id", SqlValue.int64(42))
-            rows.push(row)
+            rows.add(row)
         }
-        return Success<Row[]>(rows)
+        return Success<Row[]>(rows.snapshot())
     }
 
     public method execute(parameters: SqlValue[]): Result<CommandResult, DatabaseError> {

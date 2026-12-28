@@ -10,11 +10,16 @@ class Host {
             RuntimeRegistryRequest.Available -> 65,
             RuntimeRegistryRequest.ReadBody -> 66,
             RuntimeRegistryRequest.Capture -> 67,
+            RuntimeRegistryRequest.Exclusive -> 69,
             RuntimeRegistryRequest.Get -> 71,
+            RuntimeRegistryRequest.Input -> 73,
+            RuntimeRegistryRequest.Join -> 74,
             RuntimeRegistryRequest.Lock -> 76,
+            RuntimeRegistryRequest.Move -> 77,
             RuntimeRegistryRequest.Post -> 80,
             RuntimeRegistryRequest.Replace -> 82,
             RuntimeRegistryRequest.SignedGet -> 83,
+            RuntimeRegistryRequest.Timer -> 84,
             RuntimeRegistryRequest.SignedPut -> 85
         }
     }
@@ -25,7 +30,73 @@ class Host {
         let length = Text.byteCount(request)
         if length < 1 { return Text.empty() }
         let kind = Primitive.loadByte(request + 8)
+        if kind == Host.registryId(RuntimeRegistryRequest.Timer) {
+            if length != 5 { return Text.empty() }
+            var milliseconds = 0
+            var offset = 4
+            while offset > 0 {
+                milliseconds = milliseconds * 256 + Primitive.loadByte(request + 8 + offset)
+                offset = offset - 1
+            }
+            if Sockets.delay(milliseconds) { return Runtime.address("1") }
+            return Text.empty()
+        }
+        // E + path + NUL + length-delimited bytes. Only remove a file
+        // created by this request, never a pre-existing collision.
+        if kind == Host.registryId(RuntimeRegistryRequest.Exclusive) {
+            var separator = 1
+            while separator < length && Primitive.loadByte(request + 8 + separator) != 0 { separator = separator + 1 }
+            if separator <= 1 || separator >= length { return Text.empty() }
+            let path = request + 9
+            let fd = BlockingIo.call(32, path, 0, 0)
+            if fd < 0 { return Text.empty() }
+            let ok = Runtime.writeAll(fd, path + separator, length - separator - 1, true)
+            let closed = System.close(fd)
+            if ok && closed == 0 { return Runtime.address("1") }
+            System.registry(33, path, 0, 0)
+            return Text.empty()
+        }
+        // I + little-endian u16 length. Never consume beyond the requested
+        // span. A trailing status distinguishes EOF from an unsupported ABI.
+        if kind == Host.registryId(RuntimeRegistryRequest.Input) {
+            if length != 3 { return Text.empty() }
+            let limit = Primitive.loadByte(request + 9) + 256 * Primitive.loadByte(request + 10)
+            if limit == 0 { return Text.empty() }
+            let buffer = Text.create(limit + 1)
+            var got = -4
+            while got == -4 { got = BlockingIo.call(BlockingIo.readOperation(), 0, buffer + 8, limit) }
+            var status = 0
+            if got < 0 { status = 4; got = 0 }
+            Primitive.storeByte(buffer + 8 + got, status)
+            Primitive.store(buffer, got + 1)
+            return buffer
+        }
+        if kind == Host.registryId(RuntimeRegistryRequest.Join) {
+            if Primitive.load(Primitive.state() + 120) != 0 || PulsarScheduler.platform(11, 0, 0) != 1 { return Text.empty() }
+            if length == 1 { return Runtime.address("1") }
+            if length == 2 && Primitive.loadByte(request + 9) == 49 && PulsarScheduler.awaitAll(Primitive.state()) == 0 { return Runtime.address("1") }
+            return Text.empty()
+        }
         if kind == Host.registryId(RuntimeRegistryRequest.Capture) { return HostCapture.capture(request) }
+        if kind == Host.registryId(RuntimeRegistryRequest.Move) {
+            if length == 1 { return Runtime.address("1") }
+            // M + source + NUL + destination. Reject empty or extra fields.
+            var split = 1
+            while split < length && Primitive.loadByte(request + 8 + split) != 0 { split = split + 1 }
+            if split <= 1 || split + 1 >= length { return Text.empty() }
+            var pos = split + 1
+            while pos < length {
+                if Primitive.loadByte(request + 8 + pos) == 0 { return Text.empty() }
+                pos = pos + 1
+            }
+            let paths = Heap.allocate(length)
+            Heap.copyBytes(paths, request + 9, length - 1)
+            Primitive.storeByte(paths + length - 1, 0)
+            let moved = System.registry(2, paths, paths + split, 0)
+            Heap.free(paths)
+            if moved == 0 { return Runtime.address("1") }
+            return Text.empty()
+        }
         if kind == Host.registryId(RuntimeRegistryRequest.Available) {
             let available = Text.create(1)
             Primitive.storeByte(available + 8, 49)
@@ -80,7 +151,8 @@ class Host {
         let data = Text.create(limit)
         var total = 0
         while total < limit {
-            let got = System.read(fd, data + 8 + total, limit - total)
+            let got = BlockingIo.call(BlockingIo.readOperation(), fd, data + 8 + total, limit - total)
+            if got == -4 { continue }
             if got < 0 { Heap.free(data); return Text.empty() }
             if got == 0 { break }
             total = total + got
@@ -105,7 +177,7 @@ class Host {
 
     private static method openPath(path: int, flags: int, mode: int): int {
         let cPath = Text.toC(path)
-        let descriptor = System.open(cPath, flags, mode)
+        let descriptor = BlockingIo.call(BlockingIo.openOperation(), cPath, flags, mode)
         Heap.free(cPath)
         return descriptor
     }
@@ -114,24 +186,39 @@ class Host {
     public static method readFile(path: int): int {
         let descriptor = Host.openPath(path, 0, 0)
         if descriptor < 0 { return 0 }
-        return Host.readOpened(descriptor)
+        return Host.readOpened(descriptor, path)
     }
 
     // Takes ownership of the descriptor, including on read failure.
-    private static method readOpened(descriptor: int): int {
-        var capacity = 65536
+    private static method readOpened(descriptor: int, path: int): int {
+        // Stay within the reusable heap classes, including both headers.
+        var capacity = 8168
         var buffer = Text.create(capacity)
         var length = 0
         var reading = true
         while reading {
             if length == capacity {
-                let grown = Text.create(2 * capacity)
+                var next = 2 * capacity + 24
+                // Query only on the first growth. A replaced path or a
+                // changing file can affect the hint but never the bytes read.
+                if capacity == 8168 {
+                    let fields = Heap.allocate(32)
+                    let name = Text.toC(path)
+                    if BlockingIo.call(BlockingIo.metadataOperation(), name, fields, 0) == 0 && (Primitive.load(fields) & 61440) == 32768 {
+                        let size = Primitive.load(fields + 8)
+                        if size >= next && size <= 67108864 { next = size + 1 }
+                    }
+                    Heap.free(name)
+                    Heap.free(fields)
+                }
+                let grown = Text.create(next)
                 Heap.copyBytes(grown + 8, buffer + 8, length)
                 Heap.free(buffer)
                 buffer = grown
-                capacity = 2 * capacity
+                capacity = next
             }
-            let count = System.read(descriptor, buffer + 8 + length, capacity - length)
+            let count = BlockingIo.call(BlockingIo.readOperation(), descriptor, buffer + 8 + length, capacity - length)
+            if count == -4 { continue }
             if count < 0 {
                 System.close(descriptor)
                 Heap.free(buffer)
@@ -147,10 +234,15 @@ class Host {
             Heap.free(buffer)
             return 0
         }
-        let text = Text.create(length)
-        Heap.copyBytes(text + 8, buffer + 8, length)
-        Heap.free(buffer)
-        return text
+        // Compact small retained values rather than pinning an 8 KiB block.
+        if length < 2048 {
+            let text = Text.create(length)
+            Heap.copyBytes(text + 8, buffer + 8, length)
+            Heap.free(buffer)
+            return text
+        }
+        Primitive.store(buffer, length)
+        return buffer
     }
 
     private static method fileError(result: int, fallback: int): int {
@@ -175,9 +267,9 @@ class Host {
             status = 4
             if descriptor < 0 { status = Host.fileError(descriptor,4) }
             if descriptor >= 0 {
-                let text = Host.readOpened(descriptor)
+                let text = Host.readOpened(descriptor, path)
                 if text != 0 {
-                    let data = Host.copyBytes(text)
+                    let data = Host.unpack(text, 1)
                     Heap.free(text)
                     Container.append(data, 1, 0)
                     return data
@@ -201,7 +293,7 @@ class Host {
         }
         let name = Text.toC(path)
         let fields = Heap.allocate(32)
-        let result = System.metadata(name, fields)
+        let result = BlockingIo.call(BlockingIo.metadataOperation(), name, fields, 0)
         Heap.free(name)
         var status = 0
         if result == 0 {
@@ -220,7 +312,7 @@ class Host {
     private static method writeFile(path: int, address: int, length: int): bool {
         let descriptor = Host.openPath(path, 1537, 420)
         if descriptor < 0 { return false }
-        let written = Runtime.output(descriptor, address, length)
+        let written = Runtime.writeAll(descriptor, address, length, true)
         // A delayed I/O error can surface on close. Always close once,
         // even after a failed write. Retrying could close a reused fd.
         let closed = System.close(descriptor)
@@ -239,25 +331,68 @@ class Host {
     }
 
     private static method copyBytes(text: int): int {
+        return Host.unpack(text, 0)
+    }
+
+    // The new array is private until all integer slots are initialized.
+    // Reserve the checked-call status slot before publishing the length.
+    private static method unpack(text: int, extra: int): int {
         let length = Text.byteCount(text)
-        let array = Container.newArray(length)
+        let array = Container.newArray(length + extra)
+        var slot = Container.slot(array, 0)
         var index = 0
+        while index + 4 <= length {
+            let source = text + 8 + index
+            Primitive.store(slot, Primitive.loadByte(source))
+            Primitive.store(slot + 8, 1)
+            Primitive.store(slot + 16, Primitive.loadByte(source + 1))
+            Primitive.store(slot + 24, 1)
+            Primitive.store(slot + 32, Primitive.loadByte(source + 2))
+            Primitive.store(slot + 40, 1)
+            Primitive.store(slot + 48, Primitive.loadByte(source + 3))
+            Primitive.store(slot + 56, 1)
+            slot = slot + 64
+            index = index + 4
+        }
         while index < length {
-            Container.append(array, 1, Primitive.loadByte(text + 8 + index))
+            Primitive.store(slot, Primitive.loadByte(text + 8 + index))
+            Primitive.store(slot + 8, 1)
+            slot = slot + 16
             index = index + 1
         }
+        Primitive.store(array, length)
         return array
     }
 
     private static method copyText(array: int): int {
         let length = Container.arrayLength(array)
         let text = Text.create(length)
+        var slot = Container.slot(array, 0)
         var index = 0
+        // The OR fits in one octet iff every input does, including
+        // negative values. Each tag must still be checked independently.
+        while index + 4 <= length {
+            let a = Primitive.load(slot)
+            let b = Primitive.load(slot + 16)
+            let c = Primitive.load(slot + 32)
+            let d = Primitive.load(slot + 48)
+            let union = a | b | c | d
+            if union < 0 || union > 255 || Primitive.load(slot + 8) != 1 ||
+               Primitive.load(slot + 24) != 1 || Primitive.load(slot + 40) != 1 ||
+               Primitive.load(slot + 56) != 1 { Runtime.fail(2, 57) }
+            let destination = text + 8 + index
+            Primitive.storeByte(destination, a)
+            Primitive.storeByte(destination + 1, b)
+            Primitive.storeByte(destination + 2, c)
+            Primitive.storeByte(destination + 3, d)
+            slot = slot + 64
+            index = index + 4
+        }
         while index < length {
-            let slot = Container.slot(array, index)
             let byte = Primitive.load(slot)
             if Primitive.load(slot + 8) != 1 || byte < 0 || byte > 255 { Runtime.fail(2, 57) }
             Primitive.storeByte(text + 8 + index, byte)
+            slot = slot + 16
             index = index + 1
         }
         return text
@@ -268,11 +403,12 @@ class Host {
         if pathTag != 3 || bytesTag != 4 { Runtime.fail(2, 48) }
         let length = Container.arrayLength(bytes)
         let buffer = Heap.allocate(length + 1)
+        var slot = Container.slot(bytes, 0)
         var index = 0
         while index < length {
-            let slot = Container.slot(bytes, index)
             if Primitive.load(slot + 8) != 1 { Runtime.fail(2, 48) }
             Primitive.storeByte(buffer + index, Primitive.load(slot))
+            slot = slot + 16
             index = index + 1
         }
         Host.writeFile(path, buffer, length)
@@ -369,7 +505,7 @@ class Host {
         let buffer = Heap.allocate(capacity)
         var reading = true
         while reading {
-            let count = System.entries(descriptor, buffer, capacity)
+            let count = BlockingIo.call(BlockingIo.directoryOperation(), descriptor, buffer, capacity)
             if count <= 0 {
                 if count < 0 {
                     Primitive.store(array, 1)
@@ -423,7 +559,8 @@ class Host {
                 Heap.free(buffer)
                 buffer = grown
             }
-            let count = System.read(0, buffer + 8 + length, 1)
+            let count = BlockingIo.call(BlockingIo.readOperation(), 0, buffer + 8 + length, 1)
+            if count == -4 { continue }
             if count != 1 {
                 if checked && (count < 0 || length == 0) {
                     Heap.free(buffer)
@@ -452,14 +589,14 @@ class Host {
     private static method checkedText(value: int): int {
         if value == 0 { return Host.statusResult(2) }
         if value < 0 { return Host.statusResult(0 - value) }
-        let data = Host.copyBytes(value)
+        let data = Host.unpack(value, 1)
         Heap.free(value)
         Container.append(data, 1, 0)
         return Primitive.tagged(4, data)
     }
 
     private static method writeStream(descriptor: int, text: int): int {
-        let written = Runtime.output(descriptor, text + 8, Text.byteCount(text))
+        let written = Runtime.writeAll(descriptor, text + 8, Text.byteCount(text), true)
         if written { return Host.statusResult(0) }
         return Host.statusResult(7)
     }
@@ -537,7 +674,8 @@ class Host {
 
     // The close-on-exec pipe distinguishes exec failure from a real exit 127.
     private static method waitProgram(argv: int, scratch: int): int {
-        if System.registry(3, scratch, 0, 0) != 0 { return -11 }
+        let pool = HostCapture.forkLock()
+        if System.registry(3, scratch, 0, 0) != 0 { HostCapture.forkUnlock(pool); return -11 }
         let pair = Primitive.load(scratch)
         let reader = pair & ((1 << 32) - 1)
         let writer = pair >> 32
@@ -549,14 +687,15 @@ class Host {
             System.close(reader)
             System.registry(6, Primitive.load(argv), argv, Primitive.load(Primitive.state() + 16))
             System.write(writer, scratch, 1)
-            System.exit(127)
+            HostCapture.childExit(127)
         }
         System.close(writer)
+        HostCapture.forkUnlock(pool)
         var result = -11
         if child > 0 {
             Primitive.store(scratch, 0)
-            var waited = System.registry(7, child, scratch, 0)
-            while waited == -4 { waited = System.registry(7, child, scratch, 0) }
+            var waited = BlockingIo.call(7, child, scratch, 0)
+            while waited == -4 { waited = BlockingIo.call(7, child, scratch, 0) }
             if waited == child {
                 let status = Primitive.load(scratch)
                 let count = System.read(reader, scratch, 1)
@@ -627,8 +766,22 @@ class Host {
         return 0
     }
 
-    // RUNTIME_CALL (57). Only readln has no operand.
+    private static method launchIdCall(): int { return 23 }
+    private static method pauseCall(): int { return 29 }
+    private static method requireCall(): int { return 37 }
+    private static method integerTag(): int { return 1 }
+    private static method booleanTag(): int { return 2 }
+
+    // RUNTIME_CALL (57). readln, current launch id and pause are nullary.
     public static method call(callId: int, tag: int, payload: int): int {
+        if callId >= Host.launchIdCall() && callId <= Host.pauseCall() {
+            if tag != Host.integerTag() && callId != Host.launchIdCall() && callId != Host.pauseCall() { return Host.invalidCall() }
+            return PulsarScheduler.handle(callId, payload)
+        }
+        if callId == Host.requireCall() {
+            if tag != Host.booleanTag() || payload == 0 { return Host.invalidCall() }
+            return Primitive.tagged(0, 0)
+        }
         if callId == 34 || callId == 35 {
             if tag != 5 { return Host.invalidCall() }
             return Sockets.dispatch(callId, payload)

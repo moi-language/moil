@@ -1,5 +1,6 @@
 package example
 import moilang.library.collections.array.Array
+import moilang.library.collections.list.ArrayList
 import moilang.library.cli.TestApplication
 import moilang.library.testing.TestRunner
 import moilang.library.testing.assertions.Assertions
@@ -106,23 +107,23 @@ func mixedSpreads(checks: Assertions): void {
     checks.assertEqual(42, cells[0].value)
 }
 
-func mark(events: int[], value: int): int {
-    events.push(value)
+func mark(events: ArrayList<int>, value: int): int {
+    events.add(value)
     return value
 }
 
-func change(events: int[], source: int[]): int[] {
-    events.push(2)
+func change(events: ArrayList<int>, source: int[]): int[] {
+    events.add(2)
     source[0] = 2
     return source
 }
 
 func order(checks: Assertions): void {
-    var events: int[] = []
+    let events = ArrayList<int>()
     var source: int[] = [7]
     let result = digits(mark(events, 1), source..., change(events, source)..., mark(events, 3))
     checks.assertEqual(1723, result)
-    checks.assertEqual(123, digits(0, events...))
+    checks.assertEqual(123, digits(0, events.snapshot()...))
 }
 
 func main(): int {

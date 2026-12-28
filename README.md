@@ -1,17 +1,21 @@
 # Moil
 
+**Aprenda Moi em português** · [Índice por assunto](docs/book/README.md) · [Índice alfabético](docs/book/indice.md) · [Hello, world!](docs/book/linguagem/programas/hello-world.md) · [Biblioteca padrão](https://moislang.github.io/moidoks/pt-br/reference/)
+
 This repository develops a Moislang compiler written in Mois. The compiler is the only public piece of the project; the source of the compiler and of its runtime stays in `.moi` and evolves through bootstrap stages.
 
-For a complete development environment, use the [Moi SDK](docs/workflows/releases.md#moi-sdk-format-v1)
-when available. Extract it to a fresh directory and add `moi/bin` to PATH
-to use `moil` and `mpkg` together. The [quick start](https://github.com/moislang/packaging/blob/main/sdk.md)
-includes Windows PowerShell and POSIX shell examples.
+For a complete development environment, choose a [Moilang desktop download](https://github.com/moislang/packaging/releases)
+for your platform. The AppImage, DMG and MSI include `moil`, `mpkg` and
+the standard library. Follow the [installation guide](https://github.com/moislang/packaging/blob/main/desktop.md).
+For an [SDK archive](docs/workflows/releases.md#moi-sdk-format-v1), extract
+the whole archive and add `moi/bin` to PATH.
 
 For standalone Moil, extract the entire CLI archive. Keep the launcher beside its versioned
 `moil-dist` directory so it can find the [standard library](docs/workflows/releases.md#using-the-bundled-library).
 [Moil](https://github.com/moislang/moil) owns the compiler and library.
 Browse the [Moidoks standard library reference](docs/stdlib.md) for package
 signatures, class and method documentation, and a runnable import example.
+See [MON v1](docs/mon.md) for typed MlBC libraries, `mpkg install`, `mpkg run` and portable object contracts.
 
 [Packaging](https://github.com/moislang/packaging) owns SDK assembly and
 installer assets. [mpkg](https://github.com/moislang/mpkg) is the package
@@ -133,6 +137,25 @@ moil test --coverage --report json
 moil test --report junit > results.xml
 moil test bootstrap/fixtures/projects/portableBlocks/portableBlocks.test.moi --filter "short writes" --report json
 ```
+
+For a standalone `*.test.moi` file without `main`, declare ordinary top-level
+functions with a `test_` prefix, no parameters and a void return. For example,
+run `moil test User.test.moi --filter test_User` with this file.
+
+```moi
+package example
+import moilang.library.testing.assertions.Assertions
+
+private func test_User() {
+    let checks = Assertions()
+    checks.assertEqual(42, 40 + 2)
+}
+```
+
+The compiler registers cases in source order. Inside each case, direct
+`Assertions()` and `Assertions(0, 0)` calls share that case's counters.
+Pass those counters to helpers to include their results. A file with its
+own `main` keeps its existing registration and filtering behavior.
 
 See [test discovery, fixtures and reporting](docs/architecture/library-foundations.md#running-tests)
 for the manifest format, exit codes and platform support.

@@ -1,4 +1,5 @@
 package moilang.library.time
+import moilang.library.time.DateSpan
 import moilang.library.core.Result
 import moilang.library.core.Success
 import moilang.library.core.Failure
@@ -74,5 +75,61 @@ public class OffsetDateTime {
         let date = LocalDate.fromEpochDay(day.valueOr(0))!
         let time = LocalTime.fromMillisecondsOfDay(integers.fromInt64(rest).valueOr(-1))!
         return Success<OffsetDateTime>(OffsetDateTime(LocalDateTime(date, time), offset))
+    }
+
+    /// Add the span and report any range error.
+    public method plus(span: DateSpan): Result<OffsetDateTime, CalendarError> {
+        return shift(span, false)
+    }
+
+    /// Subtract the span and report any range error.
+    public method minus(span: DateSpan): Result<OffsetDateTime, CalendarError> {
+        return shift(span, true)
+    }
+
+    /// Keep the original fixed offset, without consulting the host clock.
+    private method shift(span: DateSpan, subtract: bool): Result<OffsetDateTime, CalendarError> {
+        let years = span.calendarYears()
+        if years < -9998 || years > 9998 { return Failure(CalendarError.fromReason(CalendarReason.OutOfRange)) }
+        var countYears = Integers().fromInt64(years).valueOr(0)
+        if subtract { countYears = -countYears }
+        let shifted = plusYears(countYears)!
+        let elapsed = Duration(span.elapsedMilliseconds())
+        if elapsed.milliseconds() == 0 { return Success<OffsetDateTime>(shifted) }
+        let start = shifted.toInstant()!
+        if subtract {
+            let earlier = start.minus(elapsed)
+            if !earlier.isSuccess() { return Failure(CalendarError.fromReason(CalendarReason.OutOfRange)) }
+            return OffsetDateTime.fromInstant(earlier.valueOr(start), zone)
+        }
+        let later = start.plus(elapsed)
+        if !later.isSuccess() { return Failure(CalendarError.fromReason(CalendarReason.OutOfRange)) }
+        return OffsetDateTime.fromInstant(later.valueOr(start), zone)
+    }
+
+    /// Elapsed time from start to this value.
+    public method minus(start: OffsetDateTime): Result<Duration, CalendarError> {
+        return start.until(this)
+    }
+
+    /// Return the signed elapsed duration from this value to the end.
+    public method until(end: OffsetDateTime): Result<Duration, CalendarError> {
+        let start = toInstant()!
+        let finish = end.toInstant()!
+        return Success<Duration>(Duration(finish.unixMilliseconds() - start.unixMilliseconds()))
+    }
+
+    /// Add calendar years, clamping to the last valid day of the month.
+    public method plusYears(count: int32): Result<OffsetDateTime, CalendarError> {
+        if !this.zone.isValid() { return Failure(CalendarError.fromReason(CalendarReason.InvalidOffset)) }
+        let shifted = this.civil.plusYears(count)!
+        return Success<OffsetDateTime>(OffsetDateTime(shifted, zone))
+    }
+
+    /// Subtract calendar years, clamping to the last valid day of the month.
+    public method minusYears(count: int32): Result<OffsetDateTime, CalendarError> {
+        if !this.zone.isValid() { return Failure(CalendarError.fromReason(CalendarReason.InvalidOffset)) }
+        let shifted = this.civil.minusYears(count)!
+        return Success<OffsetDateTime>(OffsetDateTime(shifted, zone))
     }
 }

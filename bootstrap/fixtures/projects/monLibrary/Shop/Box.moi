@@ -1,0 +1,7 @@
+package example.Shop
+
+public class Box<T> {
+    public var value: T
+    public constructor(item: T) { value = item }
+    public method get(): T { return value }
+}

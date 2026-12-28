@@ -27,11 +27,13 @@ public class JsonValue {
         return this.document.rawAt(position)
     }
 
+    /// Unescape a string value. Missing, null and all other kinds return fallback.
     public method textOr(fallback: string): string {
         if kind() != "string" { return fallback }
         return this.document.stringAt(position)
     }
 
+    /// Look up an unescaped key. A missing key or non-object returns a missing view.
     public method field(name: string): JsonValue {
         if kind() == "object" {
             var i = position + 1
@@ -44,6 +46,7 @@ public class JsonValue {
         return JsonValue(document, -1)
     }
 
+    /// Select a zero-based array element. Out-of-range and non-array lookups yield a missing view.
     public method at(index: int32): JsonValue {
         if index >= 0 && kind() == "array" {
             var i = position + 1

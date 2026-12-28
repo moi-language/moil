@@ -1,0 +1,193 @@
+package mois.compiler.project
+
+import mois.compiler.runtime
+import mois.compiler.runtime.bytesText
+import mois.compiler.runtime.textBytes
+import mois.compiler.runtime.invalidUtf8
+
+// MON v1 library frame. A zero name length separates archived compilation
+// units from both object layouts. The compiler and LSP share this reader.
+// Unit names are identifiers, never filesystem paths.
+class MonArchive {
+    public var data: int32[]
+    public var pos: int32
+    public var failed: bool
+    public var packageRoot: string
+
+    public method library(): bool {
+        return data.len() >= 5 && data[0] == 77 && data[1] == 79 && data[2] == 78 && data[3] == 1 && data[4] == 0
+    }
+
+    private method readNumber(width: int32): int32 {
+        var value = 0
+        var i = 0
+        while i < width {
+            if pos >= data.len() { failed = true; return 0 }
+            value = value * 256 + data[pos]
+            pos = pos + 1
+            i = i + 1
+        }
+        return value
+    }
+
+    private method readBlock(count: int32): int32[] {
+        var bytes: int32[] = []
+        if count <= 0 || pos + count > data.len() { failed = true; var short: int32[] = []; return short }
+        var i = 0
+        while i < count {
+            bytes.push(data[pos])
+            pos = pos + 1
+            i = i + 1
+        }
+        return bytes
+    }
+
+    public method same(a: int32[], b: int32[]): bool {
+        if a.len() != b.len() { return false }
+        var i = 0
+        while i < a.len() {
+            if a[i] != b[i] { return false }
+            i = i + 1
+        }
+        return true
+    }
+
+    public method identifier(name: int32[], dotted: bool): bool {
+        var i = 0
+        var first = true
+        while i < name.len() {
+            let c = name[i]
+            if c == 46 && dotted && first == false { first = true }
+            else {
+                if c != 95 && (c < 65 || c > 90) && (c < 97 || c > 122) && (first || c < 48 || c > 57) { return false }
+                first = false
+            }
+            i = i + 1
+        }
+        return first == false && name.len() <= 255
+    }
+
+    public method packageOf(source: int32[], root: int32[]): int32[] {
+        var result: int32[] = []
+        var starts: int32[] = []
+        var counts: int32[] = []
+        var lines: int32[] = []
+        if invalidUtf8(source, 0, source.len()) >= 0 { failed = true; var invalid: int32[] = []; return invalid }
+        var offset = 0
+        while offset < source.len() {
+            if source[offset] == 0 { failed = true; var binary: int32[] = []; return binary }
+            offset = offset + 1
+        }
+        let header = SourceHeader(-1, 0, 0, 0, starts, counts, lines, 0, 0)
+        header.scan(source)
+        if header.packageStart < 0 || header.packageCount < root.len() || header.mainLine > 0 { failed = true; var missing: int32[] = []; return missing }
+        var i = 0
+        while i < header.packageCount {
+            let c = source[header.packageStart + i]
+            if (i < root.len() && c != root[i]) || (i == root.len() && c != 46) { failed = true }
+            result.push(c)
+            i = i + 1
+        }
+        if identifier(result, true) == false { failed = true }
+        return result
+    }
+
+    // Adler-32 detects accidental corruption. It does not authenticate code.
+    public method checksum(bytes: int32[]): int32[] {
+        var a = 1
+        var b = 0
+        var i = 0
+        while i < bytes.len() {
+            a = (a + bytes[i]) % 65521
+            b = (b + a) % 65521
+            i = i + 1
+        }
+        return [b / 256, b % 256, a / 256, a % 256]
+    }
+
+    public method paired(): bool {
+        return library() && data.len() >= 77 && (data[5] == 2 || data[5] == 3)
+    }
+
+    private method inflate(out: int32[]): bool {
+        if library() == false { return false }
+        pos = 5
+        var codec = readNumber(1)
+        let size = readNumber(3)
+        let digest = readBlock(4)
+        if paired() { codec = codec - 2; pos = pos + 64 }
+        if failed || codec > 1 || size < 1 || size > 4194304 || data.len() > 4194381 { return false }
+        while pos < data.len() {
+            var length = 1
+            var distance = 0
+            if codec == 1 {
+                let control = readNumber(1)
+                length = control + 1
+                if control >= 128 {
+                    length = control - 128 + 4
+                    distance = readNumber(2)
+                    if failed || distance == 0 || distance > out.len() { return false }
+                }
+            }
+            if out.len() + length > size { return false }
+            if distance == 0 && pos + length > data.len() { return false }
+            while length > 0 {
+                if distance == 0 { out.push(data[pos]); pos = pos + 1 }
+                else { out.push(out[out.len() - distance]) }
+                length = length - 1
+            }
+        }
+        return out.len() == size && same(digest, checksum(out))
+    }
+
+    // Publish records only after the complete frame has been checked by the
+    // caller. Each record preserves its file boundary and original line map.
+    public method unpack(expected: string, packages: string[], names: string[], sources: string[]): bool {
+        var bindings: int32[] = []
+        return unpackBound(expected, packages, names, sources, bindings)
+    }
+
+    public method unpackBound(expected: string, packages: string[], names: string[], sources: string[], bindings: int32[]): bool {
+        var raw: int32[] = []
+        if inflate(raw) == false { return false }
+        let reader = MonArchive(raw, 0, false, "")
+        let root = reader.readBlock(reader.readNumber(1))
+        if reader.failed || identifier(root, true) == false { return false }
+        let requested = textBytes(expected)
+        if requested.len() > 0 && same(root, requested) == false { return false }
+        let count = reader.readNumber(2)
+        if count < 1 || count > 1024 { return false }
+        // Open addressing bounds the table to two slots per unit.
+        var slots: int32[] = []
+        while slots.len() < count * 2 { slots.push(-1) }
+        packageRoot = bytesText(root)
+        var i = 0
+        while i < count {
+            let name = reader.readBlock(reader.readNumber(1))
+            if paired() {
+                bindings.push(reader.readNumber(3))
+                bindings.push(reader.readNumber(2))
+            }
+            let source = reader.readBlock(reader.readNumber(3))
+            if reader.failed || identifier(name, false) == false { return false }
+            let pkg = packageOf(source, root)
+            if failed { return false }
+            var slot = 0
+            var j = 0
+            while j < pkg.len() { slot = (slot * 31 + pkg[j]) % slots.len(); j = j + 1 }
+            j = 0
+            while j < name.len() { slot = (slot * 31 + name[j]) % slots.len(); j = j + 1 }
+            while slots[slot] >= 0 {
+                let other = slots[slot]
+                if same(textBytes(names[other]), name) && same(textBytes(packages[other]), pkg) { return false }
+                slot = (slot + 1) % slots.len()
+            }
+            slots[slot] = i
+            packages.push(bytesText(pkg))
+            names.push(bytesText(name))
+            sources.push(bytesText(source))
+            i = i + 1
+        }
+        return reader.pos == raw.len()
+    }
+}

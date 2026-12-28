@@ -6,12 +6,17 @@ public class Utf8 {
     /// -1 for valid UTF-8, otherwise the first offending byte offset.
     /// An incomplete sequence reports the offset of the missing byte.
     public method errorOffset(bytes: int32[]): int32 {
-        let decoder = Utf8Decoder()
         var i = 0
+        while i < bytes.len() && bytes[i] >= 0 && bytes[i] < 128 { i = i + 1 }
+        if i == bytes.len() { return -1 }
+        let prefix = i
+        let decoder = Utf8Decoder()
         while i < bytes.len() {
             if decoder.feed(bytes[i]) == -2 { return i }
             i = i + 1
         }
-        return decoder.errorOffset()
+        let error = decoder.errorOffset()
+        if error < 0 { return error }
+        return prefix + error
     }
 }

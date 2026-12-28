@@ -1,6 +1,7 @@
 package probe
+import moilang.library.collections.list.ArrayList
 func failTask() {
-    var values: int[] = []
+    let values = ArrayList<int>()
     values.pop()
 }
 func main(): int {

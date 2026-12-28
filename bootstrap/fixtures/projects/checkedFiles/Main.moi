@@ -1,4 +1,5 @@
 package example
+import moilang.library.collections.list.ArrayList
 
 import moilang.library.runtime.files.CheckedFiles
 import moilang.library.runtime.files.FileError
@@ -87,12 +88,13 @@ func main(): int {
         if files.metadata("missing").isSuccess() { return 32 }
         i = i + 1
     }
-    var large: int[] = []
+    let builder = ArrayList<int>()
     i = 0
     while i < 65539 {
-        large.push(i % 256)
+        builder.add(i % 256)
         i = i + 1
     }
+    let large = builder.snapshot()
     let count = files.writeBytes(name,large)!
     let copy = files.readBytes(name)!
     if count != 65539 || copy.len() != count { return 17 }

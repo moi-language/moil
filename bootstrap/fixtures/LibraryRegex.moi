@@ -1,6 +1,7 @@
 package bootstrap.fixture
 
 import moilang.library.io.Console
+import moilang.library.text.Regex
 
 func main(): int {
     let regex = Regex()

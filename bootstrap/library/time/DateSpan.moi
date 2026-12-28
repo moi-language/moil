@@ -1,0 +1,9 @@
+package moilang.library.time
+
+/// A civil shift applies calendar years first, then elapsed milliseconds.
+interface DateSpan {
+    /// Return the signed year component, resolved against the target calendar.
+    method calendarYears(): int64;
+    /// Return the fixed elapsed component, excluding calendar years.
+    method elapsedMilliseconds(): int64;
+}

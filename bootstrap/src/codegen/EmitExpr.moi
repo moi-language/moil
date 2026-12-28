@@ -1,5 +1,7 @@
 package mois.compiler.codegen
+import mois.compiler.core.fixedArrayResizePhase
 import mois.compiler.core
+import mois.compiler.core.stringCode
 import mois.compiler.core.unresolvedType
 import mois.compiler.core.invalidIndexPhase
 import mois.compiler.core.float64Code
@@ -98,6 +100,16 @@ func emitCollectionMethod(src: int32[], bg: CompilerState, cx: CompilerContext, 
     let receiverType = cx.expr_ty
     let ns = bg.nc[callee]
     let nl = bg.nd[callee]
+    // User methods (including MutableList) have already been dispatched.
+    // Keep storage opcodes private to the bootstrap and library builders.
+    if ns < cx.user_end && bg.compilerBuild == false && (sourceWord(src, ns, nl, "push") || sourceWord(src, ns, nl, "pop")) {
+        let module = scopeModuleAt(bg, ns)
+        if module < 0 || module >= bg.scopeProjectIds.len() || bg.scopeProjectIds[module] != -2 {
+            typeFail(src, cx, fixedArrayResizePhase(), ns)
+            cx.error_end = ns + nl
+            return
+        }
+    }
     let argc = consCount(bg, args)
     if argc == 0 && (isWord(src, ns, nl, 3, 108, 101, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0) || isWord(src, ns, nl, 6, 108, 101, 110, 103, 116, 104, 0, 0, 0, 0, 0, 0)) {
         stackOp(code, 49)
@@ -133,6 +145,8 @@ func emitCollectionMethod(src: int32[], bg: CompilerState, cx: CompilerContext, 
     }
     fail(cx)
 }
+
+func hostConversionOpcode(): int32 { return 57 }
 
 func emitCall(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackPlan, call: int32): void {
     let callee = bg.nb[call]
@@ -345,7 +359,12 @@ func emitCall(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackP
                 typeFail(src, cx, 59, ns)
                 return
             }
-            if id != 34 && id != 35 && cx.user_end < src.len() { typeFail(src, cx, 60, ns); return }
+            if id != 34 && id != 35 && cx.user_end < src.len() {
+                // Only enable task handles against the matching appended
+                // runtime. Shared objects still require their own ABI.
+                let available = ((id >= 24 && id <= 29) || id == 37) && schedulerEntry(src, bg, cx, "handle") >= 0
+                if !available { typeFail(src, cx, 60, ns); return }
+            }
             emitForward(src, bg, cx, code, args, 0)
             stackOp(code, 57)
             stackArg(code, id)
@@ -369,9 +388,32 @@ func emitCall(src: int32[], bg: CompilerState, cx: CompilerContext, code: StackP
     if ck == 4 && hostBuiltinId(src, ns, nl) != 0 && findFunc(src, bg, ns, nl) < 0 {
         if consCount(bg, args) != 1 { fail(cx); return }
         let conversion = hostBuiltinId(src, ns, nl)
-        emitExpr(src, bg, cx, code, consFirst(bg, args))
+        let argument = consFirst(bg, args)
+        // Immutable strings are length-delimited. A direct round trip
+        // through a fresh, unobserved byte array is the identity. Keep
+        // normal analysis, resolution of shadowed names and runtime traps.
+        var folded = false
+        if conversion == 11 && cx.analysisMode == 0 && argument >= 0 &&
+           bg.nk[argument] == syntaxKindId(SyntaxKind.Call) {
+            let inner = bg.nb[argument]
+            if inner >= 0 && bg.nk[inner] == syntaxKindId(SyntaxKind.Name) &&
+               consCount(bg, bg.nc[argument]) == 1 {
+                let start = bg.na[inner]
+                let length = bg.nb[inner]
+                if hostBuiltinId(src, start, length) == 10 && findFunc(src, bg, start, length) < 0 &&
+                   findLocal(src, bg, cx, start, length) < 0 {
+                    emitExpr(src, bg, cx, code, consFirst(bg, bg.nc[argument]))
+                    if cx.failed != 0 || cx.expr_ty == stringCode() { return }
+                    stackOp(code, hostConversionOpcode())
+                    stackArg(code, 10)
+                    stackArg(code, 1)
+                    folded = true
+                }
+            }
+        }
+        if folded == false { emitExpr(src, bg, cx, code, argument) }
         if conversion >= 14 && cx.expr_ty != -3 { fail(cx); return }
-        stackOp(code, 57)
+        stackOp(code, hostConversionOpcode())
         stackArg(code, conversion)
         stackArg(code, 1)
         // Checked host operations return a payload and a trailing status.
@@ -502,6 +544,7 @@ func emitStruct(src: int32[], bg: CompilerState, cx: CompilerContext, code: Stac
                     } else {
                         constrainNumber(bg, val, wanted, false)
                         emitExpr(src, bg, cx, code, val)
+                        recordTaskConversion(bg, cx.expr_ty, wanted, val)
                         if checkArgType(src, bg, cx, wanted, cx.expr_ty, exprStart(bg, val)) != 0 { return }
                     }
                 }
@@ -559,6 +602,7 @@ func emitAssign(src: int32[], bg: CompilerState, cx: CompilerContext, code: Stac
             return
         }
         let currentType = localTypeOf(bg, cx, slot)
+        recordTaskConversion(bg, cx.expr_ty, currentType, rhs)
         if (integerWidth(currentType) > 0 || (isArrayType(currentType) && isIntType(elementType(currentType)))) && rhs_ty == 0 && (isArrayType(currentType) == false || integerArrayLiteralFits(src, exprStart(bg, rhs), elementType(currentType)) == false) {
             typeFail(src, cx, callPhase(CallDiagnostic.ArgumentType), exprStart(bg, rhs))
             return
@@ -618,6 +662,7 @@ func emitAssign(src: int32[], bg: CompilerState, cx: CompilerContext, code: Stac
             return
         }
         let fieldType = substituteGenericType(bg, st, fieldTypeAt(src, bg, st, bg.nc[lhs], bg.nd[lhs]), ty)
+        recordTaskConversion(bg, rhs_ty, fieldType, rhs)
         if (integerWidth(fieldType) > 0 || (isArrayType(fieldType) && isIntType(elementType(fieldType)))) && rhs_ty == 0 && (isArrayType(fieldType) == false || integerArrayLiteralFits(src, exprStart(bg, rhs), elementType(fieldType)) == false) {
             typeFail(src, cx, callPhase(CallDiagnostic.ArgumentType), exprStart(bg, rhs))
             return
@@ -661,6 +706,7 @@ func emitAssign(src: int32[], bg: CompilerState, cx: CompilerContext, code: Stac
         emitExpr(src, bg, cx, code, rhs)
         let rhs_ty = cx.expr_ty
         if isArrayType(arrayType) {
+            recordTaskConversion(bg, rhs_ty, elementType(arrayType), rhs)
             if checkArgType(src, bg, cx, elementType(arrayType), rhs_ty, exprStart(bg, rhs)) != 0 { return }
         }
         stackOp(code, 41)

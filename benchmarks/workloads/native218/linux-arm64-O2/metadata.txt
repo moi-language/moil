@@ -1,0 +1,21 @@
+producer_revision=41539199b698ffbdf7240b2a054c582c72dc2b80
+producer_tree=dirty
+producer_host=Darwin 25.5.0 arm64
+compiler_sha256=0a8322e3de9cdb48c0767d82ed632ecf9196e32786bafefc539353cc47802fd4
+moi=-O2 checker=default target=aarch64-unknown-linux-gnu
+runner_host=Linux 6.8.0-117-generic aarch64
+runner_revision=unknown runner_tree=unknown
+cpu=0x000
+virtualization=unknown
+cc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+manifest_sha256=6544357ceac6a2d5c311b35885586232154c3ee38c9b440cd5a4321d9723726a
+mode=--run cc=cc c=-O2 iterations=4194304 rss=unmeasured
+runs=100 warmups=4 columns_us=moi,c
+check_sha256=40660ef655ed54779a83ca5a0bd0962fb93857b599d6654ecf0bcb6ed405741a
+scalar/moi_sha256=8ea748572b812b786ac9e9ca7839f347f1112e7ca42d20c1ffca0b6e19977a6b
+scalar/c_sha256=22881154725fd0a1362961ac887e7a029f5795d595edaa2601e29505b0dd61b3
+array/moi_sha256=24f88ed76c67c9fb2969e184f44a3cad6c0c96e1c019fe5f7d55422c619d6037
+array/c_sha256=9a0a1fb41880c77128ea62acebc0785ca8b6392e0ba4517e0f8d12df82e8d989
+audio/moi_sha256=5443da4d60472e89a16aa80c3bf0b912d276575ac20a5734f4afa6da5478b5ec
+audio/c_sha256=4127947912584873c47d970a23a6b8ef8c3674ca47bf318941b4397d81a73d0c
+clock=CLOCK_MONOTONIC timer_sha256=976a9e0d87c3d153a909ceee305c399a3b05d7f0e5fe46022a3db38004e3b25b

@@ -13,3 +13,5 @@ bootstrap/runtime/RuntimeRegistryRequest.moi
 bootstrap/runtime/HostCapture.moi
 bootstrap/runtime/RegistryCompatibility.moi
 bootstrap/runtime/Host.moi
+bootstrap/runtime/PulsarScheduler.moi
+bootstrap/runtime/BlockingIo.moi

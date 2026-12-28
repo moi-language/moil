@@ -5,24 +5,41 @@ import moilang.library.meta.members.FieldInfo
 /// Static queries specialize for the concrete type. Only requested
 /// descriptors are materialized, without a runtime type registry.
 public class Meta {
+    /// Builds a new snapshot with the resolved arguments, fields, methods and contracts of T.
     public static method typeOf<T>(): TypeInfo<T> {
         return TypeInfo<T>(Meta.nameOf<T>(), Meta.kindOf<T>(), Meta.sizeOf<T>(), Meta.argumentsOf<T>(), Meta.fieldsOf<T>(), Meta.methodsOf<T>(), Meta.macrosOf<T>(), Meta.contractsOf<T>())
     }
 
+    /// Returns the resolved type name, including its concrete generic arguments.
     public static method nameOf<T>(): string { return metaInspect() }
+    /// Returns struct, class, trait, enum, interface, primitive or array.
     public static method kindOf<T>(): string { return metaInspect() }
+    /// Reports the compiler representation width in bytes. Do not use it for wire lengths.
     public static method sizeOf<T>(): int32 { return metaInspect() }
+    /// Lists the names of the immediate type arguments in parameter order.
     public static method argumentsOf<T>(): string[] { return metaInspect() }
+    /// Lists public method names, excluding constructors.
     public static method methodsOf<T>(): string[] { return metaInspect() }
+    /// Lists macro names on the type without their argument values.
     public static method macrosOf<T>(): string[] { return metaInspect() }
+    /// Lists the contracts recorded for the declaring type.
     public static method contractsOf<T>(): string[] { return metaInspect() }
+    /// Builds descriptors for public fields with concrete types and directional keys.
     public static method fieldsOf<T>(): FieldInfo[] { return metaInspect() }
+    /// Tests whether the declaration is a class.
     public static method isClass<T>(): bool { return metaInspect() }
+    /// Tests whether the declaration is a struct.
     public static method isStruct<T>(): bool { return metaInspect() }
+    /// Tests whether the declaration is a trait.
     public static method isTrait<T>(): bool { return metaInspect() }
+    /// Tests whether the declaration is an interface.
     public static method isInterface<T>(): bool { return metaInspect() }
+    /// Tests whether the declaration is an enum.
     public static method isEnum<T>(): bool { return metaInspect() }
+    /// Tests whether T has concrete type arguments.
     public static method isGeneric<T>(): bool { return metaInspect() }
+    /// Checks the compiler contract relation for T as an implementation of U.
     public static method implements<T, U>(): bool { return metaInspect() }
+    /// Checks whether a value of type T can be assigned to a destination of type U.
     public static method isAssignable<T, U>(): bool { return metaInspect() }
 }

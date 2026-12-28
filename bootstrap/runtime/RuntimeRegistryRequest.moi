@@ -10,5 +10,10 @@ enum RuntimeRegistryRequest {
     SignedGet,
     SignedPut,
     Available,
-    Capture
+    Capture,
+    Move,
+    Join,
+    Input,
+    Exclusive,
+    Timer
 }

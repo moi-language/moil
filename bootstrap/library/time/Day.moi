@@ -1,0 +1,29 @@
+package moilang.library.time
+import moilang.library.core.comparison.Comparable
+import moilang.library.core.comparison.Equatable
+import moilang.library.time.Year
+import moilang.library.time.Month
+
+/// Day component, valid from 1 through 31 inclusive.
+public class Day : Comparable<Day>, Equatable<Day> {
+    private var number: int32
+    /// Store the Day component without normalization.
+    public constructor(value: int32) { number = value }
+    /// Return the original numeric component without normalization.
+    public method value(): int32 { return number }
+    /// Check the component against its supported range.
+    public method isValid(): bool { return number >= 1 && number <= 31 }
+    /// Check whether both components have the same numeric value.
+    public method equals(other: Day): bool { return number == other.value() }
+    /// Return a negative number, zero or a positive number in numeric order.
+    public method compareTo(other: Day): int32 {
+        if number < other.value() { return -1 }
+        if number > other.value() { return 1 }
+        return 0
+    }
+
+    /// Check this day of the month against a particular Gregorian date.
+    public method isValidFor(year: Year, month: Month): bool {
+        return number >= 1 && number <= month.daysInMonth(year)
+    }
+}

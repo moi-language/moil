@@ -186,7 +186,7 @@ class NativeOwnership {
         }
     }
 
-    private method isTarget(offset: int32): bool {
+    public method isTarget(offset: int32): bool {
         var index = 0
         while index < jumpTargets.len() {
             if jumpTargets[index] == offset { return true }
@@ -213,8 +213,9 @@ class NativeOwnership {
     // At a jump target every slot is an owner on every incoming edge, so the
     // model agrees on all paths. Code after an unconditional transfer that
     // is not a target is unreachable; it starts with an empty stack.
-    public method enter(output: NativeAssembly, offset: int32): void {
-        if isTarget(offset) {
+    public method enter(output: NativeAssembly, offset: int32): bool {
+        let target = isTarget(offset)
+        if target {
             if reachable != 0 {
                 upgradeAll(output)
             } else {
@@ -229,6 +230,7 @@ class NativeOwnership {
             depth = 0
         }
         reachable = 1
+        return target
     }
 
     public method stop(): void {

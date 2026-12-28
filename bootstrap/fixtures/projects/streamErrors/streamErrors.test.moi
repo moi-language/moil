@@ -1,4 +1,5 @@
 package example
+import moilang.library.collections.list.ArrayList
 
 import moilang.library.core.Result
 import moilang.library.core.Success
@@ -91,14 +92,14 @@ func retrySuffix(checks: Assertions): void {
     let failed = transfer.pumpResult()
     checks.assertFailureCode(3, failed)
     checks.assertFailureWhere(failed, e -> e.message() == "stream write failed")
-    var errors: StreamError[] = []
+    let collected = ArrayList<StreamError>()
     failed.ifError(e -> {
         let writeFailed = match e.reason() {
             StreamErrorKind.WriteFailure -> true,
             _ -> false
         }
         checks.assertTrue(writeFailed)
-        errors.push(e)
+        collected.add(e)
     })
     checks.assertEqual(-2, transfer.pump())
     sink.status = 2
@@ -106,16 +107,19 @@ func retrySuffix(checks: Assertions): void {
     sink.status = 0
     checks.assertEqual(0, transfer.pumpResult().valueOr(-2))
     checks.assertEqual(1, transfer.pending())
-    let kept = scratch.pop()
-    let shortened = transfer.pumpResult()
-    checks.assertFailureCode(1, shortened)
-    shortened.ifError(e -> { errors.push(e) })
+    // A fixed scratch buffer cannot shrink. Exercise an invalid buffer
+    // independently while the original transfer retains its pending byte.
+    let invalid = StreamCopy<int32>(input, probeWriter(sink), [])
+    let invalidResult = invalid.pumpResult()
+    checks.assertFailureCode(1, invalidResult)
+    invalidResult.ifError(e -> { collected.add(e) })
+    let errors = collected.snapshot()
     let failures = ErrorGroup<StreamError>(errors)
     if checks.assertEqual(2, failures.count()) {
         checks.assertErrorCode(3, failures.at(0, errors[1]))
         checks.assertErrorCode(1, failures.at(1, errors[0]))
     }
-    scratch.push(kept)
+    checks.assertEqual(1, transfer.pending())
     sink.status = 1
     checks.assertEqual(1, transfer.pump())
     checks.assertEqual(42, sink.last)

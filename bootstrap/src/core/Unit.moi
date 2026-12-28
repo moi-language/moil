@@ -437,6 +437,11 @@ class CompilerScope {
     public var optimization: int32
     public var reporting: int32
 
+    // Dictionary records contain source spans on export and module bindings on import.
+    public var monBodies: int32[] = emptyArray<int32>()
+    public var monImages: int32[] = emptyArray<int32>()
+    public var monBindings: int32[] = emptyArray<int32>()
+
     public method store(value: int32[]): int32 {
         let start = bytes.len()
         var index = 0
@@ -492,6 +497,8 @@ struct CompilerState {
     public var hostModules: int32[]
     public var optimization: int32
     public var reporting: int32
+    public var verifiedInstructions: int32
+    public var foldedOperations: int32
     public var scopeBytes: int32[]
     public var scopeProjectIds: int32[]
     public var scopeModuleStarts: int32[]
@@ -522,6 +529,8 @@ struct CompilerState {
     public var closures: CallableBody[]
     // Closed task types and their source spans, checked after closure emission.
     public var taskProofs: int32[]
+    public var emittingFunction: int32
+    public var inferredReturns: int32[]
     public var hasFlowTasks: bool
     public var emittingClosure: bool
     public var irInstances: TypedIrInstance[]
@@ -576,6 +585,8 @@ struct CompilerState {
     // Declared return type (0 if omitted or unknown). void is -4.
     public var fn_ty: int32[]
     public var fn_body: int32[]
+    public var monBodies: int32[]
+    public var monBindings: int32[]
     public var fn_off: int32[]
     public var fn_len: int32[]
     public var fn_loc: int32[]
@@ -596,6 +607,10 @@ struct CompilerState {
     public var fn_pulsar: int32[]
     // 1 for `static` methods: no implicit self parameter
     public var fn_static: int32[]
+    public var overloadPairs: int32[]
+    public var overloadCalls: int32[]
+    public var pendingErrors: int32[]
+    public var generatedScopes: int32[]
     public var constructors: int32[]
     public var fn_return_ty: int32[]
     // Inferred recoverable error effects (function/type pairs) and explicit
@@ -855,6 +870,9 @@ func spanEq(src: int32[], a: int32, an: int32, b: int32, bn: int32): bool {
     return true
 }
 
+// Terminal SnBC instruction after reporting an unhandled error at main.
+public func panicOpcode(): int32 { return 61 }
+
 func classConstructor(bg: CompilerState, owner: int32): int32 {
     var i = 0
     while i < bg.constructors.len() {
@@ -973,3 +991,9 @@ class StackPlan {
     public var origin: int32
     public var deferredSites: int32[]
 }
+func invalidConstructorReturnPhase(): int32 { return 76 }
+func missingResultPhase(): int32 { return 77 }
+func constructorConflictPhase(): int32 { return 78 }
+func resultMemberPhase(): int32 { return 79 }
+
+func fixedArrayResizePhase(): int32 { return 80 }

@@ -414,6 +414,7 @@ func parseRoutine(src: int32[], bg: CompilerState, cx: CompilerContext, initiali
         bump(cx)
         returnType = parseType(src, bg, cx)
     }
+    let bodyStart = bg.ts[cx.pos]
     var body = -1
     if atTok(bg, cx, DeclarationToken.OpenBrace) {
         body = parseBlock(src, bg, cx)
@@ -436,6 +437,13 @@ func parseRoutine(src: int32[], bg: CompilerState, cx: CompilerContext, initiali
     }
     bg.fn_return_ty[fi] = returnType
     bg.fn_body[fi] = body
+    if (bg.reporting & 16) != 0 {
+        bg.monBodies.push(ns)
+        bg.monBodies.push(bodyStart)
+        var end = bodyStart
+        if body >= 0 { end = bg.ts[cx.pos - 1] + bg.tn[cx.pos - 1] }
+        bg.monBodies.push(end)
+    }
     cx.type_scope = savedTypeScope
 }
 

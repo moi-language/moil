@@ -113,8 +113,20 @@ class WideMagnitude {
         return out
     }
 
-    // Return quotient and residual separately through a caller-owned buffer.
-    public static method divide(a: int32[], b: int32[], residual: int32[]): int32[] {
+    public static method quotient(a: int32[], b: int32[]): int32[] {
+        return WideMagnitude.divide(a, b, false, false)
+    }
+
+    public static method remainder(a: int32[], b: int32[]): int32[] {
+        return WideMagnitude.divide(a, b, true, false)
+    }
+
+    // Floating point rounding needs only the sticky bit of the remainder.
+    public static method stickyQuotient(a: int32[], b: int32[]): int32[] {
+        return WideMagnitude.divide(a, b, false, true)
+    }
+
+    private static method divide(a: int32[], b: int32[], residual: bool, sticky: bool): int32[] {
         var out: int32[] = []
         var rem = WideMagnitude.cut(a, a.len() * 16)
         if WideMagnitude.size(b) == 0 {
@@ -122,17 +134,22 @@ class WideMagnitude {
             return out
         }
         var shift = WideMagnitude.bits(a) - WideMagnitude.bits(b)
-        while out.len() * 16 <= shift { out.push(0) }
+        if !residual {
+            while out.len() * 16 <= shift { out.push(0) }
+        }
         while shift >= 0 {
             let trial = WideMagnitude.shift(b, shift)
             if WideMagnitude.compare(rem, trial) >= 0 {
                 rem = WideMagnitude.subtract(rem, trial, rem.len())
-                out[shift / 16] = out[shift / 16] | (1 << (shift % 16))
+                if !residual { out[shift / 16] = out[shift / 16] | (1 << (shift % 16)) }
             }
             shift = shift - 1
         }
-        var i = 0
-        while i < rem.len() { residual.push(rem[i]); i = i + 1 }
+        if residual { return rem }
+        if sticky && WideMagnitude.size(rem) > 0 {
+            if out.len() == 0 { out.push(1) }
+            else { out[0] = out[0] | 1 }
+        }
         return out
     }
 

@@ -1,21 +1,22 @@
 package bootstrap.fixture
 
+import moilang.library.collections.list.ArrayList
 import moilang.library.io.Console
 
 struct Node {
     public var label: string
-    public var children: Node[]
+    public var children: ArrayList<Node>
 }
 
 func attach(parent: Node, child: Node): void {
-    parent.children.push(child)
+    parent.children.add(child)
 }
 
 // A strong cycle could never reach zero owners, so the native runtime
 // rejects the store that would create it (moisc memory-safety policy).
 func main(): int {
-    var root = Node { label: "root", children: [] }
-    var leaf = Node { label: "leaf", children: [] }
+    var root = Node { label: "root", children: ArrayList<Node>() }
+    var leaf = Node { label: "leaf", children: ArrayList<Node>() }
     attach(root, leaf)
     Console.printline("tree ok")
     attach(leaf, root)

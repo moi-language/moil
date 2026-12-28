@@ -61,7 +61,49 @@ public class Flow<T> {
     }
 
     private static method sortIntegers(source: Flow<int32>): Flow<int32> {
-        return source.sorted((a: int32, b: int32) -> a < b)
+        // Only the statically resolved natural integer ordering reaches
+        // this method. Materialize exactly once, including on fallback.
+        var values = source.toArray()
+        let count = values.len()
+        if count < 2 { return Flow.owned(values) }
+        var minimum = values[0]
+        var maximum = minimum
+        var ordered = true
+        var i = 1
+        while i < count {
+            let value = values[i]
+            if value < minimum { minimum = value }
+            if value < maximum { ordered = false }
+            if value > maximum { maximum = value }
+            i = i + 1
+        }
+        if ordered { return Flow.owned(values) }
+        // Bound temporary storage and guard the subtraction across zero.
+        if count >= 32 && (minimum >= 0 || maximum < 0 || (minimum >= -4095 && maximum <= 4095)) {
+            let span = maximum - minimum
+            if span >= 0 && span < count && span < 4096 {
+                var frequencies = Array.filled(span + 1, 0)
+                i = 0
+                while i < count {
+                    let offset = values[i] - minimum
+                    frequencies[offset] = frequencies[offset] + 1
+                    i = i + 1
+                }
+                i = 0
+                var key = 0
+                while key <= span {
+                    let end = i + frequencies[key]
+                    while i < end {
+                        values[i] = minimum + key
+                        i = i + 1
+                    }
+                    key = key + 1
+                }
+                return Flow.owned(values)
+            }
+        }
+        let order = Ordering<int32>((a: int32, b: int32) -> a < b)
+        return Flow.owned(order.sorted(values))
     }
 
     /// Materializes a stable sorted snapshot with the supplied ordering.
