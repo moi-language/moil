@@ -261,6 +261,7 @@ func macroValid(src: int32[], bg: CompilerState, i: int32, t: int32): bool {
     let end = bg.macroEnds[i]
     let field = bg.tk[t] == 12 || bg.tk[t] == 11
     let model = sourceWord(src,bg.ts[t],bg.tn[t],"class") || sourceWord(src,bg.ts[t],bg.tn[t],"struct") || sourceWord(src,bg.ts[t],bg.tn[t],"enum")
+    if macroNamed(src,bg,i,"CompilationTime") { return sourceWord(src,bg.ts[t],bg.tn[t],"method") && templateOptions(src,bg,i).len() > 0 }
     if macroTypeFlag(src,bg,i) || macroNamed(src,bg,i,"Strict") { return model && after == end }
     if macroNamed(src,bg,i,"Processor") { return registerProcessor(src,bg,i,t) }
     if macroNamed(src,bg,i,"Implicit") { return after == end && (model || sourceWord(src,bg.ts[t],bg.tn[t],"method")) }
@@ -310,7 +311,7 @@ func macroAvailable(src: int32[], bg: CompilerState, index: int32): bool {
     let end = bg.macroDefinitions[index + 1]
     let name = macroSpace(src,bg.macroDefinitions[index] + 5,end)
     let length = macroId(src,name,end) - name
-    let builtins = ["Codec","Encode","Decode","Field","From","Implicit","Convert","Processor","Name","Ignore","Include","IgnoreEncode","IgnoreDecode","Default","Strict","Use","Reflect"]
+    let builtins = ["CompilationTime","Codec","Encode","Decode","Field","From","Implicit","Convert","Processor","Name","Ignore","Include","IgnoreEncode","IgnoreDecode","Default","Strict","Use","Reflect"]
     var i = 0
     while i < builtins.len() {
         if sourceWord(src,name,length,builtins[i]) { return false }

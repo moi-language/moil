@@ -1,0 +1,61 @@
+package moilang.library.net.routing
+import moilang.library.net.routing.HttpRequest
+import moilang.library.core.Option
+import moilang.library.meta.template.ParameterPack
+
+/// Typed route declarations independent of transport.
+public class HttpRoute {
+    @CompilationTime(source = "path", pattern = "/:{name:identifier}:{type:typeName}", target = "handler", optionalFrom = "?", wrapper = "Option")
+    /// Bind a typed GET callback. Captures after ? use Option<T>.
+    public static method GET<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void {
+        return handler
+    }
+
+    @CompilationTime(source = "path", pattern = "/:{name:identifier}:{type:typeName}", target = "handler", optionalFrom = "?", wrapper = "Option")
+    /// Bind a typed POST callback. Captures after ? use Option<T>.
+    public static method POST<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void {
+        return handler
+    }
+
+    @CompilationTime(source = "path", pattern = "/:{name:identifier}:{type:typeName}", target = "handler", optionalFrom = "?", wrapper = "Option")
+    /// Bind a typed PUT callback. Captures after ? use Option<T>.
+    public static method PUT<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void {
+        return handler
+    }
+
+    @CompilationTime(source = "path", pattern = "/:{name:identifier}:{type:typeName}", target = "handler", optionalFrom = "?", wrapper = "Option")
+    /// Bind a typed DELETE callback. Captures after ? use Option<T>.
+    public static method DELETE<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void {
+        return handler
+    }
+
+    @CompilationTime(source = "path", pattern = "/:{name:identifier}:{type:typeName}", target = "handler", optionalFrom = "?", wrapper = "Option")
+    /// Bind a typed PATCH callback. Captures after ? use Option<T>.
+    public static method PATCH<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void {
+        return handler
+    }
+
+    @CompilationTime(source = "path", pattern = "/:{name:identifier}:{type:typeName}", target = "handler", optionalFrom = "?", wrapper = "Option")
+    /// Bind a typed CONNECT callback. Captures after ? use Option<T>.
+    public static method CONNECT<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void {
+        return handler
+    }
+
+    @CompilationTime(source = "path", pattern = "/:{name:identifier}:{type:typeName}", target = "handler", optionalFrom = "?", wrapper = "Option")
+    /// Bind a typed HEAD callback. Captures after ? use Option<T>.
+    public static method HEAD<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void {
+        return handler
+    }
+
+    @CompilationTime(source = "path", pattern = "/:{name:identifier}:{type:typeName}", target = "handler", optionalFrom = "?", wrapper = "Option")
+    /// Bind a typed OPTIONS callback. Captures after ? use Option<T>.
+    public static method OPTIONS<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void {
+        return handler
+    }
+
+    @CompilationTime(source = "path", pattern = "/:{name:identifier}:{type:typeName}", target = "handler", optionalFrom = "?", wrapper = "Option")
+    /// Bind a typed TRACE callback. Captures after ? use Option<T>.
+    public static method TRACE<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void {
+        return handler
+    }
+}

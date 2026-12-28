@@ -1,0 +1,4 @@
+package moilang.library.meta.template
+
+/// Signature splice for the target of @CompilationTime. No runtime instances are needed.
+public class ParameterPack {}

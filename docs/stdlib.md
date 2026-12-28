@@ -79,10 +79,12 @@ func main(): int {
 - [moilang.library.memory.pointer](#moilanglibrarymemorypointer)
 - [moilang.library.meta](#moilanglibrarymeta)
 - [moilang.library.meta.members](#moilanglibrarymetamembers)
+- [moilang.library.meta.template](#moilanglibrarymetatemplate)
 - [moilang.library.meta.types](#moilanglibrarymetatypes)
 - [moilang.library.net.address](#moilanglibrarynetaddress)
 - [moilang.library.net.http](#moilanglibrarynethttp)
 - [moilang.library.net.result](#moilanglibrarynetresult)
+- [moilang.library.net.routing](#moilanglibrarynetrouting)
 - [moilang.library.net.tls](#moilanglibrarynettls)
 - [moilang.library.net.udp](#moilanglibrarynetudp)
 - [moilang.library.net.uri](#moilanglibraryneturi)
@@ -1878,6 +1880,12 @@ func main(): int {
 - `public var hasInitializer: bool`
 - `public var macros: string[]`
 
+## moilang.library.meta.template
+
+### ParameterPack
+
+- `public class ParameterPack` — Signature splice for the target of @CompilationTime. No runtime instances are needed.
+
 ## moilang.library.meta.types
 
 ### TypeInfo
@@ -2061,6 +2069,60 @@ func main(): int {
 - `public method message(): string`
 - `impl Error for NetworkError`
 - `public method code(): int32`
+
+## moilang.library.net.routing
+
+### HttpReply
+
+- `public class HttpReply` — HTTP/1.1 response messages ready for HttpSockets.write.
+- `public static method text(body: string): string` — Encode a successful UTF-8 text response with its byte length.
+- `public static method json(document: string): string` — Frame an already serialized JSON document.
+- `public static method head(body: string): string` — Send text representation headers without a response body.
+- `public static method noContent(): string` — Respond without a representation or a Content-Length field.
+
+### HttpRequest
+
+- `public class HttpRequest<T>` — Inbound request with a decoded body of type T.
+- `public var path: string` — Request path before decoding.
+- `public var body: T` — Body decoded by the application.
+
+### HttpRoute
+
+- `public class HttpRoute` — Typed route declarations independent of transport.
+- `public static method GET<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed GET callback. Captures after ? use Option&lt;T&gt;.
+- `public static method POST<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed POST callback. Captures after ? use Option&lt;T&gt;.
+- `public static method PUT<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed PUT callback. Captures after ? use Option&lt;T&gt;.
+- `public static method DELETE<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed DELETE callback. Captures after ? use Option&lt;T&gt;.
+- `public static method PATCH<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed PATCH callback. Captures after ? use Option&lt;T&gt;.
+- `public static method CONNECT<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed CONNECT callback. Captures after ? use Option&lt;T&gt;.
+- `public static method HEAD<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed HEAD callback. Captures after ? use Option&lt;T&gt;.
+- `public static method OPTIONS<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed OPTIONS callback. Captures after ? use Option&lt;T&gt;.
+- `public static method TRACE<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed TRACE callback. Captures after ? use Option&lt;T&gt;.
+
+### HttpRouter
+
+- `public class HttpRouter<T>` — Dispatch a collection of routes sharing the decoded request body type.
+- `public method add(route: Route<T>): bool` — Register one route. Duplicate structural paths for the same verb fail.
+- `public method dispatch(verb: string, request: HttpRequest<T>): string` — Dispatch an origin-form path without its query. Raw captures are not URL-decoded.
+
+### Route
+
+- `public class Route<Body>` — Typed route declarations independent of transport.
+- `public constructor(methodName: string, pattern: string, callback: func(HttpRequest<Body>, string[]) -> string)` — Bind a verb and a path to a handler accepting the raw path captures.
+- `public method under(prefix: string): Route<Body>` — Return a separate route with the same handler under a normalized prefix.
+- `public method valid(): bool` — Reject unusable registrations before dispatch.
+- `public method conflicts(other: Route<Body>): bool` — Compare paths structurally so renaming a capture cannot mask another route.
+- `public method score(methodName: string, path: string[]): int32` — Prefer matching literal segments over captures.
+- `public method invoke(request: HttpRequest<Body>, path: string[]): string` — Invoke a matched route with raw, ordered captures. Missing suffixes are omitted.
+- `public static method POST<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Produce a typed callback. Transport and value decoding belong to the caller.
+
+### RouterGroup
+
+- `public class RouterGroup<T>` — A shared route registry scoped to an immutable resource prefix.
+- `public constructor(router: HttpRouter<T>, path: string)` — Create a root group. Prefixes must be absolute and cannot contain optional sections.
+- `public method group(path: string): RouterGroup<T>` — Nest resources without changing the parent group or copying its routes.
+- `public method add(route: Route<T>): bool` — Register a child route. Parent captures precede the route's own captures.
+- `public method on(verb: string, path: string, handler: func(HttpRequest<T>, string[]) -> string): bool` — Bind a handler relative to this group. Use "/" for the resource itself.
 
 ## moilang.library.net.tls
 

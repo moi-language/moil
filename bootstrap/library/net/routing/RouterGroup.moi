@@ -1,0 +1,59 @@
+package moilang.library.net.routing
+import moilang.library.net.routing.HttpRequest
+import moilang.library.net.routing.HttpRouter
+import moilang.library.net.routing.Route
+
+/// A shared route registry scoped to an immutable resource prefix.
+public class RouterGroup<T> {
+    private var registry: HttpRouter<T>
+    private var prefix: string = ""
+
+    /// Create a root group. Prefixes must be absolute and cannot contain optional sections.
+    public constructor(router: HttpRouter<T>, path: string) {
+        registry = router
+        prefix = normalize(path)
+    }
+
+    private method normalize(path: string): string {
+        let bytes = textBytes(path)
+        if bytes.len() == 0 || bytes[0] != 47 { return "" }
+        var i = 0
+        var result: int32[] = []
+        while i < bytes.len() {
+            if bytes[i] == 63 || bytes[i] == 35 { return "" }
+            if i > 0 && bytes[i] == 47 && bytes[i-1] == 47 { return "" }
+            if i == 0 || i+1 < bytes.len() || bytes[i] != 47 { result.push(bytes[i]) }
+            i = i+1
+        }
+        return bytesText(result)
+    }
+
+    private method join(path: string): string {
+        if prefix == "" || path == "" { return "" }
+        let bytes = textBytes(path)
+        if bytes[0] != 47 { return "" }
+        if prefix == "/" { return path }
+        if path == "/" { return prefix }
+        return prefix + path
+    }
+
+    /// Nest resources without changing the parent group or copying its routes.
+    public method group(path: string): RouterGroup<T> {
+        return RouterGroup<T>(registry, join(normalize(path)))
+    }
+
+    /// Register a child route. Parent captures precede the route's own captures.
+    public method add(route: Route<T>): bool {
+        if prefix == "" || !route.valid() { return false }
+        let router = registry
+        let scoped = route.under(prefix)
+        return router.add(scoped)
+    }
+
+    /// Bind a handler relative to this group. Use "/" for the resource itself.
+    public method on(verb: string, path: string, handler: func(HttpRequest<T>, string[]) -> string): bool {
+        let router = registry
+        let scoped = Route<T>(verb, join(path), handler)
+        return router.add(scoped)
+    }
+}
