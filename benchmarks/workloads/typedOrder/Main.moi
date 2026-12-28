@@ -1,0 +1,37 @@
+package benchmark.typedOrder
+import moilang.library.algorithms.search.LinearSearch
+import moilang.library.collections.array.Array
+import moilang.library.flow.Flow
+import moilang.library.runtime.process.ProcessArguments
+
+func main(): int {
+    var values = Array.filled(512, 0)
+    var i = 0
+    while i < values.len() {
+        values[i] = (i * 173) % 128 - 64
+        i = i + 1
+    }
+    let search = LinearSearch<int>()
+    if ProcessArguments.count() > 0 {
+        i = 0
+        while i < 5000 {
+            if search.indexOf(values, 100) != -1 || search.indexOf(values, -64) != 0 { return 1 }
+            i = i + 1
+        }
+        return 0
+    }
+    let source = Flow.from(values)
+    i = 0
+    while i < 60 {
+        let result = source.sorted().toArray()
+        var j = 0
+        while j < result.len() {
+            if result[j] != j / 4 - 64 { return 2 }
+            j = j + 1
+        }
+        if j != 512 { return 3 }
+        i = i + 1
+    }
+    if values[1] != -19 { return 4 }
+    return 0
+}
