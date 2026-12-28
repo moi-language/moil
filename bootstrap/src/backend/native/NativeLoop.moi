@@ -2,7 +2,6 @@ package mois.compiler.backend.native
 
 // Version a counted loop on forward edges. The original header is
 // still the target of the slow back edge.
-// x0..7 hold locals, x8 the invariant limit, x12..17 expression temporaries.
 // No calls or safepoints are moved across the loop boundary.
 class NativeLoop {
     public var slots: int32[]
@@ -11,7 +10,6 @@ class NativeLoop {
     public var dirty: int32[]
     public var used: int32
 
-    private method linuxX64Target(): int32 { return 2 }
     private method arrayInput(): int32 { return 3 }
     private method overwritten(): int32 { return 2 }
     private method constantOp(): int32 { return 1 }
@@ -37,10 +35,9 @@ class NativeLoop {
     // Validate the entire straight-line region before emitting anything.
     // Each expression depth has a dedicated scratch register. Scalar reads
     // can refer directly to a local until the terminating store + drop.
-    private method lower(image: NativeImage, output: NativeAssembly, first: int32, stop: int32, emitCode: bool): bool {
-        var values = ["","","","","",""]
-        var capacity = 6
-        if output.targetKind == linuxX64Target() { capacity = 4 }
+    private method lower(image: NativeImage, output: NativeAssembly, emit: NativeLoopEmitter, first: int32, stop: int32, emitCode: bool): bool {
+        var values = [0, 0, 0, 0, 0, 0]
+        let capacity = emit.temporaryCapacity(output)
         var depth = 0
         var dest = -1
         var pos = first
@@ -52,8 +49,8 @@ class NativeLoop {
                 if indexed && image.byteAt(pos + 10) == 40 {
                     let arrayReg = bind(slot, arrayInput())
                     if arrayReg < 0 { return false }
-                    let temp = "x" + output.decimal(12 + depth)
-                    if emitCode { output.line("ldr " + temp + ", [x" + output.decimal(arrayReg) + "]") }
+                    let temp = emit.temporary(depth)
+                    if emitCode { emit.readElement(output, temp, arrayReg) }
                     values[depth] = temp
                     depth = depth + 1
                     pos = pos + 11
@@ -64,7 +61,7 @@ class NativeLoop {
                 } else {
                     let inputIndex = bind(slot, 1)
                     if inputIndex < 0 { return false }
-                    values[depth] = "x" + output.decimal(inputIndex)
+                    values[depth] = inputIndex
                     depth = depth + 1
                     pos = pos + 5
                 }
@@ -81,8 +78,8 @@ class NativeLoop {
                         bits = bits + 1
                     }
                     let left = values[depth - 1]
-                    let product = "x" + output.decimal(11 + depth)
-                    if emitCode { output.line("add " + product + ", " + left + ", " + left + ", lsl #" + output.decimal(bits)) }
+                    let product = emit.temporary(depth - 1)
+                    if emitCode { emit.multiplyByShiftPlusOne(output, product, left, bits) }
                     values[depth - 1] = product
                     pos = pos + 1
                 } else if depth > 0 && pos < stop && image.byteAt(pos) == 15 && literal > 0 {
@@ -94,39 +91,36 @@ class NativeLoop {
                     }
                     if power != literal || power > 4096 { return false }
                     let input = values[depth - 1]
-                    let quotient = "x" + output.decimal(11 + depth)
-                    if emitCode {
-                        // Bias negative dividends to round toward zero.
-                        output.line("cmp " + input + ", #0")
-                        output.line("add x11, " + input + ", #" + output.decimal(power - 1))
-                        output.line("csel " + quotient + ", x11, " + input + ", lt")
-                        output.line("asr " + quotient + ", " + quotient + ", #" + output.decimal(shift))
-                    }
+                    let quotient = emit.temporary(depth - 1)
+                    if emitCode { emit.divideByPower(output, quotient, input, shift) }
                     values[depth - 1] = quotient
                     pos = pos + 1
                 } else {
-                    let regName = "x" + output.decimal(12 + depth)
-                    if emitCode { output.loadConstant(regName, literal) }
-                    values[depth] = regName
+                    let temp = emit.temporary(depth)
+                    if emitCode { emit.constant(output, temp, literal) }
+                    values[depth] = temp
                     depth = depth + 1
                 }
             } else if op >= addOp() && op <= multiplyOp() && depth >= 2 {
                 depth = depth - 1
-                let result = "x" + output.decimal(11 + depth)
-                var mnemonic = "add "
-                if op == subtractOp() { mnemonic = "sub " }
-                if op == multiplyOp() { mnemonic = "mul " }
-                if emitCode { output.line(mnemonic + result + ", " + values[depth - 1] + ", " + values[depth]) }
+                let result = emit.temporary(depth - 1)
+                if emitCode {
+                    let left = values[depth - 1]
+                    let right = values[depth]
+                    if op == subtractOp() { emit.subtract(output, result, left, right) }
+                    else if op == multiplyOp() { emit.multiply(output, result, left, right) }
+                    else { emit.add(output, result, left, right) }
+                }
                 values[depth - 1] = result
                 pos = pos + 1
             } else if op == storeOp() && pos + 6 <= stop && image.byteAt(pos + 5) == 6 && depth == 1 && dest < 0 {
                 let local = bind(image.u32(pos + 1), overwritten())
                 if local <= 0 { return false }
-                if emitCode { output.line("mov x" + output.decimal(local) + ", " + values[0]) }
+                if emitCode { emit.assign(output, local, values[0]) }
                 depth = 0
                 pos = pos + 6
             } else if op == indexedStoreOp() && pos + 2 <= stop && image.byteAt(pos + 1) == 6 && depth == 1 && dest >= 0 {
-                if emitCode { output.line("str " + values[0] + ", [x" + output.decimal(dest) + "]") }
+                if emitCode { emit.writeElement(output, dest, values[0]) }
                 dest = -1
                 depth = 0
                 pos = pos + 2
@@ -135,12 +129,37 @@ class NativeLoop {
         return depth == 0 && dest < 0
     }
 
+    // The validated chain uses wrapping lane arithmetic. When the index
+    // occurs exactly once, fold an adjacent invariant into its initial
+    // value. For example x - i + b becomes x - (i - b). Never move
+    // operands through a division or a multiplication.
+    private method foldIndex(image: NativeImage, output: NativeAssembly, emit: NativeLoopEmitter, first: int32, end: int32): int32 {
+        var indexAt = -1
+        var pos = first
+        while pos < end {
+            if image.byteAt(pos) == image.localLoadOpcode() {
+                if image.u32(pos + 1) == slots[0] {
+                    if indexAt >= 0 { return -1 }
+                    indexAt = pos
+                }
+                pos = pos + 6
+            } else { pos = pos + 10 }
+        }
+        if indexAt < 0 { return -1 }
+        let next = indexAt + 6
+        if next >= end || image.byteAt(next) != image.localLoadOpcode() { return -1 }
+        let local = image.u32(next + 1)
+        var n = 1
+        while n < used && slots[n] != local { n = n + 1 }
+        if n >= used { return -1 }
+        emit.foldInvariant(output, n, image.byteAt(indexAt + 5) != image.byteAt(next + 5))
+        return next
+    }
+
     // Only a left-associated chain on the current element is eligible.
     // The surrounding scalar pass has already validated stack shape,
     // bounds, integer operands and the exact unit-stride induction step.
-    private method vectorChain(image: NativeImage, output: NativeAssembly, first: int32, end: int32, pair: int32): bool {
-        var lane = ""
-        if pair >= 0 { lane = "v" + output.decimal(pair * 2) + ".2d" }
+    private method vectorChain(image: NativeImage, output: NativeAssembly, emit: NativeLoopEmitter, first: int32, end: int32, pair: int32, folded: int32): bool {
         var pos = first
         while pos < end {
             if image.byteAt(pos) == image.localLoadOpcode() && pos + 6 <= end {
@@ -150,12 +169,8 @@ class NativeLoop {
                 if n >= used || kinds[n] == arrayInput() { return false }
                 let action = image.byteAt(pos + 5)
                 if action != addOp() && action != subtractOp() { return false }
-                if pair >= 0 {
-                    var source = "v" + output.decimal(18 + n) + ".2d"
-                    if n == 0 { source = "v16.2d" }
-                    var opName = "add "
-                    if action == subtractOp() { opName = "sub " }
-                    output.line(opName + lane + ", " + lane + ", " + source)
+                if pair >= 0 && pos != folded {
+                    emit.accumulatePair(output, pair, n, action == subtractOp())
                 }
                 pos = pos + 6
             } else if image.byteAt(pos) == constantOp() && pos + 10 <= end {
@@ -168,18 +183,9 @@ class NativeLoop {
                     shift = shift + 1
                 }
                 if operation == multiplyOp() && constant > 1 && factor == (constant - 1) * 2 {
-                    if pair >= 0 {
-                        output.line("shl v28.2d, " + lane + ", #" + output.decimal(shift - 1))
-                        output.line("add " + lane + ", " + lane + ", v28.2d")
-                    }
+                    if pair >= 0 { emit.multiplyPairByShiftPlusOne(output, pair, shift - 1) }
                 } else if operation == 15 && factor == constant && shift > 0 {
-                    // Add (divisor-1) only to negative lanes. USRA adds
-                    // the logical shift of the sign mask without narrowing.
-                    if pair >= 0 {
-                        output.line("sshr v28.2d, " + lane + ", #63")
-                        output.line("usra " + lane + ", v28.2d, #" + output.decimal(64 - shift))
-                        output.line("sshr " + lane + ", " + lane + ", #" + output.decimal(shift))
-                    }
+                    if pair >= 0 { emit.dividePairByPower(output, pair, shift) }
                 } else { return false }
                 pos = pos + 10
             } else { return false }
@@ -188,10 +194,10 @@ class NativeLoop {
     }
 
     // Vectorize a[i] = f(a[i], i, invariant scalars) in groups of eight.
-    // LD2 separates 64-bit payloads and tags. No pointer or local is
+    // Unzip paired loads into 64-bit payloads and tags. No pointer or local is
     // committed until every tag in the group is known to be an integer.
     // Untouched groups and the tail rejoin the checked scalar loop.
-    private method vectorStores(image: NativeImage, output: NativeAssembly, body: int32, stop: int32, fast: string): void {
+    private method vectorStores(image: NativeImage, output: NativeAssembly, emit: NativeLoopEmitter, body: int32, stop: int32, fast: string): void {
         if stop - body <= 23 || image.byteAt(stop - 2) != indexedStoreOp() { return }
         if image.byteAt(body) != image.localLoadOpcode() || image.byteAt(body + 5) != image.localLoadOpcode() { return }
         if image.byteAt(body + 10) != image.localLoadOpcode() || image.byteAt(body + 15) != image.localLoadOpcode() { return }
@@ -202,53 +208,25 @@ class NativeLoop {
             if dirty[n] != 0 || (kinds[n] == arrayInput() && slots[n] != image.u32(body + 1)) { return }
             n = n + 1
         }
-        if !vectorChain(image, output, body + 21, stop - 2, -1) { return }
-        let cursor = "x" + output.decimal(bind(image.u32(body + 1), arrayInput()))
-        output.line("sub x9, x8, x0")
-        output.line("cmp x9, #8")
-        output.line("b.lt " + fast)
-        output.line("dup v16.2d, x0")
-        output.line("add x9, x0, #1")
-        output.line("ins v16.d[1], x9")
-        output.line("mov x9, #2")
-        output.line("dup v17.2d, x9")
-        output.line("mov x9, #1")
-        output.line("dup v27.2d, x9")
+        if vectorChain(image, output, emit, body + 21, stop - 2, -1, -1) == false { return }
+        let cursor = bind(image.u32(body + 1), arrayInput())
+        emit.startGroup(output, fast)
         n = 1
         while n < used {
             if kinds[n] != arrayInput() {
-                output.line("dup v" + output.decimal(18 + n) + ".2d, x" + output.decimal(n))
+                emit.broadcast(output, n)
             }
             n = n + 1
         }
-        output.label(fast + "_vector")
-        output.line("mov x11, " + cursor)
+        let folded = foldIndex(image, output, emit, body + 21, stop - 2)
+        emit.checkedGroup(output, fast, cursor)
         n = 0
         while n < 4 {
-            let tagName = "v" + output.decimal(2 * n + 1) + ".2d"
-            output.line("ld2 {v" + output.decimal(2 * n) + ".2d, " + tagName + "}, [x11], #32")
-            if n == 0 { output.line("cmeq v26.2d, " + tagName + ", v27.2d") }
-            else {
-                output.line("cmeq v29.2d, " + tagName + ", v27.2d")
-                output.line("and v26.16b, v26.16b, v29.16b")
-            }
+            vectorChain(image, output, emit, body + 21, stop - 2, n, folded)
+            emit.storePair(output, cursor, n)
             n = n + 1
         }
-        output.line("uminv s29, v26.4s")
-        output.line("fmov w9, s29")
-        output.line("cbz w9, " + fast)
-        n = 0
-        while n < 4 {
-            vectorChain(image, output, body + 21, stop - 2, n)
-            output.line("add v16.2d, v16.2d, v17.2d")
-            output.line("st2 {v" + output.decimal(2 * n) + ".2d, v" + output.decimal(2 * n + 1) + ".2d}, [" + cursor + "], #32")
-            n = n + 1
-        }
-        output.line("add x0, x0, #8")
-        output.line("sub x9, x8, x0")
-        output.line("cmp x9, #8")
-        output.line("b.ge " + fast + "_vector")
-        output.line("cbz x9, " + fast + "_resume")
+        emit.finishGroup(output, fast, cursor)
     }
 
     public method attempt(image: NativeImage, output: NativeAssembly, fn: int32, base: int32, offset: int32, length: int32): void {
@@ -279,83 +257,43 @@ class NativeLoop {
         if image.byteAt(stop + 5) != 1 || image.u32(stop + 6) != 1 || image.u32(stop + 10) != 0 { return }
         if image.byteAt(stop + 14) != 12 || image.byteAt(stop + 15) != 9 || image.u32(stop + 16) != indexSlot { return }
         if image.byteAt(stop + 20) != 6 || image.byteAt(stop + 21) != 30 || stop + 26 + image.signed32(stop + 22) != start { return }
-        if !lower(image, output, body, stop, false) { return }
+        let emit = NativeLoopEmitter()
+        if lower(image, output, emit, body, stop, false) == false { return }
 
         let slow = output.codeLabel(fn, offset)
-        let fast = "Lmois_fast_loop_" + slow
+        let fast = emit.fastLabel(slow)
         var n = 0
         while n < used {
-            output.localAddress(slots[n])
-            output.line("ldp x" + output.decimal(n) + ", x9, [x10]")
-            if kinds[n] == arrayInput() {
-                output.line("cmp x9, #4")
-                output.line("b.ne " + slow)
-            } else {
-                output.line("cmp x9, #1")
-                if kinds[n] == overwritten() { output.line("b.hi " + slow) }
-                else { output.line("b.ne " + slow) }
-            }
+            emit.checkedLocal(output, slots[n], n, kinds[n] == arrayInput(), kinds[n] == overwritten(), slow)
             n = n + 1
         }
-        if bound >= 0 { output.line("ldr x8, [x" + output.decimal(bound) + "]") }
-        else { output.loadConstant("x8", count) }
-        output.line("cmp x0, #0")
-        output.line("b.lt " + slow)
-        output.line("cmp x0, x8")
-        output.line("b.ge " + slow)
-        output.line("mov x10, x0")
+        emit.checkedRange(output, bound, count, slow)
         n = 0
         while n < used {
-            if kinds[n] == arrayInput() {
-                let pointer = "x" + output.decimal(n)
-                output.line("ldr x9, [" + pointer + "]")
-                output.line("cmp x8, x9")
-                output.line("b.hi " + slow)
-                output.line("ldr " + pointer + ", [" + pointer + ", #16]")
-                output.line("add " + pointer + ", " + pointer + ", x0, lsl #4")
-            }
+            if kinds[n] == arrayInput() { emit.checkedCursor(output, n, slow) }
             n = n + 1
         }
-        if output.targetKind == linuxX64Target() { output.line("loopBegin #" + output.decimal(used)) }
-        else { vectorStores(image, output, body, stop, fast) }
-        output.label(fast)
+        if emit.supportsGroups(output) { vectorStores(image, output, emit, body, stop, fast) }
+        emit.startScalar(output, fast, used)
         // Check all tags before the first effect, including overwritten
         // elements whose old value may require an ownership release.
         n = 0
         while n < used {
-            if kinds[n] == arrayInput() {
-                output.line("ldr x9, [x" + output.decimal(n) + ", #8]")
-                output.line("cmp x9, #1")
-                output.line("b.ne " + fast + "_resume")
-            }
+            if kinds[n] == arrayInput() { emit.checkElement(output, n, fast) }
             n = n + 1
         }
-        lower(image, output, body, stop, true)
+        lower(image, output, emit, body, stop, true)
         n = 0
         while n < used {
-            if kinds[n] == arrayInput() {
-                let cursor = "x" + output.decimal(n)
-                output.line("add " + cursor + ", " + cursor + ", #16")
-            }
+            if kinds[n] == arrayInput() { emit.advanceCursor(output, n) }
             n = n + 1
         }
-        output.line("add x0, x0, #1")
-        output.line("cmp x0, x8")
-        output.line("b.lt " + fast)
-        output.label(fast + "_resume")
-        if output.targetKind == linuxX64Target() { output.line("loopEnd #" + output.decimal(used)) }
-        output.line("cmp x0, x10")
-        output.line("b.eq " + slow)
-        output.line("mov x9, #1")
+        emit.finishScalar(output, fast, slow, used)
         n = 0
         while n < used {
-            if dirty[n] != 0 {
-                output.localAddress(slots[n])
-                output.line("stp x" + output.decimal(n) + ", x9, [x10]")
-            }
+            if dirty[n] != 0 { emit.commitLocal(output, slots[n], n) }
             n = n + 1
         }
-        output.line("cmp x0, x8")
-        output.line("b.eq " + output.codeLabel(fn, body + distance - base))
+        emit.exitIfComplete(output, output.codeLabel(fn, body + distance - base))
     }
 }
