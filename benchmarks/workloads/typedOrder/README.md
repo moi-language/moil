@@ -15,3 +15,10 @@ natural integer sorter. Only runtime values establish whether the range
 is dense enough for counting. A histogram requires at least 32 items and
 at most min(length, 4096) buckets. Sparse data falls back to stable sorting.
 A caller-provided comparator always selects the generic stable path.
+
+The integer search in search.csv uses the same measurement order with a
+search argument. The median ratio was 0.816 (95% CI 0.769–0.847).
+At a statically resolved LinearSearch<T>.indexOf call on integers or
+booleans, four consecutive checks share one loop back edge. No sortedness
+is inferred. Other types use ordinary equality in input order. Explicit
+BinarySearch<T> continues to require input sorted by its comparator.

@@ -1,4 +1,5 @@
 package mois.compiler.codegen
+import mois.compiler.core.isBoolType
 import mois.compiler.core.resultMemberPhase
 import mois.compiler.core
 import mois.compiler.core.constructionType
@@ -555,6 +556,20 @@ func emitInstanceMethod(src: int32[], bg: CompilerState, cx: CompilerContext, co
         return 1
     }
     if arityMismatch(src, bg, cx, m, consCount(bg, args) + 1, 1, ns) != 0 { return 1 }
+    // Keep ordered searches and non-scalar equality on their own paths.
+    // Only redirect the standard method after checking user visibility.
+    if launch == 0 && nl == 7 && reflectionWord(src, ns, nl, "indexOf") &&
+       libraryTypeNamed(src, bg, ty, "moilang.library.algorithms.search", "LinearSearch") {
+        let element = genericTypeArg(bg, ty, 0)
+        if isIntType(element) || isBoolType(element) {
+            let fast = methodNamed(src, bg, st, "indexOfScalar")
+            if fast >= 0 && bg.fn_ar[fast] == bg.fn_ar[m] && bg.fn_static[fast] == 0 &&
+               bg.fn_pulsar[fast] == 0 && containsValue(bg.privateMethods, fast) &&
+               callResultType(bg, fast) == callResultType(bg, m) &&
+               paramTypeAt(bg, fast, 0) == paramTypeAt(bg, m, 0) &&
+               paramTypeAt(bg, fast, 1) == paramTypeAt(bg, m, 1) { m = fast }
+        }
+    }
     if (reflectionWord(src, ns, nl, "ifError") || reflectionWord(src, ns, nl, "ifFailure")) && consCount(bg, args) == 1 &&
         (coreResultVariant(src, bg, st, "Result") || coreResultVariant(src, bg, st, "Failure")) {
         let handler = scopeArgAt(bg, args, 0)
