@@ -135,6 +135,9 @@ class StandaloneTests {
         var i = header.headerEnd
         var depth = 0
         var active = false
+        let funcWord = text.bytesOf("func")
+        let pulsarWord = text.bytesOf("pulsar")
+        let assertionsWord = text.bytesOf("Assertions")
         var pulsarFlag = false
         while i < source.len() {
             i = header.skipTrivia(source, i)
@@ -149,9 +152,8 @@ class StandaloneTests {
             if header.isIdentifierStart(c) == false { i = i + 1; continue }
             let start = i
             i = header.identifierEnd(source, start)
-            let word = text.text(text.slice(source, start, i - start))
-            if depth == 0 && word == "pulsar" { pulsarFlag = true; continue }
-            if depth == 0 && word == "func" {
+            if depth == 0 && header.wordEquals(source, start, i - start, pulsarWord) { pulsarFlag = true; continue }
+            if depth == 0 && header.wordEquals(source, start, i - start, funcWord) {
                 if pulsarFlag { pulsarFlag = false; continue }
                 let name = header.skipTrivia(source, i)
                 let end = header.identifierEnd(source, name)
@@ -164,7 +166,7 @@ class StandaloneTests {
                 copied = close
                 i = close
                 active = true
-            } else if active && word == "Assertions" {
+            } else if active && header.wordEquals(source, start, i - start, assertionsWord) {
                 let end = assertionEnd(header, source, i)
                 if end < 0 { continue }
                 text.appendBytes(out, text.slice(source, copied, start - copied))
