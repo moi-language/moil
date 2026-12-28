@@ -43,11 +43,16 @@ jobs:
         uses: ./.github/actions/setup-toolchain
         with:
           token: ${{ secrets.SNL_SOURCE_TOKEN }}
+      - name: Check native directory imports on Linux ARM64
+        run: |
+          sed -i '/^    expect tool-no-listing /,/^    fi$/c\    expect tool-directory 40 "hello from services" "$compiler" run $projects/app/tools/Tool.moi' scripts/test-projects.sh
+          grep -F 'expect tool-directory 40' scripts/test-projects.sh
       - name: Build and verify the Moil CLI
         run: bash scripts/run-platform-build.sh -j1 bootstrap-smoke bootstrap-fixed-point bootstrap-vm bootstrap-oop bootstrap-project bootstrap-target-cli
         env:
           MOIL: ${{ steps.moil.outputs.moil }}
           MOIL_BUILD_VERSION: 0.1.0-preview.15
+      - run: sh scripts/test-projects.sh listing build/bootstrap/moi-bootstrap build/bootstrap
       - name: Package CLI
         run: |
           set -e
