@@ -1,0 +1,27 @@
+package bootstrap.fixture
+
+func narrow(index: int32): int32 {
+    var values: int32[] = [-2147483647, 7, 42]
+    values[1] = 13
+    return values[index]
+}
+
+func size(): int32 {
+    let values = [1, 2, 3]
+    return values.len()
+}
+
+func wide(index: int32): int64 {
+    let values: int64[] = [-4294967296, 9223372036854775807]
+    return values[index]
+}
+
+func main(): int32 {
+    if wide(0) != -4294967296 { return 1 }
+    if wide(1) != 9223372036854775807 { return 2 }
+    if narrow(0) != -2147483647 { return 4 }
+    if narrow(1) != 13 { return 5 }
+    if size() != 3 { return 6 }
+    if narrow(2) != 42 { return 3 }
+    return 0
+}

@@ -51,6 +51,7 @@ bootstrap/src/backend/ExecutableFormat.moi|root|native
 bootstrap/src/backend/native/NativeToolchain.moi|root|native
 bootstrap/src/backend/native/NativeValueEmitter.moi|root|native
 bootstrap/src/backend/native/NativeLoopEmitter.moi|root|native
+bootstrap/src/backend/native/NativePackedArray.moi|root|native
 bootstrap/src/backend/native/NativeLoop.moi|root|native
 bootstrap/src/backend/native/NativeInstructionEmitter.moi|root|native
 bootstrap/src/backend/NativeTargetResolver.moi|root|native
