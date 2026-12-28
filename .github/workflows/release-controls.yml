@@ -69,6 +69,7 @@ jobs:
 
   rehearsal:
     needs: fixture
-    uses: ./.github/workflows/release-consumers.yml
+    # Keep the preview.12 fixture paired with consumers from before Array.takeElements.
+    uses: moi-language/moil/.github/workflows/release-consumers.yml@cf6057df548ebbbba4cf86003d5fd155fc025e70
     with:
       version: 0.1.0-preview.12
