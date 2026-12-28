@@ -38,7 +38,7 @@ class ProjectCommand {
         let output = text.bytesOf(destination)
         var image: int32[] = []
         var wasmRoles: int32[] = []
-        return execute(6, entry, root, output, 0, text, AssemblyRequest(0, "", image, wasmRoles, false), 0, 0)
+        return execute(6, entry, root, output, 0, text, AssemblyRequest(0, "", image, wasmRoles, false, false), 0, 0)
     }
 
     // Exit status of a project command, or -1 when argument 0 does not name
@@ -102,6 +102,9 @@ class ProjectCommand {
             } else if command == 6 && text.same(arg,textBytes("--optimization-report=json")) {
                 reporting = reporting | 64
                 index = index + 1
+            } else if command == 6 && text.same(arg,textBytes("--foreign-abi")) {
+                assembly.foreignAbi = true
+                index = index + 1
             } else if command == 6 && text.same(arg,textBytes("--no-native-loops")) {
                 allowNativeLoops = false
                 index = index + 1
@@ -146,6 +149,10 @@ class ProjectCommand {
             printCommandUsage()
             return 2
         }
+        if assembly.foreignAbi && assembly.targetKind != resolver.darwinArm64() {
+            Console.printline("--foreign-abi requires --emit-asm aarch64-apple-darwin")
+            return 2
+        }
         let portableTarget = 0
         if text.exportRoot != "" && (assembly.targetKind != portableTarget || output.len() <= 5 || text.negate(text.endsWith(output,textBytes(".mlbc")))) {
             Console.printline("--emit-mon requires -o <library.mlbc>")
@@ -165,7 +172,7 @@ class ProjectCommand {
         // Bits 0..2 are text reports, 3 suppresses diagnostics for tests,
         // 4 marks MON export, 5 requests stats, 6 JSON, 7 disables folding.
         if json { reporting = 8 }
-        return execute(8,entry,root,output,0,text,AssemblyRequest(0,"",image,roles,false),1,reporting)
+        return execute(8,entry,root,output,0,text,AssemblyRequest(0,"",image,roles,false,false),1,reporting)
     }
 
     private method execute(command: int32, entry: int32[], rootFlag: int32[], output: int32[], argumentBase: int32, text: ProjectText, assembly: AssemblyRequest, profile: int32, reporting: int32): int32 {

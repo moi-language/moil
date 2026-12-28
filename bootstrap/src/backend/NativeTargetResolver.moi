@@ -8,6 +8,7 @@ class AssemblyRequest {
     public var image: int32[]
     public var wasmRoles: int32[]
     public var optimizeLoops: bool
+    public var foreignAbi: bool
 }
 
 // The driver converts each argument once, before matching command words.

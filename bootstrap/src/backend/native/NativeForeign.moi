@@ -1,0 +1,63 @@
+package mois.compiler.backend.native
+
+// With explicit opt-in, reserve MoiForeign<Name>.<method> for signed
+// 32-bit scalar shims. Include arity so stale signatures fail to link.
+class NativeForeign {
+    private method letter(c: int32): bool {
+        return (c >= 65 && c <= 90) || (c >= 97 && c <= 122)
+    }
+
+    public method emit(image: NativeImage, output: NativeAssembly, offset: int32, functionIndex: int32, arity: int32): bool {
+        let size = image.u32(offset)
+        if size < 13 || size > 140 || arity > 8 { return false }
+        let prefix = [77,111,105,70,111,114,101,105,103,110]
+        var i = 0
+        while i < prefix.len() {
+            if image.byteAt(offset + 4 + i) != prefix[i] { return false }
+            i = i + 1
+        }
+        var name = ""
+        let upper = ["A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"]
+        let lower = ["a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z"]
+        var separator = false
+        while i < size {
+            let c = image.byteAt(offset + 4 + i)
+            if c == 46 && !separator && i > 10 && i + 1 < size {
+                name = name + "_"
+                separator = true
+            } else {
+                if !letter(c) && !(c >= 48 && c <= 57) && !(separator && c == 95) { return false }
+                if c == 95 { name = name + "_" }
+                else if c >= 97 { name = name + lower[c - 97] }
+                else if c >= 65 { name = name + upper[c - 65] }
+                else { name = name + output.decimal(c - 48) }
+            }
+            i = i + 1
+        }
+        if !separator { return false }
+        output.directive(".p2align 2")
+        output.label(output.symbol(functionIndex))
+        let invalid = output.codeLabel(functionIndex, 0) + "_invalid_abi"
+        i = 0
+        while i < arity {
+            let regName = output.decimal(i)
+            output.line("ldp x" + regName + ", x9, [sp, #" + output.decimal(16 * (arity - i - 1)) + "]")
+            output.line("cmp x9, #1")
+            output.line("b.ne " + invalid)
+            output.line("cmp x" + regName + ", w" + regName + ", sxtw")
+            output.line("b.ne " + invalid)
+            i = i + 1
+        }
+        output.line("stp x29, x30, [sp, #-16]!")
+        output.line("mov x29, sp")
+        output.line("bl _moi_ffi_" + name + "_" + output.decimal(arity))
+        output.line("ldp x29, x30, [sp], #16")
+        output.line("sxtw x0, w0")
+        output.line("mov x1, #1")
+        output.line("ret")
+        output.label(invalid)
+        output.line("mov x0, #70")
+        output.line("bl _exit")
+        return true
+    }
+}
