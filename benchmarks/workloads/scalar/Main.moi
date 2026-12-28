@@ -1,0 +1,13 @@
+package benchmark.scalar
+import moilang.library.io.Console
+
+func main(): int {
+    var state = 1729
+    var i = 0
+    while i < 4194304 {
+        state = (i - state * 5) / 8
+        i = i + 1
+    }
+    Console.printline(state)
+    return 0
+}

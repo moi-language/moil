@@ -132,6 +132,122 @@ class NativeLoop {
         return depth == 0 && dest < 0
     }
 
+    // Only a left-associated chain on the current element is eligible.
+    // The surrounding scalar pass has already validated stack shape,
+    // bounds, integer operands and the exact unit-stride induction step.
+    private method vectorChain(image: NativeImage, output: NativeAssembly, first: int32, end: int32, pair: int32): bool {
+        var lane = ""
+        if pair >= 0 { lane = "v" + output.decimal(pair * 2) + ".2d" }
+        var pos = first
+        while pos < end {
+            if image.byteAt(pos) == image.localLoadOpcode() && pos + 6 <= end {
+                let local = image.u32(pos + 1)
+                var n = 0
+                while n < used && slots[n] != local { n = n + 1 }
+                if n >= used || kinds[n] == arrayInput() { return false }
+                let action = image.byteAt(pos + 5)
+                if action != addOp() && action != subtractOp() { return false }
+                if pair >= 0 {
+                    var source = "v" + output.decimal(18 + n) + ".2d"
+                    if n == 0 { source = "v16.2d" }
+                    var opName = "add "
+                    if action == subtractOp() { opName = "sub " }
+                    output.line(opName + lane + ", " + lane + ", " + source)
+                }
+                pos = pos + 6
+            } else if image.byteAt(pos) == constantOp() && pos + 10 <= end {
+                let constant = image.u32(pos + 1)
+                let operation = image.byteAt(pos + 9)
+                var factor = 1
+                var shift = 0
+                while factor < constant {
+                    factor = factor * 2
+                    shift = shift + 1
+                }
+                if operation == multiplyOp() && constant > 1 && factor == (constant - 1) * 2 {
+                    if pair >= 0 {
+                        output.line("shl v28.2d, " + lane + ", #" + output.decimal(shift - 1))
+                        output.line("add " + lane + ", " + lane + ", v28.2d")
+                    }
+                } else if operation == 15 && factor == constant && shift > 0 {
+                    // Add (divisor-1) only to negative lanes. USRA adds
+                    // the logical shift of the sign mask without narrowing.
+                    if pair >= 0 {
+                        output.line("sshr v28.2d, " + lane + ", #63")
+                        output.line("usra " + lane + ", v28.2d, #" + output.decimal(64 - shift))
+                        output.line("sshr " + lane + ", " + lane + ", #" + output.decimal(shift))
+                    }
+                } else { return false }
+                pos = pos + 10
+            } else { return false }
+        }
+        return true
+    }
+
+    // Vectorize a[i] = f(a[i], i, invariant scalars) in groups of eight.
+    // LD2 separates 64-bit payloads and tags. No pointer or local is
+    // committed until every tag in the group is known to be an integer.
+    // Untouched groups and the tail rejoin the checked scalar loop.
+    private method vectorStores(image: NativeImage, output: NativeAssembly, body: int32, stop: int32, fast: string): void {
+        if stop - body <= 23 || image.byteAt(stop - 2) != indexedStoreOp() { return }
+        if image.byteAt(body) != image.localLoadOpcode() || image.byteAt(body + 5) != image.localLoadOpcode() { return }
+        if image.byteAt(body + 10) != image.localLoadOpcode() || image.byteAt(body + 15) != image.localLoadOpcode() { return }
+        if image.byteAt(body + 20) != 40 || image.u32(body + 1) != image.u32(body + 11) { return }
+        if image.u32(body + 6) != slots[0] || image.u32(body + 16) != slots[0] { return }
+        var n = 1
+        while n < used {
+            if dirty[n] != 0 || (kinds[n] == arrayInput() && slots[n] != image.u32(body + 1)) { return }
+            n = n + 1
+        }
+        if !vectorChain(image, output, body + 21, stop - 2, -1) { return }
+        let cursor = "x" + output.decimal(bind(image.u32(body + 1), arrayInput()))
+        output.line("sub x9, x8, x0")
+        output.line("cmp x9, #8")
+        output.line("b.lt " + fast)
+        output.line("dup v16.2d, x0")
+        output.line("add x9, x0, #1")
+        output.line("ins v16.d[1], x9")
+        output.line("mov x9, #2")
+        output.line("dup v17.2d, x9")
+        output.line("mov x9, #1")
+        output.line("dup v27.2d, x9")
+        n = 1
+        while n < used {
+            if kinds[n] != arrayInput() {
+                output.line("dup v" + output.decimal(18 + n) + ".2d, x" + output.decimal(n))
+            }
+            n = n + 1
+        }
+        output.label(fast + "_vector")
+        output.line("mov x11, " + cursor)
+        n = 0
+        while n < 4 {
+            let tagName = "v" + output.decimal(2 * n + 1) + ".2d"
+            output.line("ld2 {v" + output.decimal(2 * n) + ".2d, " + tagName + "}, [x11], #32")
+            if n == 0 { output.line("cmeq v26.2d, " + tagName + ", v27.2d") }
+            else {
+                output.line("cmeq v29.2d, " + tagName + ", v27.2d")
+                output.line("and v26.16b, v26.16b, v29.16b")
+            }
+            n = n + 1
+        }
+        output.line("uminv s29, v26.4s")
+        output.line("fmov w9, s29")
+        output.line("cbz w9, " + fast)
+        n = 0
+        while n < 4 {
+            vectorChain(image, output, body + 21, stop - 2, n)
+            output.line("add v16.2d, v16.2d, v17.2d")
+            output.line("st2 {v" + output.decimal(2 * n) + ".2d, v" + output.decimal(2 * n + 1) + ".2d}, [" + cursor + "], #32")
+            n = n + 1
+        }
+        output.line("add x0, x0, #8")
+        output.line("sub x9, x8, x0")
+        output.line("cmp x9, #8")
+        output.line("b.ge " + fast + "_vector")
+        output.line("cbz x9, " + fast + "_resume")
+    }
+
     public method attempt(image: NativeImage, output: NativeAssembly, fn: int32, base: int32, offset: int32, length: int32): void {
         let start = base + offset
         let limit = base + length
@@ -197,6 +313,7 @@ class NativeLoop {
             }
             n = n + 1
         }
+        vectorStores(image, output, body, stop, fast)
         output.label(fast)
         // Check all tags before the first effect, including overwritten
         // elements whose old value may require an ownership release.
