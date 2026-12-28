@@ -70,3 +70,59 @@ clang++ "$work/app.s" "$work/c.o" "$work/cpp.o" "$work/rust.o" "$work/libmath.a"
 MOIS_MEMORY_REPORT=1 "$work/native" 2>"$work/memory"
 grep -q 'live blocks 0, live bytes 0' "$work/memory"
 print 'PASS C archive, C++ and Rust native calls in one Moi executable'
+
+# Project installation produces one import, a typed interface and a linkable
+# object per library. Keep a space in the project path to exercise argv.
+project="$work/sdk project"
+mkdir -p "$project/src"
+printf 'root.package = sample\nsource.dir = src\n' >"$project/moislang.properties"
+printf 'int add_values(int a, int b) { return a + b; }\n' >"$work/add.c"
+cat >"$work/mul.cpp" <<'CPP'
+class Operations {
+public:
+    static int multiply_by_two(int a) { return a * 2; }
+    static int set_value(bool x) { return x ? 3 : 4; }
+    static int set_value(int x, int y) { return x + y; }
+    static int set_value() { return 1; }
+    static int set_value(int x) { return x + 2; }
+};
+CPP
+printf 'pub fn get_answer() -> i32 { 42 }\n' >"$work/answer.rs"
+"$MOIL" build tools/foreign/Main.moi --emit-asm aarch64-apple-darwin -o "$work/generator.s"
+clang "$work/generator.s" -o "$work/foreign"
+for lang module src in c CApi add.c cpp CppApi mul.cpp rust RustApi answer.rs; do
+    "$work/foreign" install "$lang" "$module" "$work/$src" "$project"
+    "$work/foreign" install "$lang" "$module" "$work/$src" "$project"
+    grep -q "public interface ${module}Sdk" "$project/src/$module.moi"
+done
+printf 'int add_values(int x); int addValues(int y);\n' >"$work/collision.h"
+if "$work/foreign" install c Collision "$work/collision.h" "$project" >"$work/err"; then exit 1; fi
+grep -q 'duplicate SDK method.*addValues' "$work/err"
+printf 'int read_value(int x); int read_value(int y);\n' >"$work/duplicate.hpp"
+if "$work/foreign" install cpp Collision "$work/duplicate.hpp" "$project" >"$work/err"; then exit 1; fi
+grep -q 'duplicate SDK method.*readValueWithInt32' "$work/err"
+[[ ! -e "$project/src/Collision.moi" && ! -e "$project/Collision_ffi.c" ]]
+printf 'user file\n' >"$project/src/Existing.moi"
+if "$work/foreign" install c Existing "$work/add.c" "$project"; then exit 1; fi
+grep -qx 'user file' "$project/src/Existing.moi"
+cat >"$project/src/Main.moi" <<'MOI'
+package sample
+import sample.CApi
+import sample.CppApi
+import sample.RustApi
+func calculate(c: CApiSdk, cpp: CppApiSdk, rust: RustApiSdk): int {
+    if cpp.setValueNoArgs() != 1 { return 2 }
+    if cpp.setValueWithInt32(40) != 42 { return 3 }
+    if cpp.setValueWithBool(true) != 3 || cpp.setValueWithBool(false) != 4 { return 4 }
+    if cpp.setValueWithInt32AndInt32(20, 22) != 42 { return 5 }
+    return cpp.multiplyByTwo(c.addValues(10, 11)) - rust.getAnswer()
+}
+func main(): int {
+    if CApi.addValues(21, 21) != 42 { return 1 }
+    return calculate(CApiClient(), CppApiClient(), RustApiClient())
+}
+MOI
+"$MOIL" build "$project/src/Main.moi" --foreign-abi --emit-asm aarch64-apple-darwin -o "$work/sdk.s"
+clang++ "$work/sdk.s" "$project"/*_ffi.*.o -o "$work/sdk"
+"$work/sdk"
+print 'PASS camelCase SDK interfaces, installed objects, reinstall and collision checks'

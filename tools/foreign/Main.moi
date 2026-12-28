@@ -3,13 +3,35 @@ package tools.foreign
 import moilang.library.io.Console
 import moilang.library.collections.list.ArrayList
 import moilang.library.runtime.files.Files
+import moilang.library.runtime.files.CheckedFiles
+import moilang.library.text.Strings
 import moilang.library.runtime.process.ProcessArguments
+import moilang.library.runtime.process.CheckedProcess
 
 func letter(c: int): bool {
     return (c >= 65 && c <= 90) || (c >= 97 && c <= 122)
 }
 
 func digit(c: int): bool { return c >= 48 && c <= 57 }
+
+func sdkName(original: string): string {
+    let result = ArrayList<int>()
+    var capitalize = false
+    for c in textBytes(original) {
+        if c == 95 {
+            if capitalize { return "" }
+            capitalize = true
+        } else {
+            var value = c
+            if capitalize && c >= 97 && c <= 122 { value = c - 32 }
+            if result.count() == 0 && c >= 65 && c <= 90 { value = c + 32 }
+            result.add(value)
+            capitalize = false
+        }
+    }
+    if capitalize { return "" }
+    return bytesText(result.snapshot())
+}
 
 func identifier(word: string, moduleName: bool): bool {
     let bytes = textBytes(word)
@@ -28,6 +50,8 @@ class ForeignSource {
     public var token: string = ""
     public var methods: string = ""
     public var entries: string = ""
+    public var contract: string = ""
+    public var adapter: string = ""
     public var wrappers: string = ""
     public var names: ArrayList<string>
     public constructor(input: int[]) {
@@ -114,23 +138,54 @@ class ForeignSource {
         return result
     }
 
-    public method parse(language: string, moduleName: string, nativeMode: bool): bool {
+    public method parse(language: string, moduleName: string, nativeMode: bool, originals: ArrayList<string>): bool {
         let rust = language == "rust"
+        let cpp = language == "cpp"
+        let discover = cpp && originals.count() == 0
         next()
-        while token != "" {
+        var owner = ""
+        if cpp && (token == "class" || token == "struct") {
+            let privateDefault = token == "class"
+            next()
+            if !identifier(token, false) { return false }
+            owner = token + "::"
+            next()
+            if !take("{") { return false }
+            if take("public") {
+                if !take(":") { return false }
+            } else if privateDefault { return false }
+        }
+        while token != "" && token != "}" {
+            if owner != "" && !take("static") { return false }
             if rust {
                 if !take("pub") || !take("fn") { return false }
             } else if !take("int") { return false }
-            let name = token
+            let original = token
+            if !identifier(original, false) { return false }
+            var name = sdkName(original)
             let seen = names
-            if !identifier(name, false) || indexOf(seen, name) >= 0 { return false }
-            seen.add(name)
+            if name == "" { return false }
+            var variants = 0
+            if discover { originals.add(original) }
+            else if cpp {
+                var i = 0
+                while i < originals.count() {
+                    if originals.get(i, "") == original { variants = variants + 1 }
+                    i = i + 1
+                }
+            }
             next()
             if !take("(") { return false }
             let args = ArrayList<string>()
             var params = ""
             var signature = ""
             var actual = ""
+            var wireParams = ""
+            var wireArgs = ""
+            var cppTypes = ""
+            var cppArgs = ""
+            var conversions = ""
+            var qualifier = ""
             if !rust && token == "void" {
                 next()
                 if token != ")" { return false }
@@ -143,19 +198,49 @@ class ForeignSource {
                     params = params + ", "
                     signature = signature + ", "
                     actual = actual + ", "
+                    wireParams = wireParams + ", "
+                    wireArgs = wireArgs + ", "
+                    cppTypes = cppTypes + ", "
+                    cppArgs = cppArgs + ", "
+                    qualifier = qualifier + "And"
                 }
-                if !rust && !take("int") { return false }
+                let boolean = cpp && nativeMode && take("bool")
+                if !rust && !boolean && !take("int") { return false }
                 if !identifier(token, false) || indexOf(args, token) >= 0 { return false }
                 args.add(token)
                 next()
                 if rust && (!take(":") || !take("i32")) { return false }
-                params = params + "arg${n}: int32"
+                wireParams = wireParams + "arg${n}: int32"
+                if boolean {
+                    params = params + "arg${n}: bool"
+                    wireArgs = wireArgs + "flag${n}"
+                    conversions = conversions + "var flag${n}: int32 = 0; if arg${n} { flag${n} = 1 } "
+                    cppTypes = cppTypes + "bool"
+                    cppArgs = cppArgs + "(arg${n} != 0)"
+                    qualifier = qualifier + "Bool"
+                } else {
+                    params = params + "arg${n}: int32"
+                    wireArgs = wireArgs + "arg${n}"
+                    cppTypes = cppTypes + "int"
+                    cppArgs = cppArgs + "arg${n}"
+                    qualifier = qualifier + "Int32"
+                }
                 actual = actual + "arg${n}"
                 if rust { signature = signature + "arg${n}: i32" }
                 else { signature = signature + "int arg${n}" }
             }
             next()
             if rust && (!take("-") || !take(">") || !take("i32")) { return false }
+            if variants > 1 {
+                if args.count() == 0 { name = name + "NoArgs" }
+                else { name = name + "With" + qualifier }
+            }
+            if !discover && indexOf(seen, name) >= 0 {
+                Console.printline("duplicate SDK method after camelCase conversion: " + name)
+                return false
+            }
+            if textBytes(name).len() + textBytes(moduleName).len() > 129 { return false }
+            seen.add(name)
             var body = "missing" + moduleName + "()!!"
             if nativeMode {
                 if token == ";" && !rust { next() }
@@ -170,10 +255,13 @@ class ForeignSource {
                     }
                 }
                 let count = args.count()
-                entries = entries + "    public static method " + name + "(" + params + "): int32 { return " + body + " }\n"
-                body = "MoiForeign" + moduleName + "." + name + "(" + actual + ")"
+                entries = entries + "    public static method " + name + "(" + wireParams + "): int32 { return " + body + " }\n"
+                body = "MoiForeign" + moduleName + "." + name + "(" + wireArgs + ")"
                 let symbol = "moi_ffi_" + moduleName + "_" + name + "_${count}"
-                let call = name + "(" + actual + ")"
+                var call = original + "(" + actual + ")"
+                if cpp {
+                    call = "static_cast<int (*)(" + cppTypes + ")>(&::" + owner + original + ")(" + cppArgs + ")"
+                }
                 if rust {
                     wrappers = wrappers + "#[no_mangle]\npub extern \"C\" fn " + symbol + "(" + signature + ") -> i32 { " + call + " }\n"
                 } else {
@@ -191,9 +279,92 @@ class ForeignSource {
                 body = expression(args)
                 if body == "" || (explicit && !take(";")) || !take("}") { return false }
             }
-            methods = methods + "    public static method " + name + "(" + params + "): int32 { return " + body + " }\n"
+            methods = methods + "    public static method " + name + "(" + params + "): int32 { " + conversions + "return " + body + " }\n"
+            let declaration = "method " + name + "(" + params + "): int32"
+            contract = contract + "    " + declaration + ";\n"
+            adapter = adapter + "    public " + declaration + " { return " + moduleName + "." + name + "(" + actual + ") }\n"
         }
-        return methods != ""
+        if owner != "" && (!take("}") || !take(";")) { return false }
+        return methods != "" && token == ""
+    }
+}
+
+// A project install uses the declared source directory, without rewriting
+// project configuration, resolving dependencies or mutating mod.lock.
+class SdkProject {
+    public var root: string = ""
+    public var directory: string = "."
+
+    private method property(line: string): bool {
+        let text = Strings.trimAscii(line)
+        if text == "" || Strings.startsWith(text, "#") || Strings.startsWith(text, "!") { return true }
+        let key = ArrayList<int>()
+        let value = ArrayList<int>()
+        var split = false
+        for c in textBytes(text) {
+            if !split && (c == 61 || c == 58) { split = true }
+            else if split { value.add(c) }
+            else { key.add(c) }
+        }
+        if !split { return false }
+        let field = Strings.trimAscii(bytesText(key.snapshot()))
+        let content = Strings.trimAscii(bytesText(value.snapshot()))
+        if field == "root.package" {
+            if root != "" || content == "" { return false }
+            for c in textBytes(content) {
+                if !letter(c) && !digit(c) && c != 46 && c != 95 { return false }
+            }
+            root = content
+        }
+        if field == "source.dir" {
+            if content == "" || Strings.startsWith(content, "/") || Strings.contains(content, "..") || Strings.contains(content, "\\") || Strings.contains(content, ":") { return false }
+            directory = content
+        }
+        return true
+    }
+
+    public method load(folder: string): bool {
+        let file = folder + "/moislang.properties"
+        if !Files.exists(file) { return false }
+        var line = ArrayList<int>()
+        for c in Files.readBytes(file) {
+            if c == 10 {
+                if !property(bytesText(line.snapshot())) { return false }
+                line = ArrayList<int>()
+            } else { line.add(c) }
+        }
+        return property(bytesText(line.snapshot())) && root != ""
+    }
+
+    private method compileObject(language: string, shim: string, staged: string): bool {
+        let host = CheckedProcess()
+        if language == "rust" {
+            return host.run("/usr/bin/env", ["rustc", "--edition", "2021", "-O", "--crate-type", "lib", "--emit=obj", "-C", "panic=abort", "-o", staged, shim]).valueOr(1) == 0
+        }
+        var compiler = "clang"
+        if language == "cpp" { compiler = "clang++" }
+        return host.run("/usr/bin/env", [compiler, "-O3", "-c", shim, "-o", staged]).valueOr(1) == 0
+    }
+
+    public method publish(dest: string, body: string, shim: string, nativeCode: string, language: string): bool {
+        let files = CheckedFiles()
+        let objectPath = shim + ".o"
+        let staged = objectPath + ".next"
+        if Files.exists(dest) && Files.readText(dest) != body { return false }
+        if Files.exists(shim) && Files.readText(shim) != nativeCode { return false }
+        if Files.exists(objectPath) {
+            return Files.exists(dest) && Files.exists(shim) && Files.readBytes(objectPath).len() > 0
+        }
+        // Publish the importable module last. An interrupted identical
+        // installation can resume without replacing a user-owned file.
+        if !Files.exists(shim) && !files.writeExclusive(shim, nativeCode) { return false }
+        if !files.supportsAtomicMove() || !files.writeExclusive(staged, "") { return false }
+        if !compileObject(language, shim, staged) || !files.replaceFile(staged, objectPath) {
+            CheckedProcess().run("/bin/rm", ["-f", staged])
+            return false
+        }
+        if !Files.exists(dest) && !files.writeExclusive(dest, body) { return false }
+        return Files.readText(dest) == body && Files.readText(shim) == nativeCode
     }
 }
 
@@ -202,29 +373,71 @@ func main(): int {
     let language = ProcessArguments.at(1)
     let moduleName = ProcessArguments.at(2)
     let source = ProcessArguments.at(3)
-    let dest = ProcessArguments.at(4)
-    let shim = ProcessArguments.at(5)
-    let nativeMode = mode == "native"
-    if (!nativeMode && mode != "translate") || (language != "c" && language != "cpp" && language != "rust") || !identifier(moduleName, true) || !Files.exists(source) || dest == "" || source == dest || (nativeMode && (shim == "" || shim == dest || shim == source)) {
-        Console.printline("usage: foreign native|translate c|cpp|rust Module input output.moi [shim]")
+    var dest = ProcessArguments.at(4)
+    var shim = ProcessArguments.at(5)
+    let install = mode == "install"
+    let nativeMode = mode == "native" || install
+    var expected = 5
+    if mode == "native" { expected = 6 }
+    if ProcessArguments.count() != expected || (!nativeMode && mode != "translate") || (language != "c" && language != "cpp" && language != "rust") || !identifier(moduleName, true) || Strings.startsWith(moduleName, "MoiForeign") || !Files.exists(source) || dest == "" {
+        Console.printline("usage: foreign install c|cpp|rust Module input project")
+        Console.printline("       foreign native|translate c|cpp|rust Module input output.moi [shim]")
         return 2
     }
-    let parser = ForeignSource(Files.readBytes(source))
-    if !parser.parse(language, moduleName, nativeMode) {
+    let project = SdkProject()
+    var namespace = "bindings"
+    if install {
+        if !Strings.startsWith(dest, "/") { dest = "./" + dest }
+        if !project.load(dest) {
+            Console.printline("invalid project root or source.dir in moislang.properties")
+            return 2
+        }
+        namespace = project.root
+        var ext = language
+        if language == "rust" { ext = "rs" }
+        shim = dest + "/" + moduleName + "_ffi." + ext
+        dest = dest + "/" + project.directory + "/" + moduleName + ".moi"
+    }
+    if source == dest || (nativeMode && (shim == "" || shim == dest || shim == source)) { return 2 }
+    let data = Files.readBytes(source)
+    let originals = ArrayList<string>()
+    if language == "cpp" {
+        let scan = ForeignSource(data)
+        if !scan.parse(language, moduleName, nativeMode, originals) {
+            Console.print("unsupported C++ syntax near byte ")
+            Console.printline(scan.cursor)
+            return 1
+        }
+    }
+    let parser = ForeignSource(data)
+    if !parser.parse(language, moduleName, nativeMode, originals) {
         Console.print("unsupported foreign syntax near byte ")
         Console.printline(parser.cursor)
         return 1
     }
-    var result = "package bindings\n"
+    var result = "package " + namespace + "\n"
+    var nativeCode = ""
     if nativeMode {
         let err = "Unlinked" + moduleName
         result = result + "import moilang.library.core.Error\nimport moilang.library.core.Result\nimport moilang.library.core.Failure\n"
         result = result + "class " + err + " : Error {\n    public constructor() {}\n    public method code(): int32 { return 70 }\n    public method message(): string { return \"requires --foreign-abi\" }\n}\n"
         result = result + "func missing" + moduleName + "(): Result<int32, " + err + "> { return Failure<" + err + ">(" + err + "()) }\n"
         result = result + "class MoiForeign" + moduleName + " {\n" + parser.entries + "}\n"
-        if !Files.writeText(shim, bytesText(parser.data) + "\n" + parser.wrappers) { return 2 }
+        nativeCode = bytesText(parser.data) + "\n" + parser.wrappers
     }
     result = result + "public class " + moduleName + " {\n" + parser.methods + "}\n"
+    result = result + "public interface " + moduleName + "Sdk {\n" + parser.contract + "}\n"
+    result = result + "public class " + moduleName + "Client : " + moduleName + "Sdk {\n    public constructor() {}\n" + parser.adapter + "}\n"
+    if install {
+        if !project.publish(dest, result, shim, nativeCode, language) {
+            Console.printline("cannot install SDK, check source directory, existing files and exclusive write support")
+            return 2
+        }
+        Console.printline("import " + namespace + "." + moduleName)
+        Console.printline("native object " + shim + ".o")
+        return 0
+    }
+    if nativeMode && !Files.writeText(shim, nativeCode) { return 2 }
     if !Files.writeText(dest, result) { return 2 }
     return 0
 }
