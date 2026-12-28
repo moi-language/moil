@@ -64,6 +64,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - platform: linux-aarch64
+            runner: ubuntu-24.04-arm
+            shell: bash
           - platform: linux-x86_64
             runner: ubuntu-24.04
             shell: bash
@@ -84,7 +87,7 @@ jobs:
             msystem: CLANGARM64
             packages: git make diffutils python mingw-w64-clang-aarch64-clang zip unzip
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 90
     defaults:
       run:
         shell: ${{ matrix.shell }}
@@ -173,7 +176,7 @@ jobs:
           if-no-files-found: error
 
   catalog:
-    name: Verify the five SDKs and assemble the download catalog
+    name: Verify the six SDKs and assemble the download catalog
     needs: [plan, cli]
     runs-on: ubuntu-24.04
     steps:

@@ -9,6 +9,7 @@ install_dir="${MOIL_INSTALL_DIR:-$HOME/.local/bin}"
 os=$(uname -s)
 arch=$(uname -m)
 case "$os:$arch" in
+    Linux:aarch64|Linux:arm64) platform=linux-aarch64 ;;
     Linux:x86_64|Linux:amd64) platform=linux-x86_64 ;;
     Darwin:x86_64|Darwin:amd64) platform=darwin-x86_64 ;;
     Darwin:arm64|Darwin:aarch64) platform=darwin-aarch64 ;;

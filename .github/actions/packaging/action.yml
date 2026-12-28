@@ -11,7 +11,7 @@ runs:
         echo "revision=$revision" >> "$GITHUB_OUTPUT"
     - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       with:
-        repository: moi-language/packaging
+        repository: moi-language/sdk
         ref: ${{ steps.pin.outputs.revision }}
         path: packaging
         persist-credentials: false

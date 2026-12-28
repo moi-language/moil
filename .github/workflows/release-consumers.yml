@@ -21,10 +21,10 @@ jobs:
       revision: e8b6ff4d4118cd6c0c3d5ee8d784caad99f357a6
 
   packaging:
-    uses: moi-language/packaging/.github/workflows/moil-candidate.yml@8804a4658982561d4bbbb3ba340ba6712b338d1d
+    uses: moi-language/sdk/.github/workflows/moil-candidate.yml@e09571544cbbe968d7d697e270d165a5e118f877
     with:
       version: ${{ inputs.version }}
-      revision: 8804a4658982561d4bbbb3ba340ba6712b338d1d
+      revision: e09571544cbbe968d7d697e270d165a5e118f877
 
   accept:
     needs: [mpkg, packaging]

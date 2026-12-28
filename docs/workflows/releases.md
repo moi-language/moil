@@ -64,15 +64,15 @@ configured toolchain credentials. Repository tag rules still apply.
 
 ## Moi SDK format v1
 
-[moi-language/packaging](https://github.com/moi-language/packaging) owns the
-[SDK format](https://github.com/moi-language/packaging/blob/main/FORMAT.md),
+[moi-language/sdk](https://github.com/moi-language/sdk) owns the
+[SDK format](https://github.com/moi-language/sdk/blob/main/FORMAT.md),
 launchers and MSI/winget templates. CI checks out the version recorded
 in `bootstrap/packaging.revision` only for distribution jobs. A standard
 compiler build requires no packaging checkout. For local installer tests
 or release staging, start from the compiler root and run
 
 ```sh
-git clone https://github.com/moi-language/packaging.git packaging
+git clone https://github.com/moi-language/sdk.git packaging
 git -C packaging checkout --detach "$(cat bootstrap/packaging.revision)"
 cmp packaging/mpkg.revision bootstrap/mpkg.revision
 export MOIL_REPO="$PWD"
@@ -126,13 +126,13 @@ See [#95](https://github.com/moi-language/moil/issues/95) and
 ## Publish CLI archives and MSI together
 
 A confirmed final PR merge, a `v*` tag push or a manual CLI request starts the release graph.
-The five CLI and SDK builds run alongside the Windows MSI workflow.
+The six CLI and SDK builds run alongside the Windows MSI workflow.
 The standalone **Windows MSI build** only produces test artifacts.
 
 After the CLI matrix passes, the catalog job and two consumer suites can run
 in parallel. GitHub invokes the workflows owned by
 [mpkg](https://github.com/moi-language/mpkg/blob/main/.github/workflows/moil-candidate.yml)
-and [packaging](https://github.com/moi-language/packaging/blob/main/.github/workflows/moil-candidate.yml)
+and [packaging](https://github.com/moi-language/sdk/blob/main/.github/workflows/moil-candidate.yml)
 through `workflow_call`. They run under the Moil run ID with read-only
 permissions, no release secrets and the same Linux x86_64 archive. Each
 checks its checksum and executable version and exercises source and bytecode.

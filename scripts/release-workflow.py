@@ -91,7 +91,7 @@ def candidateAssets(env, root=Path('.')):
     if not re.fullmatch('[0-9a-f]{64}', expected):
         raise ValueError('Missing consumer digest')
     archives = [root / 'dist' / f'moi-{version}.yaml', root / 'windows' / f'moil-{version}-x86_64.msi']
-    for host in ('linux-x86_64', 'darwin-x86_64', 'darwin-aarch64', 'windows-x86_64', 'windows-aarch64'):
+    for host in ('linux-aarch64', 'linux-x86_64', 'darwin-x86_64', 'darwin-aarch64', 'windows-x86_64', 'windows-aarch64'):
         extension = 'zip' if host.startswith('windows-') else 'tar.gz'
         for package in ('moi', 'moil'):
             archives.append(root / 'dist' / f'{package}-{version}-{host}.{extension}')
