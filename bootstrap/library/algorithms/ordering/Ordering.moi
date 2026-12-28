@@ -1,5 +1,6 @@
 package moilang.library.algorithms.ordering
 import moilang.library.core.comparison.Comparator
+import moilang.library.collections.slice.Slice
 
 /// Strict weak ordering shared by stable sorting and range searches.
 /// The comparison must remain consistent throughout an operation.
@@ -15,33 +16,35 @@ public class Ordering<T> : Comparator<T> {
         return 0
     }
 
-    private method bound(values: T[], target: T, upper: bool): int32 {
+    public method lowerBound(values: T[], target: T): int32 {
         let less = precedes
         var low = 0
         var high = values.len()
         while low < high {
             let middle = low + (high - low) / 2
-            var moveRight = false
-            if upper { moveRight = less(target, values[middle]) == false }
-            else { moveRight = less(values[middle], target) }
-            if moveRight { low = middle + 1 }
+            if less(values[middle], target) { low = middle + 1 }
             else { high = middle }
         }
         return low
     }
 
-    public method lowerBound(values: T[], target: T): int32 {
-        return this.bound(values, target, false)
-    }
-
     public method upperBound(values: T[], target: T): int32 {
-        return this.bound(values, target, true)
+        let less = precedes
+        var low = 0
+        var high = values.len()
+        while low < high {
+            let middle = low + (high - low) / 2
+            if less(target, values[middle]) { high = middle }
+            else { low = middle + 1 }
+        }
+        return low
     }
 
     public method isSorted(values: T[]): bool {
         let less = precedes
+        let count = values.len()
         var i = 1
-        while i < values.len() {
+        while i < count {
             if less(values[i], values[i - 1]) { return false }
             i = i + 1
         }
@@ -56,37 +59,89 @@ public class Ordering<T> : Comparator<T> {
         return -1
     }
 
-    /// Stable bottom-up merge sort. The input remains untouched.
+    /// Stable bottom-up merge sort on an independent, shallow copy.
     public method sorted(values: T[]): T[] {
+        let count = values.len()
+        var source = Slice.copy(values, 0, count)
+        if count < 2 { return source }
         let less = precedes
-        var source: T[] = []
-        var i = 0
-        while i < values.len() { source.push(values[i]); i = i + 1 }
-        var width = 1
-        while width < values.len() {
-            var output: T[] = []
-            var start = 0
-            while start < values.len() {
-                var middle = start + width
-                if middle > values.len() { middle = values.len() }
-                var end = middle + width
-                if end > values.len() { end = values.len() }
-                var left = start
-                var right = middle
-                while left < middle || right < end {
-                    if right < end && (left == middle || less(source[right], source[left])) {
-                        output.push(source[right])
-                        right = right + 1
-                    } else {
-                        output.push(source[left])
-                        left = left + 1
-                    }
+        // Reverse only a strictly descending sequence. Reversing ties would
+        // change the relative order of records with equivalent keys.
+        if less(source[1], source[0]) {
+            var scan = 2
+            while scan < count && less(source[scan], source[scan - 1]) { scan = scan + 1 }
+            if scan == count {
+                var index = 0
+                while index < count {
+                    source[index] = values[count - index - 1]
+                    index = index + 1
                 }
-                start = end
+                return source
             }
-            source = output
+        } else if this.isSorted(source) { return source }
+
+        // Sort short runs in place, inserting after any equivalent elements.
+        var width = 8
+        var start = 0
+        while start < count {
+            var end = start + width
+            if end > count { end = count }
+            var i = start + 1
+            while i < end {
+                let item = source[i]
+                var hole = i
+                while hole > start && less(item, source[hole - 1]) {
+                    source[hole] = source[hole - 1]
+                    hole = hole - 1
+                }
+                if hole < i { source[hole] = item }
+                i = i + 1
+            }
+            start = end
+        }
+        if count <= width { return source }
+
+        // Reuse both arrays across all passes. The right side only wins
+        // when strictly smaller, so ties keep the earlier run first.
+        var output = Slice.copy(values, 0, count)
+        while width < count {
+            this.merge(source, output, count, width)
+            width = width * 2
+            if width >= count { return output }
+            this.merge(output, source, count, width)
             width = width * 2
         }
         return source
+    }
+
+    private method merge(source: T[], output: T[], count: int32, width: int32) {
+        let less = precedes
+        var start = 0
+        while start < count {
+            var middle = start + width
+            if middle > count { middle = count }
+            var end = middle + width
+            if end > count { end = count }
+            var left = start
+            var right = middle
+            var next = start
+            while left < middle && right < end {
+                if less(source[right], source[left]) {
+                    output[next] = source[right]
+                    right = right + 1
+                } else {
+                    output[next] = source[left]
+                    left = left + 1
+                }
+                next = next + 1
+            }
+            if right < end { left = right }
+            while next < end {
+                output[next] = source[left]
+                left = left + 1
+                next = next + 1
+            }
+            start = end
+        }
     }
 }
