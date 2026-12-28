@@ -15,13 +15,13 @@ permissions:
 
 jobs:
   mpkg:
-    uses: moislang/mpkg/.github/workflows/moil-candidate.yml@1eedf75988e109a035b41a7cb2ed570b020b3f6a
+    uses: moi-language/mpkg/.github/workflows/moil-candidate.yml@1eedf75988e109a035b41a7cb2ed570b020b3f6a
     with:
       version: ${{ inputs.version }}
       revision: 1eedf75988e109a035b41a7cb2ed570b020b3f6a
 
   packaging:
-    uses: moislang/packaging/.github/workflows/moil-candidate.yml@cd84127c499ed78284055120c374244255f703b4
+    uses: moi-language/packaging/.github/workflows/moil-candidate.yml@cd84127c499ed78284055120c374244255f703b4
     with:
       version: ${{ inputs.version }}
       revision: cd84127c499ed78284055120c374244255f703b4

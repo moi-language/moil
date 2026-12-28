@@ -1,6 +1,6 @@
 # Pointer and local ownership
 
-[Implementation issue #157](https://github.com/moislang/moil/issues/157)
+[Implementation issue #157](https://github.com/moi-language/moil/issues/157)
 tracks this experimental self-hosted subset. Run the project CLI from the
 repository root. The project resolver loads `moilang.library.memory` from
 `bootstrap/library/memory`. The installed CLI also includes these sources.

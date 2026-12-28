@@ -10,12 +10,12 @@ separate evidence. See the [evidence log](evidence.md) and the
 
 | Order | Current evidence | Exit criterion |
 |---|---|---|
-| 1 · P0 [Modules](https://github.com/moislang/moil/issues/145) | ProjectResolver supplies file identities, imports and lexical boundaries. The parser respects file boundaries. Spelling still uses shared byte storage and several tables use parallel arrays. | Resolve every declaration through file and package identity. Test reordered files, conflicting imports, missing imports and file-local UTF-8 spans. |
-| 2 · P0 [Semantics](https://github.com/moislang/moil/issues/146) | Bounds on recorded type applications now run before borrowing and IR. Several expression and call checks still depend on emission. | Give every expression a checked type or a recoverable error. Reject invalid programs before emission and preserve identical first diagnostics in build, VM and native modes. |
-| 3 · P0 [Typed IR](https://github.com/moislang/moil/issues/147) | All measured bodies pass through verified instruction plans. Native generation still translates SnBC. | Cover each accepted construct, verify types, control flow, layouts and ownership and feed each backend from verified IR. Run differential and fixed-point tests after each migration. |
-| 4 · P0/P1 [Language contracts](https://github.com/moislang/moil/issues/148) | Generic specialization has limits. Move checks and runtime ownership cover part of the memory model. Numeric support excludes the upper half of uint64 and native 128-bit integers. | Specify aliasing, cycles, task isolation and cancellation first. Define overflow, conversions, trait coherence, inference, exhaustiveness and guarded/range patterns. Pair each rule with positive and negative tests across targets. |
-| 5 · P2/P3 [Library and tooling](https://github.com/moislang/moil/issues/149) | 131 library files in 23 domains. Runtime modules include synchronous subprocesses and environment changes. Analysis offers bounded recovery. | Version public APIs and test real projects, including embedded use. Qualify incremental analysis, formatting, navigation, rename, debugging and profiling. Keep dependency resolution, publication permissions, lockfiles and offline installs in [mpkg](https://github.com/moislang/mpkg). |
-| 6 · Continuous [Qualification](https://github.com/moislang/moil/issues/150) | Self-hosting and a small differential corpus provide a baseline. | Pin compiler, VM and bytecode compatibility, compare clean builds, run diverse double compilation with an independent root, publish provenance and define support and deprecation windows. |
+| 1 · P0 [Modules](https://github.com/moi-language/moil/issues/145) | ProjectResolver supplies file identities, imports and lexical boundaries. The parser respects file boundaries. Spelling still uses shared byte storage and several tables use parallel arrays. | Resolve every declaration through file and package identity. Test reordered files, conflicting imports, missing imports and file-local UTF-8 spans. |
+| 2 · P0 [Semantics](https://github.com/moi-language/moil/issues/146) | Bounds on recorded type applications now run before borrowing and IR. Several expression and call checks still depend on emission. | Give every expression a checked type or a recoverable error. Reject invalid programs before emission and preserve identical first diagnostics in build, VM and native modes. |
+| 3 · P0 [Typed IR](https://github.com/moi-language/moil/issues/147) | All measured bodies pass through verified instruction plans. Native generation still translates SnBC. | Cover each accepted construct, verify types, control flow, layouts and ownership and feed each backend from verified IR. Run differential and fixed-point tests after each migration. |
+| 4 · P0/P1 [Language contracts](https://github.com/moi-language/moil/issues/148) | Generic specialization has limits. Move checks and runtime ownership cover part of the memory model. Numeric support excludes the upper half of uint64 and native 128-bit integers. | Specify aliasing, cycles, task isolation and cancellation first. Define overflow, conversions, trait coherence, inference, exhaustiveness and guarded/range patterns. Pair each rule with positive and negative tests across targets. |
+| 5 · P2/P3 [Library and tooling](https://github.com/moi-language/moil/issues/149) | 131 library files in 23 domains. Runtime modules include synchronous subprocesses and environment changes. Analysis offers bounded recovery. | Version public APIs and test real projects, including embedded use. Qualify incremental analysis, formatting, navigation, rename, debugging and profiling. Keep dependency resolution, publication permissions, lockfiles and offline installs in [mpkg](https://github.com/moi-language/mpkg). |
+| 6 · Continuous [Qualification](https://github.com/moi-language/moil/issues/150) | Self-hosting and a small differential corpus provide a baseline. | Pin compiler, VM and bytecode compatibility, compare clean builds, run diverse double compilation with an independent root, publish provenance and define support and deprecation windows. |
 
 Start platform qualification alongside steps 2 and 3. Exercise Darwin and
 Linux ARM64 separately. Linux x86-64 currently translates ARM64 instructions
@@ -32,8 +32,8 @@ sample size and variance. Track unsupported cases separately.
 
 ## Generic bounds and diagnostic recovery
 
-[Semantic checks](https://github.com/moislang/moil/issues/49) and
-[analysis recovery](https://github.com/moislang/moil/issues/41) share
+[Semantic checks](https://github.com/moi-language/moil/issues/49) and
+[analysis recovery](https://github.com/moi-language/moil/issues/41) share
 `checkTypeApplications`. A normal build stops on the first invalid recorded
 application. The editor records each independent violation within its
 diagnostic budget. The bound predicate still lives in MatchCheck, and
@@ -45,7 +45,7 @@ the earlier annotation now wins over the later constructor call.
 
 ## Typed IR coverage
 
-[Coverage work](https://github.com/moislang/moil/issues/51) measures the
+[Coverage work](https://github.com/moi-language/moil/issues/51) measures the
 route taken by emitFunc for each emitted body, including repeated specialized
 bodies. Bodyless declarations and editor traversal are excluded. The
 [snapshot](../../bootstrap/fixtures/expected/ir-coverage.txt) includes every

@@ -77,7 +77,7 @@ toolchain-native-types: toolchain-check
 	$(MOIL_TOOLCHAIN) build bootstrap/fixtures/ToolchainNativeTypes.moi -o $(BUILD_DIR)/toolchain-native-types$(EXE_SUFFIX)
 	@status=0; $(BUILD_DIR)/toolchain-native-types$(EXE_SUFFIX) || status=$$?; test "$$status" -eq 42
 
-# Only the read-only lock contract from moislang/mpkg belongs in bootstrap.
+# Only the read-only lock contract from moi-language/mpkg belongs in bootstrap.
 # Hash the adapted files so an offline check also covers the seed headers.
 MPKG_MODULES := PackageCatalog.moi PackageDigest.moi PackageLock.moi
 MPKG_PINS := $(abspath bootstrap/mpkg.sha256)
@@ -88,9 +88,9 @@ mpkg-check:
 		echo "Version selection belongs to mpkg" >&2; exit 1; fi
 
 mpkg-compare mpkg-sync:
-	@test -n "$(MPKG_REPO)" || { echo "Set MPKG_REPO to a checkout of moislang/mpkg" >&2; exit 1; }
+	@test -n "$(MPKG_REPO)" || { echo "Set MPKG_REPO to a checkout of moi-language/mpkg" >&2; exit 1; }
 	@test "$$(git -C "$(MPKG_REPO)" rev-parse HEAD)" = "$$(cat bootstrap/mpkg.revision)" || \
-		{ echo "Expected moislang/mpkg at the revision in bootstrap/mpkg.revision" >&2; exit 1; }
+		{ echo "Expected moi-language/mpkg at the revision in bootstrap/mpkg.revision" >&2; exit 1; }
 	@git -C "$(MPKG_REPO)" diff --exit-code HEAD -- $(MPKG_MODULES)
 	@set -e; stage=$$(mktemp -d); trap 'rm -rf "$$stage"' EXIT; \
 		for file in $(MPKG_MODULES); do \

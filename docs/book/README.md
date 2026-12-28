@@ -2,7 +2,7 @@
 
 [Comece pelo Hello, world!](linguagem/programas/hello-world.md) ou escolha no mapa a primeira tarefa que você ainda não consegue resolver. Ao longo do livro, você vai construir uma bilheteria, descobrir como ela pode vender mais lugares do que tem e levar a regra de venda até um módulo WebAssembly.
 
-[Índice alfabético](indice.md) · [Erros frequentes](#encontrar-um-erro-pelo-sintoma) · [Biblioteca padrão](https://moislang.github.io/moidoks/pt-br/reference/)
+[Índice alfabético](indice.md) · [Erros frequentes](#encontrar-um-erro-pelo-sintoma) · [Biblioteca padrão](https://moi-language.github.io/moidoks/pt-br/reference/)
 
 ```mermaid
 flowchart LR
@@ -121,6 +121,6 @@ As pastas agrupam assuntos. Os números indicam a ordem de leitura sugerida. Em 
 
 ## Sobre esta edição
 
-Os exemplos usam `moil 0.1.0-preview.13` na VM. O último capítulo também usa o alvo WebAssembly e Node.js. Diagnósticos e recursos podem variar entre versões e alvos. Consulte a [matriz de suporte](../roadmap/subset.md), a [biblioteca padrão](../stdlib.md) e o [MoiDoks em português](https://moislang.github.io/moidoks/pt-br/) para aprofundar cada tema.
+Os exemplos usam `moil 0.1.0-preview.13` na VM. O último capítulo também usa o alvo WebAssembly e Node.js. Diagnósticos e recursos podem variar entre versões e alvos. Consulte a [matriz de suporte](../roadmap/subset.md), a [biblioteca padrão](../stdlib.md) e o [MoiDoks em português](https://moi-language.github.io/moidoks/pt-br/) para aprofundar cada tema.
 
 A sequência de projetos, experimentos e correções se inspira em [The Rust Programming Language](https://doc.rust-lang.org/book/), em especial no [capítulo sobre variáveis e mutabilidade](https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html). Os programas e as regras aqui apresentados são da Moi.

@@ -121,7 +121,7 @@ The bootstrap VM reports unavailable. The
 [host capture fixture](../bootstrap/fixtures/projects/hostCapture/Main.moi)
 checks both paths, including a transfer larger than the pipe buffer.
 
-Package client policy lives in [mpkg](https://github.com/moislang/mpkg).
+Package client policy lives in [mpkg](https://github.com/moi-language/mpkg).
 New clients supply their own process arguments. Native runtime call 14
 retains its prior request bytes for compatibility with existing clients.
 

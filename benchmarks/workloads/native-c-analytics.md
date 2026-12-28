@@ -22,7 +22,7 @@ For a replay, select the benchmark workflow on the default branch, enter a
 published `release_tag`, or use the CLI.
 
 ```sh
-gh workflow run native-c.yml -R moislang/moil -f release_tag=v0.1.0-preview.1
+gh workflow run native-c.yml -R moi-language/moil -f release_tag=v0.1.0-preview.1
 ```
 
 Replace the example with a compatible release. The workflow checks out
@@ -36,8 +36,8 @@ within one release workflow require separate manual replays.
 ## Retrieve a run
 
 ```sh
-gh run list -R moislang/moil --workflow native-c.yml
-gh run download "$RUN_ID" -R moislang/moil --pattern 'native-c-*' --dir results
+gh run list -R moi-language/moil --workflow native-c.yml
+gh run download "$RUN_ID" -R moi-language/moil --pattern 'native-c-*' --dir results
 for dir in results/native-c-*; do
     (cd "$dir" && shasum -a 256 -c SHA256SUMS) || exit 1
 done
@@ -88,7 +88,7 @@ schema, integrity and negative tests.
 ## Dashboard delivery
 
 After completion, the default branch's metrics-dispatch workflow sends only
-the run ID, attempt and head SHA to moislang/mpkg (event `moil-metrics-v1`).
+the run ID, attempt and head SHA to moi-language/mpkg (event `moil-metrics-v1`).
 Configure `MPKG_DISPATCH_TOKEN` with Contents write on that repository only.
 No benchmark job needs this credential. Install the mpkg receiver on its
 default branch first. Replaying a delivery uses the same run and attempt.

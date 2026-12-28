@@ -17,8 +17,8 @@ cat > mocks/curl <<'EOF'
 set -eu
 echo "$2" >> requests
 case "$2" in
-    https://api.github.com/repos/moislang/moil/releases\?per_page=100) cp releases.json "$4" ;;
-    https://github.com/moislang/moil/releases/download/v0.1.0-preview.8/"$archive"*) cp "${2##*/}" "$4" ;;
+    https://api.github.com/repos/moi-language/moil/releases\?per_page=100) cp releases.json "$4" ;;
+    https://github.com/moi-language/moil/releases/download/v0.1.0-preview.8/"$archive"*) cp "${2##*/}" "$4" ;;
     *) exit 22 ;;
 esac
 EOF

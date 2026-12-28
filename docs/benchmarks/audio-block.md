@@ -1,7 +1,7 @@
 # Indexed integer stores and audio blocks
 
-Tracking [#210](https://github.com/moislang/moil/issues/210), related to
-[#208](https://github.com/moislang/moil/issues/208).
+Tracking [#210](https://github.com/moi-language/moil/issues/210), related to
+[#208](https://github.com/moi-language/moil/issues/208).
 
 The Moi fixture reuses 128 signed samples for 32,768 iterations. It updates
 a low-pass state and subtracts it in place, accumulating a checksum from
@@ -34,7 +34,7 @@ negative and upper-bound traps before timing. Both compilers exited 70
 for both invalid accesses in separate checks. Both reported a misleading
 owner-count overflow because those versions shared runtime error code 13
 for bounds and owner overflow. The benchmark checks termination independently
-of the wording. The follow-up [#213](https://github.com/moislang/moil/issues/213)
+of the wording. The follow-up [#213](https://github.com/moi-language/moil/issues/213)
 separates these failures. Run `scripts/test-indexed-store.sh "$NEW_MOIL"`
 to check the exact index reported by the VM and native runtime for direct
 and Pulsar stores, including both signed 32-bit extremes.

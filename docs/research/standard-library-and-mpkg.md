@@ -5,19 +5,19 @@ ownership of selecting external dependencies and planning project builds.
 Keep the compiler able to check, index and compile a prepared project offline.
 The first release test should start outside both repositories.
 
-This review uses [Moil a8d185b](https://github.com/moislang/moil/tree/a8d185b36b9b000e439f75b9e6660d298ef0ad82),
-[mpkg 4ce6125](https://github.com/moislang/mpkg/tree/4ce6125282fe217a41f5e44d3693d6c15b6129ce)
+This review uses [Moil a8d185b](https://github.com/moi-language/moil/tree/a8d185b36b9b000e439f75b9e6660d298ef0ad82),
+[mpkg 4ce6125](https://github.com/moi-language/mpkg/tree/4ce6125282fe217a41f5e44d3693d6c15b6129ce)
 and the supplied Go package list. The proposals below concern
-[package ownership](https://github.com/moislang/moil/issues/165),
-[project resolution](https://github.com/moislang/moil/issues/93) and
-[library boundaries](https://github.com/moislang/moil/issues/163).
+[package ownership](https://github.com/moi-language/moil/issues/165),
+[project resolution](https://github.com/moi-language/moil/issues/93) and
+[library boundaries](https://github.com/moi-language/moil/issues/163).
 All library comparisons describe preview behavior.
 
 ## Implementation status
 
 The [integration guide](../package-registry.md) describes the working
 preview. The [pinned mpkg revision](../../bootstrap/mpkg.revision) extends the
-[original client and project driver](https://github.com/moislang/mpkg/tree/e10491a7ab69db5fa44eab39f7943b6f937f6950)
+[original client and project driver](https://github.com/moi-language/mpkg/tree/e10491a7ab69db5fa44eab39f7943b6f937f6950)
 with YAML manifests, metadata and command plans.
 Moil's snapshot now verifies locked rows without
 searching versions. New registry policy lives in mpkg. The
@@ -30,12 +30,12 @@ the original pair of revisions and the acceptance criteria for the work.
 ## What a clean checkout of the original revisions can reproduce
 
 1. **The public mpkg revision contains a resolver.** Its
-   [catalog](https://github.com/moislang/mpkg/blob/4ce6125282fe217a41f5e44d3693d6c15b6129ce/PackageCatalog.moi)
+   [catalog](https://github.com/moi-language/mpkg/blob/4ce6125282fe217a41f5e44d3693d6c15b6129ce/PackageCatalog.moi)
    handles exact and caret constraints, one selected version per root,
    backtracking and cycle rejection. The tree includes `Contracts.moi`.
    It lacks the client entry point, Makefile, `PackageLock.moi` and
    `PackageDigest.moi` required by the [integration guide](../package-registry.md).
-   The [earlier integration results](https://github.com/moislang/moil/blob/a8d185b36b9b000e439f75b9e6660d298ef0ad82/docs/roadmap/evidence.md#L1618-L1625)
+   The [earlier integration results](https://github.com/moi-language/moil/blob/a8d185b36b9b000e439f75b9e6660d298ef0ad82/docs/roadmap/evidence.md#L1618-L1625)
    cannot be reproduced with that pair of revisions alone.
 2. **Moil can consume prepared sources.** The [Makefile](../../Makefile)
    checks three local [pins](../../bootstrap/mpkg.sha256). The adapted upstream
@@ -196,8 +196,8 @@ introduction version, error and ownership rules, required intrinsics, supported
 targets and links to one consumer and one rejection or boundary case. Tie
 the record to the tested revision. Use the [contract projects](../../bootstrap/fixtures/projects)
 and [foundation guide](../architecture/library-foundations.md) for examples.
-Track stability under [#81](https://github.com/moislang/moil/issues/81) and
-API compatibility under [#86](https://github.com/moislang/moil/issues/86).
+Track stability under [#81](https://github.com/moi-language/moil/issues/81) and
+API compatibility under [#86](https://github.com/moi-language/moil/issues/86).
 
 Start with these consumer checks before expanding the package count.
 

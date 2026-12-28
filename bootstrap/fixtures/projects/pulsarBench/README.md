@@ -42,7 +42,7 @@ and should be disabled when collecting timings.
 
 ## VM checkpoint for #144 and #208
 
-Darwin 25.5.0 arm64, 8 GiB RAM. The baseline used moislang/moil
+Darwin 25.5.0 arm64, 8 GiB RAM. The baseline used moi-language/moil
 `71a43dab7f35e0d6e0274b71113289e293a821ca`. The candidate used that
 source tree with this change's VmExec, VmFast, VmFrame, VmLoad and
 VmValue modules. Both ran the same bytecode. These measurements cover

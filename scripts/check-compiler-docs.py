@@ -54,7 +54,7 @@ def main() -> None:
     if "future borrow checker" in diagnostics:
         fail("diagnostics.md still calls the borrow checker future")
     architecture = (ROOT / ".claude/rules/architecture.md").read_text(encoding="utf-8")
-    if "The C toolchain (`moislang/moisc` and the installed `moil`) is read-only." not in architecture:
+    if "The C toolchain (`moi-language/moi-toolchain` and the installed `moil`) is read-only." not in architecture:
         fail("architecture.md must keep the C toolchain read-only")
     if "Phases 16, 17, and 18" not in analysis:
         fail("analysis API doc must state which phases JSON reports as 3001")

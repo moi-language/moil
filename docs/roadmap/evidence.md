@@ -90,11 +90,11 @@ other hosts, complete consumer coverage and stable qualification remain open.
 
 The root shell and PowerShell installers passed isolated fixture tests.
 The pinned mpkg modules reproduced the three checked-in hashes. The
-[compiler checks](https://github.com/moislang/moil/actions/runs/52000087783)
+[compiler checks](https://github.com/moi-language/moil/actions/runs/52000087783)
 passed at `a19b703` after naming the field-read and bitwise AND opcodes
 and using syntax variants for the loop checks.
 
-In [the preview 12 matrix](https://github.com/moislang/moil/actions/runs/52000088099)
+In [the preview 12 matrix](https://github.com/moi-language/moil/actions/runs/52000088099)
 Linux x86_64, Windows ARM64 and macOS ARM64 passed SDK packaging and
 smoke tests. The Linux AppImage also ran `mpkg new` and `mpkg run`.
 Windows x64 passed the CLI and YAML tests but lacked Git in MSYS2
@@ -261,7 +261,7 @@ operations and raw bit conversion. Conversion to int64 truncates toward zero
 and rejects nonfinite and out-of-range values. Native lowercase `float64`
 syntax and floating literals are outside this library change.
 
-## 2026-12-24 — Test drivers and writer compatibility ([#178](https://github.com/moislang/moil/issues/178))
+## 2026-12-24 — Test drivers and writer compatibility ([#178](https://github.com/moi-language/moil/issues/178))
 
 The continuation of #177 used the same base revision `b55c1d0`.
 Windows x86-64 ran 10 files, 42 tests and 391 successful assertions with
@@ -285,7 +285,7 @@ The Windows bootstrap fixed point completed on 2026-12-25. Both stages
 produced byte-identical images with SHA-256
 `9d9b952d322289f1d76065e6d8480b87ff206cb6666c3bd1e0492343b8f2302c`.
 
-## 2026-12-24 — Portable tests and streams ([#177](https://github.com/moislang/moil/issues/177))
+## 2026-12-24 — Portable tests and streams ([#177](https://github.com/moi-language/moil/issues/177))
 
 Working tree based on `b55c1d0c3fd1dfc37344a38db72f7c44bf5b6307`.
 The Windows x86-64 VM ran the [root manifest](../../tests.list) with
@@ -321,7 +321,7 @@ The final Windows build passed the staged project check and
 with SHA-256 `e51530139dd1806af222d6d9c12b3305bb88342a2079efe827e57a059f0b8844`.
 The Python architecture checks were omitted. Test assertions ran in Moi.
 
-## 2026-12-24 — CLI queries and command help ([#90](https://github.com/moislang/moil/issues/90))
+## 2026-12-24 — CLI queries and command help ([#90](https://github.com/moi-language/moil/issues/90))
 
 Working tree based on `c512a77cf410a1d69c81c816c4d6675f600e56be`.
 The Windows x86-64 bootstrap passed `bootstrap-check`, `bootstrap-smoke`,
@@ -346,7 +346,7 @@ passed under emulation against the locally unpacked test tarball and the
 POSIX launcher. Both test archives used `1.2.3-preview.7`. No release was
 published. The installed MSI and full native linker suite remain CI checks.
 
-## 2026-12-24 - Typed parser tokens ([#171](https://github.com/moislang/moil/issues/171))
+## 2026-12-24 - Typed parser tokens ([#171](https://github.com/moi-language/moil/issues/171))
 
 Based on `3654096`. The parser now accepts `DeclarationToken` in
 `atTok`, `expectTok` and `acceptTok`. Rest parameters, lambda syntax
@@ -380,10 +380,10 @@ links the executable examples. The library now has 253 modules in 27 domains.
 
 | Tracking | Evidence |
 | --- | --- |
-| [#174](https://github.com/moislang/moil/issues/174) | The Windows bootstrap VM passed 31 library projects and 107 compiler rejection cases. Coverage includes optional payload transfer, mixed array spreads, reserved identifiers and one-worker Flow isolation. |
-| [#62](https://github.com/moislang/moil/issues/62) and [#172](https://github.com/moislang/moil/issues/172) | The error consumers accept primary and secondary Error bounds. They check implicit receiver capture, explicit `this`, a private method and rejection of an exclusive receiver. |
-| [#171](https://github.com/moislang/moil/issues/171) | The CFG migration preserved 15 images and 6 negative cases. IR coverage, schema 3 syntax snapshots, schema 4 loop references, schema 5 inference and VM image tests passed. |
-| [#175](https://github.com/moislang/moil/issues/175) | TAR and JSON consumers passed. Error tests preserve the codes and messages of known and unknown channel, Pulsar, file and process failures. |
+| [#174](https://github.com/moi-language/moil/issues/174) | The Windows bootstrap VM passed 31 library projects and 107 compiler rejection cases. Coverage includes optional payload transfer, mixed array spreads, reserved identifiers and one-worker Flow isolation. |
+| [#62](https://github.com/moi-language/moil/issues/62) and [#172](https://github.com/moi-language/moil/issues/172) | The error consumers accept primary and secondary Error bounds. They check implicit receiver capture, explicit `this`, a private method and rejection of an exclusive receiver. |
+| [#171](https://github.com/moi-language/moil/issues/171) | The CFG migration preserved 15 images and 6 negative cases. IR coverage, schema 3 syntax snapshots, schema 4 loop references, schema 5 inference and VM image tests passed. |
+| [#175](https://github.com/moi-language/moil/issues/175) | TAR and JSON consumers passed. Error tests preserve the codes and messages of known and unknown channel, Pulsar, file and process failures. |
 
 On emulated Linux ARM64, the four final consumers returned 42 and
 reported zero live blocks and bytes. Peak bytes were 4,704 for
@@ -399,7 +399,7 @@ inventory still counts 2,543 occurrences across other categories.
 The analysis CLI reads a single source file. Run the consumer projects
 through the project resolver for imports and library types.
 
-## 2026-12-24 - Local civil time ([#173](https://github.com/moislang/moil/issues/173))
+## 2026-12-24 - Local civil time ([#173](https://github.com/moi-language/moil/issues/173))
 
 With the Windows x86-64 bridge enabled, `MOIS_TEST_CIVIL_CLOCK=1` and
 `mois-bootstrap.exe run bootstrap/fixtures/projects/dateTimeNow/dateTimeNow.test.moi`
@@ -413,7 +413,7 @@ same-named user function with the seed build option unset. The installer
 workflow now repeats the strict check with the installed executable.
 Windows ARM64 and a full MSI cycle were not exercised locally.
 
-For [#95](https://github.com/moislang/moil/issues/95), the Windows build on
+For [#95](https://github.com/moi-language/moil/issues/95), the Windows build on
 `3654096` plus the parser and clock changes initially imported
 `libwinpthread-1.dll`. Linking the Windows seed bundle statically removed
 that dependency. All 11 DLLs reported by `objdump -p` passed the MSI
@@ -434,13 +434,13 @@ work. The [library comparison](library-comparison.md) lists remaining gaps.
 
 | Work | Tracking |
 | --- | --- |
-| Single-payload variants, failure handlers, error groups and assertions | [#169](https://github.com/moislang/moil/issues/169), [#172](https://github.com/moislang/moil/issues/172) |
-| Contextual calls, explicit contracts and generic receiver dispatch | [#46](https://github.com/moislang/moil/issues/46), [#60](https://github.com/moislang/moil/issues/60), [#61](https://github.com/moislang/moil/issues/61), [#62](https://github.com/moislang/moil/issues/62), [#65](https://github.com/moislang/moil/issues/65) |
-| Editor type snapshots and analysis | [#71](https://github.com/moislang/moil/issues/71), [#84](https://github.com/moislang/moil/issues/84), [#107](https://github.com/moislang/moil/issues/107) |
-| Named compiler categories and wire values | [#171](https://github.com/moislang/moil/issues/171) |
-| Deque, arithmetic, stream failures and library boundaries | [#68](https://github.com/moislang/moil/issues/68), [#140](https://github.com/moislang/moil/issues/140), [#142](https://github.com/moislang/moil/issues/142), [#163](https://github.com/moislang/moil/issues/163) |
+| Single-payload variants, failure handlers, error groups and assertions | [#169](https://github.com/moi-language/moil/issues/169), [#172](https://github.com/moi-language/moil/issues/172) |
+| Contextual calls, explicit contracts and generic receiver dispatch | [#46](https://github.com/moi-language/moil/issues/46), [#60](https://github.com/moi-language/moil/issues/60), [#61](https://github.com/moi-language/moil/issues/61), [#62](https://github.com/moi-language/moil/issues/62), [#65](https://github.com/moi-language/moil/issues/65) |
+| Editor type snapshots and analysis | [#71](https://github.com/moi-language/moil/issues/71), [#84](https://github.com/moi-language/moil/issues/84), [#107](https://github.com/moi-language/moil/issues/107) |
+| Named compiler categories and wire values | [#171](https://github.com/moi-language/moil/issues/171) |
+| Deque, arithmetic, stream failures and library boundaries | [#68](https://github.com/moi-language/moil/issues/68), [#140](https://github.com/moi-language/moil/issues/140), [#142](https://github.com/moi-language/moil/issues/142), [#163](https://github.com/moi-language/moil/issues/163) |
 
-The Windows x86-64 bootstrap built with `moislang/moi-toolchain`.
+The Windows x86-64 bootstrap built with `moi-language/moi-toolchain`.
 Two consecutive self-build images matched, with SHA-256
 `fea8308beccab13a7154c5e84029d38b4b4e7394fe5ac264d3cfa72542e8e67c`.
 The compiler architecture check found 91 root modules and 90 native modules.
@@ -483,16 +483,16 @@ cover preview APIs. Stable release qualification remains open.
 
 | Work | Tracking |
 | --- | --- |
-| Portable boundaries, application packages, examples and qualification | [#163](https://github.com/moislang/moil/issues/163), [#86](https://github.com/moislang/moil/issues/86), [#78](https://github.com/moislang/moil/issues/78) |
-| Import discovery, lexical bindings and lowering | [#28](https://github.com/moislang/moil/issues/28), [#54](https://github.com/moislang/moil/issues/54), [#55](https://github.com/moislang/moil/issues/55) |
-| Iterators, Flow, array snapshots and bounded queue transfers | [#65](https://github.com/moislang/moil/issues/65), [#138](https://github.com/moislang/moil/issues/138), [#140](https://github.com/moislang/moil/issues/140) |
-| Integer widths, text and shared JSON parsing | [#68](https://github.com/moislang/moil/issues/68), [#87](https://github.com/moislang/moil/issues/87), [#141](https://github.com/moislang/moil/issues/141) |
-| Host directories, socket readiness and cancellation | [#142](https://github.com/moislang/moil/issues/142), [#143](https://github.com/moislang/moil/issues/143), [#144](https://github.com/moislang/moil/issues/144) |
-| Native variant tests on Linux x86-64 | [#167](https://github.com/moislang/moil/issues/167) |
+| Portable boundaries, application packages, examples and qualification | [#163](https://github.com/moi-language/moil/issues/163), [#86](https://github.com/moi-language/moil/issues/86), [#78](https://github.com/moi-language/moil/issues/78) |
+| Import discovery, lexical bindings and lowering | [#28](https://github.com/moi-language/moil/issues/28), [#54](https://github.com/moi-language/moil/issues/54), [#55](https://github.com/moi-language/moil/issues/55) |
+| Iterators, Flow, array snapshots and bounded queue transfers | [#65](https://github.com/moi-language/moil/issues/65), [#138](https://github.com/moi-language/moil/issues/138), [#140](https://github.com/moi-language/moil/issues/140) |
+| Integer widths, text and shared JSON parsing | [#68](https://github.com/moi-language/moil/issues/68), [#87](https://github.com/moi-language/moil/issues/87), [#141](https://github.com/moi-language/moil/issues/141) |
+| Host directories, socket readiness and cancellation | [#142](https://github.com/moi-language/moil/issues/142), [#143](https://github.com/moi-language/moil/issues/143), [#144](https://github.com/moi-language/moil/issues/144) |
+| Native variant tests on Linux x86-64 | [#167](https://github.com/moi-language/moil/issues/167) |
 
 ### Windows x86-64
 
-The bootstrap compiler used `moislang/moi-toolchain`. Each compiler process
+The bootstrap compiler used `moi-language/moi-toolchain`. Each compiler process
 had an independent temporary directory. Commands below use `$cli` for the
 newly built `mois-bootstrap.exe` and `$MOIL` for the predecessor.
 
@@ -545,12 +545,12 @@ other targets, native Windows host services or physical embedded hardware.
 
 ## 2026-12-24 - Static generation and application performance
 
-Working tree based on `e3b6547` for [#170](https://github.com/moislang/moil/issues/170).
-Related work includes [#76](https://github.com/moislang/moil/issues/76),
-[#83](https://github.com/moislang/moil/issues/83),
-[#141](https://github.com/moislang/moil/issues/141),
-[#135](https://github.com/moislang/moil/issues/135) and
-[#136](https://github.com/moislang/moil/issues/136).
+Working tree based on `e3b6547` for [#170](https://github.com/moi-language/moil/issues/170).
+Related work includes [#76](https://github.com/moi-language/moil/issues/76),
+[#83](https://github.com/moi-language/moil/issues/83),
+[#141](https://github.com/moi-language/moil/issues/141),
+[#135](https://github.com/moi-language/moil/issues/135) and
+[#136](https://github.com/moi-language/moil/issues/136).
 
 - Compiler and library architecture, `bootstrap-check`,
   `bootstrap-analysis-identity`, and the metaprogramming, codec, Pulsar,
@@ -597,8 +597,8 @@ workload only.
 
 ## 2026-12-23 - Function imports, void and Pulsar batches
 
-Working tree based on `738c479` for [#28](https://github.com/moislang/moil/issues/28)
-and [#169](https://github.com/moislang/moil/issues/169). Windows x86-64,
+Working tree based on `738c479` for [#28](https://github.com/moi-language/moil/issues/28)
+and [#169](https://github.com/moi-language/moil/issues/169). Windows x86-64,
 Git Bash and the CI-pinned `moil v0.4.2` with isolated temporary directories.
 
 - `bootstrap-project`, `bootstrap-self-imports` and
@@ -671,7 +671,7 @@ to execute that stage for the fixed-point comparison. Therefore the complete
 self-host fixed-point and native-self gates remain unverified in this
 environment.
 
-## 2026-12-14 — [Reflection and Flow preview](https://github.com/moislang/moil/issues/161)
+## 2026-12-14 — [Reflection and Flow preview](https://github.com/moi-language/moil/issues/161)
 
 On macOS ARM64 the VM and native fixtures produced matching results for two
 serializer specializations, scalar lookup and pipeline terminals. Ten native
@@ -686,9 +686,9 @@ explicit toArray and new source snapshot between filter and map. This
 comparison includes the cost of the second snapshot. It measures neither
 general parallel speedup nor total process memory.
 
-## 2026-12-13 — scalar inequality in the bundled VM ([#159](https://github.com/moislang/moil/issues/159))
+## 2026-12-13 — scalar inequality in the bundled VM ([#159](https://github.com/moi-language/moil/issues/159))
 
-[Platform CLI run 49060924221](https://github.com/moislang/moil/actions/runs/49060924221)
+[Platform CLI run 49060924221](https://github.com/moi-language/moil/actions/runs/49060924221)
 on `a55c410` reached fixed point on Linux and Windows x86_64, then
 returned 2 from `LibraryRegex`. A Linux x86_64 reproduction under
 emulation with v0.4.2 read the expected pattern and input bytes. At the
@@ -710,7 +710,7 @@ Both stages matched SHA-256
 `0433432f4ef65b0ce51b2d1474ecab7617ed22a7361889c4d42303957e001771`.
 Windows execution requires a new CI run.
 
-## 2026-12-13 — interpolation and regex ([#158](https://github.com/moislang/moil/issues/158), [#159](https://github.com/moislang/moil/issues/159))
+## 2026-12-13 — interpolation and regex ([#158](https://github.com/moi-language/moil/issues/158), [#159](https://github.com/moi-language/moil/issues/159))
 
 Working tree based on `cde86e0d08dd1ffb646796392d2f010927fe96cd`, Darwin
 ARM64 with the pinned v0.4.2 binary. The bundled bootstrap run selected
@@ -745,7 +745,7 @@ matched SHA-256
   suite remains the reproducible gate. Regex consumes bytes, and the
   transitional source checker lacks the self-hosted `textBytes` builtin.
 
-## 2026-12-12 — bundled self-host token offsets ([#103](https://github.com/moislang/moil/issues/103))
+## 2026-12-12 — bundled self-host token offsets ([#103](https://github.com/moi-language/moil/issues/103))
 
 On `cde86e0d08dd1ffb646796392d2f010927fe96cd`, the Linux x86_64 CI
 report showed smoke passing, followed by `value stack overflow` and
@@ -790,8 +790,8 @@ no claim about arbitrary indexed writes in the external executor.
 ## 2026-12-12 — local Pointer contracts and project boundaries
 
 Working tree based on `3abd287`. The [Pointer subset](../architecture/pointer-trait.md)
-tracks [#157](https://github.com/moislang/moil/issues/157) under
-[#89](https://github.com/moislang/moil/issues/89). No independent DDC,
+tracks [#157](https://github.com/moi-language/moil/issues/157) under
+[#89](https://github.com/moi-language/moil/issues/89). No independent DDC,
 clean-clone or release claim.
 
 On Darwin ARM64, `make bootstrap-pointers` ran all 29 entries of
@@ -874,9 +874,9 @@ listing and three-stage assembly comparison at
 
 ### File boundaries before the pointer changes
 
-For [#27](https://github.com/moislang/moil/issues/27),
-[#28](https://github.com/moislang/moil/issues/28) and
-[#29](https://github.com/moislang/moil/issues/29), splitting a function
+For [#27](https://github.com/moi-language/moil/issues/27),
+[#28](https://github.com/moi-language/moil/issues/28) and
+[#29](https://github.com/moi-language/moil/issues/29), splitting a function
 across two files used to produce a runnable project returning 7.
 The same project now fails with MOISL2001 at line 3, bytes 38..38 in
 `left/Item.moi`. The source-unit and source-binding scripts passed.
@@ -967,37 +967,37 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 
 ## 2026-12-12 — independent semantic recovery (A1.3, #41)
 
-- Base revision: `5d936e3b2682afc6e6a94ffb7d7ec099d42c1496`; Windows x86_64. Changes continue [#41](https://github.com/moislang/moil/issues/41) and remove the semantic assertion blocker recorded for #39 below.
+- Base revision: `5d936e3b2682afc6e6a94ffb7d7ec099d42c1496`; Windows x86_64. Changes continue [#41](https://github.com/moi-language/moil/issues/41) and remove the semantic assertion blocker recorded for #39 below.
 - Shared checking now resumes at statement boundaries after independent failures. Invalid bindings carry an internal error type; dependent expressions are skipped. Borrow failures are recorded before emission, and rejected statements are not emitted again. Failed-statement borrow state is restored. Build mode retains first-error behavior and no image is returned after an analysis error.
 - Corrected annotation compatibility: a minimal `let answer: string = 42` was previously accepted. Explicit branches now report 4001. `AnalysisEmitMultiSource.moi` reports both 4001 and 4005, as originally required by its test.
 - Six new schema 2/3 snapshots assert errors within one function, borrow/type failures across passes and suppressed dependent errors. API assertions cover caps 1/2, retention of an earlier error found by a later pass, and synthetic warning/error transport. The warning is injected into a fully initialized compiler state because the legacy warning currently has no source producer; language severities were not changed.
 - The complete `bootstrap-analysis-recovery` gate passed using GCC with `-O0` for the generated host runner. The ordinary optimized host build and standalone snapshots also passed. The added macOS CI step runs identity, recovery, syntax and native self-hosting with the normal compiler configuration.
 - The full `bootstrap-diagnostics`, smoke, VM differential (18 fixtures), OOP and target CLI gates also passed after applying the same compatibility correction to local/field assignments. Syntax and identity gates passed with the ordinary optimized runner. The intermediate fixed-point images matched at SHA-256 `bc865e98eb6c22147bf9086ccf50e8de09954a00a83e7b53840c37d340c81d36`; subsequent assignment-check changes require their own integrated qualification.
 - Final integrated revision `fc7d8f8b5ebdc4bb9b16115774b7cd1622164b02`: `bootstrap-build bootstrap-fixed-point` passed with the ordinary GCC configuration. Both images are 372761 bytes, SHA-256 `e176975f29910c3775e071aefe5cbc85fedb458b3aa731e0675a65325257efde`. The committed revision's planning-document CI also passed.
-- [Integrated platform CI](https://github.com/moislang/moil/actions/runs/48992904558) passed on that revision: Linux/Windows x86_64, macOS ARM64 and Linux ARM64 native. The macOS analysis/native step passed `bootstrap-analysis-identity bootstrap-analysis-recovery bootstrap-analysis-syntax bootstrap-native-self` with the normal configuration, completing #39's missing integrated/native qualification.
+- [Integrated platform CI](https://github.com/moi-language/moil/actions/runs/48992904558) passed on that revision: Linux/Windows x86_64, macOS ARM64 and Linux ARM64 native. The macOS analysis/native step passed `bootstrap-analysis-identity bootstrap-analysis-recovery bootstrap-analysis-syntax bootstrap-native-self` with the normal configuration, completing #39's missing integrated/native qualification.
 - Pre-existing runtime limit: a separate probe analyzing `AnalysisIndependentSource.moi` 32 times stops with `value stack overflow` after outputs 0 through 8, both with the pre-change parser/compiler source and this implementation. API test groups run in separate processes; this does not qualify unlimited editor-session reuse. Full C2 pre-emission semantic checking and this repeated-analysis limitation remain open, so #41 is not closed by this slice.
 
 ## 2026-12-12 — published bootstrap and recovery validation (#151, #39)
 
 - Published revision: `5d936e3b2682afc6e6a94ffb7d7ec099d42c1496`, including the bootstrap compatibility fix and incomplete-source recovery. Integrated the concurrent roadmap documentation commit without rewriting remote history.
-- [Platform CLI run](https://github.com/moislang/moil/actions/runs/48989905296) passed Linux x86_64, Windows x86_64, macOS ARM64 and Linux ARM64 native. The CLI jobs ran smoke, fixed point, VM, OOP and target CLI gates; the macOS job also ran native fixtures and native compiler stages.
-- [Extended-platform run](https://github.com/moislang/moil/actions/runs/48989942463) passed both macOS Intel and Windows ARM64, including setup and the complete requested bootstrap gate sequence. This completes the pending platform matrix for #151 at the published revision.
+- [Platform CLI run](https://github.com/moi-language/moil/actions/runs/48989905296) passed Linux x86_64, Windows x86_64, macOS ARM64 and Linux ARM64 native. The CLI jobs ran smoke, fixed point, VM, OOP and target CLI gates; the macOS job also ran native fixtures and native compiler stages.
+- [Extended-platform run](https://github.com/moi-language/moil/actions/runs/48989942463) passed both macOS Intel and Windows ARM64, including setup and the complete requested bootstrap gate sequence. This completes the pending platform matrix for #151 at the published revision.
 - The additional semantic-recovery work for #41 is subsequent to this revision. These remote results do not qualify those later changes.
 
 ## 2026-12-12 — incomplete-source recovery (A1.1, #39)
 
-- Base revision: `6ff2e643c8030afb18b6723ca58c9bd0b992ac55`, with working-tree changes for [#39](https://github.com/moislang/moil/issues/39) and the previously validated #151 work. Host: Windows x86_64, Git Bash, GNU Make and GCC.
+- Base revision: `6ff2e643c8030afb18b6723ca58c9bd0b992ac55`, with working-tree changes for [#39](https://github.com/moi-language/moil/issues/39) and the previously validated #151 work. Host: Windows x86_64, Git Bash, GNU Make and GCC.
 - Parser: an unclosed block now unwinds at a declaration boundary without consuming the next function. Incomplete calls/member accesses retain later statements. Contextual async/pulsar modifiers remain distinct from expression statements. Recovery advances, exits, or returns to the enclosing parser at a synchronization boundary.
 - Passed: `bootstrap-build` (including `bootstrap-check` and architecture), `bootstrap-analysis-syntax`, and the standalone `scripts/test-analysis-recovery.py` suite. Four exact schema 2/3 snapshots cover UTF-8 offsets, one-based lines and surviving functions. The suite also checks schema 1 default compatibility, deterministic output, build rejection and termination at every line-prefix plus malformed-token probes. The pre-change parser fails the new boundary snapshot.
 - Direct API: diagnostic limits 1, 3 and the nonpositive default preserve all four function symbols. These new assertions pass before the existing semantic assertion in `AnalysisRecovery.moi` (the executable subsequently returns 18).
 - Passed: `bootstrap-analysis-identity` and `bootstrap-fixed-point` with the already rebuilt compiler (`-o bootstrap-build`). Stage 1 and stage 2 are both 370442 bytes, SHA-256 `3f07857f8b86417a1f0df4d21db6a07eb2350a67b557cb61efa89abe9e8dbd94`. Planning-document validation and `git diff --check` also pass.
-- Existing blocker: `bootstrap-analysis-recovery` still fails because `AnalysisEmitMultiSource.moi` reports only 4005 instead of both 4001 and 4005. A separately built compiler using the pre-change parser reproduces this result. This relates to independent semantic-error collection in [#41](https://github.com/moislang/moil/issues/41); the expectation was not weakened.
+- Existing blocker: `bootstrap-analysis-recovery` still fails because `AnalysisEmitMultiSource.moi` reports only 4005 instead of both 4001 and 4005. A separately built compiler using the pre-change parser reproduces this result. This relates to independent semantic-error collection in [#41](https://github.com/moi-language/moil/issues/41); the expectation was not weakened.
 - Portability: snapshot comparisons normalize Windows stdout CRLF only; JSON content remains byte-exact. All added language fixtures use `.moi`; no specialized collection or `Generic`-prefixed file was introduced.
 - Limits: `bootstrap-native-self` requires the macOS/ARM64 assembler/linker and was not run here. This is working-tree evidence, not clean-revision or remote-platform qualification; #39 remains open.
 
 ## 2026-12-12 — platform bootstrap root compatibility (#151)
 
-- Base revision: `6ff2e643c8030afb18b6723ca58c9bd0b992ac55`, with the working-tree changes for [#151](https://github.com/moislang/moil/issues/151). Host: Windows x86_64, Git Bash, GNU Make and GCC.
+- Base revision: `6ff2e643c8030afb18b6723ca58c9bd0b992ac55`, with the working-tree changes for [#151](https://github.com/moi-language/moil/issues/151). Host: Windows x86_64, Git Bash, GNU Make and GCC.
 - Cause: release and extended-platform workflows still selected the legacy public seed. `BootstrapCapabilities.moi` reproduces its indexed-assignment and local-field lowering errors; the supported toolchain already used by the main platform workflow builds the same fixture, which returns 42. It checks integer and string array writes, retained aliases and fields accessed after a call.
 - Change: all active bootstrap consumers use one setup action. Existing release archives retain their checksum pins; hosts without an archive build the pinned source revision. Staging preserves `.moi` unconditionally. The architecture checker normalizes manifest paths on Windows. No specialized collection implementation was introduced.
 - Passed: `bash scripts/run-platform-build.sh -j1 bootstrap-smoke bootstrap-fixed-point bootstrap-vm bootstrap-oop bootstrap-target-cli`, with `MOIL` set to the supported compiler and `CC=gcc`. Architecture reports 67 root modules and 66 native modules. Both fixed-point images contain 370210 bytes and have SHA-256 `054a580abc5603762e1f7ce472a2f20c2f585ac2380fc7210ecc9d8879e1c800`.
@@ -1407,7 +1407,7 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 
 ## 2026-11-22 — CI root is the official moil v0.3.0 binary
 
-- Change: CI no longer compiles `moisc` from source. `.github/actions/setup-snl` downloads the official `moil` v0.3.0 release (`moislang/moisc` tag `v0.3.0`, commit `590a490d`, which contains the former pin `2b5048aa`) and checks its SHA-256: `6ddee0ca…acf8b` (darwin-aarch64), `f7d39f96…8ed8f8` (linux-x86_64), `6400c05f…b4988` (windows-x86_64). Only these platforms have an official binary, so CI runs Linux x86_64, macOS ARM64 and Windows x86_64; Windows ARM64 and macOS x86_64 left CI. Linux ARM64 runs without `moil`: the Linux x86_64 job emits the ELF fixtures, the compiler's stage 1 and the expected VM results (`make bootstrap-native-linux-aarch64-emit`), and an ARM64 runner assembles, links and runs them (`make bootstrap-native-linux-aarch64-run`). A newer push cancels the previous run of the same PR.
+- Change: CI no longer compiles `moisc` from source. `.github/actions/setup-snl` downloads the official `moil` v0.3.0 release (`moi-language/moi-toolchain` tag `v0.3.0`, commit `590a490d`, which contains the former pin `2b5048aa`) and checks its SHA-256: `6ddee0ca…acf8b` (darwin-aarch64), `f7d39f96…8ed8f8` (linux-x86_64), `6400c05f…b4988` (windows-x86_64). Only these platforms have an official binary, so CI runs Linux x86_64, macOS ARM64 and Windows x86_64; Windows ARM64 and macOS x86_64 left CI. Linux ARM64 runs without `moil`: the Linux x86_64 job emits the ELF fixtures, the compiler's stage 1 and the expected VM results (`make bootstrap-native-linux-aarch64-emit`), and an ARM64 runner assembles, links and runs them (`make bootstrap-native-linux-aarch64-run`). A newer push cancels the previous run of the same PR.
 - Observed durations (run of `15811f5`): Linux x86_64 30 s, Windows x86_64 63 s, macOS ARM64 111 s (with the native Darwin build), Windows MSI build and install test 85 s; Windows ARM64 used to take about 27 minutes.
 - Stage 1 divergence, refined: emitted on macOS ARM64 (official `moil` v0.3.0) and run on Linux AArch64, stage1.s = stage2.s = stage3.s. Emitted on Linux x86_64 (official v0.3.0, CI) or Linux AArch64 (seed built from `2b5048aa`), stage1.s differs from stage2.s from line 42 (missing stack-depth checks). The divergence follows the Linux host that runs the SnBC compiler, so code generation depends on the host; the cause is not identified. `NATIVE_STAGE1_CHECK=report` keeps it a warning for the Linux target; stage 2 = stage 3 stays mandatory.
 - Line endings: `.gitattributes` checks out text as LF on every platform (see the Windows entry).
@@ -1416,9 +1416,9 @@ now fails with MOISL4007 before launch. Concurrent execution remains open.
 
 ## 2026-11-22 — moil binaries served from this repository (moisc is private)
 
-- Observation: `moislang/moisc` became private (`gh repo view moislang/moisc` reports `PRIVATE`); its release URLs for `v0.3.0` return 404, so `setup-snl` failed in CI with `curl: (22) ... 404`.
+- Observation: `moi-language/moi-toolchain` became private (`gh repo view moi-language/moi-toolchain` reports `PRIVATE`); its release URLs for `v0.3.0` return 404, so `setup-snl` failed in CI with `curl: (22) ... 404`.
 - Change: the release `snl-seed-v0.3.0` of this repository holds all five archives. The official `darwin-aarch64`, `linux-x86_64` and `windows-x86_64` archives were downloaded before the change, checked against the pinned SHA-256 and uploaded unchanged as `snl-v0.3.0-<platform>`; `darwin-x86_64` (`4bea8c61…a3f7d7`) and `windows-aarch64` (`da8fcdf6…a089066`) were built by `publish-snl-seed.yml` from the commit of the official tag (`590a490d`). `setup-snl`, the Linux x86_64 Docker image and `extended-platforms.yml` download only from that release.
-- Probe: all five URLs `https://github.com/moislang/moil/releases/download/snl-seed-v0.3.0/snl-v0.3.0-<platform>` return 200 without authentication; the `setup-snl` script run locally for macOS ARM64 downloads, verifies and runs `moil v0.3.0`.
+- Probe: all five URLs `https://github.com/moi-language/moil/releases/download/snl-seed-v0.3.0/snl-v0.3.0-<platform>` return 200 without authentication; the `setup-snl` script run locally for macOS ARM64 downloads, verifies and runs `moil v0.3.0`.
 - Consequence: building a new seed version needs the `SNL_SOURCE_TOKEN` secret (read access to the private source); CI does not.
 
 ## 2026-11-21 — borrow checker B1/B2 (SNV5001, SNV5002)
@@ -1629,7 +1629,7 @@ Compiler primitives such as `textBytes` remain intrinsic.
 
 ### Compiler imports and standard library namespace (#28)
 
-Validated in the working tree based on `moislang/moil@cb7691f` on Darwin arm64.
+Validated in the working tree based on `moi-language/moil@cb7691f` on Darwin arm64.
 Application imports of `mois.compiler` and its descendants fail with
 `MOISL4028`. The self-build driver retains access to its compiler manifest.
 The public library root is `moilang.library`. Projects using `library.paths`
@@ -1646,7 +1646,7 @@ must point at a library tree with that root.
 
 ### Class construction and argument checks (#45, #46)
 
-Tested the working tree based on `moislang/moil@cb7691f` on Darwin arm64.
+Tested the working tree based on `moi-language/moil@cb7691f` on Darwin arm64.
 The native compiler reproduced its manifest-ordered assembly byte for
 byte. `--self-build` generated an image, and the architecture and required
 imports checks passed. `sh scripts/test-constructors.sh "$MOIL"` exercises
@@ -1658,7 +1658,7 @@ empty, repeated and UTF-8 values. Other native targets were not tested.
 
 ### Generic calls and constructor inference (#62, #46, partial)
 
-Tested the working tree based on `moislang/moil@cb7691f` on Darwin arm64.
+Tested the working tree based on `moi-language/moil@cb7691f` on Darwin arm64.
 The native compiler regenerated byte-identical assembly from the
 manifest-ordered sources. The `bootstrap-generics` target ran with that
 compiler bundle and the build prerequisite skipped. All 13 positive
@@ -1676,7 +1676,7 @@ general coherence, ABI stability or parity on other operating systems.
 
 ## 2026-12-14 — Generic calls, collection imports and coherence
 
-Working tree based on `moislang/moil@cb7691f`. Two generations of the
+Working tree based on `moi-language/moil@cb7691f`. Two generations of the
 native compiler produced byte-identical assembly on Darwin arm64.
 `make -o bootstrap-build bootstrap-generics COMPILER_BUNDLE="$COMPILER"`
 used the rebuilt compiler and a prepared build directory. Fourteen
@@ -1693,7 +1693,7 @@ or validate other platforms.
 
 ## 2026-12-14 — Standard library contracts and host telemetry
 
-Working tree based on `moislang/moil@351727f`, Darwin arm64, [#163](https://github.com/moislang/moil/issues/163).
+Working tree based on `moi-language/moil@351727f`, Darwin arm64, [#163](https://github.com/moi-language/moil/issues/163).
 Using an existing native compiler as the starting executable,
 `make -o bootstrap-build bootstrap-native-self COMPILER_BUNDLE="$COMPILER"`
 produced three byte-identical assembly files with SHA-256
@@ -1740,9 +1740,9 @@ partition policy, with 119 library source files.
 
 ### 2026-12-22 • Source registry preview (#165, #93)
 
-Local working tree based on `moislang/moil@92d7456`, macOS ARM64.
+Local working tree based on `moi-language/moil@92d7456`, macOS ARM64.
 `make bootstrap-check MOIL="$MOIL_PREDECESSOR" BUILD_DIR=build/pkgfinal`
-passed using a compatible build of `moislang/moi-toolchain`. A different
+passed using a compatible build of `moi-language/moi-toolchain`. A different
 predecessor failed the capability probe with status 4. The exact revision
 of the compatible cached toolchain was unavailable. This is local evidence.
 
@@ -1778,7 +1778,7 @@ compiler produced byte-identical assembly (`cmp`, SHA-256
 
 ### 2026-12-23 • Registry HTTP, bucket and multi-file preview (#165, #143)
 
-Working changes based on `moislang/moil@92d7456`. The HTTP client and CGI
+Working changes based on `moi-language/moil@92d7456`. The HTTP client and CGI
 server are in Moi. The native boundary runs the OS curl executable for TLS
 and SigV4. The Linux service runs behind Apache. SnBC guest execution and
 the predecessor shim return an unavailable result for host call 14.
@@ -1810,7 +1810,7 @@ the predecessor shim return an unavailable result for host call 14.
 
 ### 2026-12-23 • WebAssembly and runtime modules (#166, #142)
 
-Working changes based on `moislang/moil@92d7456`, Darwin ARM64.
+Working changes based on `moi-language/moil@92d7456`, Darwin ARM64.
 `make bootstrap-check`, `make bootstrap-analysis-identity`, predecessor
 project compilation and `make library-architecture` passed. The installed
 driver passed `scripts/test-native-cli.sh`, the portable project gate and
@@ -1840,7 +1840,7 @@ driver passed `scripts/test-native-cli.sh`, the portable project gate and
 ### 2026-12-23 • Standalone WebAssembly only (#166)
 
 This revision supersedes the browser preview above. Based on
-`moislang/moil@92d7456` on Darwin ARM64, the compiler now emits only standalone
+`moi-language/moil@92d7456` on Darwin ARM64, the compiler now emits only standalone
 Wasm for this target. The installed driver rejected the retired HTML option.
 The seed-built and self-hosted compilers produced identical 757-byte modules
 for WebAssemblyScalar.moi (SHA-256
@@ -1853,10 +1853,10 @@ and returned 42 from main and 7 from sum(4).
 and `git diff --check` passed. The earlier fixed-point results apply only
 to the previous revision.
 
-### 2026-12-23 • Package management in moislang/mpkg (#165, moislang/mpkg#1)
+### 2026-12-23 • Package management in moi-language/mpkg (#165, moi-language/mpkg#1)
 
-Working changes based on `moislang/moil@92d7456` and
-`moislang/mpkg@4ce6125`. This intermediate driver forwarded package commands
+Working changes based on `moi-language/moil@92d7456` and
+`moi-language/mpkg@4ce6125`. This intermediate driver forwarded package commands
 to the separate mpkg executable. Only read-only lock validation, project root
 integration and host primitives remain in the compiler. The resolver, lock
 and digest snapshot is content-pinned in `bootstrap/mpkg.sha256`.
@@ -1874,7 +1874,7 @@ and digest snapshot is content-pinned in `bootstrap/mpkg.sha256`.
   Linux ARM64 assembly emission passed. No new deployment, live bucket
   writes or Linux execution was performed for this extraction.
 
-### 2026-12-23 • Standalone mpkg CLI (#165, moislang/mpkg#1)
+### 2026-12-23 • Standalone mpkg CLI (#165, moi-language/mpkg#1)
 
 Removed forwarding from the Moil driver. The native CLI test passed with
 mpkg installed beside moil. A separate driver with mpkg available only on
@@ -1884,7 +1884,7 @@ native build. The compiler's read-only lock integration is unchanged.
 
 ### 2026-12-23 • Checked file operations (#142)
 
-Working changes on `moislang/moil@92d7456`. The self-hosted VM and native
+Working changes on `moi-language/moil@92d7456`. The self-hosted VM and native
 runtime recognize host call 15 with one string operand. It returns an owned
 integer array with a trailing status word, zero on success. A failed read
 returns only the status. CheckedFiles removes this word and returns a typed
@@ -1918,7 +1918,7 @@ probe. Packages using checked reads need a matching executor.
 
 ### 2026-12-23 • File metadata and boolean method results (#142, #46, #80)
 
-- Tested the working tree based on `moislang/moil@92d7456`. The installed
+- Tested the working tree based on `moi-language/moil@92d7456`. The installed
   CLI ran `scripts/test-checked-files.sh` on macOS ARM64 in the VM and
   natively. Both returned 42 under a 48-descriptor limit. The tests cover
   symbolic links, a dangling target, permission bits, UTC modification time,
@@ -1943,7 +1943,7 @@ probe. Packages using checked reads need a matching executor.
   Both compiler versions reported 144..149, the actual bytes of `match`.
 - `make bootstrap-check`, `make bootstrap-analysis-identity`, the portable
   project gate, native CLI and standalone WebAssembly/runtime tests passed.
-- The `moislang/mpkg` integration gate passed. On the final parser and
+- The `moi-language/mpkg` integration gate passed. On the final parser and
   runtime sources, `make bootstrap-fixed-point bootstrap-native-self`
   reproduced byte-identical MlBC in two stages and assembly in three.
   Their respective SHA-256 values were
@@ -1952,7 +1952,7 @@ probe. Packages using checked reads need a matching executor.
 
 ### 2026-12-23 • Checked current-process APIs and host matrix (#142)
 
-- Working tree based on `moislang/moil@92d7456`. The public preview
+- Working tree based on `moi-language/moil@92d7456`. The public preview
   [contract](../runtime-modules.md) covers read-only environment lookup,
   positional arguments, standard streams and validation of return codes.
   It does not expose process creation, environment mutation or handles.
@@ -1987,7 +1987,7 @@ probe. Packages using checked reads need a matching executor.
 
 ### 2026-12-23 • Child programs, bundled VM and Linux AMD64 (#142, #77, #167)
 
-- Working tree based on `moislang/moil@92d7456`. The installed CLI and
+- Working tree based on `moi-language/moil@92d7456`. The installed CLI and
   the macOS ARM64 VM and native binary passed `make test-native-cli`.
   The child program test exercised inherited and removed variables,
   Unicode, empty arguments, literal wildcards, an actual exit 127,
@@ -2032,10 +2032,10 @@ probe. Packages using checked reads need a matching executor.
 
 ## 2026-12-23 — Generic bounds and emission coverage
 
-Working tree based on `moislang/moil@92d7456` on Darwin ARM64, including
-local changes. Related work is tracked in [#49](https://github.com/moislang/moil/issues/49),
-[#41](https://github.com/moislang/moil/issues/41) and
-[#51](https://github.com/moislang/moil/issues/51).
+Working tree based on `moi-language/moil@92d7456` on Darwin ARM64, including
+local changes. Related work is tracked in [#49](https://github.com/moi-language/moil/issues/49),
+[#41](https://github.com/moi-language/moil/issues/41) and
+[#51](https://github.com/moi-language/moil/issues/51).
 
 - The previous compiler returned one MOISL4016 for InvalidRepeatedBounds.
   `make bootstrap-type-applications` verified the first span 147..154 on
@@ -2065,8 +2065,8 @@ local changes. Related work is tracked in [#49](https://github.com/moislang/moil
 
 ## 2026-12-23 — Scalar functions in verified CFG
 
-[Issue #55](https://github.com/moislang/moil/issues/55), working tree based
-on `moislang/moil@92d7456`, Darwin ARM64. The previous local compiler is
+[Issue #55](https://github.com/moi-language/moil/issues/55), working tree based
+on `moi-language/moil@92d7456`, Darwin ARM64. The previous local compiler is
 the one recorded in the preceding entry. Both compilers processed the same
 222 standalone inputs in separate output directories. The 91 accepted images
 were byte-identical. The 131 rejected inputs had identical diagnostics and
@@ -2097,9 +2097,9 @@ exit status 1. This comparison covers raw standalone compilation.
 
 ## 2026-12-23 — Concrete object layouts and method calls
 
-Working tree based on `moislang/moil@92d7456`, Darwin ARM64. Scope and
-remaining work are tracked in [#55](https://github.com/moislang/moil/issues/55)
-and [#56](https://github.com/moislang/moil/issues/56). The comparison used
+Working tree based on `moi-language/moil@92d7456`, Darwin ARM64. Scope and
+remaining work are tracked in [#55](https://github.com/moi-language/moil/issues/55)
+and [#56](https://github.com/moi-language/moil/issues/56). The comparison used
 the local compiler from the preceding scalar CFG entry.
 
 - Compared raw builds of 224 standalone inputs with separate output trees.
@@ -2133,11 +2133,11 @@ the local compiler from the preceding scalar CFG entry.
 
 ## 2026-12-23 — Generic layouts, reference fields, constructors and dispatch
 
-Working tree based on `moislang/moil@e78e4e2`, Darwin ARM64. Tracked in
-[#55](https://github.com/moislang/moil/issues/55),
-[#56](https://github.com/moislang/moil/issues/56),
-[#61](https://github.com/moislang/moil/issues/61) and
-[#62](https://github.com/moislang/moil/issues/62).
+Working tree based on `moi-language/moil@e78e4e2`, Darwin ARM64. Tracked in
+[#55](https://github.com/moi-language/moil/issues/55),
+[#56](https://github.com/moi-language/moil/issues/56),
+[#61](https://github.com/moi-language/moil/issues/61) and
+[#62](https://github.com/moi-language/moil/issues/62).
 
 - Compared the base and working compilers on 228 standalone inputs,
   including the four new fixtures. The 134 rejections matched. Of the
@@ -2173,13 +2173,13 @@ Working tree based on `moislang/moil@e78e4e2`, Darwin ARM64. Tracked in
 
 ## 2026-12-23 — Stack IR, indexed generic receivers and compatibility
 
-Working tree based on `moislang/moil@e78e4e2`, Darwin ARM64. Follow-up to
-the preceding entry under [#55](https://github.com/moislang/moil/issues/55),
-[#56](https://github.com/moislang/moil/issues/56),
-[#61](https://github.com/moislang/moil/issues/61),
-[#62](https://github.com/moislang/moil/issues/62),
-[#77](https://github.com/moislang/moil/issues/77) and
-[#113](https://github.com/moislang/moil/issues/113).
+Working tree based on `moi-language/moil@e78e4e2`, Darwin ARM64. Follow-up to
+the preceding entry under [#55](https://github.com/moi-language/moil/issues/55),
+[#56](https://github.com/moi-language/moil/issues/56),
+[#61](https://github.com/moi-language/moil/issues/61),
+[#62](https://github.com/moi-language/moil/issues/62),
+[#77](https://github.com/moi-language/moil/issues/77) and
+[#113](https://github.com/moi-language/moil/issues/113).
 
 - The previous 54 mixed or direct files now use verified plans for their
   138 formerly direct bodies. The expanded sample has 96 accepted files
@@ -2222,10 +2222,10 @@ the preceding entry under [#55](https://github.com/moislang/moil/issues/55),
 
 ## 2026-12-23 — Target selection on the predecessor host
 
-Local working tree based on `e78e4e2` for [#167](https://github.com/moislang/moil/issues/167),
-[#116](https://github.com/moislang/moil/issues/116) and
-[#151](https://github.com/moislang/moil/issues/151).
-[CI run 51407810179](https://github.com/moislang/moil/actions/runs/51407810179)
+Local working tree based on `e78e4e2` for [#167](https://github.com/moi-language/moil/issues/167),
+[#116](https://github.com/moi-language/moil/issues/116) and
+[#151](https://github.com/moi-language/moil/issues/151).
+[CI run 51407810179](https://github.com/moi-language/moil/actions/runs/51407810179)
 failed in `bootstrap-target-cli` on Linux and Windows x86-64.
 
 - Reproduced the first failing invocation locally with the predecessor-built
@@ -2254,13 +2254,13 @@ under QEMU and exited with status 0. Windows and hosted CI reruns are pending.
 
 ## 2026-12-23 — Independent platform checks
 
-At [`b525982`](https://github.com/moislang/moil/commit/b525982),
-[run 51421092565](https://github.com/moislang/moil/actions/runs/51421092565)
+At [`b525982`](https://github.com/moi-language/moil/commit/b525982),
+[run 51421092565](https://github.com/moi-language/moil/actions/runs/51421092565)
 passed Windows x86-64 and Linux x86-64, including all three assembly selection
 forms. The hosted macOS ARM64 runner was unavailable on both attempts.
 The matrix dependency skipped Linux ARM64 despite successful Linux emission.
 
-For [#116](https://github.com/moislang/moil/issues/116), the Linux ARM64 job
+For [#116](https://github.com/moi-language/moil/issues/116), the Linux ARM64 job
 now waits only for the Linux x86-64 producer. A producer failure still blocks
 consumption. Windows and macOS retain their own required tests. The macOS
 job requests the ARM64 macOS 26 image. Local validation used actionlint
@@ -2268,13 +2268,13 @@ job requests the ARM64 macOS 26 image. Local validation used actionlint
 
 ## 2026-12-23 — Hosted macOS allocation retry
 
-[Platform run 51453056150](https://github.com/moislang/moil/actions/runs/51453056150)
+[Platform run 51453056150](https://github.com/moi-language/moil/actions/runs/51453056150)
 at `67c8f2a` passed Windows and both Linux jobs on the first attempt.
 macOS passed after a manual rerun. The first attempt recorded a cancelled
 macOS job with runner ID zero, no steps and a hosted runner acquisition
 failure annotation.
 
-For [#168](https://github.com/moislang/moil/issues/168), the completion workflow
+For [#168](https://github.com/moi-language/moil/issues/168), the completion workflow
 requests only that job again, at most twice. Manual reruns also count toward
 the limit. It checks the latest branch run and attempt before requesting a
 rerun. It does not check out code or download artifacts. A changed diagnostic
@@ -2289,17 +2289,17 @@ not exercise a live automatic rerun.
 ## 2026-12-23 - Generic collections and object model review
 
 Working tree based on `738c4795dd536c09da46633774c8c006fe35fb80`,
-Windows x86-64, bootstrap input from `moislang/moi-toolchain`.
+Windows x86-64, bootstrap input from `moi-language/moi-toolchain`.
 See [the review](../research/moi-object-model.md) for the 200 comparison
-cases on that base ([#64](https://github.com/moislang/moil/issues/64)).
+cases on that base ([#64](https://github.com/moi-language/moil/issues/64)).
 The [migration guide](../architecture/library-domains.md#generic-collections-and-algorithms)
-covers the changes for [#65](https://github.com/moislang/moil/issues/65),
-[#138](https://github.com/moislang/moil/issues/138),
-[#139](https://github.com/moislang/moil/issues/139) and
-[#140](https://github.com/moislang/moil/issues/140).
+covers the changes for [#65](https://github.com/moi-language/moil/issues/65),
+[#138](https://github.com/moi-language/moil/issues/138),
+[#139](https://github.com/moi-language/moil/issues/139) and
+[#140](https://github.com/moi-language/moil/issues/140).
 The nested type and callable checks also exercise
-[#62](https://github.com/moislang/moil/issues/62) and
-[#162](https://github.com/moislang/moil/issues/162).
+[#62](https://github.com/moi-language/moil/issues/62) and
+[#162](https://github.com/moi-language/moil/issues/162).
 
 Reproduction uses the pinned predecessor as `$MOIL`, the self-hosted
 bundle as `$compiler` and a separate output folder `$out`. Use UTF-8 for
@@ -2369,7 +2369,7 @@ cmp "$out/stage1.mlbc" "$out/stage2.mlbc"
 ## 2026-12-24 • Compile-time Macros, typed JSON and socket writes (#83, #141, #143)
 
 Tested the working tree based on `738c4795dd536c09da46633774c8c006fe35fb80`
-with `moislang/moi-toolchain` v0.4.2. See [the API and limits](../architecture/codecs.md).
+with `moi-language/moi-toolchain` v0.4.2. See [the API and limits](../architecture/codecs.md).
 
 - On Windows x64, `make bootstrap-check bootstrap-analysis-identity` passed
   along with both architecture checks. The bootstrap compiler and its
@@ -2411,8 +2411,8 @@ on a configured checkout. The native comparison used `build` with
 
 ## Standard library and locked imports review (#163, #165, #93)
 
-Reviewed [Moil a8d185b](https://github.com/moislang/moil/tree/a8d185b36b9b000e439f75b9e6660d298ef0ad82)
-with [mpkg 4ce6125](https://github.com/moislang/mpkg/tree/4ce6125282fe217a41f5e44d3693d6c15b6129ce).
+Reviewed [Moil a8d185b](https://github.com/moi-language/moil/tree/a8d185b36b9b000e439f75b9e6660d298ef0ad82)
+with [mpkg 4ce6125](https://github.com/moi-language/mpkg/tree/4ce6125282fe217a41f5e44d3693d6c15b6129ce).
 See the [comparison and migration proposal](../research/standard-library-and-mpkg.md).
 Windows x86-64 probes used an existing local development VM CLI reporting
 `moil 0.0.0-dev`, SHA-256
@@ -2491,9 +2491,9 @@ archive installation and registry publication were outside these probes.
 ## mpkg client and bundled library
 
 Follow-up to the [comparison](../research/standard-library-and-mpkg.md).
-The working tree was tested with the `moislang/mpkg` commit
+The working tree was tested with the `moi-language/mpkg` commit
 `e10491a7ab69db5fa44eab39f7943b6f937f6950` on `feature/project-client`.
-This revision is available from [GitHub](https://github.com/moislang/mpkg/commit/e10491a7ab69db5fa44eab39f7943b6f937f6950)
+This revision is available from [GitHub](https://github.com/moi-language/mpkg/commit/e10491a7ab69db5fa44eab39f7943b6f937f6950)
 and the local Git bundle. The original
 resolver-only revision cannot reproduce this integration.
 
@@ -2501,7 +2501,7 @@ resolver-only revision cannot reproduce this integration.
 
 - `make mpkg-compare` checked the Git pin, clean shared sources, adapted
   hashes and byte equality. Offline `make mpkg-check` also passed.
-  With `moislang/moi-toolchain@40c9ed59` and the bootstrap patch,
+  With `moi-language/moi-toolchain@40c9ed59` and the bootstrap patch,
   `make bootstrap-fixed-point` produced two identical 685181-byte images.
   Both have SHA-256
   `f7faac03da42fe65903d48e1f3bf05447d97f7ad6b6fb154c55e8adc6a023694`.
@@ -2556,12 +2556,12 @@ platform matrix, contact a live HTTPS registry or publish a release.
 
 ## Moi SDK format v1 preview
 
-For [#97](https://github.com/moislang/moil/issues/97) and
-[#104](https://github.com/moislang/moil/issues/104), the
+For [#97](https://github.com/moi-language/moil/issues/97) and
+[#104](https://github.com/moi-language/moil/issues/104), the
 [SDK procedure](../workflows/releases.md#moi-sdk-format-v1) was exercised
 on the packaging working tree based on Moil `a68ed8d3d480866033f53a40757591dce6e1081b`
 with library 0.1.0 and mpkg `70a729d70346f7d2647e49a6012ad412ec4b2923`.
-The compiler used the existing patched `moislang/moi-toolchain@40c9ed59`
+The compiler used the existing patched `moi-language/moi-toolchain@40c9ed59`
 bootstrap. The Windows run reused the staged compiler from the preceding
 check. Linux used a fresh x86_64 compiler built in Ubuntu 26.04.
 
@@ -2581,7 +2581,7 @@ check. Linux used a fresh x86_64 compiler built in Ubuntu 26.04.
   verified both archives and generated the combined YAML catalog. Each
   catalog size and hash matched its archive. All three sidecars passed
   `sha256sum -c`.
-- For [mpkg#1](https://github.com/moislang/mpkg/issues/1), `make test`
+- For [mpkg#1](https://github.com/moi-language/mpkg/issues/1), `make test`
   passed on the Windows VM. New projects used mpkg.yaml. Legacy projects
   were readable and conflicting manual properties were preserved.
   The tests rejected duplicate keys, unsupported versions and parent
@@ -2596,8 +2596,8 @@ check. Linux used a fresh x86_64 compiler built in Ubuntu 26.04.
 
 ## Moi Registry and SDK downloads
 
-The local previews for [Moil #165](https://github.com/moislang/moil/issues/165)
-and [mpkg #1](https://github.com/moislang/mpkg/issues/1) used the packaging
+The local previews for [Moil #165](https://github.com/moi-language/moil/issues/165)
+and [mpkg #1](https://github.com/moi-language/mpkg/issues/1) used the packaging
 working tree based on `a68ed8d3` and client
 `048ebbe347d49f4b4b420331d003cb697a9c77cc`. The client revision is local.
 The compiler snapshot comparison passed from a fresh clone of its bundle.
@@ -2606,7 +2606,7 @@ The compiler snapshot comparison passed from a fresh clone of its bundle.
   fixtures. Versionless add chose 1.10.0 over 1.2.0 after 2.0.0 was
   withdrawn. Duplicate YAML declarations, conflicting legacy requirements
   and a stale lock failed as expected.
-- The packaged Linux client and BusyBox 1.37.0 ran the [HTTP test](https://github.com/moislang/registry/blob/c0deba648e17ee1b02844d9e907a85efeae63a21/test.sh)
+- The packaged Linux client and BusyBox 1.37.0 ran the [HTTP test](https://github.com/moi-language/registry/blob/c0deba648e17ee1b02844d9e907a85efeae63a21/test.sh)
   with external networking disabled. Two exports compared equal. The
   archive checksum passed. Duplicate publication and a damaged blob were
   rejected. The CGI search returned matching and empty YAML results, 400
@@ -2623,9 +2623,9 @@ The compiler snapshot comparison passed from a fresh clone of its bundle.
 ### Repository separation
 
 The SDK and launcher sources moved to
-[moislang/packaging#1](https://github.com/moislang/packaging/issues/1).
+[moi-language/packaging#1](https://github.com/moi-language/packaging/issues/1).
 The service and publication workflow moved to
-[moislang/registry#1](https://github.com/moislang/registry/issues/1).
+[moi-language/registry#1](https://github.com/moi-language/registry/issues/1).
 The client revision 048ebbe is published on feature/project-client.
 Using Moil a68ed8d and the split SDK scripts produced the same Linux
 archive digest a963ed5dafa24ed19fb77e6288d0f29fc0f68106de24c771546a9ec7607a9172.
@@ -2635,7 +2635,7 @@ and the separate library checkout. No DNS records changed.
 
 ### Serverless read path for #165
 
-The [Cloudflare Worker](https://github.com/moislang/registry/blob/c0deba648e17ee1b02844d9e907a85efeae63a21/worker/README.md) was built on
+The [Cloudflare Worker](https://github.com/moi-language/registry/blob/c0deba648e17ee1b02844d9e907a85efeae63a21/worker/README.md) was built on
 Windows x86_64 with Moi SDK 0.0.0-dev, Node 26.13.1 and cf 1.4.0.
 The compiler produced the scalar WebAssembly policy. Miniflare exercised
 the actual bundled module with ephemeral R2 and a catalog generated by

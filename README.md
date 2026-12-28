@@ -1,25 +1,25 @@
 # Moil
 
-**Aprenda Moi em português** · [Índice por assunto](docs/book/README.md) · [Índice alfabético](docs/book/indice.md) · [Hello, world!](docs/book/linguagem/programas/hello-world.md) · [Biblioteca padrão](https://moislang.github.io/moidoks/pt-br/reference/)
+**Aprenda Moi em português** · [Índice por assunto](docs/book/README.md) · [Índice alfabético](docs/book/indice.md) · [Hello, world!](docs/book/linguagem/programas/hello-world.md) · [Biblioteca padrão](https://moi-language.github.io/moidoks/pt-br/reference/)
 
 This repository develops a Moislang compiler written in Mois. The compiler is the only public piece of the project; the source of the compiler and of its runtime stays in `.moi` and evolves through bootstrap stages.
 
-For a complete development environment, choose a [Moilang desktop download](https://github.com/moislang/packaging/releases)
+For a complete development environment, choose a [Moilang desktop download](https://github.com/moi-language/packaging/releases)
 for your platform. The AppImage, DMG and MSI include `moil`, `mpkg` and
-the standard library. Follow the [installation guide](https://github.com/moislang/packaging/blob/main/desktop.md).
+the standard library. Follow the [installation guide](https://github.com/moi-language/packaging/blob/main/desktop.md).
 For an [SDK archive](docs/workflows/releases.md#moi-sdk-format-v1), extract
 the whole archive and add `moi/bin` to PATH.
 
 For standalone Moil, extract the entire CLI archive. Keep the launcher beside its versioned
 `moil-dist` directory so it can find the [standard library](docs/workflows/releases.md#using-the-bundled-library).
-[Moil](https://github.com/moislang/moil) owns the compiler and library.
+[Moil](https://github.com/moi-language/moil) owns the compiler and library.
 Browse the [Moidoks standard library reference](docs/stdlib.md) for package
 signatures, class and method documentation, and a runnable import example.
 See [MON v1](docs/mon.md) for typed MlBC libraries, `mpkg install`, `mpkg run` and portable object contracts.
 
-[Packaging](https://github.com/moislang/packaging) owns SDK assembly and
-installer assets. [mpkg](https://github.com/moislang/mpkg) is the package
-manager. [Registry](https://github.com/moislang/registry) serves packages
+[Packaging](https://github.com/moi-language/packaging) owns SDK assembly and
+installer assets. [mpkg](https://github.com/moi-language/mpkg) is the package
+manager. [Registry](https://github.com/moi-language/registry) serves packages
 and handles reviewed publication.
 
 See [Using mpkg with Moil](docs/package-registry.md) for workspace commands,
@@ -247,13 +247,13 @@ From a checkout, run `sh install.sh` or `.\install.ps1` in PowerShell. Both invo
 The installers select the newest published GitHub release with both the CLI archive and its SHA-256 file for your OS and architecture. They skip incomplete uploads, including releases with only an MSI. An explicit `MOIL_VERSION` pin always requests that exact version. A checksum mismatch stops installation.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/moislang/moil/master/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/moi-language/moil/master/scripts/install.sh | sh
 ```
 
 On Windows PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/moislang/moil/master/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/moi-language/moil/master/scripts/install.ps1 | iex
 ```
 
 Unix installs to `~/.local/bin` by default; Windows installs to `%LOCALAPPDATA%\Moislang\bin` and adds that directory to the user `PATH`. Set `MOIL_VERSION` to pin a release or `MOIL_INSTALL_DIR` to choose another directory. Start with `moil --help`. Linux ARM64 packages are not published yet.

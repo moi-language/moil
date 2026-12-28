@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-$Repository = 'moislang/moil'
+$Repository = 'moi-language/moil'
 $Architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
 $Platform = switch ($Architecture) {
     'X64' { 'windows-x86_64' }

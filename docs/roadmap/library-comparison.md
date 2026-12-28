@@ -57,7 +57,7 @@ implemented contract to examples.
   integrity verification and TLS need vetted providers.
 - The compiler frontend remains in `mois.compiler`. Package installation,
   external database and device drivers, ORMs, cloud clients and application
-  frameworks belong to the [mpkg ecosystem](https://github.com/moislang/mpkg).
+  frameworks belong to the [mpkg ecosystem](https://github.com/moi-language/mpkg).
   Library imports must remain usable without a browser or an embedded OS.
 
 ## Release checks
@@ -70,7 +70,7 @@ bootstrap fixed points before promoting a package. The Windows CLI runs
 the VM and can emit Linux assembly. Executing that assembly requires the
 corresponding Linux target. Embedded examples use simulation.
 
-The repository tracks library qualification in [#78](https://github.com/moislang/moil/issues/78),
-API references in [#86](https://github.com/moislang/moil/issues/86), platform
-selection in [#81](https://github.com/moislang/moil/issues/81) and domain
-boundaries in [#163](https://github.com/moislang/moil/issues/163).
+The repository tracks library qualification in [#78](https://github.com/moi-language/moil/issues/78),
+API references in [#86](https://github.com/moi-language/moil/issues/86), platform
+selection in [#81](https://github.com/moi-language/moil/issues/81) and domain
+boundaries in [#163](https://github.com/moi-language/moil/issues/163).

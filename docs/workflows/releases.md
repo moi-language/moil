@@ -64,15 +64,15 @@ configured toolchain credentials. Repository tag rules still apply.
 
 ## Moi SDK format v1
 
-[moislang/packaging](https://github.com/moislang/packaging) owns the
-[SDK format](https://github.com/moislang/packaging/blob/main/FORMAT.md),
+[moi-language/packaging](https://github.com/moi-language/packaging) owns the
+[SDK format](https://github.com/moi-language/packaging/blob/main/FORMAT.md),
 launchers and MSI/winget templates. CI checks out the version recorded
 in `bootstrap/packaging.revision` only for distribution jobs. A standard
 compiler build requires no packaging checkout. For local installer tests
 or release staging, start from the compiler root and run
 
 ```sh
-git clone https://github.com/moislang/packaging.git packaging
+git clone https://github.com/moi-language/packaging.git packaging
 git -C packaging checkout --detach "$(cat bootstrap/packaging.revision)"
 cmp packaging/mpkg.revision bootstrap/mpkg.revision
 export MOIL_REPO="$PWD"
@@ -120,8 +120,8 @@ older release still installs as a single executable. Set
 `MOIL_NO_MODIFY_PATH=1` for a Windows installation without PATH changes.
 Run `sh scripts/test-install.sh` and `pwsh -File scripts/test-install.ps1`
 on their respective hosts to exercise these paths using local fixtures.
-See [#95](https://github.com/moislang/moil/issues/95) and
-[#97](https://github.com/moislang/moil/issues/97) for release qualification.
+See [#95](https://github.com/moi-language/moil/issues/95) and
+[#97](https://github.com/moi-language/moil/issues/97) for release qualification.
 
 ## Publish CLI archives and MSI together
 
@@ -131,8 +131,8 @@ The standalone **Windows MSI build** only produces test artifacts.
 
 After the CLI matrix passes, the catalog job and two consumer suites can run
 in parallel. GitHub invokes the workflows owned by
-[mpkg](https://github.com/moislang/mpkg/blob/main/.github/workflows/moil-candidate.yml)
-and [packaging](https://github.com/moislang/packaging/blob/main/.github/workflows/moil-candidate.yml)
+[mpkg](https://github.com/moi-language/mpkg/blob/main/.github/workflows/moil-candidate.yml)
+and [packaging](https://github.com/moi-language/packaging/blob/main/.github/workflows/moil-candidate.yml)
 through `workflow_call`. They run under the Moil run ID with read-only
 permissions, no release secrets and the same Linux x86_64 archive. Each
 checks its checksum and executable version and exercises source and bytecode.
@@ -177,4 +177,4 @@ Release controls also replays the two consumer calls against a public,
 checksum-pinned preview without permission to publish. Use the CLI
 `artifacts` mode to test a newly built version on all release hosts.
 
-Implementation and validation tracking: [issue #191](https://github.com/moislang/moil/issues/191) and [issue #152](https://github.com/moislang/moil/issues/152).
+Implementation and validation tracking: [issue #191](https://github.com/moi-language/moil/issues/191) and [issue #152](https://github.com/moi-language/moil/issues/152).

@@ -1,14 +1,14 @@
 # Using mpkg with Moil
 
-[moislang/mpkg](https://github.com/moislang/mpkg) owns the package manager,
+[moi-language/mpkg](https://github.com/moi-language/mpkg) owns the package manager,
 project dependencies, source cache and registry client. The independent
-[Registry](https://github.com/moislang/registry) owns hosting and publication.
+[Registry](https://github.com/moi-language/registry) owns hosting and publication.
 Use the [pinned revision](../bootstrap/mpkg.revision) for this preview.
-The original [resolver-only revision](https://github.com/moislang/mpkg/tree/4ce6125282fe217a41f5e44d3693d6c15b6129ce)
+The original [resolver-only revision](https://github.com/moi-language/mpkg/tree/4ce6125282fe217a41f5e44d3693d6c15b6129ce)
 lacks the CLI and two snapshot inputs. Use the published feature branch for this preview.
 
 ```sh
-git clone --branch feature/project-client https://github.com/moislang/mpkg.git build/mpkg-client
+git clone --branch feature/project-client https://github.com/moi-language/mpkg.git build/mpkg-client
 git -C build/mpkg-client checkout --detach "$(cat bootstrap/mpkg.revision)"
 make mpkg-compare MPKG_REPO=build/mpkg-client
 ```
@@ -86,7 +86,7 @@ The official registry is `https://mpkg.aggitech.com`. The updated native
 mpkg client sets `MPKG_PROXY` and `MOIL_REGISTRY` to this origin for itself
 and its children, replacing inherited values. It adds `/v1` to API requests.
 Older pinned SDKs may still use the preview registry. See the
-[publication guide](https://github.com/moislang/registry/blob/main/PUBLISHING.md)
+[publication guide](https://github.com/moi-language/registry/blob/main/PUBLISHING.md)
 for the review process. Once demo.math is available, the pinned preview
 supports the following commands.
 
@@ -117,7 +117,7 @@ or stale lock. MOISL6020 indicates missing or corrupt cached sources.
 
 ## Offline bootstrap contract
 
-Change the resolver, digest and lock rules in moislang/mpkg. The
+Change the resolver, digest and lock rules in moi-language/mpkg. The
 [adapter](../bootstrap/mpkg-adapt.sed) strips the version search from the
 catalog. Moil validates first-discovery order, constraints, reachability,
 cycles, uniqueness, LF framing and digests against the pinned rows alone.
@@ -127,7 +127,7 @@ model. `make mpkg-check` verifies the adapted modules offline. Run
 the revision, shared files and byte-for-byte adaptation without writing.
 
 To refresh the snapshot, set `MPKG_REPO` to a reviewed checkout of
-moislang/mpkg. Run the following in the Moil source tree to inspect the
+moi-language/mpkg. Run the following in the Moil source tree to inspect the
 adapted hashes. Review the changes before replacing `bootstrap/mpkg.sha256`.
 
 ```sh

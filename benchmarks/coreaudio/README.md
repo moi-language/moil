@@ -1,6 +1,6 @@
 # CoreAudio deadline measurements on macOS arm64
 
-Tracked by [#215](https://github.com/moislang/moil/issues/215). This harness uses
+Tracked by [#215](https://github.com/moi-language/moil/issues/215). This harness uses
 a 128-sample recursive integer filter in Moi. It retains the low-pass state between
 calls. Input is generated in the kernel to avoid microphone access. Physical output
 buffers are filled with silence. The probe and default modes leave audio settings unchanged.

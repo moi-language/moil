@@ -1,8 +1,8 @@
 # I/O and Pulsar measurements
 
-These are development checkpoints for [Moil #208](https://github.com/moislang/moil/issues/208),
-[Moil #144](https://github.com/moislang/moil/issues/144) and
-[mpkg #15](https://github.com/moislang/mpkg/issues/15). Qualification remains open.
+These are development checkpoints for [Moil #208](https://github.com/moi-language/moil/issues/208),
+[Moil #144](https://github.com/moi-language/moil/issues/144) and
+[mpkg #15](https://github.com/moi-language/mpkg/issues/15). Qualification remains open.
 The host was Darwin 25.5.0 arm64 with 8 GiB RAM. Concurrent compiler builds
 increased scheduling noise. Use the raw samples in this directory to inspect
 every round, including outliers. The experiments used different intermediate
@@ -41,7 +41,7 @@ not measure memory per suspended task, allocator calls or syscalls.
 
 Each table cell gives baseline → candidate wall seconds. In `io.csv` both
 builds used the same bootstrap emitter with the baseline runtime and library
-from moislang/moil at 41bbeb9 and the working versions respectively. The
+from moi-language/moil at 41bbeb9 and the working versions respectively. The
 file case performs eight writes, reads and equality checks. The small case
 reads the same cached file 1,000 times. Capture invokes cat eight times.
 No disk flush is requested. These are application costs including startup,

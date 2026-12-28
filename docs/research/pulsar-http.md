@@ -1,6 +1,6 @@
 # Pulsars and HTTP transport preview
 
-Tracking issues [#144](https://github.com/moislang/moil/issues/144) and [#143](https://github.com/moislang/moil/issues/143).
+Tracking issues [#144](https://github.com/moi-language/moil/issues/144) and [#143](https://github.com/moi-language/moil/issues/143).
 
 ## Calling a Pulsar on the VM
 

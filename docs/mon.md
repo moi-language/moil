@@ -19,7 +19,7 @@ the wire version. For a worked example see the
 ## Distribute a compiled library
 
 These commands require the MON-enabled compiler and the
-[native mpkg client](https://github.com/moislang/mpkg/tree/2f4f213).
+[native mpkg client](https://github.com/moi-language/mpkg/tree/2f4f213).
 The VM client in the preview.12 desktop SDK predates compiled library installation.
 
 The MON dictionary describes classes, fields, type parameters, imports,

@@ -2,7 +2,7 @@
 
 The preview package `moilang.library.database` executes a batch or one parameterized
 query in a transaction. An application supplies an open connection from a
-driver distributed separately through [mpkg](https://github.com/moislang/mpkg).
+driver distributed separately through [mpkg](https://github.com/moi-language/mpkg).
 The standard library owns the execution policy. The driver owns the SQL
 dialect, parameter binding, row decoding and physical resource handles.
 
