@@ -296,10 +296,10 @@ class ProjectResolver {
         if entries[0] == 0 || entries[0] == 3 {
             let listing = ProjectListing()
             let names = listing.names(entries, packageFolder, false, text)
-            let count = listing.nameCount(names)
-            var which = 0
-            while which < count {
-                let file = text.joinPath(packageFolder, listing.nameAt(names, which))
+            var offset = 0
+            while offset < names.len() {
+                let fileName = listing.nameFrom(names, offset)
+                let file = text.joinPath(packageFolder, fileName)
                 if functionName.len() == 0 {
                     files.push(model.addFile(ProjectPath(file), PackageName(name), text))
                 } else {
@@ -311,7 +311,7 @@ class ProjectResolver {
                         files.push(model.addFile(ProjectPath(file), PackageName(name), text))
                     }
                 }
-                which = which + 1
+                offset = offset + fileName.len() + 1
             }
         }
         if entries[0] == 3 { return 0 }

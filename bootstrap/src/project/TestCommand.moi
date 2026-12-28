@@ -52,18 +52,17 @@ class TestCommand {
         if listOnly {
             if measure || formatSet || filter.len() > 0 { return usage() }
             let entries = ProjectListing()
-            let count = entries.nameCount(files)
-            if count == 0 { return 1 }
+            if files.len() == 0 { return 1 }
             var index = 0
-            while index < count {
-                let file = entries.nameAt(files,index)
+            while index < files.len() {
+                let file = entries.nameFrom(files,index)
                 var pos = 0
                 while pos < file.len() {
                     if file[pos] < 32 { return usage() }
                     pos = pos + 1
                 }
                 Console.printline(text.text(file))
-                index = index + 1
+                index = index + file.len() + 1
             }
             return 0
         }
@@ -76,9 +75,11 @@ class TestCommand {
         var failed = 0
         var ran = 0
         var i = 0
+        var offset = 0
         output.begin()
         while i < count {
-            let path = list.nameAt(files,i)
+            let path = list.nameFrom(files,offset)
+            offset = offset + path.len() + 1
             var hits: int32[] = []
             let coverage = VmCoverage(output.measure,hits,0)
             let session = VmTestSession(true,output.json || output.junit,text.text(filter),false,false,"",output.junit,coverage)
