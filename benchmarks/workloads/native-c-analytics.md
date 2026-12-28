@@ -92,3 +92,11 @@ the run ID, attempt and head SHA to moislang/mpkg (event `moil-metrics-v1`).
 Configure `MPKG_DISPATCH_TOKEN` with Contents write on that repository only.
 No benchmark job needs this credential. Install the mpkg receiver on its
 default branch first. Replaying a delivery uses the same run and attempt.
+
+## Pull request reporting
+
+On completion of a push benchmark, a separate job reads only the default
+branch's reporting code. It verifies artifact digests, parses bounded CSV
+data, and comments on the PR matching the measured branch and head SHA.
+It uses the PR creator from GitHub and reports each latency ratio and
+missing coverage. Earlier revisions never replace a newer report.

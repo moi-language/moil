@@ -42,7 +42,7 @@ jobs:
           FINISHED: ${{ github.event.workflow_run.updated_at }}
         run: scripts/native-c-release.sh >> "$GITHUB_OUTPUT"
       - if: steps.release.outputs.revision != ''
-        run: scripts/test-native-c-analytics.sh
+        run: scripts/test-native-c-analytics.sh && node scripts/test-pr-metrics.mjs
   emit:
     needs: select
     if: needs.select.outputs.revision != ''

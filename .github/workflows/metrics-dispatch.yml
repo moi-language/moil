@@ -6,6 +6,31 @@ on:
 permissions:
   actions: read
 jobs:
+  report:
+    if: >-
+      github.repository == 'moislang/moil' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/native-c.yml'
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Report exact revision results on the associated PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          REVISION: ${{ github.event.workflow_run.head_sha }}
+        run: node scripts/pr-metrics.mjs
   dispatch:
     if: >-
       github.repository == 'moislang/moil' &&
