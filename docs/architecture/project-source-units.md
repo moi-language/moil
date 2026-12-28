@@ -30,16 +30,16 @@ remain visible locally. A private function belongs to its declaring file.
 The resolver tries the matching source file and package directory first.
 When a function lives in a differently named file it looks for a top-level
 declaration in the parent package. Hosts without directory listing need
-`MOIS_MODULE_MANIFEST` for this search. Multiple visible functions of the same
-name produce `MOISL4021`.
+`MOI_MODULE_MANIFEST` for this search. Multiple visible functions of the same
+name produce `MOIL4021`.
 
 ## Class visibility
 
 Classes without a modifier are visible within their defining project.
 A `private class` is file-local. Only a `public class` is exported to
-consumers of a library. The rules also apply to `mois.compiler`. An
+consumers of a library. The rules also apply to `moi.compiler`. An
 unresolved package or a direct import of a hidden class produces
-`MOISL6009`. Indexing excludes unexported classes. A single-file analysis
+`MOIL6009`. Indexing excludes unexported classes. A single-file analysis
 can parse the import but requires a project graph to check its target.
 
 The compiler's public analysis types are `AnalysisApi`, `AnalysisResult`,
@@ -51,10 +51,10 @@ manifest grants no additional runtime privileges.
 
 The scanner consumes optional semicolons after package and import names.
 CLI import failures identify the unresolved qualified name and point to the
-import declaration's file, line and UTF-8 byte span. `MOISL6009` suggests
+import declaration's file, line and UTF-8 byte span. `MOIL6009` suggests
 checking the import name and project package/source-directory settings;
-`MOISL6010` explains that package imports need directory listing and suggests
-checking the explicit file path or setting `MOIS_MODULE_MANIFEST`. Compiler errors
+`MOIL6010` explains that package imports need directory listing and suggests
+checking the explicit file path or setting `MOI_MODULE_MANIFEST`. Compiler errors
 found during parsing retain a note mapping the unit line and byte span back to
 their source file. The CLI shows the source line and one-based byte column.
 When only a line is known, the marker points to its first nonblank byte.
@@ -90,7 +90,7 @@ authorized Git checkout as their first argument.
 
 Run `make analysis-library` in the compiler checkout. Add the resulting
 `build/bootstrap/analysis-library` directory to the consuming project's
-`library.paths` in `moislang.properties`. The package contains the pure
+`library.paths` in `moilang.properties`. The package contains the pure
 analysis phases and the text helpers they require. The CLI, VM executor
 and seed host shim remain outside this library. Its implementation phases
 share one source unit so file imports work on hosts without directory
@@ -98,8 +98,8 @@ listing. Moil applies the ordinary project and file visibility rules.
 
 ```moi
 package client
-import mois.compiler.analysis.AnalysisApi
-import mois.compiler.analysis.result.AnalysisResult
+import moi.compiler.analysis.AnalysisApi
+import moi.compiler.analysis.result.AnalysisResult
 
 func main(): int32 {
     let api = AnalysisApi()

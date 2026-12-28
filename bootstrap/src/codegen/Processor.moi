@@ -1,14 +1,14 @@
-package mois.compiler.codegen
-import mois.compiler.core
-import mois.compiler.core.declarationTokenId
-import mois.compiler.core.containsValue
-import mois.compiler.core.node
-import mois.compiler.core.scopeModuleAt
-import mois.compiler.core.scopeSamePackage
-import mois.compiler.core.scopeImported
-import mois.compiler.core.sourceSpanText
-import mois.compiler.core.sourceWord
-import mois.compiler.core.spanEq
+package moi.compiler.codegen
+import moi.compiler.core
+import moi.compiler.core.declarationTokenId
+import moi.compiler.core.containsValue
+import moi.compiler.core.node
+import moi.compiler.core.scopeModuleAt
+import moi.compiler.core.scopeSamePackage
+import moi.compiler.core.scopeImported
+import moi.compiler.core.sourceSpanText
+import moi.compiler.core.sourceWord
+import moi.compiler.core.spanEq
 import moilang.library.io.Console
 
 // A closed, bounded processor language. Nothing in a processor body is

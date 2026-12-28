@@ -1,6 +1,6 @@
 # Library domains and aggregates
 
-The Mois library is organized by domain responsibility. A folder contains a
+The Moi library is organized by domain responsibility. A folder contains a
 small cohesive package instead of acting as a flat dumping ground. Package
 names follow the directory tree, so source layout and import paths stay
 aligned.
@@ -48,7 +48,7 @@ interrupts and bare-metal boot remain unqualified.
 `Result<T, E>` keeps both type parameters. Each concrete branch takes
 one type argument. When migrating older code, remove the second argument
 from `Success` and the first from `Failure`. Supplying two arguments to
-either branch produces diagnostic `MOISL4030`.
+either branch produces diagnostic `MOIL4030`.
 
 For a validation returning `Result<void, HexError>`, use `Success()` on
 success and `Failure(reason)` on failure. The compiler infers `Success<void>`
@@ -104,7 +104,7 @@ imports, domain cycles and transitive host imports from portable domains.
 Its negative tests construct invalid graphs in temporary directories.
 This source check cannot prove the absence of runtime calls or allocations.
 
-`moislang.properties` declares the library root package `moilang.library`, so
+`moilang.properties` declares the library root package `moilang.library`, so
 applications can add this folder to `library.paths` and import its packages.
 
 ## Standard imports
@@ -127,7 +127,7 @@ the CLI discovers each domain under `MOIL_LIBRARY_ROOT` (default
 `bootstrap/library`). Memory, reflection, flow and collections retain their
 domain overrides. An explicit `library.paths` can point at the installed
 `libexec/moil/bootstrap/library` directory or a source library root.
-The retired `builtin` namespace produces MOISL4033 even for unused
+The retired `builtin` namespace produces MOIL4033 even for unused
 imports. Replace `builtin.io.console` and `builtin.runtime` with the imports
 above. For memory types replace the prefix `builtin.memory` with
 `moilang.library.memory` and keep the rest of the path.
@@ -142,7 +142,7 @@ unchanged. This tree belongs to the application and has no access to compiler
 state. For timing, use `moilang.library.time.MonotonicClock` and
 `moilang.library.time.Interval`.
 
-Add the directory containing the standard library's `moislang.properties`
+Add the directory containing the standard library's `moilang.properties`
 to your project's `library.paths`. The [generator example](../../bootstrap/fixtures/projects/meta/Main.moi)
 uses these imports.
 

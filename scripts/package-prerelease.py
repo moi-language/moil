@@ -46,8 +46,8 @@ def main() -> int:
 
     bootstrap = json.loads(provenance.read_text(encoding="utf-8"))
     output.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="mois-prerelease-") as temporary:
-        staging = Path(temporary) / f"mois-{version}-aarch64-apple-darwin"
+    with tempfile.TemporaryDirectory(prefix="moi-prerelease-") as temporary:
+        staging = Path(temporary) / f"moi-{version}-aarch64-apple-darwin"
         staging.mkdir()
         stage(compiler, staging, version, "darwin-aarch64")
         shutil.copy2(provenance, staging / "provenance.json")
@@ -60,7 +60,7 @@ def main() -> int:
         shutil.copy2(ROOT / "docs" / "roadmap" / "maturity.md", staging / "known-limitations.md")
 
         notes = {
-            "name": "Moislang restricted compiler pre-release",
+            "name": "Moilang restricted compiler pre-release",
             "version": version,
             "target": "aarch64-apple-darwin",
             "compiler_sha256": digest(compiler),
@@ -68,7 +68,7 @@ def main() -> int:
             "source_worktree_dirty": bootstrap["working_tree_dirty"],
             "bootstrap_root": bootstrap["toolchain"]["moil"],
             "independent_ddc": False,
-            "scope": "experimental compiler subset; not a drop-in replacement for moisc",
+            "scope": "experimental compiler subset; not a drop-in replacement for moi-toolchain",
             "native_executables_reproducibly_compared": False,
         }
         (staging / "release.json").write_text(
@@ -80,7 +80,7 @@ def main() -> int:
                 checksums.append(f"{digest(path)}  {path.relative_to(staging).as_posix()}")
         (staging / "SHA256SUMS").write_text("\n".join(checksums) + "\n", encoding="utf-8")
 
-        archive = output / f"mois-{version}-aarch64-apple-darwin.tar.gz"
+        archive = output / f"moi-{version}-aarch64-apple-darwin.tar.gz"
         with archive.open("wb") as archive_stream:
             import gzip
 

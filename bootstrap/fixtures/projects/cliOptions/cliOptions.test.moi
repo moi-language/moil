@@ -68,7 +68,7 @@ func failures(checks: Assertions): void {
     for name in ["unknown", "unknown-short", "bad-version", "bad-targets", "bad-topic", "extra-topic"] {
         includes(checks, output(checks, name, 2), "--help")
     }
-    includes(checks, output(checks, "compile-error", 1), "MOISL4011")
+    includes(checks, output(checks, "compile-error", 1), "MOIL4011")
 }
 
 func testCommand(checks: Assertions): void {

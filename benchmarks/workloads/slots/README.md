@@ -1,6 +1,6 @@
 # Array slot ownership and allocation
 
-Build Main.moi with -O2 and run with MOIS_MEMORY_REPORT=1. Expect 2610000
+Build Main.moi with -O2 and run with MOI_MEMORY_REPORT=1. Expect 2610000
 and zero live bytes. Each nested pair must survive all storage relocations
 and pop in reverse order. The benchmark also creates 60,000 mixed-size
 literal groups. The two columns in paired.csv are changed and baseline

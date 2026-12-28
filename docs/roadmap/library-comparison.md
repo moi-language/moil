@@ -14,7 +14,7 @@ Public behavior is tracked by the [consumer projects](../../bootstrap/fixtures/p
 and [qualification evidence](evidence.md).
 
 Use the [Go standard package index](https://pkg.go.dev/std) to compare
-capabilities. The table below maps them to Moislang ownership, execution
+capabilities. The table below maps them to Moilang ownership, execution
 and distribution boundaries. Every addition described here is preview.
 The [foundation guide](../architecture/library-foundations.md) links each
 implemented contract to examples.
@@ -55,7 +55,7 @@ implemented contract to examples.
   `LocalOnly` cancellation sources have no shared-memory guarantee.
   `Hashable` supplies a collection hash only. Credentials, signatures,
   integrity verification and TLS need vetted providers.
-- The compiler frontend remains in `mois.compiler`. Package installation,
+- The compiler frontend remains in `moi.compiler`. Package installation,
   external database and device drivers, ORMs, cloud clients and application
   frameworks belong to the [mpkg ecosystem](https://github.com/moi-language/mpkg).
   Library imports must remain usable without a browser or an embedded OS.

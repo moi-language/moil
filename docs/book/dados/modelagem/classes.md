@@ -56,7 +56,7 @@ O campo é `private`. De fora da classe, a operação pública `remaining()` con
 
 ## O que o construtor precisa garantir?
 
-`available` é um inteiro obrigatório sem inicializador. Remova a atribuição no construtor e observe `MOISL4055`. O mesmo requisito vale para `int8`, `string` e arrays. Quando a informação puder faltar, modele a propriedade com `Option<T>`. Experimente uma sessão pronta e um rascunho no [laboratório de inicialização](inicializacao.md).
+`available` é um inteiro obrigatório sem inicializador. Remova a atribuição no construtor e observe `MOIL4055`. O mesmo requisito vale para `int8`, `string` e arrays. Quando a informação puder faltar, modele a propriedade com `Option<T>`. Experimente uma sessão pronta e um rascunho no [laboratório de inicialização](inicializacao.md).
 
 ## Uma consulta que vende duas vezes
 

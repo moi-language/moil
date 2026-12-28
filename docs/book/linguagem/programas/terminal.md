@@ -45,7 +45,7 @@ O primeiro verifica o programa. O segundo o executa na máquina virtual. Só o s
 Apague a linha do `import` e repita `moil check Main.moi`. Na prévia testada, a mensagem começa assim:
 
 ```text
-error[MOISL4025]: missing import moilang.library.io.Console for console I/O
+error[MOIL4025]: missing import moilang.library.io.Console for console I/O
 ```
 
 A posição aponta para o uso de `Console`, onde o compilador percebeu a falta. A correção fica acima de `main`. Restaure a linha e rode o programa novamente. Guarde esse hábito de localizar o uso e depois conferir a declaração.

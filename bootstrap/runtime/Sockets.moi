@@ -1,4 +1,4 @@
-package mois.runtime
+package moi.runtime
 
 // Private runtime ABI shared with HttpSockets. No pointer crosses this boundary.
 // Linux sets flags at creation. Darwin configures before publishing the fd.

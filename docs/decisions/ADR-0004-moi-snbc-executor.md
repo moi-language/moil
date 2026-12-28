@@ -1,4 +1,4 @@
-# ADR-0004 — Iterative SnBC executor in Mois and value equality
+# ADR-0004 — Iterative SnBC executor in Moi and value equality
 
 - **Status:** Accepted for the executor. The string→bytes boundary is resolved
   on the native path (ADR-0006); the executor keeps the provisional boundary
@@ -8,7 +8,7 @@
 ## Context
 
 The seed compiler generates SnBC images that only `moil run-snbc` could
-execute. The Mois executor must run the compiler's own image and stay
+execute. The Moi executor must run the compiler's own image and stay
 compilable by the seed. The probes recorded in `evidence.md` showed that:
 
 - `moil run-snbc` v0.3.0 rejects the SET_INDEX opcode (41), and the seed
@@ -17,7 +17,7 @@ compilable by the seed. The probes recorded in `evidence.md` showed that:
   `a[i].field`, and every host function call costs a frame of that VM;
 - the host C VM limits call depth (`error: call depth exceeded`);
 - `==` on strings in `moil` v0.3.0 compares identity, while
-  `moisc/runtime/value/value_equal.c` defines structural equality.
+  `moi-toolchain/runtime/value/value_equal.c` defines structural equality.
 
 ## Decision
 
@@ -41,7 +41,7 @@ compilable by the seed. The probes recorded in `evidence.md` showed that:
 Host strings (`Runtime.environment`, `Runtime.argument`) carry no bytes, and
 the seed subset cannot convert a string into bytes. When one of them takes
 part in equality or concatenation, `VmString.moi` writes the text with
-`Runtime.writeText` to `/tmp/mois-vm-string.bin` and reads the bytes back
+`Runtime.writeText` to `/tmp/moi-vm-string.bin` and reads the bytes back
 with `read_bytes`. Risks: concurrent runs share the file, and the VM depends
 on a writable `/tmp`. Running the compiler image never takes this path.
 

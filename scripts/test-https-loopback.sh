@@ -44,7 +44,7 @@ for i in {1..100}; do [[ -f ready ]] && break; sleep .05; done
 test -f ready
 status=0
 # Supply the second server CA as the default even on minimal images.
-CURL_CA_BUNDLE="$PWD/other.pem" MOIS_MEMORY_REPORT=1 timeout 50 ./httpsLoopback 2>https-report || status=$?
+CURL_CA_BUNDLE="$PWD/other.pem" MOI_MEMORY_REPORT=1 timeout 50 ./httpsLoopback 2>https-report || status=$?
 cat https-report >&2
 if [[ $status != 42 ]]; then echo "httpsLoopback returned $status" >&2; exit 1; fi
 grep -Fq 'live blocks 0, live bytes 0' https-report

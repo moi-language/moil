@@ -15,7 +15,7 @@ source hash, compilation result, artifact size/hash, timing samples and peak
 resident memory samples. It
 requires the declared acceptance and diagnostic codes for rejected cases. For
 accepted cases it compares exact stdout and exit status from the reference
-bundle and the Mois executor, and checks the manifest's expected result.
+bundle and the Moi executor, and checks the manifest's expected result.
 Reference and candidate diagnostics may have different codes; the manifest
 records that difference explicitly. `known-divergence` cases lock in observed
 runtime gaps without reporting parity. Compiler output and artifact size use

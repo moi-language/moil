@@ -1,13 +1,13 @@
 MOIL ?= moil
 BUILD_DIR ?= build/bootstrap
-MOIS_RELEASE_VERSION ?= 0.1.0-preview.1
+MOI_RELEASE_VERSION ?= 0.1.0-preview.1
 export MOIL_BUILD_VERSION ?= 0.0.0-dev
 # The seed bundle only emits the self-hosted compiler on native ARM64 hosts.
 # MSYS make may omit OS even when running under MinGW.
 HOST_SYSTEM := $(shell uname -s)
 WINDOWS_HOST := $(filter Windows_NT MINGW% MSYS% CYGWIN% CLANGARM64%,$(OS) $(HOST_SYSTEM))
 EXE_SUFFIX := $(if $(WINDOWS_HOST),.exe)
-COMPILER_BUNDLE := $(BUILD_DIR)/mois-bootstrap$(EXE_SUFFIX)
+COMPILER_BUNDLE := $(BUILD_DIR)/moi-bootstrap$(EXE_SUFFIX)
 VM_STAGE_IMAGE := $(BUILD_DIR)/vm-stage.mlbc
 VM_DIFF_FIXTURES := StringInterpolation NumericVm NumericFlow Hello VmCalls VmComposite Identity TypedIrReturn TypedIrLocalReturn TypedIrCall TypedIrIfReturn TypedIrWhileReturn TypedIrIfLocal TypedCfgFlow TypedCfgParameters TypedCfgCallArgs TypedCfgArrayOwnership StaticMethods VmEnumMatch TypedCfgStraightLine TypedLet VmArraySet TypedCfgObjects FieldAssignment TypedCfgGenericConstructor GenericIndexedReceiver
 NATIVE_FIXTURES := NumericVm NumericFlow NativeCalls
@@ -171,21 +171,21 @@ bootstrap-analysis-recovery:
 	$(MOIL) build --project $(BUILD_DIR)/analysis-recovery/root-project -o $(BUILD_DIR)/analysis-recovery/analysis-independent
 	@$(BUILD_DIR)/analysis-recovery/analysis-independent; test "$$?" -eq 42
 	$(MAKE) bootstrap-root-project BUILD_DIR=$(BUILD_DIR)/analysis-recovery/cli
-	$(MOIL) build --project $(BUILD_DIR)/analysis-recovery/cli/root-project -o $(BUILD_DIR)/analysis-recovery/cli/mois-bootstrap
-	@status=0; $(BUILD_DIR)/analysis-recovery/cli/mois-bootstrap analyze bootstrap/fixtures/AnalysisLexMinimal.moi --schema-version 2 > $(BUILD_DIR)/analysis-recovery/cli/actual.json || status=$$?; test "$$status" -eq 1
+	$(MOIL) build --project $(BUILD_DIR)/analysis-recovery/cli/root-project -o $(BUILD_DIR)/analysis-recovery/cli/moi-bootstrap
+	@status=0; $(BUILD_DIR)/analysis-recovery/cli/moi-bootstrap analyze bootstrap/fixtures/AnalysisLexMinimal.moi --schema-version 2 > $(BUILD_DIR)/analysis-recovery/cli/actual.json || status=$$?; test "$$status" -eq 1
 	python3 scripts/test-analysis-recovery.py --compare bootstrap/fixtures/expected/AnalysisLexMinimal.schema2.json $(BUILD_DIR)/analysis-recovery/cli/actual.json
-	python3 scripts/test-analysis-recovery.py $(BUILD_DIR)/analysis-recovery/cli/mois-bootstrap $(BUILD_DIR)/analysis-recovery/checks
+	python3 scripts/test-analysis-recovery.py $(BUILD_DIR)/analysis-recovery/cli/moi-bootstrap $(BUILD_DIR)/analysis-recovery/checks
 
 bootstrap-analysis-syntax:
 	$(MAKE) bootstrap-root-project BUILD_DIR=$(BUILD_DIR)/analysis-syntax
-	$(MOIL) build --project $(BUILD_DIR)/analysis-syntax/root-project -o $(BUILD_DIR)/analysis-syntax/mois-bootstrap
-	@$(BUILD_DIR)/analysis-syntax/mois-bootstrap analyze bootstrap/fixtures/AnalysisSyntaxSource.moi --schema-version 3 > $(BUILD_DIR)/analysis-syntax/source.json
+	$(MOIL) build --project $(BUILD_DIR)/analysis-syntax/root-project -o $(BUILD_DIR)/analysis-syntax/moi-bootstrap
+	@$(BUILD_DIR)/analysis-syntax/moi-bootstrap analyze bootstrap/fixtures/AnalysisSyntaxSource.moi --schema-version 3 > $(BUILD_DIR)/analysis-syntax/source.json
 	python3 scripts/test-analysis-recovery.py --compare bootstrap/fixtures/expected/AnalysisSyntaxSource.schema3.json $(BUILD_DIR)/analysis-syntax/source.json
-	@$(BUILD_DIR)/analysis-syntax/mois-bootstrap analyze bootstrap/fixtures/AnalysisSyntaxMatchSource.moi --schema-version 3 > $(BUILD_DIR)/analysis-syntax/match.json
+	@$(BUILD_DIR)/analysis-syntax/moi-bootstrap analyze bootstrap/fixtures/AnalysisSyntaxMatchSource.moi --schema-version 3 > $(BUILD_DIR)/analysis-syntax/match.json
 	python3 scripts/test-analysis-recovery.py --compare bootstrap/fixtures/expected/AnalysisSyntaxMatchSource.schema3.json $(BUILD_DIR)/analysis-syntax/match.json
-	@status=0; $(BUILD_DIR)/analysis-syntax/mois-bootstrap analyze bootstrap/fixtures/AnalysisSyntaxIncompleteSource.moi --schema-version 3 > $(BUILD_DIR)/analysis-syntax/incomplete.json || status=$$?; test "$$status" -eq 1
+	@status=0; $(BUILD_DIR)/analysis-syntax/moi-bootstrap analyze bootstrap/fixtures/AnalysisSyntaxIncompleteSource.moi --schema-version 3 > $(BUILD_DIR)/analysis-syntax/incomplete.json || status=$$?; test "$$status" -eq 1
 	python3 scripts/test-analysis-recovery.py --compare bootstrap/fixtures/expected/AnalysisSyntaxIncompleteSource.schema3.json $(BUILD_DIR)/analysis-syntax/incomplete.json
-	python3 scripts/test-analysis-recovery.py $(BUILD_DIR)/analysis-syntax/mois-bootstrap $(BUILD_DIR)/analysis-syntax/checks
+	python3 scripts/test-analysis-recovery.py $(BUILD_DIR)/analysis-syntax/moi-bootstrap $(BUILD_DIR)/analysis-syntax/checks
 
 bootstrap-analysis-names:
 	sh scripts/test-analysis-names.sh $(MOIL) $(BUILD_DIR)/analysis-names
@@ -239,9 +239,9 @@ bootstrap-build: bootstrap-check
 	mkdir -p $(BUILD_DIR)
 ifdef BOOTSTRAP_TRIPLE
 	$(MOIL) build --project $(ROOT_PROJECT) -o $(BUILD_DIR)/bootstrap-seed
-	printf 'package mois.compiler\nimport moilang.library.io.Console\nimport moilang.library.runtime.Runtime\n\n' > $(BUILD_DIR)/bootstrap-host.moi
+	printf 'package moi.compiler\nimport moilang.library.io.Console\nimport moilang.library.runtime.Runtime\n\n' > $(BUILD_DIR)/bootstrap-host.moi
 	@for source in $(NATIVE_COMPILER_SOURCES); do sed '/^package /d; /^import /d' $$source >> $(BUILD_DIR)/bootstrap-host.moi; done
-	$(PRIVATE_SEED) MOIS_NATIVE_SELF_BUILD=1 $(BUILD_DIR)/bootstrap-seed $(BUILD_DIR)/bootstrap-host.moi $(BUILD_DIR)/bootstrap-host.s --target $(BOOTSTRAP_TRIPLE)
+	$(PRIVATE_SEED) MOI_NATIVE_SELF_BUILD=1 $(BUILD_DIR)/bootstrap-seed $(BUILD_DIR)/bootstrap-host.moi $(BUILD_DIR)/bootstrap-host.s --target $(BOOTSTRAP_TRIPLE)
 ifeq ($(BOOTSTRAP_HOST),Darwin-arm64)
 	@fixture=bootstrap-host; $(NATIVE_LINK)
 else
@@ -250,7 +250,7 @@ else
 endif
 	mv $(BUILD_DIR)/bootstrap-host.native $(COMPILER_BUNDLE)
 else
-	MOIS_BUILD_WINDOWS_SEED=1 $(MOIL) build --project $(ROOT_PROJECT) -o $(COMPILER_BUNDLE)
+	MOI_BUILD_WINDOWS_SEED=1 $(MOIL) build --project $(ROOT_PROJECT) -o $(COMPILER_BUNDLE)
 endif
 
 bootstrap-self-host: bootstrap-build
@@ -293,13 +293,13 @@ bootstrap-seed-refresh: bootstrap-fixed-point
 
 bootstrap-smoke: bootstrap-build
 	$(COMPILER_BUNDLE) $(SMOKE_SOURCE) $(BUILD_DIR)/hello.mlbc
-	@output=$$( $(MOIL) run-mlbc $(BUILD_DIR)/hello.mlbc) && test "$$(printf '%s' "$$output" | tr -d '\r')" = "mois bootstrap ok"
+	@output=$$( $(MOIL) run-mlbc $(BUILD_DIR)/hello.mlbc) && test "$$(printf '%s' "$$output" | tr -d '\r')" = "moi bootstrap ok"
 
 # Project resolution (SPEC-0003). Keep the portable checks usable on seed-only hosts.
 bootstrap-project: bootstrap-build
 	@fixture=bootstrap/fixtures/projects/invalid/split; status=0; \
 		$(COMPILER_BUNDLE) run $$fixture/Main.moi > $(BUILD_DIR)/split-source.txt || status=$$?; \
-		test "$$status" -eq 1 && grep -Fq 'MOISL2001' $(BUILD_DIR)/split-source.txt && \
+		test "$$status" -eq 1 && grep -Fq 'MOIL2001' $(BUILD_DIR)/split-source.txt && \
 		tr -d '\r' < $(BUILD_DIR)/split-source.txt | grep -Fqx "note: source span 38..38 in $$fixture/left/Item.moi"
 	sh scripts/test-projects.sh portable $(COMPILER_BUNDLE) $(BUILD_DIR)
 	sh scripts/test-mon-import.sh "$(COMPILER_BUNDLE)"
@@ -312,14 +312,14 @@ bootstrap-project: bootstrap-build
 		echo "Result project ok: $$fixture (exit $$status)"; \
 	done
 	@status=0; $(COMPILER_BUNDLE) run bootstrap/fixtures/projects/invalid/non-exhaustive-result/Main.moi > $(BUILD_DIR)/non-exhaustive-result.txt || status=$$?; \
-	test "$$status" -eq 1 && grep -Fq 'error[MOISL4041]: non-exhaustive match on Result' $(BUILD_DIR)/non-exhaustive-result.txt
+	test "$$status" -eq 1 && grep -Fq 'error[MOIL4041]: non-exhaustive match on Result' $(BUILD_DIR)/non-exhaustive-result.txt
 
 PROJECT_COMPILER ?= $(LINUX_AARCH64_DIR)/snl
 bootstrap-project-listing:
 	sh scripts/test-projects.sh listing $(PROJECT_COMPILER) $(BUILD_DIR)
 
 # OOP contracts: interface implementations are checked statically and calls
-# through interface values dispatch to the concrete method in the Mois VM.
+# through interface values dispatch to the concrete method in the Moi VM.
 bootstrap-legacy-dispatch: bootstrap-build
 	@set -e; for fixture in InterfaceDispatch TraitDispatch BoundForward MultiBound TypedCfgReferences; do \
 		image="$(BUILD_DIR)/$$fixture.legacy.mlbc"; \
@@ -337,13 +337,13 @@ bootstrap-oop: bootstrap-build bootstrap-legacy-dispatch
 	$(COMPILER_BUNDLE) bootstrap/fixtures/TraitDispatch.moi $(BUILD_DIR)/TraitDispatch.mlbc
 	@$(COMPILER_BUNDLE) $(BUILD_DIR)/TraitDispatch.mlbc run; test "$$?" -eq 86
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InterfaceMissingMethod.moi $(BUILD_DIR)/InterfaceMissingMethod.mlbc > $(BUILD_DIR)/interface-missing.txt; then echo "expected missing interface method"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/interface-missing.txt | grep -Fqx "error[MOISL4012]: type does not satisfy declared contract at line 7, span 115..136"
+	tr '\r' '\n' < $(BUILD_DIR)/interface-missing.txt | grep -Fqx "error[MOIL4012]: type does not satisfy declared contract at line 7, span 115..136"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InterfaceWrongSignature.moi $(BUILD_DIR)/InterfaceWrongSignature.mlbc > $(BUILD_DIR)/interface-signature.txt; then echo "expected interface signature mismatch"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/interface-signature.txt | grep -Fqx "error[MOISL4012]: type does not satisfy declared contract at line 7, span 124..145"
+	tr '\r' '\n' < $(BUILD_DIR)/interface-signature.txt | grep -Fqx "error[MOIL4012]: type does not satisfy declared contract at line 7, span 124..145"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/TraitMissingMethod.moi $(BUILD_DIR)/TraitMissingMethod.mlbc > $(BUILD_DIR)/trait-missing.txt; then echo "expected missing trait method"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/trait-missing.txt | grep -Fqx "error[MOISL4012]: type does not satisfy declared contract at line 4, span 68..72"
+	tr '\r' '\n' < $(BUILD_DIR)/trait-missing.txt | grep -Fqx "error[MOIL4012]: type does not satisfy declared contract at line 4, span 68..72"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/TraitWrongArity.moi $(BUILD_DIR)/TraitWrongArity.mlbc > $(BUILD_DIR)/trait-arity.txt; then echo "expected trait arity mismatch"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/trait-arity.txt | grep -Fqx "error[MOISL4012]: type does not satisfy declared contract at line 4, span 68..72"
+	tr '\r' '\n' < $(BUILD_DIR)/trait-arity.txt | grep -Fqx "error[MOIL4012]: type does not satisfy declared contract at line 4, span 68..72"
 
 # Native interface and trait calls use a type-id indexed dispatch table.
 bootstrap-oop-native: bootstrap-build
@@ -360,13 +360,13 @@ bootstrap-type-applications: bootstrap-build
 	dir=$$(mktemp -d "$(BUILD_DIR)/bounds.XXXXXX"); \
 	status=0; $(COMPILER_BUNDLE) $$fixture $$dir/result.mlbc > $$dir/error || status=$$?; \
 	test "$$status" = 1 && test ! -e $$dir/result.mlbc || exit 1; \
-	grep -Fx 'error[MOISL4016]: type argument does not satisfy trait bound at line 6, span 147..154' $$dir/error; \
+	grep -Fx 'error[MOIL4016]: type argument does not satisfy trait bound at line 6, span 147..154' $$dir/error; \
 	status=0; $(COMPILER_BUNDLE) build $$fixture -o $$dir/project.mlbc > $$dir/project || status=$$?; \
 	test "$$status" = 1 && test ! -e $$dir/project.mlbc || exit 1; \
 	grep -F 'note: source span 147..154 in ' $$dir/project; \
 	status=0; $(COMPILER_BUNDLE) $$fixture $$dir/result.s native > $$dir/native || status=$$?; \
 	test "$$status" = 1 && test ! -e $$dir/result.s || exit 1; \
-	grep -F 'error[MOISL4016]: type argument does not satisfy trait bound at line 6, span 147..154' $$dir/native; \
+	grep -F 'error[MOIL4016]: type argument does not satisfy trait bound at line 6, span 147..154' $$dir/native; \
 	for schema in 2 3; do \
 		status=0; $(COMPILER_BUNDLE) analyze $$fixture --schema-version $$schema > $$dir/analysis.json || status=$$?; \
 		test "$$status" = 1; \
@@ -392,7 +392,7 @@ bootstrap-ir-coverage: bootstrap-build
 		$(COMPILER_BUNDLE) build bootstrap/fixtures/$$fixture.moi -o $(BUILD_DIR)/$$fixture.imports.mlbc; \
 	done
 	@status=0; $(COMPILER_BUNDLE) --ir-coverage bootstrap/fixtures/InvalidRepeatedBounds.moi > $(BUILD_DIR)/ir-rejected.txt || status=$$?; test "$$status" = 2
-	grep -F 'error[MOISL4016]' $(BUILD_DIR)/ir-rejected.txt
+	grep -F 'error[MOIL4016]' $(BUILD_DIR)/ir-rejected.txt
 
 bootstrap-ir-strict: bootstrap-ir-coverage
 	@awk '$$2 != 0 || $$(NF-1) != "direct=0" { print; failed = 1 } END { exit failed }' $(BUILD_DIR)/ir-coverage.txt
@@ -406,7 +406,7 @@ bootstrap-cfg-straight-line: bootstrap-build
 	status=0; $(COMPILER_BUNDLE) $$dir/program.mlbc run || status=$$?; test "$$status" = 42; \
 	status=0; $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidCfgBooleanReturn.moi $$dir/bad.mlbc > $$dir/error || status=$$?; \
 	test "$$status" = 1 && test ! -e $$dir/bad.mlbc || exit 1; \
-	grep -Fqx "error[MOISL4011]: returned type does not match the function's declared return type at line 4, span 64..65" $$dir/error
+	grep -Fqx "error[MOIL4011]: returned type does not match the function's declared return type at line 4, span 64..65" $$dir/error
 
 bootstrap-cfg-objects: bootstrap-build
 	@set -e; dir=$$(mktemp -d "$(BUILD_DIR)/objects.XXXXXX"); \
@@ -417,7 +417,7 @@ bootstrap-cfg-objects: bootstrap-build
 	status=0; $(COMPILER_BUNDLE) $$dir/program.mlbc run || status=$$?; test "$$status" = 42; \
 	status=0; $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidCfgPrivateField.moi $$dir/bad.mlbc > $$dir/error || status=$$?; \
 	test "$$status" = 1 && test ! -e $$dir/bad.mlbc || exit 1; \
-	grep -Fqx 'error[MOISL4023]: member is private to its declaring type at line 10, span 180..185' $$dir/error
+	grep -Fqx 'error[MOIL4023]: member is private to its declaring type at line 10, span 180..185' $$dir/error
 
 bootstrap-cfg-references: bootstrap-build
 	@set -e; dir=$$(mktemp -d "$(BUILD_DIR)/references.XXXXXX"); \
@@ -433,9 +433,9 @@ bootstrap-cfg-references: bootstrap-build
 		status=0; $(COMPILER_BUNDLE) bootstrap/fixtures/$$fixture.moi $$dir/$$fixture.mlbc > $$dir/$$fixture.txt || status=$$?; \
 		test "$$status" = 1 && test ! -e $$dir/$$fixture.mlbc || exit 1; \
 	done; \
-	grep -Fqx 'error[MOISL4003]: assignment type does not match field at line 9, span 126..127' $$dir/InvalidCfgGenericWrite.txt; \
-	grep -Fqx 'error[MOISL4007]: argument type does not match parameter at line 10, span 204..205' $$dir/InvalidGenericIndexedReceiver.txt; \
-	grep -Fqx 'error[MOISL4007]: argument type does not match parameter at line 7, span 218..219' $$dir/InvalidCfgContract.txt
+	grep -Fqx 'error[MOIL4003]: assignment type does not match field at line 9, span 126..127' $$dir/InvalidCfgGenericWrite.txt; \
+	grep -Fqx 'error[MOIL4007]: argument type does not match parameter at line 10, span 204..205' $$dir/InvalidGenericIndexedReceiver.txt; \
+	grep -Fqx 'error[MOIL4007]: argument type does not match parameter at line 7, span 218..219' $$dir/InvalidCfgContract.txt
 
 bootstrap-diagnostics: bootstrap-build bootstrap-language-contracts bootstrap-type-applications bootstrap-ir-coverage bootstrap-cfg-straight-line bootstrap-cfg-objects bootstrap-cfg-references
 	@for invalid in Empty Unclosed Type; do \
@@ -446,119 +446,119 @@ bootstrap-diagnostics: bootstrap-build bootstrap-language-contracts bootstrap-ty
 		test "$$status" -eq 1 || exit 1; \
 		python3 -c 'import json,sys; errors=json.load(sys.stdin)["diagnostics"]; expected=(4024,64,65) if sys.argv[1]=="Type" else (1002,62,64); sys.exit([(e["code"],e["start"],e["end"]) for e in errors] != [expected])' "$$invalid" < $(BUILD_DIR)/invalid$$invalid.json || exit 1; \
 	done
-	@for invalid in Empty Unclosed; do tr -d '\r' < $(BUILD_DIR)/invalid$$invalid.txt | grep -Fqx "error[MOISL1002]: invalid string interpolation at line 4, span 62..64" || exit 1; done
-	tr -d '\r' < $(BUILD_DIR)/invalidType.txt | grep -Fqx "error[MOISL4024]: interpolation requires a string, integer or boolean at line 4, span 64..65"
+	@for invalid in Empty Unclosed; do tr -d '\r' < $(BUILD_DIR)/invalid$$invalid.txt | grep -Fqx "error[MOIL1002]: invalid string interpolation at line 4, span 62..64" || exit 1; done
+	tr -d '\r' < $(BUILD_DIR)/invalidType.txt | grep -Fqx "error[MOIL4024]: interpolation requires a string, integer or boolean at line 4, span 64..65"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidPulsarCapture.moi $(BUILD_DIR)/invalidCapture.mlbc > $(BUILD_DIR)/invalidCapture.txt; then exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/invalidCapture.txt | grep -Fqx "error[MOISL5003]: cannot prove Pulsar transfer is isolated at line 9, span 147..150"
+	tr '\r' '\n' < $(BUILD_DIR)/invalidCapture.txt | grep -Fqx "error[MOIL5003]: cannot prove Pulsar transfer is isolated at line 9, span 147..150"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidPulsarAddress.moi $(BUILD_DIR)/invalidAddress.s native > $(BUILD_DIR)/invalidAddress.txt; then exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/invalidAddress.txt | grep -Fqx "error[MOISL5004]: direct native runtime access bypasses memory isolation at line 4, span 68..73"
+	tr '\r' '\n' < $(BUILD_DIR)/invalidAddress.txt | grep -Fqx "error[MOIL5004]: direct native runtime access bypasses memory isolation at line 4, span 68..73"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidUninitializedBinding.moi $(BUILD_DIR)/invalidUninitializedBinding.mlbc > $(BUILD_DIR)/uninitialized-binding-error.txt; then echo "expected missing binding type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/uninitialized-binding-error.txt | grep -Fqx "error[MOISL4015]: binding requires a type or initializer at line 4, span 54..55"
+	tr '\r' '\n' < $(BUILD_DIR)/uninitialized-binding-error.txt | grep -Fqx "error[MOIL4015]: binding requires a type or initializer at line 4, span 54..55"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidLex.moi $(BUILD_DIR)/invalidLex.mlbc > $(BUILD_DIR)/lexical-error.txt; then echo "expected lexical failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/lexical-error.txt | grep -Fqx "error[MOISL1001]: lexical error at line 4, span 46..58"
+	tr '\r' '\n' < $(BUILD_DIR)/lexical-error.txt | grep -Fqx "error[MOIL1001]: lexical error at line 4, span 46..58"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidParse.moi $(BUILD_DIR)/invalidParse.mlbc > $(BUILD_DIR)/parse-error.txt; then echo "expected parse failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/parse-error.txt | grep -Fqx "error[MOISL2001]: expected '}' at line 5, span 59..59"
+	tr '\r' '\n' < $(BUILD_DIR)/parse-error.txt | grep -Fqx "error[MOIL2001]: expected '}' at line 5, span 59..59"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidRuntimeArity.moi $(BUILD_DIR)/invalidRuntimeArity.mlbc > $(BUILD_DIR)/runtime-arity-error.txt; then echo "expected runtime arity failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/runtime-arity-error.txt | grep -Fqx "error[MOISL3001]: unsupported construct or invalid lowering at line 6, function #0"
+	tr '\r' '\n' < $(BUILD_DIR)/runtime-arity-error.txt | grep -Fqx "error[MOIL3001]: unsupported construct or invalid lowering at line 6, function #0"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidStaticCall.moi $(BUILD_DIR)/invalidStaticCall.mlbc > $(BUILD_DIR)/static-call-error.txt; then echo "expected static call failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/static-call-error.txt | grep -Fqx "error[MOISL3001]: unsupported construct or invalid lowering at line 14, function #1"
+	tr '\r' '\n' < $(BUILD_DIR)/static-call-error.txt | grep -Fqx "error[MOIL3001]: unsupported construct or invalid lowering at line 14, function #1"
 	$(COMPILER_BUNDLE) bootstrap/fixtures/TypedLet.moi $(BUILD_DIR)/typedLet.mlbc
 	@$(COMPILER_BUNDLE) $(BUILD_DIR)/typedLet.mlbc run; test "$$?" -eq 42
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidTypedLet.moi $(BUILD_DIR)/invalidTypedLet.mlbc > $(BUILD_DIR)/typed-let-error.txt; then echo "expected typed let mismatch"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/typed-let-error.txt | grep -Fqx "error[MOISL4001]: annotation type does not match initializer at line 4, span 54..55"
+	tr '\r' '\n' < $(BUILD_DIR)/typed-let-error.txt | grep -Fqx "error[MOIL4001]: annotation type does not match initializer at line 4, span 54..55"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidTypedAssignment.moi $(BUILD_DIR)/invalidTypedAssignment.mlbc > $(BUILD_DIR)/typed-assignment-error.txt; then echo "expected typed assignment mismatch"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/typed-assignment-error.txt | grep -Fqx "error[MOISL4002]: assignment type does not match local binding at line 5, span 70..71"
+	tr '\r' '\n' < $(BUILD_DIR)/typed-assignment-error.txt | grep -Fqx "error[MOIL4002]: assignment type does not match local binding at line 5, span 70..71"
 	$(COMPILER_BUNDLE) bootstrap/fixtures/FieldAssignment.moi $(BUILD_DIR)/fieldAssignment.mlbc
 	@$(COMPILER_BUNDLE) $(BUILD_DIR)/fieldAssignment.mlbc run; test "$$?" -eq 42
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidFieldAssignment.moi $(BUILD_DIR)/invalidFieldAssignment.mlbc > $(BUILD_DIR)/field-assignment-error.txt; then echo "expected field assignment mismatch"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/field-assignment-error.txt | grep -Fqx "error[MOISL4003]: assignment type does not match field at line 9, span 129..130"
+	tr '\r' '\n' < $(BUILD_DIR)/field-assignment-error.txt | grep -Fqx "error[MOIL4003]: assignment type does not match field at line 9, span 129..130"
 	$(COMPILER_BUNDLE) bootstrap/fixtures/MatchExhaustive.moi $(BUILD_DIR)/matchExhaustive.mlbc
 	@$(MOIL) run-mlbc $(BUILD_DIR)/matchExhaustive.mlbc; test "$$?" -eq 42
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidMatchExpression.moi $(BUILD_DIR)/invalidMatchExpression.mlbc > $(BUILD_DIR)/match-expression-error.txt; then echo "expected non-exhaustive match"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/match-expression-error.txt | grep -Fqx 'error[MOISL4004]: non-exhaustive match on `Signal`: missing variant `Wait` at line 11, span 130..135'
+	tr '\r' '\n' < $(BUILD_DIR)/match-expression-error.txt | grep -Fqx 'error[MOIL4004]: non-exhaustive match on `Signal`: missing variant `Wait` at line 11, span 130..135'
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidMatchStatement.moi $(BUILD_DIR)/invalidMatchStatement.mlbc > $(BUILD_DIR)/match-statement-error.txt; then echo "expected non-exhaustive match"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/match-statement-error.txt | grep -Fqx 'error[MOISL4004]: non-exhaustive match on `Signal`: missing variant `Go` at line 12, span 144..149'
+	tr '\r' '\n' < $(BUILD_DIR)/match-statement-error.txt | grep -Fqx 'error[MOIL4004]: non-exhaustive match on `Signal`: missing variant `Go` at line 12, span 144..149'
 	$(COMPILER_BUNDLE) bootstrap/fixtures/ImmutableBindings.moi $(BUILD_DIR)/immutableBindings.mlbc
 	@$(COMPILER_BUNDLE) $(BUILD_DIR)/immutableBindings.mlbc run; test "$$?" -eq 42
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidImmutableLet.moi $(BUILD_DIR)/invalidImmutableLet.mlbc > $(BUILD_DIR)/immutable-let-error.txt; then echo "expected immutable binding failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/immutable-let-error.txt | grep -Fqx "error[MOISL4005]: cannot assign to immutable binding at line 5, span 68..69"
+	tr '\r' '\n' < $(BUILD_DIR)/immutable-let-error.txt | grep -Fqx "error[MOIL4005]: cannot assign to immutable binding at line 5, span 68..69"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidImmutableParam.moi $(BUILD_DIR)/invalidImmutableParam.mlbc > $(BUILD_DIR)/immutable-param-error.txt; then echo "expected immutable parameter failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/immutable-param-error.txt | grep -Fqx "error[MOISL4005]: cannot assign to immutable binding at line 4, span 60..61"
+	tr '\r' '\n' < $(BUILD_DIR)/immutable-param-error.txt | grep -Fqx "error[MOIL4005]: cannot assign to immutable binding at line 4, span 60..61"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidImmutableFor.moi $(BUILD_DIR)/invalidImmutableFor.mlbc > $(BUILD_DIR)/immutable-for-error.txt; then echo "expected immutable for binding failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/immutable-for-error.txt | grep -Fqx "error[MOISL4005]: cannot assign to immutable binding at line 6, span 97..98"
+	tr '\r' '\n' < $(BUILD_DIR)/immutable-for-error.txt | grep -Fqx "error[MOIL4005]: cannot assign to immutable binding at line 6, span 97..98"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidCallArity.moi $(BUILD_DIR)/invalidCallArity.mlbc > $(BUILD_DIR)/call-arity-error.txt; then echo "expected arity failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/call-arity-error.txt | grep -Fqx "error[MOISL4006]: expected 2 argument(s), found 1 at line 8, span 123..124"
+	tr '\r' '\n' < $(BUILD_DIR)/call-arity-error.txt | grep -Fqx "error[MOIL4006]: expected 2 argument(s), found 1 at line 8, span 123..124"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidMethodArity.moi $(BUILD_DIR)/invalidMethodArity.mlbc > $(BUILD_DIR)/method-arity-error.txt; then echo "expected arity failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/method-arity-error.txt | grep -Fqx "error[MOISL4006]: expected 1 argument(s), found 2 at line 13, span 232..233"
+	tr '\r' '\n' < $(BUILD_DIR)/method-arity-error.txt | grep -Fqx "error[MOIL4006]: expected 1 argument(s), found 2 at line 13, span 232..233"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidConstructorArity.moi $(BUILD_DIR)/invalidConstructorArity.mlbc > $(BUILD_DIR)/constructor-arity-error.txt; then echo "expected arity failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/constructor-arity-error.txt | grep -Fqx "error[MOISL4006]: expected 2 argument(s), found 3 at line 9, span 109..110"
+	tr '\r' '\n' < $(BUILD_DIR)/constructor-arity-error.txt | grep -Fqx "error[MOIL4006]: expected 2 argument(s), found 3 at line 9, span 109..110"
 	$(COMPILER_BUNDLE) bootstrap/fixtures/ArgTypes.moi $(BUILD_DIR)/argTypes.mlbc
 	@$(COMPILER_BUNDLE) $(BUILD_DIR)/argTypes.mlbc run; test "$$?" -eq 42
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidArgType.moi $(BUILD_DIR)/invalidArgType.mlbc > $(BUILD_DIR)/arg-type-error.txt; then echo "expected argument type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/arg-type-error.txt | grep -Fqx "error[MOISL4007]: argument type does not match parameter at line 8, span 119..120"
+	tr '\r' '\n' < $(BUILD_DIR)/arg-type-error.txt | grep -Fqx "error[MOIL4007]: argument type does not match parameter at line 8, span 119..120"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidConstructorType.moi $(BUILD_DIR)/invalidConstructorType.mlbc > $(BUILD_DIR)/constructor-type-error.txt; then echo "expected constructor type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/constructor-type-error.txt | grep -Fqx "error[MOISL4007]: argument type does not match parameter at line 8, span 98..99"
+	tr '\r' '\n' < $(BUILD_DIR)/constructor-type-error.txt | grep -Fqx "error[MOIL4007]: argument type does not match parameter at line 8, span 98..99"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidMethodArgType.moi $(BUILD_DIR)/invalidMethodArgType.mlbc > $(BUILD_DIR)/method-arg-type-error.txt; then echo "expected method argument type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/method-arg-type-error.txt | grep -Fqx "error[MOISL4007]: argument type does not match parameter at line 13, span 236..237"
+	tr '\r' '\n' < $(BUILD_DIR)/method-arg-type-error.txt | grep -Fqx "error[MOIL4007]: argument type does not match parameter at line 13, span 236..237"
 	@if $(COMPILER_BUNDLE) build bootstrap/fixtures/InvalidPushType.moi -o $(BUILD_DIR)/invalidPushType.mlbc > $(BUILD_DIR)/push-type-error.txt; then echo "expected push type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/push-type-error.txt | grep -Fq "error[MOISL4007]: argument type does not match parameter at line "
+	tr '\r' '\n' < $(BUILD_DIR)/push-type-error.txt | grep -Fq "error[MOIL4007]: argument type does not match parameter at line "
 	tr '\r' '\n' < $(BUILD_DIR)/push-type-error.txt | grep -Fqx "note: source span 138..139 in bootstrap/fixtures/InvalidPushType.moi"
 	$(COMPILER_BUNDLE) bootstrap/fixtures/Hello.moi $(BUILD_DIR)/hello.s native
 	test -s $(BUILD_DIR)/hello.s
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidArgType.moi $(BUILD_DIR)/invalidArgType.s native > $(BUILD_DIR)/arg-type-native-error.txt; then echo "expected argument type failure in native mode"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/arg-type-native-error.txt | grep -Fqx "error[MOISL4007]: argument type does not match parameter at line 8, span 119..120"
+	tr '\r' '\n' < $(BUILD_DIR)/arg-type-native-error.txt | grep -Fqx "error[MOIL4007]: argument type does not match parameter at line 8, span 119..120"
 	$(COMPILER_BUNDLE) bootstrap/fixtures/OperatorTypes.moi $(BUILD_DIR)/operatorTypes.mlbc
 	@$(COMPILER_BUNDLE) $(BUILD_DIR)/operatorTypes.mlbc run; test "$$?" -eq 42
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidBinaryType.moi $(BUILD_DIR)/invalidBinaryType.mlbc > $(BUILD_DIR)/binary-type-error.txt; then echo "expected binary operator type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/binary-type-error.txt | grep -Fqx "error[MOISL4008]: operator cannot be applied to these operand types at line 6, span 107..108"
+	tr '\r' '\n' < $(BUILD_DIR)/binary-type-error.txt | grep -Fqx "error[MOIL4008]: operator cannot be applied to these operand types at line 6, span 107..108"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidCompareType.moi $(BUILD_DIR)/invalidCompareType.mlbc > $(BUILD_DIR)/compare-type-error.txt; then echo "expected comparison type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/compare-type-error.txt | grep -Fqx "error[MOISL4008]: operator cannot be applied to these operand types at line 5, span 79..80"
+	tr '\r' '\n' < $(BUILD_DIR)/compare-type-error.txt | grep -Fqx "error[MOIL4008]: operator cannot be applied to these operand types at line 5, span 79..80"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidStringOrder.moi $(BUILD_DIR)/invalidStringOrder.mlbc > $(BUILD_DIR)/string-order-error.txt; then echo "expected string ordering type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/string-order-error.txt | grep -Fqx "error[MOISL4008]: operator cannot be applied to these operand types at line 4, span 57..58"
+	tr '\r' '\n' < $(BUILD_DIR)/string-order-error.txt | grep -Fqx "error[MOIL4008]: operator cannot be applied to these operand types at line 4, span 57..58"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidBoolOrder.moi $(BUILD_DIR)/invalidBoolOrder.mlbc > $(BUILD_DIR)/bool-order-error.txt; then echo "expected bool ordering type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/bool-order-error.txt | grep -Fqx "error[MOISL4008]: operator cannot be applied to these operand types at line 4, span 58..59"
+	tr '\r' '\n' < $(BUILD_DIR)/bool-order-error.txt | grep -Fqx "error[MOIL4008]: operator cannot be applied to these operand types at line 4, span 58..59"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidUnaryNeg.moi $(BUILD_DIR)/invalidUnaryNeg.mlbc > $(BUILD_DIR)/unary-neg-error.txt; then echo "expected unary type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/unary-neg-error.txt | grep -Fqx "error[MOISL4009]: invalid operand type for unary operator at line 5, span 81..82"
+	tr '\r' '\n' < $(BUILD_DIR)/unary-neg-error.txt | grep -Fqx "error[MOIL4009]: invalid operand type for unary operator at line 5, span 81..82"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidUnaryNot.moi $(BUILD_DIR)/invalidUnaryNot.mlbc > $(BUILD_DIR)/unary-not-error.txt; then echo "expected unary type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/unary-not-error.txt | grep -Fqx "error[MOISL4009]: invalid operand type for unary operator at line 5, span 72..73"
+	tr '\r' '\n' < $(BUILD_DIR)/unary-not-error.txt | grep -Fqx "error[MOIL4009]: invalid operand type for unary operator at line 5, span 72..73"
 	$(COMPILER_BUNDLE) bootstrap/fixtures/UnaryMethod.moi $(BUILD_DIR)/unaryMethod.mlbc
 	@$(COMPILER_BUNDLE) $(BUILD_DIR)/unaryMethod.mlbc run; test "$$?" -eq 42
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidUnaryMethod.moi $(BUILD_DIR)/invalidUnaryMethod.mlbc > $(BUILD_DIR)/unary-method-error.txt; then echo "expected method result type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/unary-method-error.txt | grep -Fqx "error[MOISL4009]: invalid operand type for unary operator at line 9, span 144..145"
+	tr '\r' '\n' < $(BUILD_DIR)/unary-method-error.txt | grep -Fqx "error[MOIL4009]: invalid operand type for unary operator at line 9, span 144..145"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidIndexType.moi $(BUILD_DIR)/invalidIndexType.mlbc > $(BUILD_DIR)/index-type-error.txt; then echo "expected index type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/index-type-error.txt | grep -Fqx "error[MOISL4009]: index must be an integer type at line 5, span 79..80"
+	tr '\r' '\n' < $(BUILD_DIR)/index-type-error.txt | grep -Fqx "error[MOIL4009]: index must be an integer type at line 5, span 79..80"
 	$(COMPILER_BUNDLE) bootstrap/fixtures/BoolConditions.moi $(BUILD_DIR)/boolConditions.mlbc
 	@$(COMPILER_BUNDLE) $(BUILD_DIR)/boolConditions.mlbc run; test "$$?" -eq 42
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidIfCondition.moi $(BUILD_DIR)/invalidIfCondition.mlbc > $(BUILD_DIR)/if-condition-error.txt; then echo "expected non-bool if condition"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/if-condition-error.txt | grep -Fqx "error[MOISL4010]: condition must be bool at line 5, span 72..73"
+	tr '\r' '\n' < $(BUILD_DIR)/if-condition-error.txt | grep -Fqx "error[MOIL4010]: condition must be bool at line 5, span 72..73"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidWhileCondition.moi $(BUILD_DIR)/invalidWhileCondition.mlbc > $(BUILD_DIR)/while-condition-error.txt; then echo "expected non-bool while condition"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/while-condition-error.txt | grep -Fqx "error[MOISL4010]: condition must be bool at line 5, span 75..76"
+	tr '\r' '\n' < $(BUILD_DIR)/while-condition-error.txt | grep -Fqx "error[MOIL4010]: condition must be bool at line 5, span 75..76"
 	$(COMPILER_BUNDLE) bootstrap/fixtures/ReturnTypes.moi $(BUILD_DIR)/returnTypes.mlbc
 	@$(COMPILER_BUNDLE) $(BUILD_DIR)/returnTypes.mlbc run; test "$$?" -eq 42
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidReturnType.moi $(BUILD_DIR)/invalidReturnType.mlbc > $(BUILD_DIR)/return-type-error.txt; then echo "expected return type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/return-type-error.txt | grep -Fqx "error[MOISL4011]: returned type does not match the function's declared return type at line 4, span 50..51"
+	tr '\r' '\n' < $(BUILD_DIR)/return-type-error.txt | grep -Fqx "error[MOIL4011]: returned type does not match the function's declared return type at line 4, span 50..51"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidReturnInVoid.moi $(BUILD_DIR)/invalidReturnInVoid.mlbc > $(BUILD_DIR)/return-void-error.txt; then echo "expected void return type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/return-void-error.txt | grep -Fqx "error[MOISL4011]: returned type does not match the function's declared return type at line 4, span 51..52"
+	tr '\r' '\n' < $(BUILD_DIR)/return-void-error.txt | grep -Fqx "error[MOIL4011]: returned type does not match the function's declared return type at line 4, span 51..52"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidBareReturn.moi $(BUILD_DIR)/invalidBareReturn.mlbc > $(BUILD_DIR)/bare-return-error.txt; then echo "expected bare return type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/bare-return-error.txt | grep -Fqx "error[MOISL4011]: returned type does not match the function's declared return type at line 4, span 50..51"
+	tr '\r' '\n' < $(BUILD_DIR)/bare-return-error.txt | grep -Fqx "error[MOIL4011]: returned type does not match the function's declared return type at line 4, span 50..51"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidMethodReturnType.moi $(BUILD_DIR)/invalidMethodReturnType.mlbc > $(BUILD_DIR)/method-return-error.txt; then echo "expected method return type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/method-return-error.txt | grep -Fqx "error[MOISL4011]: returned type does not match the function's declared return type at line 5, span 79..80"
+	tr '\r' '\n' < $(BUILD_DIR)/method-return-error.txt | grep -Fqx "error[MOIL4011]: returned type does not match the function's declared return type at line 5, span 79..80"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidMissingReturn.moi $(BUILD_DIR)/invalidMissingReturn.mlbc > $(BUILD_DIR)/missing-return-error.txt; then echo "expected missing return failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/missing-return-error.txt | grep -Fqx "error[MOISL4019]: function may finish without returning a value at line 3, span 32..38"
+	tr '\r' '\n' < $(BUILD_DIR)/missing-return-error.txt | grep -Fqx "error[MOIL4019]: function may finish without returning a value at line 3, span 32..38"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidCallResultType.moi $(BUILD_DIR)/invalidCallResultType.mlbc > $(BUILD_DIR)/call-result-error.txt; then echo "expected call result type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/call-result-error.txt | grep -Fqx "error[MOISL4001]: annotation type does not match initializer at line 8, span 94..95"
+	tr '\r' '\n' < $(BUILD_DIR)/call-result-error.txt | grep -Fqx "error[MOIL4001]: annotation type does not match initializer at line 8, span 94..95"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidMatchCall.moi $(BUILD_DIR)/invalidMatchCall.mlbc > $(BUILD_DIR)/match-call-error.txt; then echo "expected non-exhaustive match on a call"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/match-call-error.txt | grep -Fqx 'error[MOISL4004]: non-exhaustive match on `Signal`: missing variant `Wait` at line 14, span 150..155'
+	tr '\r' '\n' < $(BUILD_DIR)/match-call-error.txt | grep -Fqx 'error[MOIL4004]: non-exhaustive match on `Signal`: missing variant `Wait` at line 14, span 150..155'
 	$(COMPILER_BUNDLE) bootstrap/fixtures/MoveSemantics.moi $(BUILD_DIR)/moveSemantics.mlbc
 	@$(COMPILER_BUNDLE) $(BUILD_DIR)/moveSemantics.mlbc run; test "$$?" -eq 11
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidUseAfterMove.moi $(BUILD_DIR)/invalidUseAfterMove.mlbc > $(BUILD_DIR)/use-after-move-error.txt; then echo "expected use after move"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/use-after-move-error.txt | grep -Fqx "error[MOISL5001]: use of a moved value at line 6, span 93..94"
+	tr '\r' '\n' < $(BUILD_DIR)/use-after-move-error.txt | grep -Fqx "error[MOIL5001]: use of a moved value at line 6, span 93..94"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidConditionalMove.moi $(BUILD_DIR)/invalidConditionalMove.mlbc > $(BUILD_DIR)/conditional-move-error.txt; then echo "expected use after conditional move"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/conditional-move-error.txt | grep -Fqx "error[MOISL5001]: use of a moved value at line 8, span 119..120"
+	tr '\r' '\n' < $(BUILD_DIR)/conditional-move-error.txt | grep -Fqx "error[MOIL5001]: use of a moved value at line 8, span 119..120"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidFieldMove.moi $(BUILD_DIR)/invalidFieldMove.mlbc > $(BUILD_DIR)/field-move-error.txt; then echo "expected field move"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/field-move-error.txt | grep -Fqx "error[MOISL5002]: cannot move a value out of a field or array element at line 9, span 156..157"
+	tr '\r' '\n' < $(BUILD_DIR)/field-move-error.txt | grep -Fqx "error[MOIL5002]: cannot move a value out of a field or array element at line 9, span 156..157"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidElementMove.moi $(BUILD_DIR)/invalidElementMove.mlbc > $(BUILD_DIR)/element-move-error.txt; then echo "expected element move"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/element-move-error.txt | grep -Fqx "error[MOISL5002]: cannot move a value out of a field or array element at line 9, span 163..164"
+	tr '\r' '\n' < $(BUILD_DIR)/element-move-error.txt | grep -Fqx "error[MOIL5002]: cannot move a value out of a field or array element at line 9, span 163..164"
 	$(COMPILER_BUNDLE) build bootstrap/fixtures/VmArrayPop.moi -o $(BUILD_DIR)/vmArrayPop.mlbc
 	@$(COMPILER_BUNDLE) $(BUILD_DIR)/vmArrayPop.mlbc run; test "$$?" -eq 42
 	$(COMPILER_BUNDLE) build bootstrap/fixtures/VmArrayPopEmpty.moi -o $(BUILD_DIR)/vmArrayPopEmpty.mlbc
@@ -567,7 +567,7 @@ bootstrap-diagnostics: bootstrap-build bootstrap-language-contracts bootstrap-ty
 	$(COMPILER_BUNDLE) build bootstrap/fixtures/VmArrayPopString.moi -o $(BUILD_DIR)/vmArrayPopString.mlbc
 	@output=$$( $(COMPILER_BUNDLE) $(BUILD_DIR)/vmArrayPopString.mlbc run) && test "$$(printf '%s' "$$output" | tr -d '\r')" = "popped"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/WarnMismatch.moi $(BUILD_DIR)/warnMismatch.mlbc > $(BUILD_DIR)/warn-mismatch.txt; then echo "expected comparison type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/warn-mismatch.txt | grep -Fqx "error[MOISL4008]: operator cannot be applied to these operand types at line 10, span 171..172"
+	tr '\r' '\n' < $(BUILD_DIR)/warn-mismatch.txt | grep -Fqx "error[MOIL4008]: operator cannot be applied to these operand types at line 10, span 171..172"
 	$(COMPILER_BUNDLE) bootstrap/fixtures/WarnCompare.moi $(BUILD_DIR)/warnCompare.mlbc > $(BUILD_DIR)/warn-compare.txt
 	test ! -s $(BUILD_DIR)/warn-compare.txt
 	@$(COMPILER_BUNDLE) $(BUILD_DIR)/warnCompare.mlbc run; test "$$?" -eq 7
@@ -578,7 +578,7 @@ bootstrap-image-check: bootstrap-self-host
 	@if $(COMPILER_BUNDLE) $(BUILD_DIR)/truncated.mlbc > $(BUILD_DIR)/image-error.txt; then echo "expected image failure"; exit 1; fi
 	tr '\r' '\n' < $(BUILD_DIR)/image-error.txt | grep -Fqx "invalid SnBC image"
 
-# Diferencial: stdout e código de saída da VM Mois contra `moil run-mlbc`.
+# Diferencial: stdout e código de saída da VM Moi contra `moil run-mlbc`.
 # vmEquality e vmHostText têm saída esperada fixa porque o run-mlbc v0.3.0
 # compara strings por identidade e não repassa argumentos (ver evidence.md).
 bootstrap-vm-image: bootstrap-build
@@ -597,9 +597,9 @@ bootstrap-vm: bootstrap-vm-image bootstrap-regex
 	$(COMPILER_BUNDLE) bootstrap/fixtures/VmEquality.moi $(BUILD_DIR)/vmEquality.mlbc
 	test "$$( $(COMPILER_BUNDLE) $(BUILD_DIR)/vmEquality.mlbc run | tr -d '\r' | tr '\n' ' ')" = "true true true true true true false true false "
 	$(COMPILER_BUNDLE) build bootstrap/fixtures/VmHostText.moi -o $(BUILD_DIR)/vmHostText.mlbc
-	@MOIS_FIXTURE_TEXT=probe MOIS_FIXTURE_OUTPUT=$(BUILD_DIR)/vmHostText.txt $(COMPILER_BUNDLE) $(BUILD_DIR)/vmHostText.mlbc run extra > $(BUILD_DIR)/vmHostText.vm.txt 2> $(BUILD_DIR)/vmHostText.vm.err; status=$$?; \
+	@MOI_FIXTURE_TEXT=probe MOI_FIXTURE_OUTPUT=$(BUILD_DIR)/vmHostText.txt $(COMPILER_BUNDLE) $(BUILD_DIR)/vmHostText.mlbc run extra > $(BUILD_DIR)/vmHostText.vm.txt 2> $(BUILD_DIR)/vmHostText.vm.err; status=$$?; \
 		if [ "$$(tr -d '\r' < $(BUILD_DIR)/vmHostText.vm.txt | tr '\n' ' ')" != "true true true " ]; then \
-			echo "VmHostText: exit $$status, MOIS_FIXTURE_OUTPUT=$(BUILD_DIR)/vmHostText.txt"; \
+			echo "VmHostText: exit $$status, MOI_FIXTURE_OUTPUT=$(BUILD_DIR)/vmHostText.txt"; \
 			echo "stdout:"; cat $(BUILD_DIR)/vmHostText.vm.txt; echo "stderr:"; cat $(BUILD_DIR)/vmHostText.vm.err; \
 			ls -la $(BUILD_DIR) | head -5; exit 1; \
 		fi
@@ -614,18 +614,18 @@ bootstrap-vm: bootstrap-vm-image bootstrap-regex
 	@$(COMPILER_BUNDLE) $(BUILD_DIR)/vmMatchNoArm.mlbc run > $(BUILD_DIR)/vmMatchNoArm.vm.txt; test "$$?" -eq 70
 	tr '\r' '\n' < $(BUILD_DIR)/vmMatchNoArm.vm.txt | grep -Fqx "runtime error: bodyless routine trapped"
 
-# A VM Mois executa a imagem do compilador, que compila as próprias fontes;
+# A VM Moi executa a imagem do compilador, que compila as próprias fontes;
 # a imagem resultante deve ser igual à stage1. Leva alguns minutos porque a
-# VM Mois roda sobre a VM C embutida pelo `moil build`.
+# VM Moi roda sobre a VM C embutida pelo `moil build`.
 bootstrap-vm-self: bootstrap-self-host
 	$(PRIVATE_SEED) MOIL_SELF_BUILD=1 SNL_OUTPUT=$(VM_STAGE_IMAGE) $(COMPILER_BUNDLE) $(STAGE1_IMAGE) run
 	cmp $(STAGE1_IMAGE) $(VM_STAGE_IMAGE)
 
-# Native backend (ADR-0005, ADR-0006): the Mois compiler emits aarch64
-# assembly for the program plus the Mois runtime in bootstrap/runtime; the
+# Native backend (ADR-0005, ADR-0006): the Moi compiler emits aarch64
+# assembly for the program plus the Moi runtime in bootstrap/runtime; the
 # system `as`/`ld` only assemble and link. Numeric fixtures must match the
-# exit status of the Mois executor and of `moil run-mlbc`; runtime fixtures
-# must match the Mois executor's stdout and exit status.
+# exit status of the Moi executor and of `moil run-mlbc`; runtime fixtures
+# must match the Moi executor's stdout and exit status.
 NATIVE_LINK = as -arch arm64 $(BUILD_DIR)/$$fixture.s -o $(BUILD_DIR)/$$fixture.o && \
 	ld -arch arm64 -platform_version macos $(SDK_VERSION) $(SDK_VERSION) -syslibroot $(SDK_PATH) -lSystem -e _main $(BUILD_DIR)/$$fixture.o -o $(BUILD_DIR)/$$fixture.native
 
@@ -633,7 +633,7 @@ bootstrap-generics: bootstrap-build
 	python3 scripts/test-generic-contracts.py $(COMPILER_BUNDLE)
 	@$(COMPILER_BUNDLE) run bootstrap/fixtures/projects/genericCollections/Main.moi; test "$$?" -eq 42 || exit 1
 	@if $(COMPILER_BUNDLE) run bootstrap/fixtures/projects/orphanImpl/Main.moi > $(BUILD_DIR)/orphanImpl.txt 2>&1; then echo "expected orphan impl rejection"; exit 1; fi
-	grep -F "error[MOISL4032]" $(BUILD_DIR)/orphanImpl.txt
+	grep -F "error[MOIL4032]" $(BUILD_DIR)/orphanImpl.txt
 	@for fixture in $(GENERIC_FIXTURES); do \
 		$(COMPILER_BUNDLE) bootstrap/fixtures/$$fixture.moi $(BUILD_DIR)/$$fixture.mlbc || exit 1; \
 		$(COMPILER_BUNDLE) $(BUILD_DIR)/$$fixture.mlbc run >/dev/null; test "$$?" -eq 42 || exit 1; \
@@ -652,57 +652,57 @@ bootstrap-generics: bootstrap-build
 		$(BUILD_DIR)/$$fixture.native >/dev/null; test "$$?" -eq 84 || exit 1; \
 		echo "generic blanket impl vm/native ok: $$fixture"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericMethodArgument.moi $(BUILD_DIR)/InvalidGenericMethodArgument.mlbc > $(BUILD_DIR)/InvalidGenericMethodArgument.txt; then echo "expected InvalidGenericMethodArgument rejection"; exit 1; fi
-	grep -F "error[MOISL4007]" $(BUILD_DIR)/InvalidGenericMethodArgument.txt
+	grep -F "error[MOIL4007]" $(BUILD_DIR)/InvalidGenericMethodArgument.txt
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericCallArity.moi $(BUILD_DIR)/InvalidGenericCallArity.mlbc > $(BUILD_DIR)/InvalidGenericCallArity.txt; then echo "expected InvalidGenericCallArity rejection"; exit 1; fi
-	grep -F "error[MOISL4030]" $(BUILD_DIR)/InvalidGenericCallArity.txt
+	grep -F "error[MOIL4030]" $(BUILD_DIR)/InvalidGenericCallArity.txt
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidInferredPair.moi $(BUILD_DIR)/InvalidInferredPair.mlbc > $(BUILD_DIR)/InvalidInferredPair.txt; then echo "expected InvalidInferredPair rejection"; exit 1; fi
-	grep -F "error[MOISL4007]" $(BUILD_DIR)/InvalidInferredPair.txt
+	grep -F "error[MOIL4007]" $(BUILD_DIR)/InvalidInferredPair.txt
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidExplicitMethodBound.moi $(BUILD_DIR)/InvalidExplicitMethodBound.mlbc > $(BUILD_DIR)/InvalidExplicitMethodBound.txt; then echo "expected InvalidExplicitMethodBound rejection"; exit 1; fi
-	grep -F "error[MOISL4016]" $(BUILD_DIR)/InvalidExplicitMethodBound.txt
+	grep -F "error[MOIL4016]" $(BUILD_DIR)/InvalidExplicitMethodBound.txt
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericAnnotationBound.moi $(BUILD_DIR)/InvalidGenericAnnotationBound.mlbc > $(BUILD_DIR)/InvalidGenericAnnotationBound.txt; then echo "expected InvalidGenericAnnotationBound rejection"; exit 1; fi
-	grep -F "error[MOISL4016]" $(BUILD_DIR)/InvalidGenericAnnotationBound.txt
+	grep -F "error[MOIL4016]" $(BUILD_DIR)/InvalidGenericAnnotationBound.txt
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericNestedBound.moi $(BUILD_DIR)/InvalidGenericNestedBound.mlbc > $(BUILD_DIR)/InvalidGenericNestedBound.txt; then echo "expected InvalidGenericNestedBound rejection"; exit 1; fi
-	grep -F "error[MOISL4016]" $(BUILD_DIR)/InvalidGenericNestedBound.txt
+	grep -F "error[MOIL4016]" $(BUILD_DIR)/InvalidGenericNestedBound.txt
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericMissingType.moi $(BUILD_DIR)/InvalidGenericMissingType.mlbc > $(BUILD_DIR)/InvalidGenericMissingType.txt; then echo "expected missing type rejection"; exit 1; fi
-	grep -F "error[MOISL4031]" $(BUILD_DIR)/InvalidGenericMissingType.txt
+	grep -F "error[MOIL4031]" $(BUILD_DIR)/InvalidGenericMissingType.txt
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericInference.moi $(BUILD_DIR)/invalidGenericInference.mlbc > $(BUILD_DIR)/generic-inference-error.txt; then echo "expected generic inference failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/generic-inference-error.txt | grep -Fqx "error[MOISL4007]: argument type does not match parameter at line 8, span 117..118"
+	tr '\r' '\n' < $(BUILD_DIR)/generic-inference-error.txt | grep -Fqx "error[MOIL4007]: argument type does not match parameter at line 8, span 117..118"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericBoxField.moi $(BUILD_DIR)/invalidGenericBoxField.mlbc > $(BUILD_DIR)/generic-box-error.txt; then echo "expected generic field type failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/generic-box-error.txt | grep -Fqx "error[MOISL4003]: assignment type does not match field at line 9, span 126..127"
+	tr '\r' '\n' < $(BUILD_DIR)/generic-box-error.txt | grep -Fqx "error[MOIL4003]: assignment type does not match field at line 9, span 126..127"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericTraitBound.moi $(BUILD_DIR)/invalidGenericTraitBound.mlbc > $(BUILD_DIR)/generic-bound-error.txt; then echo "expected inferred generic bound failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/generic-bound-error.txt | grep -Fqx "error[MOISL4016]: type argument does not satisfy trait bound at line 15, span 184..185"
+	tr '\r' '\n' < $(BUILD_DIR)/generic-bound-error.txt | grep -Fqx "error[MOIL4016]: type argument does not satisfy trait bound at line 15, span 184..185"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericMultiBound.moi $(BUILD_DIR)/invalidGenericMultiBound.mlbc > $(BUILD_DIR)/generic-multi-bound-error.txt; then echo "expected second generic bound failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/generic-multi-bound-error.txt | grep -Fqx "error[MOISL4016]: type argument does not satisfy trait bound at line 16, span 318..319"
+	tr '\r' '\n' < $(BUILD_DIR)/generic-multi-bound-error.txt | grep -Fqx "error[MOIL4016]: type argument does not satisfy trait bound at line 16, span 318..319"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericMultiBoundForward.moi $(BUILD_DIR)/invalidGenericMultiBoundForward.mlbc > $(BUILD_DIR)/generic-multi-bound-forward-error.txt; then echo "expected second generic bound forwarding failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/generic-multi-bound-forward-error.txt | grep -Fqx "error[MOISL4016]: type argument does not satisfy trait bound at line 12, span 259..260"
+	tr '\r' '\n' < $(BUILD_DIR)/generic-multi-bound-forward-error.txt | grep -Fqx "error[MOIL4016]: type argument does not satisfy trait bound at line 12, span 259..260"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericAmbiguousBoundMethod.moi $(BUILD_DIR)/invalidGenericAmbiguousBoundMethod.mlbc > $(BUILD_DIR)/generic-ambiguous-bound-method-error.txt; then echo "expected ambiguous bound method failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/generic-ambiguous-bound-method-error.txt | grep -Fqx "error[MOISL4022]: method is ambiguous across trait bounds at line 9, span 158..162"
+	tr '\r' '\n' < $(BUILD_DIR)/generic-ambiguous-bound-method-error.txt | grep -Fqx "error[MOIL4022]: method is ambiguous across trait bounds at line 9, span 158..162"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericExplicitBound.moi $(BUILD_DIR)/invalidGenericExplicitBound.mlbc > $(BUILD_DIR)/generic-explicit-bound-error.txt; then echo "expected explicit generic bound failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/generic-explicit-bound-error.txt | grep -Fqx "error[MOISL4016]: type argument does not satisfy trait bound at line 15, span 191..192"
+	tr '\r' '\n' < $(BUILD_DIR)/generic-explicit-bound-error.txt | grep -Fqx "error[MOIL4016]: type argument does not satisfy trait bound at line 15, span 191..192"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericUnboundMethod.moi $(BUILD_DIR)/invalidGenericUnboundMethod.mlbc > $(BUILD_DIR)/generic-unbound-method-error.txt; then echo "expected unbound method failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/generic-unbound-method-error.txt | grep -Fqx "error[MOISL4017]: method on generic type parameter requires a trait bound at line 5, span 189..190"
+	tr '\r' '\n' < $(BUILD_DIR)/generic-unbound-method-error.txt | grep -Fqx "error[MOIL4017]: method on generic type parameter requires a trait bound at line 5, span 189..190"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericClassBound.moi $(BUILD_DIR)/invalidGenericClassBound.mlbc > $(BUILD_DIR)/generic-class-bound-error.txt; then echo "expected generic class bound failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/generic-class-bound-error.txt | grep -Fqx "error[MOISL4016]: type argument does not satisfy trait bound at line 15, span 162..165"
+	tr '\r' '\n' < $(BUILD_DIR)/generic-class-bound-error.txt | grep -Fqx "error[MOIL4016]: type argument does not satisfy trait bound at line 15, span 162..165"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidDuplicateImpl.moi $(BUILD_DIR)/invalidDuplicateImpl.mlbc > $(BUILD_DIR)/duplicate-impl-error.txt; then echo "expected duplicate impl failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/duplicate-impl-error.txt | grep -Fqx "error[MOISL4018]: duplicate implementation for type and trait at line 10, span 156..163"
+	tr '\r' '\n' < $(BUILD_DIR)/duplicate-impl-error.txt | grep -Fqx "error[MOIL4018]: duplicate implementation for type and trait at line 10, span 156..163"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidMixedImpl.moi $(BUILD_DIR)/invalidMixedImpl.mlbc > $(BUILD_DIR)/mixed-impl-error.txt; then echo "expected mixed impl failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/mixed-impl-error.txt | grep -Fqx "error[MOISL4018]: duplicate implementation for type and trait at line 8, span 137..144"
+	tr '\r' '\n' < $(BUILD_DIR)/mixed-impl-error.txt | grep -Fqx "error[MOIL4018]: duplicate implementation for type and trait at line 8, span 137..144"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericBoundForward.moi $(BUILD_DIR)/invalidGenericBoundForward.mlbc > $(BUILD_DIR)/generic-bound-forward-error.txt; then echo "expected generic bound forwarding failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/generic-bound-forward-error.txt | grep -Fqx "error[MOISL4016]: type argument does not satisfy trait bound at line 14, span 260..261"
+	tr '\r' '\n' < $(BUILD_DIR)/generic-bound-forward-error.txt | grep -Fqx "error[MOIL4016]: type argument does not satisfy trait bound at line 14, span 260..261"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericMethodBound.moi $(BUILD_DIR)/invalidGenericMethodBound.mlbc > $(BUILD_DIR)/generic-method-bound-error.txt; then echo "expected generic method bound failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/generic-method-bound-error.txt | grep -Fqx "error[MOISL4016]: type argument does not satisfy trait bound at line 20, span 354..355"
+	tr '\r' '\n' < $(BUILD_DIR)/generic-method-bound-error.txt | grep -Fqx "error[MOIL4016]: type argument does not satisfy trait bound at line 20, span 354..355"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericStaticMethodBound.moi $(BUILD_DIR)/invalidGenericStaticMethodBound.mlbc > $(BUILD_DIR)/generic-static-method-bound-error.txt; then echo "expected static generic method bound failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/generic-static-method-bound-error.txt | grep -Fqx "error[MOISL4016]: type argument does not satisfy trait bound at line 18, span 311..312"
+	tr '\r' '\n' < $(BUILD_DIR)/generic-static-method-bound-error.txt | grep -Fqx "error[MOIL4016]: type argument does not satisfy trait bound at line 18, span 311..312"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericImplSpecialization.moi $(BUILD_DIR)/invalidGenericImplSpecialization.mlbc > $(BUILD_DIR)/generic-impl-specialization-error.txt; then echo "expected specialized generic impl rejection"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/generic-impl-specialization-error.txt | grep -Fqx "error[MOISL2001]: parse error near \`int\` at line 8, span 122..125"
+	tr '\r' '\n' < $(BUILD_DIR)/generic-impl-specialization-error.txt | grep -Fqx "error[MOIL2001]: parse error near \`int\` at line 8, span 122..125"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericImplParameter.moi $(BUILD_DIR)/invalidGenericImplParameter.mlbc > $(BUILD_DIR)/generic-impl-parameter-error.txt; then echo "expected generic impl parameter mismatch"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/generic-impl-parameter-error.txt | grep -Fqx "error[MOISL2001]: parse error near \`U\` at line 8, span 122..123"
+	tr '\r' '\n' < $(BUILD_DIR)/generic-impl-parameter-error.txt | grep -Fqx "error[MOIL2001]: parse error near \`U\` at line 8, span 122..123"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidGenericImplDuplicate.moi $(BUILD_DIR)/invalidGenericImplDuplicate.mlbc > $(BUILD_DIR)/generic-impl-duplicate-error.txt; then echo "expected duplicate generic impl failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/generic-impl-duplicate-error.txt | grep -Fqx "error[MOISL4018]: duplicate implementation for type and trait at line 11, span 171..178"
+	tr '\r' '\n' < $(BUILD_DIR)/generic-impl-duplicate-error.txt | grep -Fqx "error[MOIL4018]: duplicate implementation for type and trait at line 11, span 171..178"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidDuplicateGenericMethod.moi $(BUILD_DIR)/invalidDuplicateGenericMethod.mlbc > $(BUILD_DIR)/duplicate-generic-method-error.txt; then echo "expected duplicate generic method failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/duplicate-generic-method-error.txt | grep -Fqx "error[MOISL4020]: duplicate method declaration at line 5, span 105..109"
+	tr '\r' '\n' < $(BUILD_DIR)/duplicate-generic-method-error.txt | grep -Fqx "error[MOIL4020]: duplicate method declaration at line 5, span 105..109"
 	@if $(COMPILER_BUNDLE) bootstrap/fixtures/InvalidClassImplMethod.moi $(BUILD_DIR)/invalidClassImplMethod.mlbc > $(BUILD_DIR)/class-impl-method-error.txt; then echo "expected conflicting class and impl method failure"; exit 1; fi
-	tr '\r' '\n' < $(BUILD_DIR)/class-impl-method-error.txt | grep -Fqx "error[MOISL4020]: duplicate method declaration at line 10, span 174..178"
+	tr '\r' '\n' < $(BUILD_DIR)/class-impl-method-error.txt | grep -Fqx "error[MOIL4020]: duplicate method declaration at line 10, span 174..178"
 
 bootstrap-native: bootstrap-build
 	@set -e; source="$(BUILD_DIR)/ação.moi"; \
@@ -752,16 +752,16 @@ bootstrap-native: bootstrap-build
 	done
 	@fixture=VmHostText; printf stale > $(BUILD_DIR)/vmHostText.txt; \
 		$(COMPILER_BUNDLE) build bootstrap/fixtures/$$fixture.moi --emit-asm aarch64-apple-darwin -o $(BUILD_DIR)/$$fixture.s && $(NATIVE_LINK) || exit 1; \
-		MOIS_FIXTURE_TEXT=probe MOIS_FIXTURE_OUTPUT=$(BUILD_DIR)/vmHostText.txt $(BUILD_DIR)/$$fixture.native extra > $(BUILD_DIR)/$$fixture.native.txt; test "$$?" -eq 1 || exit 1; \
+		MOI_FIXTURE_TEXT=probe MOI_FIXTURE_OUTPUT=$(BUILD_DIR)/vmHostText.txt $(BUILD_DIR)/$$fixture.native extra > $(BUILD_DIR)/$$fixture.native.txt; test "$$?" -eq 1 || exit 1; \
 		test "$$(tr -d '\r' < $(BUILD_DIR)/$$fixture.native.txt | tr '\n' ' ')" = "true true true " || exit 1; \
 		test "$$(tr '\r' '\n' < $(BUILD_DIR)/vmHostText.txt)" = "probe" || exit 1; \
 		echo "native host text ok: $$fixture (exit 1)"
 	@for fixture in $(NATIVE_OWNERSHIP_FIXTURES); do \
-		MOIS_MEMORY_REPORT=1 $(BUILD_DIR)/$$fixture.native alpha beta 2>&1 > /dev/null | grep -q "live blocks 0, live bytes 0" || { echo "$$fixture: memory still live at exit"; exit 1; }; \
+		MOI_MEMORY_REPORT=1 $(BUILD_DIR)/$$fixture.native alpha beta 2>&1 > /dev/null | grep -q "live blocks 0, live bytes 0" || { echo "$$fixture: memory still live at exit"; exit 1; }; \
 	done; echo "native ownership ok: zero live blocks at exit"
 	@fixture=NativeMemory; \
-		MOIS_MEMORY_REPORT=1 $(BUILD_DIR)/$$fixture.native a 2>&1 > /dev/null | grep -o "peak bytes [0-9]*" > $(BUILD_DIR)/$$fixture.peak1.txt; \
-		MOIS_MEMORY_REPORT=1 $(BUILD_DIR)/$$fixture.native a a a a a a a a 2>&1 > /dev/null | grep -o "peak bytes [0-9]*" > $(BUILD_DIR)/$$fixture.peak8.txt; \
+		MOI_MEMORY_REPORT=1 $(BUILD_DIR)/$$fixture.native a 2>&1 > /dev/null | grep -o "peak bytes [0-9]*" > $(BUILD_DIR)/$$fixture.peak1.txt; \
+		MOI_MEMORY_REPORT=1 $(BUILD_DIR)/$$fixture.native a a a a a a a a 2>&1 > /dev/null | grep -o "peak bytes [0-9]*" > $(BUILD_DIR)/$$fixture.peak8.txt; \
 		test -s $(BUILD_DIR)/$$fixture.peak1.txt && cmp $(BUILD_DIR)/$$fixture.peak1.txt $(BUILD_DIR)/$$fixture.peak8.txt || { echo "$$fixture: peak memory grows with iterations"; exit 1; }; \
 		echo "native memory constant: $$(cat $(BUILD_DIR)/$$fixture.peak1.txt) for 20000 and 160000 iterations"
 	@fixture=NativeCycle; \
@@ -786,20 +786,20 @@ NATIVE_COMPILER_BINARY := $(BUILD_DIR)/compiler-native
 
 bootstrap-native-self: bootstrap-build
 	mkdir -p $(BUILD_DIR)
-	printf 'package mois.compiler\nimport moilang.library.io.Console\nimport moilang.library.runtime.Runtime\n\n' > $(NATIVE_COMPILER_SOURCE)
+	printf 'package moi.compiler\nimport moilang.library.io.Console\nimport moilang.library.runtime.Runtime\n\n' > $(NATIVE_COMPILER_SOURCE)
 	@for source in $(NATIVE_COMPILER_SOURCES); do sed '/^package /d; /^import /d' $$source >> $(NATIVE_COMPILER_SOURCE); done
-	MOIS_NATIVE_SELF_BUILD=1 $(COMPILER_BUNDLE) $(NATIVE_COMPILER_SOURCE) $(NATIVE_COMPILER_ASSEMBLY) native
+	MOI_NATIVE_SELF_BUILD=1 $(COMPILER_BUNDLE) $(NATIVE_COMPILER_SOURCE) $(NATIVE_COMPILER_ASSEMBLY) native
 	as -arch arm64 $(NATIVE_COMPILER_ASSEMBLY) -o $(BUILD_DIR)/compiler-native.o
 	ld -arch arm64 -platform_version macos $(SDK_VERSION) $(SDK_VERSION) -syslibroot $(SDK_PATH) -lSystem -e _main $(BUILD_DIR)/compiler-native.o -o $(NATIVE_COMPILER_BINARY)
-	MOIS_NATIVE_SELF_BUILD=1 $(NATIVE_COMPILER_BINARY) $(NATIVE_COMPILER_SOURCE) $(BUILD_DIR)/compiler-native-stage2.s native
+	MOI_NATIVE_SELF_BUILD=1 $(NATIVE_COMPILER_BINARY) $(NATIVE_COMPILER_SOURCE) $(BUILD_DIR)/compiler-native-stage2.s native
 	cmp $(NATIVE_COMPILER_ASSEMBLY) $(BUILD_DIR)/compiler-native-stage2.s
 	as -arch arm64 $(BUILD_DIR)/compiler-native-stage2.s -o $(BUILD_DIR)/compiler-native-stage2.o
 	ld -arch arm64 -platform_version macos $(SDK_VERSION) $(SDK_VERSION) -syslibroot $(SDK_PATH) -lSystem -e _main $(BUILD_DIR)/compiler-native-stage2.o -o $(BUILD_DIR)/compiler-native-stage2
-	MOIS_NATIVE_SELF_BUILD=1 $(BUILD_DIR)/compiler-native-stage2 $(NATIVE_COMPILER_SOURCE) $(BUILD_DIR)/compiler-native-stage3.s native
+	MOI_NATIVE_SELF_BUILD=1 $(BUILD_DIR)/compiler-native-stage2 $(NATIVE_COMPILER_SOURCE) $(BUILD_DIR)/compiler-native-stage3.s native
 	cmp $(BUILD_DIR)/compiler-native-stage2.s $(BUILD_DIR)/compiler-native-stage3.s
 
-LINUX_ARM64_IMAGE ?= mois-linux-aarch64:ci
-LINUX_AMD64_IMAGE ?= mois-linux-x86_64:ci
+LINUX_ARM64_IMAGE ?= moi-linux-aarch64:ci
+LINUX_AMD64_IMAGE ?= moi-linux-x86_64:ci
 # The x86_64 image uses the official snl binary. The ARM64 image has no snl:
 # the host (which has snl) emits the ELF assembly and VM results, and the
 # container only assembles, links and runs them, as in CI.
@@ -897,7 +897,7 @@ bootstrap-target-cli: bootstrap-cli-options
 	grep -q ':lo12:' $$dir/aarch64-unknown-linux-gnu-flag.s || { echo "ELF relocations missing"; exit 1; }; \
 	if grep -q '@PAGE\|__TEXT' $$dir/aarch64-unknown-linux-gnu-flag.s; then echo "Mach-O syntax in ELF output"; exit 1; fi; \
 	grep -Fq 'syscall' $$dir/x86_64-unknown-linux-gnu-flag.s || { echo "AMD64 syscall missing"; exit 1; }; \
-	grep -Fq 'leaq Lmois_registers(%rip), %r15' $$dir/x86_64-unknown-linux-gnu-flag.s || { echo "AMD64 register setup missing"; exit 1; }; \
+	grep -Fq 'leaq Lmoi_registers(%rip), %r15' $$dir/x86_64-unknown-linux-gnu-flag.s || { echo "AMD64 register setup missing"; exit 1; }; \
 	if $(COMPILER_BUNDLE) $(SMOKE_SOURCE) $$dir/unknown.s --target sparc-sun-solaris > $$dir/unknown.txt; then echo "expected unknown target failure"; exit 1; fi; \
 	tr -d '\r' < $$dir/unknown.txt | grep -Fqx "native target is unknown or unsupported" || exit 1; \
 	for args in "--target" "native --target" "bogus" "--target a b"; do \
@@ -930,16 +930,16 @@ bootstrap-native-self-target: bootstrap-native-self-emit
 
 bootstrap-native-self-emit: bootstrap-build
 	mkdir -p $(NATIVE_TARGET_DIR)
-	printf 'package mois.compiler\nimport moilang.library.io.Console\nimport moilang.library.runtime.Runtime\n\n' > $(NATIVE_TARGET_DIR)/compiler-joined.moi
+	printf 'package moi.compiler\nimport moilang.library.io.Console\nimport moilang.library.runtime.Runtime\n\n' > $(NATIVE_TARGET_DIR)/compiler-joined.moi
 	@for source in $(NATIVE_COMPILER_SOURCES); do sed '/^package /d; /^import /d' $$source >> $(NATIVE_TARGET_DIR)/compiler-joined.moi; done
-	MOIS_NATIVE_SELF_BUILD=1 $(COMPILER_BUNDLE) $(NATIVE_TARGET_DIR)/compiler-joined.moi $(NATIVE_TARGET_DIR)/stage1.s --target $(NATIVE_TARGET)
+	MOI_NATIVE_SELF_BUILD=1 $(COMPILER_BUNDLE) $(NATIVE_TARGET_DIR)/compiler-joined.moi $(NATIVE_TARGET_DIR)/stage1.s --target $(NATIVE_TARGET)
 
 bootstrap-native-self-run:
 	@test -n '$(call native_link,in,out)' || { echo "native compiler build for $(NATIVE_TARGET) is not available"; exit 1; }
 	@test -f $(NATIVE_TARGET_DIR)/stage1.s || { echo "missing $(NATIVE_TARGET_DIR)/stage1.s; run bootstrap-native-self-emit first"; exit 1; }
 	$(call native_assemble,$(NATIVE_TARGET_DIR)/stage1.s,$(NATIVE_TARGET_DIR)/stage1.o)
 	$(call native_link,$(NATIVE_TARGET_DIR)/stage1.o,$(NATIVE_TARGET_DIR)/snl-stage1)
-	MOIS_NATIVE_SELF_BUILD=1 $(NATIVE_TARGET_DIR)/snl-stage1 $(NATIVE_TARGET_DIR)/compiler-joined.moi $(NATIVE_TARGET_DIR)/stage2.s --target $(NATIVE_TARGET)
+	MOI_NATIVE_SELF_BUILD=1 $(NATIVE_TARGET_DIR)/snl-stage1 $(NATIVE_TARGET_DIR)/compiler-joined.moi $(NATIVE_TARGET_DIR)/stage2.s --target $(NATIVE_TARGET)
 	@if cmp -s $(NATIVE_TARGET_DIR)/stage1.s $(NATIVE_TARGET_DIR)/stage2.s; then \
 		echo "stage1.s == stage2.s"; \
 	elif [ "$(NATIVE_STAGE1_CHECK)" = report ]; then \
@@ -949,7 +949,7 @@ bootstrap-native-self-run:
 	fi
 	$(call native_assemble,$(NATIVE_TARGET_DIR)/stage2.s,$(NATIVE_TARGET_DIR)/stage2.o)
 	$(call native_link,$(NATIVE_TARGET_DIR)/stage2.o,$(NATIVE_TARGET_DIR)/snl)
-	MOIS_NATIVE_SELF_BUILD=1 $(NATIVE_TARGET_DIR)/snl $(NATIVE_TARGET_DIR)/compiler-joined.moi $(NATIVE_TARGET_DIR)/stage3.s --target $(NATIVE_TARGET)
+	MOI_NATIVE_SELF_BUILD=1 $(NATIVE_TARGET_DIR)/snl $(NATIVE_TARGET_DIR)/compiler-joined.moi $(NATIVE_TARGET_DIR)/stage3.s --target $(NATIVE_TARGET)
 	cmp $(NATIVE_TARGET_DIR)/stage2.s $(NATIVE_TARGET_DIR)/stage3.s
 	@echo "native snl ok for $(NATIVE_TARGET): $(NATIVE_TARGET_DIR)/snl"
 
@@ -960,12 +960,12 @@ bootstrap-reproducible:
 
 # Complete the local release gates serially because they share BUILD_DIR.
 # This assembles a local artifact only; publishing remains a separate action.
-bootstrap-prerelease: export MOIL_BUILD_VERSION = $(MOIS_RELEASE_VERSION)
+bootstrap-prerelease: export MOIL_BUILD_VERSION = $(MOI_RELEASE_VERSION)
 bootstrap-prerelease:
 	@set -e; for gate in bootstrap-check bootstrap-analysis-identity bootstrap-self-imports bootstrap-smoke bootstrap-image-check bootstrap-vm bootstrap-diagnostics bootstrap-generics bootstrap-oop bootstrap-project bootstrap-native bootstrap-oop-native bootstrap-library bootstrap-seed-fixed-point bootstrap-fixed-point bootstrap-vm-self bootstrap-native-self bootstrap-reproducible; do \
 		$(MAKE) -j1 --no-print-directory $$gate; \
 	done
-	python3 scripts/package-prerelease.py $(MOIS_RELEASE_VERSION)
+	python3 scripts/package-prerelease.py $(MOI_RELEASE_VERSION)
 
 # textBytes belongs to the self-hosted compiler. Keep this fixture out of
 # the predecessor source checker and compare the two supporting backends.
@@ -984,14 +984,14 @@ bootstrap-library: bootstrap-library-root bootstrap-regex
 	@fixture=LibraryRegex; \
 		$(COMPILER_BUNDLE) build bootstrap/fixtures/LibraryRegex.moi --emit-asm aarch64-apple-darwin -o $(BUILD_DIR)/LibraryRegex.s && \
 		$(NATIVE_LINK) && \
-		MOIS_MEMORY_REPORT=1 $(BUILD_DIR)/LibraryRegex.native > $(BUILD_DIR)/LibraryRegex.native.txt 2> $(BUILD_DIR)/LibraryRegex.memory.txt && \
+		MOI_MEMORY_REPORT=1 $(BUILD_DIR)/LibraryRegex.native > $(BUILD_DIR)/LibraryRegex.native.txt 2> $(BUILD_DIR)/LibraryRegex.memory.txt && \
 		cmp $(BUILD_DIR)/LibraryRegex.vm.txt $(BUILD_DIR)/LibraryRegex.native.txt && \
 		grep -q "live blocks 0, live bytes 0" $(BUILD_DIR)/LibraryRegex.memory.txt
 	@for fixture in $(LIBRARY_FIXTURES); do \
 		vmExit=$$(cat bootstrap/fixtures/expected/$$fixture.status); \
 		$(COMPILER_BUNDLE) build bootstrap/fixtures/$$fixture.moi --emit-asm aarch64-apple-darwin -o $(BUILD_DIR)/$$fixture.s || exit 1; \
 		$(NATIVE_LINK) || exit 1; \
-		MOIS_MEMORY_REPORT=1 $(BUILD_DIR)/$$fixture.native > $(BUILD_DIR)/$$fixture.native.txt 2> $(BUILD_DIR)/$$fixture.memory.txt; nativeExit=$$?; \
+		MOI_MEMORY_REPORT=1 $(BUILD_DIR)/$$fixture.native > $(BUILD_DIR)/$$fixture.native.txt 2> $(BUILD_DIR)/$$fixture.memory.txt; nativeExit=$$?; \
 		test "$$nativeExit" -eq "$$vmExit" || { echo "$$fixture: native exit $$nativeExit != $$vmExit"; exit 1; }; \
 		cmp $(BUILD_DIR)/$$fixture.native.txt $(BUILD_DIR)/$$fixture.vm.txt || exit 1; \
 		grep -q "live blocks 0, live bytes 0" $(BUILD_DIR)/$$fixture.memory.txt || { echo "$$fixture: memory still live at exit"; exit 1; }; \
@@ -1027,7 +1027,7 @@ bootstrap-concurrency: bootstrap-build
 	mkdir "$$probe/shared"; \
 	export TEMP="$$PWD/$$probe/shared"; \
 	$(COMPILER_BUNDLE) --help > "$$probe/help"; \
-	printf 'mois bootstrap ok\n' > "$$probe/hello"; \
+	printf 'moi bootstrap ok\n' > "$$probe/hello"; \
 	for project in first second; do \
 		cp -R bootstrap/fixtures/projects/homonyms "$$probe/$$project"; \
 		printf '%s\n' "$$probe/$$project/left/Item.moi" "$$probe/$$project/right/Item.moi" > "$$probe/$$project/modules.list"; \
@@ -1042,7 +1042,7 @@ bootstrap-concurrency: bootstrap-build
 					1) $(COMPILER_BUNDLE) run bootstrap/fixtures/Hello.moi > "$$out" 2>&1; cmp "$$probe/hello" "$$out" ;; \
 					*) project=first; expected=42; \
 						if [ $$(((index + worker) % 4)) -eq 3 ]; then project=second; expected=43; fi; \
-						status=0; MOIS_MODULE_MANIFEST="$$probe/$$project/modules.list" $(COMPILER_BUNDLE) run "$$probe/$$project/Main.moi" > "$$out" 2>&1 || status=$$?; \
+						status=0; MOI_MODULE_MANIFEST="$$probe/$$project/modules.list" $(COMPILER_BUNDLE) run "$$probe/$$project/Main.moi" > "$$out" 2>&1 || status=$$?; \
 						test "$$status" -eq "$$expected"; test ! -s "$$out" ;; \
 				esac; index=$$((index + 1)); \
 			done \
@@ -1071,17 +1071,17 @@ bootstrap-pointers: bootstrap-build
 		input=bootstrap/fixtures/memory/$$fixture.moi; prefix=$(BUILD_DIR)/$$fixture; \
 		status=0; $(COMPILER_BUNDLE) run "$$input" > "$$prefix.project.log" 2>&1 || status=$$?; \
 		{ echo 'package memory'; awk '!/^(package|import) /' bootstrap/library/core/*.moi bootstrap/library/memory/contract/*.moi bootstrap/library/memory/pointer/*.moi bootstrap/library/memory/*.moi "$$input"; } > "$$prefix.unit.moi"; \
-		case "$$expected" in MOISL*) \
+		case "$$expected" in MOIL*) \
 			test "$$status" = 1 && grep -Fq "error[$$expected]" "$$prefix.project.log" && grep -Fq "source span $$span in " "$$prefix.project.log" || { cat "$$prefix.project.log"; exit 1; }; \
 			status=0; $(COMPILER_BUNDLE) analyze "$$prefix.unit.moi" --schema-version 2 > "$$prefix.analysis.json" || status=$$?; \
-			test "$$status" = 1 && grep -Fq "\"code\":$${expected#MOISL}," "$$prefix.analysis.json" || { echo "analysis disagrees on $$fixture"; exit 1; }; \
+			test "$$status" = 1 && grep -Fq "\"code\":$${expected#MOIL}," "$$prefix.analysis.json" || { echo "analysis disagrees on $$fixture"; exit 1; }; \
 			status=0; $(COMPILER_BUNDLE) build "$$input" --emit-asm $(BOOTSTRAP_TRIPLE) -o "$$prefix.s" > "$$prefix.native.log" 2>&1 || status=$$?; \
 			test "$$status" = 1 && grep -Fq "error[$$expected]" "$$prefix.native.log" || { cat "$$prefix.native.log"; exit 1; };; \
 		*) \
 			test "$$status" = "$$expected" || { cat "$$prefix.project.log"; exit 1; }; \
 			$(COMPILER_BUNDLE) build "$$input" --emit-asm $(BOOTSTRAP_TRIPLE) -o "$$prefix.s" > "$$prefix.native.log"; \
 			$(NATIVE_LINK) || exit 1; \
-			status=0; MOIS_MEMORY_REPORT=1 "$$prefix.native" > "$$prefix.out" 2> "$$prefix.memory" || status=$$?; \
+			status=0; MOI_MEMORY_REPORT=1 "$$prefix.native" > "$$prefix.out" 2> "$$prefix.memory" || status=$$?; \
 			test "$$status" = "$$expected"; cmp "$$prefix.project.log" "$$prefix.out"; \
 			if test "$$expected" = 70; then \
 				printf 'runtime error: pop from empty array\n' | cmp - "$$prefix.out"; \
@@ -1098,7 +1098,7 @@ install-native-cli:
 	install -m 755 "$(MOIL_NATIVE_CORE)" "$(DESTDIR)$(PREFIX)/libexec/moil/moil-core"
 	install -m 644 bootstrap/runtime-modules.list "$(DESTDIR)$(PREFIX)/libexec/moil/bootstrap/"
 	install -m 644 bootstrap/runtime/*.moi "$(DESTDIR)$(PREFIX)/libexec/moil/bootstrap/runtime/"
-	@cd bootstrap/library && find . -type f \( -name '*.moi' -o -name moislang.properties \) -print | while IFS= read -r file; do \
+	@cd bootstrap/library && find . -type f \( -name '*.moi' -o -name moilang.properties \) -print | while IFS= read -r file; do \
 		target="$(abspath $(DESTDIR)$(PREFIX))/libexec/moil/bootstrap/library/$$file"; \
 		install -d "$${target%/*}" && install -m 644 "$$file" "$$target" || exit 1; \
 	done

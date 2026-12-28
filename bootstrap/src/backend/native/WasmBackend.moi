@@ -1,4 +1,4 @@
-package mois.compiler.backend.native
+package moi.compiler.backend.native
 
 class WasmBackend {
     public var roles: int32[]

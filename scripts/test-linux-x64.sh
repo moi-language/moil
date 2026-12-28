@@ -24,7 +24,7 @@ for name in Hello UnaryMethod checkedProcess childProcess checkedFiles hostCaptu
     ld -m elf_x86_64 -static -e _start "$name.o" -o "$name"
 done
 ./Hello >out
-printf 'mois bootstrap ok\n' >expected
+printf 'moi bootstrap ok\n' >expected
 cmp expected out
 result=0
 ./UnaryMethod || result=$?
@@ -33,7 +33,7 @@ sh "$root/scripts/test-checked-process.sh" --executable ./checkedProcess
 sh "$root/scripts/test-child-process.sh" --executable ./childProcess
 sh "$root/scripts/test-checked-files.sh" --executable ./checkedFiles
 result=0
-MOIS_MEMORY_REPORT=1 timeout 30 ./hostCapture 2>capture-report || result=$?
+MOI_MEMORY_REPORT=1 timeout 30 ./hostCapture 2>capture-report || result=$?
 test "$result" = 42 || { cat capture-report >&2; echo "capture returned $result" >&2; exit 1; }
 grep -Fq 'live blocks 0, live bytes 0' capture-report
 test "$(cat capture)" = new

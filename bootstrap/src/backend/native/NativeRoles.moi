@@ -1,5 +1,5 @@
-package mois.compiler.backend.native
-import mois.compiler.backend
+package moi.compiler.backend.native
+import moi.compiler.backend
 
 // Native runtime roles (ADR-0006). The backend finds the runtime methods it
 // calls by their full name `Type.method` in the image, and treats every
@@ -8,7 +8,7 @@ import mois.compiler.backend
 // subset cannot turn a host string into bytes.
 //
 // Role ids are mirrored by NativeAssembly.role*. Roles 0..13 are native methods (Primitive, System) implemented as assembly
-// stubs; roles 14..28 are Mois runtime methods called by generated code.
+// stubs; roles 14..28 are Moi runtime methods called by generated code.
 class NativeRoles {
     // role -> function index
     public var roleFunction: int32[]

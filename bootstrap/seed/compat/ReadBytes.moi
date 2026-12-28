@@ -1,4 +1,4 @@
-package mois.compiler.runtime
+package moi.compiler.runtime
 
 // The predecessor only exposes READ_BYTES under its legacy spelling.
 // This file is excluded from the native compiler and released CLI.

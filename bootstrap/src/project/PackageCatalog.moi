@@ -1,7 +1,7 @@
-package mois.compiler.project
-import mois.compiler.runtime
-import mois.compiler.runtime.bytesText
-import mois.compiler.runtime.textBytes
+package moi.compiler.project
+import moi.compiler.runtime
+import moi.compiler.runtime.bytesText
+import moi.compiler.runtime.textBytes
 
 // Adapted from moi-language/moil. The resolver has no filesystem or network dependencies.
 class PackageCatalog {
@@ -113,7 +113,7 @@ class PackageCatalog {
 
     public method validName(name: string): bool {
         let data = textBytes(name)
-        return data.len() > 0 && data.len() <= 128 && isQualifiedName(data) && invalid(underPackage(data, textBytes("mois.compiler"))) && invalid(underPackage(data, textBytes("moilang.library")))
+        return data.len() > 0 && data.len() <= 128 && isQualifiedName(data) && invalid(underPackage(data, textBytes("moi.compiler"))) && invalid(underPackage(data, textBytes("moilang.library")))
     }
 
     public method requirements(fields: string[], start: int32): bool {

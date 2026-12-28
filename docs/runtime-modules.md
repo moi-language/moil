@@ -10,7 +10,7 @@ Application code imports individual host capabilities. The host interface follow
 | `moilang.library.runtime.process.ProcessArguments` | `count()`, `at(index)`, `all()`, `named(name)` |
 | `moilang.library.runtime.files.Files` | `exists(path)`, `readText(path)`, `writeText(path, value)`, `readBytes(path)`, `writeBytes(path, data)` |
 
-```mois
+```moi
 package example
 import moilang.library.runtime.environment.Environment
 import moilang.library.io.Console
@@ -38,7 +38,7 @@ Use `CheckedProcess` when an empty value is meaningful. For example, this
 program accepts an explicitly empty variable, returns 2 when it is absent
 and writes the value without adding a newline.
 
-```mois
+```moi
 package example
 
 import moilang.library.runtime.process.CheckedProcess
@@ -96,7 +96,7 @@ bytecode containing runtime calls 17 through 22, or distribute it using
 `moil bundle app.mlbc -o app-dist`. The installed POSIX driver validates
 the image and packages its own VM alongside the unchanged bytecode.
 
-```mois
+```moi
 let process = CheckedProcess()
 let changed = process.setVariable("GREETING", "Olá")!
 let status = process.run("/usr/bin/printenv", ["GREETING"])!
@@ -137,7 +137,7 @@ Use a `CheckedFiles` instance when callers need to distinguish an empty file
 from a failed read. Reads and writes return a `Result`. This example treats
 an absent optional file as empty and reports all other failures.
 
-```mois
+```moi
 package example
 
 import moilang.library.runtime.files.CheckedFiles

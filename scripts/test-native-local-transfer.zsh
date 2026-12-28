@@ -17,5 +17,5 @@ if [[ $(uname -sm) == 'Darwin arm64' ]]; then
 else
     "$MOIL" build "$fixture" --native -o "$work/test"
 fi
-MOIS_MEMORY_REPORT=1 "$work/test" 2>"$work/memory"
+MOI_MEMORY_REPORT=1 "$work/test" 2>"$work/memory"
 grep 'live blocks 0, live bytes 0' "$work/memory"

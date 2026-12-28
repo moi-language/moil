@@ -49,8 +49,8 @@ done
 fixture="$root/bootstrap/fixtures/projects/cliOptions"
 cp "$fixture/cliOptions.test.moi" .
 library=$(cd "$root/bootstrap/library" && (pwd -W 2>/dev/null || pwd -P))
-grep -v '^library.paths' "$fixture/moislang.properties" >moislang.properties
-printf 'library.paths = %s\n' "$library" >>moislang.properties
+grep -v '^library.paths' "$fixture/moilang.properties" >moilang.properties
+printf 'library.paths = %s\n' "$library" >>moilang.properties
 printf 'package example\nfunc main(): int { return true }\n' >Bad.moi
 capture compile-error check Bad.moi
 cp Bad.moi broken.test.moi

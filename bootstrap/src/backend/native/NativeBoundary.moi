@@ -1,5 +1,5 @@
-package mois.compiler.backend.native
-import mois.compiler.backend
+package moi.compiler.backend.native
+import moi.compiler.backend
 
 // Assembly at the OS/ABI boundary (ADR-0003, ADR-0006): process entry, stubs
 // for the native methods of Primitive and System, the stack overflow
@@ -33,9 +33,9 @@ class NativeBoundary {
                 output.rootState("x9")
                 output.line("cmp x28, x9")
                 // Conditional branches cannot span a full compiler image.
-                output.line("b.eq Lmois_process_exit")
-                output.line("b Lmois_worker_failed")
-                output.label("Lmois_process_exit")
+                output.line("b.eq Lmoi_process_exit")
+                output.line("b Lmoi_worker_failed")
+                output.label("Lmoi_process_exit")
             }
             if role == roles.schedulerPlatformRole() {
                 let scheduler = NativePulsar()
@@ -381,7 +381,7 @@ class NativeBoundary {
             output.line("mov x0, #-100")
             output.line("ldr x1, [x29, #48]")
             output.line("ldr x2, [x29, #32]")
-            // The Mois Host runtime uses Darwin's O_CREAT/O_TRUNC bit values
+            // The Moi Host runtime uses Darwin's O_CREAT/O_TRUNC bit values
             // (1537). Translate its single write mode to Linux O_* values.
             let flagsReady = output.newLabel()
             output.line("cmp x2, #1537")
@@ -519,7 +519,7 @@ class NativeBoundary {
         output.line("str x2, [x9, #16]")
         output.line("bl " + output.symbol(mainFunction))
         output.line("stp x0, x1, [sp, #-16]!")
-        output.line("bl Lmois_join")
+        output.line("bl Lmoi_join")
         output.line("ldp x0, x1, [sp], #16")
         output.line("cmp x1, #1")
         output.line("csel x0, x0, xzr, eq")
@@ -527,7 +527,7 @@ class NativeBoundary {
         output.pushInteger("x0")
         output.callRole(output.roleFinish(), 1)
         output.directive(".p2align 2")
-        output.label("Lmois_stack_overflow")
+        output.label("Lmoi_stack_overflow")
         output.callFail(3, 0)
         threads(output, targetKind)
     }
@@ -544,7 +544,7 @@ class NativeBoundary {
             output.directive(".p2align 3")
             output.line(".quad -1")
             output.line(".quad 0")
-            output.label("l_mois_pool_" + output.decimal(poolIndex))
+            output.label("l_moi_pool_" + output.decimal(poolIndex))
             output.line(".quad " + output.decimal(size))
             var index = 0
             while index < size {
@@ -563,8 +563,8 @@ class NativeBoundary {
         output.directive(bssSection)
         if targetKind != 1 {
             output.directive(".balign 16")
-            output.directive(".globl mois_state")
-            output.label("mois_state")
+            output.directive(".globl moi_state")
+            output.label("moi_state")
             output.directive(".zero 256")
         }
     }
@@ -579,7 +579,7 @@ class NativeBoundary {
         if targetKind != 1 { packetSize = 8404992 }
         // Each parent owns its child list at +224. Child packets contain
         // next, handle/tid, chunk list, entry, argc and copied argument slots.
-        output.label("Lmois_spawn")
+        output.label("Lmoi_spawn")
         output.line("stp x29, x30, [sp, #-16]!")
         output.line("mov x29, sp")
         output.line("stp x19, x20, [sp, #-16]!")
@@ -587,13 +587,13 @@ class NativeBoundary {
         output.line("mov x19, x28")
         output.line("mov x20, x16")
         output.line("mov x21, x17")
-        output.line("bl Lmois_collect")
+        output.line("bl Lmoi_collect")
         output.beginArguments()
         output.loadConstant("x9", packetSize)
         output.pushInteger("x9")
         output.callRole(10, 1)
         output.line("cmp x0, #0")
-        output.line("b.le Lmois_thread_error")
+        output.line("b.le Lmoi_thread_error")
         output.line("mov x28, x0")
         output.line("ldp x9, x10, [x19]")
         output.line("stp x9, x10, [x28]")
@@ -612,11 +612,11 @@ class NativeBoundary {
         if targetKind == 1 {
         output.line("add x0, x22, #240")
         output.line("mov x1, #0")
-        output.line("adrp x2, Lmois_worker@PAGE")
-        output.line("add x2, x2, Lmois_worker@PAGEOFF")
+        output.line("adrp x2, Lmoi_worker@PAGE")
+        output.line("add x2, x2, Lmoi_worker@PAGEOFF")
         output.line("mov x3, x22")
         output.line("bl _pthread_create")
-        output.line("cbnz w0, Lmois_thread_error")
+        output.line("cbnz w0, Lmoi_thread_error")
         } else {
         // Linux clone with parent-settid and child-cleartid for futex join.
         output.loadConstant("x0", 3477248)
@@ -628,11 +628,11 @@ class NativeBoundary {
         output.line("mov x8, #220")
         output.line("svc #0")
         output.line("cmp x0, #0")
-        output.line("b.lt Lmois_thread_error")
-        output.line("b.ne Lmois_started")
+        output.line("b.lt Lmoi_thread_error")
+        output.line("b.ne Lmoi_started")
         output.line("mov x0, x22")
-        output.line("b Lmois_worker")
-        output.label("Lmois_started")
+        output.line("b Lmoi_worker")
+        output.label("Lmoi_started")
         }
         output.line("ldr x9, [x28, #224]")
         output.line("str x9, [x22, #232]")
@@ -641,7 +641,7 @@ class NativeBoundary {
         output.line("ldp x19, x20, [sp], #16")
         output.line("ldp x29, x30, [sp], #16")
         output.line("ret")
-        output.label("Lmois_worker")
+        output.label("Lmoi_worker")
         output.line("stp x29, x30, [sp, #-16]!")
         output.line("mov x29, sp")
         output.line("stp x27, x28, [sp, #-16]!")
@@ -657,13 +657,13 @@ class NativeBoundary {
         output.line("add x9, x28, #272")
         output.line("sub sp, sp, x10, lsl #4")
         output.line("mov x11, sp")
-        output.line("cbz x10, Lmois_invoke")
-        output.label("Lmois_args")
+        output.line("cbz x10, Lmoi_invoke")
+        output.label("Lmoi_args")
         output.line("ldp x12, x13, [x9], #16")
         output.line("stp x12, x13, [x11], #16")
         output.line("subs x10, x10, #1")
-        output.line("b.ne Lmois_args")
-        output.label("Lmois_invoke")
+        output.line("b.ne Lmoi_args")
+        output.label("Lmoi_invoke")
         output.line("blr x17")
         output.line("stp x0, x1, [sp, #-16]!")
         output.line("mov x9, sp")
@@ -673,10 +673,10 @@ class NativeBoundary {
         output.pushInteger("x10")
         output.callRole(output.roleReleaseSlots(), 2)
         output.line("str xzr, [x28, #120]")
-        output.label("Lmois_worker_failed")
+        output.label("Lmoi_worker_failed")
         output.line("ldr x29, [x28, #256]")
         output.line("sub sp, x29, #64")
-        output.line("bl Lmois_join")
+        output.line("bl Lmoi_join")
         // Publish only after joining descendants. The parent still performs
         // the platform join before reclaiming any packet or stack pages.
         output.line("add x9, x28, #116")
@@ -696,12 +696,12 @@ class NativeBoundary {
         }
         // At spawn, collect only completed successes. Keep failures in
         // launch order for the final join, without waiting on active peers.
-        output.label("Lmois_collect")
+        output.label("Lmoi_collect")
         output.line("mov x9, #1")
-        output.line("b Lmois_join_begin")
-        output.label("Lmois_join")
+        output.line("b Lmoi_join_begin")
+        output.label("Lmoi_join")
         output.line("mov x9, #0")
-        output.label("Lmois_join_begin")
+        output.label("Lmoi_join_begin")
         output.line("stp x29, x30, [sp, #-16]!")
         output.line("stp x19, x20, [sp, #-16]!")
         // Own failure wins. Children are joined newest first, so the last
@@ -711,35 +711,35 @@ class NativeBoundary {
         output.line("mov x22, x9")
         output.line("add x23, x28, #224")
         output.line("mov x21, #0")
-        output.label("Lmois_next")
+        output.label("Lmoi_next")
         output.line("ldr x19, [x23]")
-        output.line("cbz x19, Lmois_joined")
-        output.line("cbz x22, Lmois_join_child")
+        output.line("cbz x19, Lmoi_joined")
+        output.line("cbz x22, Lmoi_join_child")
         output.line("add x9, x19, #116")
         output.line("ldar w10, [x9]")
-        output.line("cbz w10, Lmois_skip")
+        output.line("cbz w10, Lmoi_skip")
         output.line("ldr x10, [x19, #120]")
-        output.line("cbz x10, Lmois_join_child")
-        output.label("Lmois_skip")
+        output.line("cbz x10, Lmoi_join_child")
+        output.label("Lmoi_skip")
         output.line("add x23, x19, #232")
-        output.line("b Lmois_next")
-        output.label("Lmois_join_child")
+        output.line("b Lmoi_next")
+        output.label("Lmoi_join_child")
         if targetKind == 1 {
         output.line("ldr x0, [x19, #240]")
         output.line("mov x1, #0")
         output.line("bl _pthread_join")
-        output.line("cbnz w0, Lmois_thread_error")
+        output.line("cbnz w0, Lmoi_thread_error")
         } else {
-        output.label("Lmois_wait")
+        output.label("Lmoi_wait")
         output.line("add x0, x19, #240")
         output.line("ldar w2, [x0]")
-        output.line("cbz w2, Lmois_reap")
+        output.line("cbz w2, Lmoi_reap")
         output.line("mov x1, #0")
         output.line("mov x3, #0")
         output.line("mov x8, #98")
         output.line("svc #0")
-        output.line("b Lmois_wait")
-        output.label("Lmois_reap")
+        output.line("b Lmoi_wait")
+        output.label("Lmoi_reap")
         }
         output.line("ldr x9, [x19, #120]")
         output.line("cmp x9, #0")
@@ -747,8 +747,8 @@ class NativeBoundary {
         output.line("ldr x9, [x19, #232]")
         output.line("str x9, [x23]")
         output.line("ldr x20, [x19, #248]")
-        output.label("Lmois_chunks")
-        output.line("cbz x20, Lmois_packet")
+        output.label("Lmoi_chunks")
+        output.line("cbz x20, Lmoi_packet")
         output.line("mov x9, x20")
         output.line("ldr x20, [x20]")
         output.beginArguments()
@@ -756,27 +756,27 @@ class NativeBoundary {
         output.loadConstant("x9", 1048576)
         output.pushInteger("x9")
         output.callRole(11, 2)
-        output.line("b Lmois_chunks")
-        output.label("Lmois_packet")
+        output.line("b Lmoi_chunks")
+        output.label("Lmoi_packet")
         output.beginArguments()
         output.pushInteger("x19")
         output.loadConstant("x9", packetSize)
         output.pushInteger("x9")
         output.callRole(11, 2)
-        output.line("b Lmois_next")
-        output.label("Lmois_joined")
+        output.line("b Lmoi_next")
+        output.label("Lmoi_joined")
         output.line("ldp x23, x24, [sp], #16")
-        output.line("cbnz x22, Lmois_collected")
+        output.line("cbnz x22, Lmoi_collected")
         output.line("ldr x9, [x28, #120]")
         output.line("cmp x9, #0")
         output.line("csel x9, x9, x21, gt")
         output.line("str x9, [x28, #120]")
-        output.label("Lmois_collected")
+        output.label("Lmoi_collected")
         output.line("ldp x21, x22, [sp], #16")
         output.line("ldp x19, x20, [sp], #16")
         output.line("ldp x29, x30, [sp], #16")
         output.line("ret")
-        output.label("Lmois_thread_error")
+        output.label("Lmoi_thread_error")
         output.callFail(15, 0)
     }
 }

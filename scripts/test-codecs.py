@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory() as path:
                MOIL_MEMORY_ROOT=str(library / "memory"))
     check("run", fixtures / "codec/Main.moi", expected=('{"id":42,"full_name":"Yuri"}',))
     check("run", fixtures / "httpCodec/Main.moi", status=38)
-    (work / "moislang.properties").write_text(
+    (work / "moilang.properties").write_text(
         "project.name = test\nproject.version = 0.1.0\nroot.package = example\n"
         f"source.dir = .\nlibrary.paths = {library.as_posix()}\n")
     file = work / "Main.moi"
@@ -260,40 +260,40 @@ func main(): int {
         file.write_text(header + source + "\n", encoding="utf-8")
         check("build", file, "-o", work / "test.mlbc", status=1, expected=(code,))
 
-    reject('MOISL4044', r'''
+    reject('MOIL4044', r'''
 macro Table(id: int) on class
 @Table("oops") class Foo {}
 ''')
-    reject('MOISL4044', r'''
+    reject('MOIL4044', r'''
 macro Table() on field
 @Table class Foo {}
 ''')
-    reject('MOISL4044', r'''
+    reject('MOIL4044', r'''
 macro Table() on class
 macro Table() on class
 ''')
-    reject('MOISL4044', r'''
+    reject('MOIL4044', r'''
 @Codec @Encode class Foo {}
 ''')
-    reject('MOISL4044', r'''
+    reject('MOIL4044', r'''
 @Codec class Foo { @Field(produce: "a", receive: "a") public var b: int
  public var a: int }
 func main(): int { Json.toString(Foo(1,2)); return 0 }
 ''')
-    reject('MOISL4045', r'''
+    reject('MOIL4045', r'''
 @Encode class Foo { public var a: int }
 func main(): int { Json.from<Foo>("{}"); return 0 }
 ''')
-    reject('MOISL4045', r'''
+    reject('MOIL4045', r'''
 class Foo { public var a: int }
 func main(): int { Json.toString(Foo(1)); return 0 }
 ''')
-    reject('MOISL4045', r'''
+    reject('MOIL4045', r'''
 @Codec class Foo { public var a: int
  public constructor(value: int) { a = value } }
 func main(): int { Json.from<Foo>("{}"); return 0 }
 ''')
-    reject('MOISL4006', r'''
+    reject('MOIL4006', r'''
 import moilang.library.net.http.HttpSockets
 func main(): int { let socket = HttpSockets(); return socket.write("abc",0,3) }
 ''')

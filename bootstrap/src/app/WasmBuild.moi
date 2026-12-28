@@ -1,12 +1,12 @@
-package mois.compiler.app
+package moi.compiler.app
 import moilang.library.io.Console
 import moilang.library.runtime.Runtime
-import mois.compiler.backend
-import mois.compiler.backend.native
-import mois.compiler.project
-import mois.compiler.runtime
-import mois.compiler.runtime.bytesText
-import mois.compiler.runtime.writeImageFile
+import moi.compiler.backend
+import moi.compiler.backend.native
+import moi.compiler.project
+import moi.compiler.runtime
+import moi.compiler.runtime.bytesText
+import moi.compiler.runtime.writeImageFile
 
 class WasmBuild {
     private method save(path: string, out: int32[], text: ProjectText): int32 {
@@ -25,7 +25,7 @@ class WasmBuild {
         if backend.emit(image,WasmWriter(),wasm) {
             return save(request.destination,wasm,text)
         }
-        Console.print("MOISL7001: unsupported WebAssembly function ")
+        Console.print("MOIL7001: unsupported WebAssembly function ")
         let at = backend.failedName
         if at > 0 { Console.print(bytesText(text.slice(request.image,at+4,image.u32(at)))) }
         if backend.failedOpcode > 0 { Console.print(" at opcode "); Console.print(backend.failedOpcode) }

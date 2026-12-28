@@ -43,5 +43,5 @@ for engine in vm native; do
     checkBounds childMaximum 2147483647 "$@"
     echo "PASS $engine indexed stores"
 done
-MOIS_MEMORY_REPORT=1 "$work/check" 2>"$work/memory"
+MOI_MEMORY_REPORT=1 "$work/check" 2>"$work/memory"
 grep -q 'live blocks 0, live bytes 0' "$work/memory"

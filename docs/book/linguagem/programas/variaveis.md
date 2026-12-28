@@ -35,11 +35,11 @@ Leia a atribuição da direita para a esquerda. Primeiro o programa calcula `5 -
 
 ## Deixar o tipo explícito ou inferir?
 
-Em `let capacity: int = 5`, o trecho após `:` exige um inteiro. Em `let requested = 2`, o compilador infere o tipo a partir do valor inicial. Troque o primeiro 5 por `"5"`. O diagnóstico `MOISL4001` indica que o valor inicial diverge da anotação. Remover `: int` apenas faria o programa começar com texto e levaria o problema até a conta. Aqui a correção é usar o literal numérico.
+Em `let capacity: int = 5`, o trecho após `:` exige um inteiro. Em `let requested = 2`, o compilador infere o tipo a partir do valor inicial. Troque o primeiro 5 por `"5"`. O diagnóstico `MOIL4001` indica que o valor inicial diverge da anotação. Remover `: int` apenas faria o programa começar com texto e levaria o problema até a conta. Aqui a correção é usar o literal numérico.
 
 ## Quando a atribuição falha
 
-Troque `var available` por `let available`. A declaração continua válida. A linha que desconta os ingressos produz `MOISL4005` (`cannot assign to immutable binding`). Use `var` quando o mesmo nome precisar receber outro valor.
+Troque `var available` por `let available`. A declaração continua válida. A linha que desconta os ingressos produz `MOIL4005` (`cannot assign to immutable binding`). Use `var` quando o mesmo nome precisar receber outro valor.
 
 Se você também precisa imprimir o saldo anterior, pode preservar os dois momentos com `let before = capacity` e `let after = before - requested`. Isso evita perder o valor necessário para emitir um recibo.
 

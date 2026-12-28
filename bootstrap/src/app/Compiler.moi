@@ -1,29 +1,29 @@
-package mois.compiler.app
+package moi.compiler.app
 import moilang.library.io.Console
 import moilang.library.runtime.Runtime
-import mois.compiler.backend.native
-import mois.compiler.analysis
-import mois.compiler.analysis.result
-import mois.compiler.project
-import mois.compiler.source
-import mois.compiler.pipeline
-import mois.compiler.vm
+import moi.compiler.backend.native
+import moi.compiler.analysis
+import moi.compiler.analysis.result
+import moi.compiler.project
+import moi.compiler.source
+import moi.compiler.pipeline
+import moi.compiler.vm
 
-import mois.compiler.runtime
-import mois.compiler.backend
-import mois.compiler.pipeline.compileLegacy
-import mois.compiler.pipeline.compileStandalone
-import mois.compiler.pipeline.measureEmission
-import mois.compiler.runtime.cliArgumentCount
-import mois.compiler.runtime.imagePath
-import mois.compiler.runtime.readSource
-import mois.compiler.runtime.sourcePath
-import mois.compiler.runtime.textBytes
-import mois.compiler.runtime.writeImageFile
-import mois.compiler.source.appendNativeRuntime
-import mois.compiler.source.runtimeFiles
-import mois.compiler.vm.runImage
-import mois.compiler.vm.validateImage
+import moi.compiler.runtime
+import moi.compiler.backend
+import moi.compiler.pipeline.compileLegacy
+import moi.compiler.pipeline.compileStandalone
+import moi.compiler.pipeline.measureEmission
+import moi.compiler.runtime.cliArgumentCount
+import moi.compiler.runtime.imagePath
+import moi.compiler.runtime.readSource
+import moi.compiler.runtime.sourcePath
+import moi.compiler.runtime.textBytes
+import moi.compiler.runtime.writeImageFile
+import moi.compiler.source.appendNativeRuntime
+import moi.compiler.source.runtimeFiles
+import moi.compiler.vm.runImage
+import moi.compiler.vm.validateImage
 // Run mode is recognized by the MlBC magic of the first argument. The
 // second argument is the reserved word `run`; the rest belong to the program.
 func isImageBytes(data: int32[]): bool {
@@ -63,7 +63,7 @@ func printUsage(): void {
     Console.printline("  analyze <file.moi> [--schema-version 1|2|3|4|5]")
     Console.printline("      Write JSON diagnostics and analysis data (default schema 1).")
     Console.printline("")
-    Console.printline("An entry is a .moi file or a qualified name from moislang.properties.")
+    Console.printline("An entry is a .moi file or a qualified name from moilang.properties.")
     Console.printline("--root-package sets the package root for project resolution.")
     Console.printline("")
     Console.printline("Files and images")
@@ -240,7 +240,7 @@ func compilerMain(): int32 {
     var failure: int32[] = []
     let analysis = AnalysisResult()
     // Joined native self-builds have no project manifest.
-    let mode = textBytes(Runtime.environment("MOIS_NATIVE_SELF_BUILD"))
+    let mode = textBytes(Runtime.environment("MOI_NATIVE_SELF_BUILD"))
     let compilerBuild = argc >= 3 && mode.len() == 1 && mode[0] == 49
     if compileStandalone(src, image, userEnd, failure, analysis, compilerBuild) != 0 {
         return 1

@@ -38,7 +38,7 @@ function Expand-Archive($LiteralPath,$DestinationPath,[switch]$Force) {
     if ($standalone) { return }
     $payload = Join-Path $DestinationPath 'moil-dist\0.1.0-preview.8'
     New-Item -ItemType Directory -Path "$payload\library" -Force | Out-Null
-    Set-Content -LiteralPath "$payload\library\moislang.properties" -Value 'project.version = 0.1.0'
+    Set-Content -LiteralPath "$payload\library\moilang.properties" -Value 'project.version = 0.1.0'
     Set-Content -LiteralPath "$payload\manifest.json" -Value '{}'
     Set-Content -LiteralPath "$payload\moil-core.exe" -Value 'compiler'
 }
@@ -59,7 +59,7 @@ try {
     & $installer
     & $installer
     $target = Join-Path $temporary 'moil-dist\0.1.0-preview.8'
-    if (!(Test-Path "$target\library\moislang.properties")) { throw 'Missing library' }
+    if (!(Test-Path "$target\library\moilang.properties")) { throw 'Missing library' }
     Set-Content -LiteralPath "$target\manifest.json" -Value 'local edits'
     Assert-InstallResult "Conflicting compiler distribution at $target"
     if ((Get-Content -LiteralPath "$target\manifest.json") -ne 'local edits') { throw 'Overwrote conflict' }

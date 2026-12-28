@@ -6,10 +6,10 @@ import moilang.library.runtime.process.ProcessArguments
 import moilang.library.runtime.variables.EnvironmentVariables
 
 func main(): int {
-    let probe = EnvironmentVariables.get("MOIS_FIXTURE_TEXT")
+    let probe = EnvironmentVariables.get("MOI_FIXTURE_TEXT")
     Console.printline(probe == "probe")
     Console.printline(probe + "!" == "probe!")
-    var outputPath = EnvironmentVariables.get("MOIS_FIXTURE_OUTPUT")
+    var outputPath = EnvironmentVariables.get("MOI_FIXTURE_OUTPUT")
     if outputPath == "" { outputPath = "build/bootstrap/vmHostText.txt" }
     let written = Files.writeText(outputPath, probe)
     Console.printline(written)

@@ -1,4 +1,4 @@
-package mois.tools.version
+package moi.tools.version
 
 import moilang.library.io.Console
 import moilang.library.runtime.process.ProcessArguments
@@ -64,9 +64,9 @@ func nextVersion(version: int[], bump: string): string {
 }
 
 func main(): int {
-    let currentText = EnvironmentVariables.get("MOIS_CURRENT_VERSION")
+    let currentText = EnvironmentVariables.get("MOI_CURRENT_VERSION")
     if currentText == "" {
-        Console.err("set MOIS_CURRENT_VERSION to the current MAJOR.MINOR.PATCH tag\n")
+        Console.err("set MOI_CURRENT_VERSION to the current MAJOR.MINOR.PATCH tag\n")
         return 2
     }
     let current = parseSemver(currentText)
@@ -88,26 +88,26 @@ func main(): int {
         index = index + 1
     }
 
-    let bumpValue = EnvironmentVariables.get("MOIS_RELEASE_BUMP")
+    let bumpValue = EnvironmentVariables.get("MOI_RELEASE_BUMP")
     var bump = bumpValue
     if bump == "" { bump = "patch" }
     if bump != "patch" && bump != "minor" && bump != "major" {
-        Console.err("MOIS_RELEASE_BUMP must be patch, minor, or major\n")
+        Console.err("MOI_RELEASE_BUMP must be patch, minor, or major\n")
         return 2
     }
 
     if bump == "minor" {
-        if EnvironmentVariables.get("MOIS_MINOR_COMPATIBILITY_REVIEW") != "approved" ||
-            EnvironmentVariables.get("MOIS_MINOR_API_ADDITIONS") == "" ||
-            EnvironmentVariables.get("MOIS_RELEASE_NOTES") == "" {
+        if EnvironmentVariables.get("MOI_MINOR_COMPATIBILITY_REVIEW") != "approved" ||
+            EnvironmentVariables.get("MOI_MINOR_API_ADDITIONS") == "" ||
+            EnvironmentVariables.get("MOI_RELEASE_NOTES") == "" {
             Console.err("MINOR requires approved compatibility review, additive API evidence, and release notes\n")
             return 3
         }
     }
     if bump == "major" {
-        if EnvironmentVariables.get("MOIS_IS_RELEASE") != "1" ||
-            EnvironmentVariables.get("MOIS_BREAKING_CHANGE_REVIEW") != "approved" ||
-            EnvironmentVariables.get("MOIS_RELEASE_NOTES") == "" {
+        if EnvironmentVariables.get("MOI_IS_RELEASE") != "1" ||
+            EnvironmentVariables.get("MOI_BREAKING_CHANGE_REVIEW") != "approved" ||
+            EnvironmentVariables.get("MOI_RELEASE_NOTES") == "" {
             Console.err("MAJOR is allowed only for a release with approved breaking-change review and release notes\n")
             return 3
         }

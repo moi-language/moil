@@ -1,4 +1,4 @@
-package mois.compiler.project
+package moi.compiler.project
 
 import moilang.library.io.Console
 
@@ -14,11 +14,11 @@ func projectDiagnosticMessage(code: int32): string {
     if code == 6008 { return "file package does not match its folder" }
     if code == 6009 { return "cannot resolve import" }
     if code == 6010 { return "directory listing is not available on this host" }
-    if code == 6011 { return "project folder has no moislang.properties with root.package" }
+    if code == 6011 { return "project folder has no moilang.properties with root.package" }
     if code == 6012 { return "library root package is already the root of another project" }
     if code == 6013 { return "main is declared outside the entry file" }
     if code == 6014 { return "invalid package name" }
-    if code == 6015 { return "--root-package does not match root.package in moislang.properties" }
+    if code == 6015 { return "--root-package does not match root.package in moilang.properties" }
     if code == 6016 { return "source folder cannot be listed" }
     if code == 6017 { return "library dependency nesting exceeds 16 levels" }
     if code == 6018 { return "duplicate qualified type declaration" }
@@ -43,7 +43,7 @@ public func describeProjectDiagnostic(report: ProjectReport, text: ProjectText):
             importName = text.slice(source, start, end - start)
         }
     }
-    Console.print("error[MOISL")
+    Console.print("error[MOIL")
     Console.print(code)
     Console.print("]: ")
     if code == 6009 && importName.len() > 0 {
@@ -77,9 +77,9 @@ public func describeProjectDiagnostic(report: ProjectReport, text: ProjectText):
     if code == 6009 && text.negate(text.isQualifiedName(importName)) {
         Console.printline("hint: use identifiers separated by single dots, for example import demo.model.User")
     } else if code == 6009 {
-        Console.printline("hint: check the import spelling, root.package, source.dir and library.paths in moislang.properties")
+        Console.printline("hint: check the import spelling, root.package, source.dir and library.paths in moilang.properties")
     } else if code == 6010 && importName.len() > 0 {
-        Console.printline("hint: check the .moi file path and case, or set MOIS_MODULE_MANIFEST for package imports")
+        Console.printline("hint: check the .moi file path and case, or set MOI_MODULE_MANIFEST for package imports")
     } else if code == 6010 {
         Console.printline("hint: run this command on a host that supports directory listing")
     }

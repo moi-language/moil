@@ -1,4 +1,4 @@
-package mois.compiler.vm
+package moi.compiler.vm
 
 func vmIntegerTag(): int32 { return 1 }
 func vmStringTag(): int32 { return 3 }

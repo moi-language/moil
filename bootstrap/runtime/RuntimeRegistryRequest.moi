@@ -1,4 +1,4 @@
-package mois.runtime
+package moi.runtime
 
 // RUNTIME_CALL 14 request kinds. Host.registryId defines their wire bytes.
 enum RuntimeRegistryRequest {

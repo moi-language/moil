@@ -1,7 +1,7 @@
-package mois.compiler.app
+package moi.compiler.app
 
-import mois.compiler.analysis
-import mois.compiler.analysis.result
+import moi.compiler.analysis
+import moi.compiler.analysis.result
 
 func targetFor(result: AnalysisResult, start: int): int {
     var index = 0

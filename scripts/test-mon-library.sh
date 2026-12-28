@@ -13,8 +13,8 @@ trap 'rm -rf "$work"' EXIT
 export HOME="$work/home" MOIL="$cli" MOIL_LIBRARY_ROOT="$(absolute bootstrap/library)"
 mkdir -p "$HOME/.moilang/mlbc" "$work/app" "$work/src"
 cp -R bootstrap/fixtures/projects/monLibrary/. "$work/src/"
-printf 'root.package=example\nlibrary.paths=%s\n' "$MOIL_LIBRARY_ROOT" > "$work/src/moislang.properties"
-printf 'root.package=customer\nlibrary.paths=%s\n' "$MOIL_LIBRARY_ROOT" > "$work/app/moislang.properties"
+printf 'root.package=example\nlibrary.paths=%s\n' "$MOIL_LIBRARY_ROOT" > "$work/src/moilang.properties"
+printf 'root.package=customer\nlibrary.paths=%s\n' "$MOIL_LIBRARY_ROOT" > "$work/app/moilang.properties"
 sed 's/^package example$/package customer/' "$work/src/Main.moi" > "$work/app/Main.moi"
 expect() {
     expected=$1
@@ -30,9 +30,9 @@ reject() {
 expect 42 "$cli" run "$work/src/Main.moi"
 "$cli" mon pack example.Shop "$work"/src/Shop/*.moi -o "$work/app/Shop.mon"
 "$cli" mon inspect "$work/app/Shop.mon" | grep -q 'example.Shop.Cart'
-printf 'root.package=customer\nlibrary.paths=Shop.mon,%s\n' "$MOIL_LIBRARY_ROOT" > "$work/app/moislang.properties"
+printf 'root.package=customer\nlibrary.paths=Shop.mon,%s\n' "$MOIL_LIBRARY_ROOT" > "$work/app/moilang.properties"
 expect 42 "$cli" run "$work/app/Main.moi"
-printf 'root.package=customer\nlibrary.paths=%s\n' "$MOIL_LIBRARY_ROOT" > "$work/app/moislang.properties"
+printf 'root.package=customer\nlibrary.paths=%s\n' "$MOIL_LIBRARY_ROOT" > "$work/app/moilang.properties"
 mv "$work/app/Shop.mon" "$work/archive"
 expect 1 "$cli" mon pack other "$work/src/Shop/Cart.moi" -o "$work/wrong.mon"
 expect 1 "$cli" mon pack example.Shop "$work/src/Shop/Cart.moi" "$work/src/Shop/Cart.moi" -o "$work/duplicate.mon"
@@ -93,28 +93,28 @@ expect 2 "$cli" run "$entry"
 "$cli" build "$entry" -o "$work/app.mlbc"
 cp "$entry" "$work/original"
 sed 's/total(7, 2)/total(true, 2)/' "$work/original" > "$entry"
-reject MOISL4007
+reject MOIL4007
 printf '\nfunc missing(): int {}\n' >> "$work/original"
 cp "$work/original" "$entry"
-reject MOISL4019
+reject MOIL4019
 sed 's/^package example$/package customer/' "$work/hidden/Main.moi" > "$entry"
 imageId=$(dd if="$work/Shop.mon" bs=1 skip=13 count=64 2>/dev/null)
 set -- "$HOME/.moilang/mlbc/$imageId.mlbc"
 mv "$1" "$work/saved"
 "$cli" index "$entry" > "$work/exports"
 grep -q "example.Shop.Cart" "$work/exports"
-reject MOISL6023
+reject MOIL6023
 printf broken > "$1"
-reject MOISL6023
+reject MOIL6023
 mv "$work/saved" "$1"
 set -- "$work/app/libs/$(cat "$work/app/libs/mon.lock").mon"
 printf broken > "$1"
-reject MOISL6024
+reject MOIL6024
 mv "$HOME/.moilang" "$work/cache"
 mv "$work/app/libs" "$work/dictionaries"
 expect 42 "$cli" "$work/app.mlbc" run
 if test -n "$mpkg"; then
-    MOIS_MEMORY_REPORT=1 expect 42 "$work/app/build/mpkg-run" 2>"$work/memory"
+    MOI_MEMORY_REPORT=1 expect 42 "$work/app/build/mpkg-run" 2>"$work/memory"
     grep -q 'live blocks 0, live bytes 0' "$work/memory"
 fi
 echo 'MON v1 library linking passed'

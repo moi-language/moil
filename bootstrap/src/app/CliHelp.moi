@@ -1,10 +1,10 @@
-package mois.compiler.app
+package moi.compiler.app
 
 import moilang.library.io.Console
 import moilang.library.runtime.Runtime
-import mois.compiler.project
-import mois.compiler.runtime
-import mois.compiler.runtime.textBytes
+import moi.compiler.project
+import moi.compiler.runtime
+import moi.compiler.runtime.textBytes
 
 enum CliQuery { Version, Targets, Help, Other }
 

@@ -6,7 +6,7 @@ bin=$(cd "$bin" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 unset MOIL_PULSAR_SEED MOIL_PULSAR_TRACE
-export MOIS_MEMORY_REPORT=1
+export MOI_MEMORY_REPORT=1
 checkFixture() (
     caseDir="$work/$1-$MOIL_PULSAR_WORKERS"
     mkdir "$caseDir"

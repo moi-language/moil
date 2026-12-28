@@ -1,5 +1,5 @@
-package mois.compiler.backend.native
-import mois.compiler.backend
+package moi.compiler.backend.native
+import moi.compiler.backend
 
 // Assembly output of the native backend (ADR-0005, ADR-0006) and the calling
 // conventions every emitter shares.
@@ -47,7 +47,7 @@ class NativeAssembly {
 
     public method newLabel(): string {
         labelSerial = labelSerial + 1
-        return "Lmois_" + decimal(labelSerial)
+        return "Lmoi_" + decimal(labelSerial)
     }
 
     private method digit(value: int32): string {
@@ -122,7 +122,7 @@ class NativeAssembly {
     }
 
     public method symbol(functionIndex: int32): string {
-        return symbolPrefix + "mois_fn_" + decimal(functionIndex)
+        return symbolPrefix + "moi_fn_" + decimal(functionIndex)
     }
 
     public method pushPair(): void {
@@ -205,18 +205,18 @@ class NativeAssembly {
         offset("x10", "x29", 16 * (slot + 1), true)
     }
 
-    // x28 is callee-saved across both the host ABI and Mois calls.
+    // x28 is callee-saved across both the host ABI and Moi calls.
     public method stateAddress(register: string): void {
         line("mov " + register + ", x28")
     }
 
     public method rootState(register: string): void {
         if targetKind == 1 {
-            line("adrp " + register + ", " + symbolPrefix + "mois_state@PAGE")
-            line("add " + register + ", " + register + ", " + symbolPrefix + "mois_state@PAGEOFF")
+            line("adrp " + register + ", " + symbolPrefix + "moi_state@PAGE")
+            line("add " + register + ", " + register + ", " + symbolPrefix + "moi_state@PAGEOFF")
         } else {
-            line("adrp " + register + ", mois_state")
-            line("add " + register + ", " + register + ", :lo12:mois_state")
+            line("adrp " + register + ", moi_state")
+            line("add " + register + ", " + register + ", :lo12:moi_state")
         }
     }
 

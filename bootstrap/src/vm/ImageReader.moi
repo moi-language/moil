@@ -1,4 +1,4 @@
-package mois.compiler.vm
+package moi.compiler.vm
 
 class ImageCursor {
     public var offset: int32

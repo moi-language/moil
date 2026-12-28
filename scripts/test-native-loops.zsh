@@ -30,7 +30,7 @@ compareCase() {
     if [[ -n $mode ]]; then args=("$mode"); fi
     for variant in ordinary optimized; do
         rc=0
-        MOIS_MEMORY_REPORT=1 "$work/$variant" "${args[@]}" >"$work/$variant.out" 2>"$work/$variant.err" || rc=$?
+        MOI_MEMORY_REPORT=1 "$work/$variant" "${args[@]}" >"$work/$variant.out" 2>"$work/$variant.err" || rc=$?
         if (( rc != expected )); then
             cat "$work/$variant.out" "$work/$variant.err" >&2
             print -u2 "$name $variant $mode expected $expected, received $rc"
@@ -50,12 +50,12 @@ for name in nativeLoopSum nativeLoopGuards; do
     fixture=bootstrap/fixtures/projects/$name/Main.moi
     buildVariant "$fixture" "$work/ordinary" --no-native-loops
     buildVariant "$fixture" "$work/optimized"
-    if grep -q 'Lmois_fast_loop_' "$work/ordinary.s"; then
+    if grep -q 'Lmoi_fast_loop_' "$work/ordinary.s"; then
         print -u2 "unexpected optimized loop with --no-native-loops in $name"
         exit 1
     fi
     if [[ $name == nativeLoopSum ]]; then
-        header=$(sed -n 's/^Lmois_fast_loop_\(Lsn[0-9]*_[0-9]*\):$/\1/p' "$work/optimized.s")
+        header=$(sed -n 's/^Lmoi_fast_loop_\(Lsn[0-9]*_[0-9]*\):$/\1/p' "$work/optimized.s")
         if [[ -z $header ]] || ! grep -Eq " (cbz|cbnz) x[0-9]+, ${header}_entry$" "$work/optimized.s"; then
             print -u2 "missing forward jump to the optimized loop in $name"
             exit 1

@@ -188,9 +188,9 @@ def prepare(directory, blocks, nagle):
     source = source.replace("rounds < 1000", f"rounds < {rounds}")
     if nagle:
         source = source.replace("client.noDelay(true)", "client.noDelay(false)")
-    config = (fixture / "moislang.properties").read_text().replace(
+    config = (fixture / "moilang.properties").read_text().replace(
         "../../../library", (root / "library").as_posix())
-    for name, content in [("moislang.properties", config), ("Main.moi", source)]:
+    for name, content in [("moilang.properties", config), ("Main.moi", source)]:
         with (directory / name).open("x", encoding="utf-8", newline="\n") as out:
             out.write(content)
 

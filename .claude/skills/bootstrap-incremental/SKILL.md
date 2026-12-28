@@ -3,7 +3,7 @@ name: bootstrap-incremental
 description: Plan or implement a stage of the self-hosted compiler without creating a gap between the seed and the language used by the next stage.
 ---
 
-# Incremental Moislang bootstrap
+# Incremental Moilang bootstrap
 
 ## When to use
 
@@ -13,7 +13,7 @@ Also use the specialized skills for each phase: `bootstrap-stage`, `compiler-fro
 
 ## Constraints
 
-- Work only in this checkout's Mois compiler. The C toolchain (`moi-language/moi-toolchain` and the installed `moil`) is read-only; follow `.claude/rules/architecture.md`.
+- Work only in this checkout's Moi compiler. The C toolchain (`moi-language/moi-toolchain` and the installed `moil`) is read-only; follow `.claude/rules/architecture.md`.
 - Prefer `.moi`/`.sns`. Use assembly only at justified boundaries. Do not add a C implementation.
 - Do not assume that the installed version, syntax or runtime matches historical documentation. Record the version before the probes.
 - Do not call a build DDC if the second root is not independent.
@@ -43,7 +43,7 @@ Also use the specialized skills for each phase: `bootstrap-stage`, `compiler-fro
 - [ ] Do files and APIs keep the size limit and PascalCase file/type naming convention?
 - [ ] Are output and ordering deterministic?
 - [ ] Does the evidence distinguish execution, cross-compilation, fixed point and DDC?
-- [ ] Was `../moisc` left untouched?
+- [ ] Was `../moi-toolchain` left untouched?
 
 ## Expected output when planning
 

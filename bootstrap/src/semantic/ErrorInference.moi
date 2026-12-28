@@ -1,20 +1,20 @@
-package mois.compiler.semantic
-import mois.compiler.core
-import mois.compiler.frontend
-import mois.compiler.codegen
-import mois.compiler.codegen.errorResultType
-import mois.compiler.codegen.scopeFindMethod
-import mois.compiler.codegen.sourceLine
-import mois.compiler.core.callResultType
-import mois.compiler.core.emptyArray
-import mois.compiler.core.fail
-import mois.compiler.core.findFunc
-import mois.compiler.core.findStruct
-import mois.compiler.core.genericTypeBase
-import mois.compiler.core.implementsContract
-import mois.compiler.core.isWord
-import mois.compiler.core.spanEq
-import mois.compiler.core.tokenStart
+package moi.compiler.semantic
+import moi.compiler.core
+import moi.compiler.frontend
+import moi.compiler.codegen
+import moi.compiler.codegen.errorResultType
+import moi.compiler.codegen.scopeFindMethod
+import moi.compiler.codegen.sourceLine
+import moi.compiler.core.callResultType
+import moi.compiler.core.emptyArray
+import moi.compiler.core.fail
+import moi.compiler.core.findFunc
+import moi.compiler.core.findStruct
+import moi.compiler.core.genericTypeBase
+import moi.compiler.core.implementsContract
+import moi.compiler.core.isWord
+import moi.compiler.core.spanEq
+import moi.compiler.core.tokenStart
 
 func errorEffectHas(bg: CompilerState, functionIndex: int32, errorType: int32): bool {
     var index = 0

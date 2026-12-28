@@ -54,7 +54,7 @@ O primeiro número da saída confirma que o descritor lista um campo público. O
 
 ## Experimento de visibilidade
 
-Troque `Ticket::seat` por `Ticket::internalId`. Mesmo sendo um inteiro, o campo privado não forma uma referência pública válida. A prévia emite `MOISL4038`. Restaure `seat` e experimente `column.bind(ticket).get()`. Vincular o ingresso elimina um argumento pendente.
+Troque `Ticket::seat` por `Ticket::internalId`. Mesmo sendo um inteiro, o campo privado não forma uma referência pública válida. A prévia emite `MOIL4038`. Restaure `seat` e experimente `column.bind(ticket).get()`. Vincular o ingresso elimina um argumento pendente.
 
 ## Quando o nome chega em tempo de execução
 

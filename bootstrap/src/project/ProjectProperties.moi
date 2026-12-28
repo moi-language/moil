@@ -1,6 +1,6 @@
-package mois.compiler.project
+package moi.compiler.project
 
-// moislang.properties (SPEC-0003): one `key=value` or `key: value` per
+// moilang.properties (SPEC-0003): one `key=value` or `key: value` per
 // line, `#` and `!` start comment lines, keys and values are trimmed. No
 // escapes or continuation lines. Keys: project.name, project.version,
 // root.package, source.dir (default `.`) and library.paths (comma-separated
@@ -20,7 +20,7 @@ class ProjectProperties {
     public var projectVersion: int32[]
     public var seen: int32[]
 
-    // Reads `<folder>/moislang.properties` when it exists.
+    // Reads `<folder>/moilang.properties` when it exists.
     public method load(folder: int32[], text: ProjectText, report: ProjectReport): void {
         let path = text.joinPath(folder, text.propertiesName())
         if text.negate(text.fileExists(path)) { return }

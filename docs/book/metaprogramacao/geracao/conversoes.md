@@ -51,11 +51,11 @@ O compilador relaciona a chave produzida na origem à recebida no destino. `@Fro
 
 ## Compare omissão e incompatibilidade
 
-Troque apenas `receive: "number"` por `receive: "other"`. A conversão não encontra origem para o campo obrigatório e falha com `MOISL4046`. Compare com `paid`, para o qual o modelo descreve um valor inicial.
+Troque apenas `receive: "number"` por `receive: "other"`. A conversão não encontra origem para o campo obrigatório e falha com `MOIL4046`. Compare com `paid`, para o qual o modelo descreve um valor inicial.
 
 ## Uma conversão pode afetar a posse
 
-A anotação `@From` sozinha não pede conversão implícita. Troque a primeira linha de `main` por `let receipt: Receipt = Ticket(8)`. A prévia acusa `MOISL4001`.
+A anotação `@From` sozinha não pede conversão implícita. Troque a primeira linha de `main` por `let receipt: Receipt = Ticket(8)`. A prévia acusa `MOIL4001`.
 
 Com `@Implicit` no destino, a versão `0.1.0-preview.13` pode marcar a origem como movida. Nessa versão, prefira `Receipt.from(ticket)` para repetir a leitura. A [correção em desenvolvimento](../../../architecture/metaprogramming.md#reusing-the-source-of-an-implicit-conversion) usa um empréstimo de leitura quando a conversão implícita para uma variável local só produz inteiros, booleanos ou strings. Se o destino receber um array ou outro objeto, não presuma que poderá reutilizar a origem.
 

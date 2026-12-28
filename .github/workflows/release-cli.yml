@@ -126,7 +126,7 @@ jobs:
         run: |
           set -e
           mkdir -p dist/stage
-          compiler=build/bootstrap/mois-bootstrap
+          compiler=build/bootstrap/moi-bootstrap
           if [ "$RUNNER_OS" = Windows ]; then compiler="$compiler.exe"; fi
           python3 scripts/stage_cli.py "$compiler" dist/stage "$VERSION" "$PLATFORM"
           cp LICENSE NOTICE dist/stage/

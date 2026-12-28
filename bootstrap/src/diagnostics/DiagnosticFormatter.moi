@@ -1,31 +1,31 @@
-package mois.compiler.diagnostics
-import mois.compiler.core.fixedArrayResizePhase
-import mois.compiler.core.resultMemberPhase
-import mois.compiler.core.constructorConflictPhase
-import mois.compiler.core.missingResultPhase
-import mois.compiler.core.invalidConstructorReturnPhase
-import mois.compiler.core
-import mois.compiler.core.missingPropertyPhase
-import mois.compiler.core.unreadablePropertyPhase
-import mois.compiler.core.incompleteMatchPhase
-import mois.compiler.core.matchTypePhase
-import mois.compiler.core.duplicatePatternPhase
-import mois.compiler.core.invalidVariantPhase
-import mois.compiler.core.invalidIndexPhase
-import mois.compiler.core.uninitializedPhase
-import mois.compiler.core.invalidDeferPhase
-import mois.compiler.core.genericPhase
-import mois.compiler.core.numericRangePhase
-import mois.compiler.core.lexicalPhase
-import mois.compiler.frontend
-import mois.compiler.codegen
-import mois.compiler.vm
+package moi.compiler.diagnostics
+import moi.compiler.core.fixedArrayResizePhase
+import moi.compiler.core.resultMemberPhase
+import moi.compiler.core.constructorConflictPhase
+import moi.compiler.core.missingResultPhase
+import moi.compiler.core.invalidConstructorReturnPhase
+import moi.compiler.core
+import moi.compiler.core.missingPropertyPhase
+import moi.compiler.core.unreadablePropertyPhase
+import moi.compiler.core.incompleteMatchPhase
+import moi.compiler.core.matchTypePhase
+import moi.compiler.core.duplicatePatternPhase
+import moi.compiler.core.invalidVariantPhase
+import moi.compiler.core.invalidIndexPhase
+import moi.compiler.core.uninitializedPhase
+import moi.compiler.core.invalidDeferPhase
+import moi.compiler.core.genericPhase
+import moi.compiler.core.numericRangePhase
+import moi.compiler.core.lexicalPhase
+import moi.compiler.frontend
+import moi.compiler.codegen
+import moi.compiler.vm
 
 import moilang.library.io.Console
-import mois.compiler.vm.printSourceSpan
+import moi.compiler.vm.printSourceSpan
 
 func reportAdditional(code: int32, message: string, line: int32, start: int32, end: int32): void {
-    Console.print("error[MOISL")
+    Console.print("error[MOIL")
     Console.print(code)
     Console.print("]: ")
     Console.print(message)
@@ -41,7 +41,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     // The test driver emits its own machine-readable file status.
     if (bg.reporting & 8) != 0 { return }
     if cx.error_phase == 1 {
-        Console.print("error[MOISL1001]: lexical error at line ")
+        Console.print("error[MOIL1001]: lexical error at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         var start = 0
@@ -79,7 +79,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
             start = bg.ts[cx.error_token]
             end = start + bg.tn[cx.error_token]
         }
-        Console.print("error[MOISL2001]: ")
+        Console.print("error[MOIL2001]: ")
         if cx.error_expected == 1 { Console.print("expected identifier") }
         else if cx.error_expected == 18 { Console.print("expected ')'") }
         else if cx.error_expected == 20 { Console.print("expected '}'") }
@@ -104,7 +104,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 4 {
-        Console.print("error[MOISL4001]: annotation type does not match initializer at line ")
+        Console.print("error[MOIL4001]: annotation type does not match initializer at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
@@ -114,7 +114,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 5 {
-        Console.print("error[MOISL4002]: assignment type does not match local binding at line ")
+        Console.print("error[MOIL4002]: assignment type does not match local binding at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
@@ -124,7 +124,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 6 {
-        Console.print("error[MOISL4003]: assignment type does not match field at line ")
+        Console.print("error[MOIL4003]: assignment type does not match field at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
@@ -138,7 +138,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 57 {
-        Console.print("error[MOISL4041]: non-exhaustive match on Result or Option. Handle both cases or add a catch-all at line ")
+        Console.print("error[MOIL4041]: non-exhaustive match on Result or Option. Handle both cases or add a catch-all at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
@@ -148,7 +148,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 58 {
-        Console.print("error[MOISL4042]: use Success(value) and Failure(error) for Result or Some(value) and None() for Option at line ")
+        Console.print("error[MOIL4042]: use Success(value) and Failure(error) for Result or Some(value) and None() for Option at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
@@ -182,7 +182,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 15 {
-        Console.print("error[MOISL4015]: binding requires a type or initializer at line ")
+        Console.print("error[MOIL4015]: binding requires a type or initializer at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
@@ -192,7 +192,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 19 {
-        Console.print("error[MOISL4019]: function may finish without returning a value at line ")
+        Console.print("error[MOIL4019]: function may finish without returning a value at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
@@ -202,7 +202,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 17 {
-        Console.print("error[MOISL4016]: type argument does not satisfy trait bound at line ")
+        Console.print("error[MOIL4016]: type argument does not satisfy trait bound at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
@@ -212,7 +212,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 18 {
-        Console.print("error[MOISL4017]: method on generic type parameter requires a trait bound at line ")
+        Console.print("error[MOIL4017]: method on generic type parameter requires a trait bound at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
@@ -230,7 +230,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 30 {
-        Console.print("error[MOISL4012]: type does not satisfy declared contract at line ")
+        Console.print("error[MOIL4012]: type does not satisfy declared contract at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
@@ -240,7 +240,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 31 {
-        Console.print("error[MOISL4018]: duplicate implementation for type and trait at line ")
+        Console.print("error[MOIL4018]: duplicate implementation for type and trait at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
@@ -250,7 +250,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 32 {
-        Console.print("error[MOISL4020]: duplicate method declaration at line ")
+        Console.print("error[MOIL4020]: duplicate method declaration at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
@@ -260,7 +260,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 33 {
-        Console.print("error[MOISL4021]: ambiguous imported function at line ")
+        Console.print("error[MOIL4021]: ambiguous imported function at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
@@ -271,39 +271,39 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     }
     if (cx.error_phase >= 41 && cx.error_phase <= 64) || cx.error_phase == numericRangePhase() || cx.error_phase == invalidDeferPhase() ||
        (cx.error_phase >= uninitializedPhase() && cx.error_phase <= resultMemberPhase()) {
-        if cx.error_phase == uninitializedPhase() { Console.print("error[MOISL4049]: local may be read before initialization at line ") }
-        if cx.error_phase == invalidIndexPhase() { Console.print("error[MOISL4050]: indexed access requires an array at line ") }
-        if cx.error_phase == invalidVariantPhase() { Console.print("error[MOISL4051]: unknown enum variant or incompatible payload pattern at line ") }
-        if cx.error_phase == duplicatePatternPhase() { Console.print("error[MOISL4052]: duplicate or unreachable match pattern at line ") }
-        if cx.error_phase == matchTypePhase() { Console.print("error[MOISL4053]: incompatible match arm results or pattern type at line ") }
-        if cx.error_phase == incompleteMatchPhase() { Console.print("error[MOISL4054]: match does not cover all cases at line ") }
-        if cx.error_phase == unreadablePropertyPhase() { Console.print("error[MOISL4056]: property may be read before initialization at line ") }
-        if cx.error_phase == invalidConstructorReturnPhase() { Console.print("error[MOISL4057]: a constructor return must provide an instance implementing Error at line ") }
-        if cx.error_phase == missingResultPhase() { Console.print("error[MOISL4058]: import moilang.library.core.Result for a fallible constructor at line ") }
-        if cx.error_phase == constructorConflictPhase() { Console.print("error[MOISL4059]: the generated constructor error enum conflicts with an existing type. Rename that type at line ") }
-        if cx.error_phase == resultMemberPhase() { Console.print("error[MOISL4060]: this method is unavailable on Result. Use match to handle both cases or ! to propagate the error before accessing the value at line ") }
-        if cx.error_phase == missingPropertyPhase() { Console.print("error[MOISL4055]: required property is not initialized on every construction path at line ") }
-        if cx.error_phase == invalidDeferPhase() { Console.print("error[MOISL4048]: defer expects a zero-parameter function name or a single-statement block at line ") }
-        if cx.error_phase == numericRangePhase() { Console.print("error[MOISL4047]: numeric literal outside the destination range at line ") }
-        if cx.error_phase == 64 { Console.print("error[MOISL4046]: invalid generated member, unsafe conversion or incompatible field at line ") }
-        if cx.error_phase == 62 { Console.print("error[MOISL4044]: invalid Macro arguments, target or duplicate declaration at line ") }
-        if cx.error_phase == 63 { Console.print("error[MOISL4045]: missing or incompatible codec, field or constructor at line ") }
-        if cx.error_phase == 61 { Console.print("error[MOISL5006]: conflicting Pulsar accesses to the same file. Join before reusing it at line ") }
-        if cx.error_phase == 60 { Console.print("error[MOISL5008]: invalid Pulsar configuration or unsupported execution target at line ") }
-        if cx.error_phase == 59 { Console.print("error[MOISL4043]: compiler-only operation. Use a public moilang.library API at line ") }
-        if cx.error_phase == 55 { Console.print("error[MOISL4039]: postfix ! or !! requires a Result<T, E> value at line ") }
-        if cx.error_phase == 56 { Console.print("error[MOISL4040]: propagated error is not accepted by this function's Result error type at line ") }
-        if cx.error_phase == 50 { Console.print("error[MOISL4034]: invalid Reflection query. Import moilang.library.reflection.Reflection and check types and arguments at line ") }
-        if cx.error_phase == 54 { Console.print("error[MOISL4038]: invalid member reference. Check the public member, receiver and reflection imports at line ") }
-        if cx.error_phase == 53 { Console.print("error[MOISL4037]: cannot capture this value safely in a lambda at line ") }
-        if cx.error_phase == 52 { Console.print("error[MOISL4036]: expected ':' before the contract name at line ") }
-        if cx.error_phase == 51 { Console.print("error[MOISL4035]: runtime field lookup requires @Reflect on the type at line ") }
-        if cx.error_phase == 49 { Console.print("error[MOISL4033]: builtin imports are no longer supported. Use moilang.library.* instead at line ") }
-        if cx.error_phase == 48 { Console.print("error[MOISL4032]: declare this impl in the package defining the trait or the implementing type at line ") }
-        if cx.error_phase == genericPhase(GenericDiagnostic.CannotInfer) { Console.print("error[MOISL4031]: cannot infer all type parameters. Specify type arguments explicitly at line ") }
-        if cx.error_phase == genericPhase(GenericDiagnostic.WrongArity) { Console.print("error[MOISL4030]: wrong number of type arguments; check the declaration's type parameters at line ") }
-        if cx.error_phase == 41 { Console.print("error[MOISL4025]: missing import moilang.library.io.Console for console I/O at line ") }
-        if cx.error_phase == 43 { Console.print("error[MOISL4027]: unknown type, check its declaration or import at line ") }
+        if cx.error_phase == uninitializedPhase() { Console.print("error[MOIL4049]: local may be read before initialization at line ") }
+        if cx.error_phase == invalidIndexPhase() { Console.print("error[MOIL4050]: indexed access requires an array at line ") }
+        if cx.error_phase == invalidVariantPhase() { Console.print("error[MOIL4051]: unknown enum variant or incompatible payload pattern at line ") }
+        if cx.error_phase == duplicatePatternPhase() { Console.print("error[MOIL4052]: duplicate or unreachable match pattern at line ") }
+        if cx.error_phase == matchTypePhase() { Console.print("error[MOIL4053]: incompatible match arm results or pattern type at line ") }
+        if cx.error_phase == incompleteMatchPhase() { Console.print("error[MOIL4054]: match does not cover all cases at line ") }
+        if cx.error_phase == unreadablePropertyPhase() { Console.print("error[MOIL4056]: property may be read before initialization at line ") }
+        if cx.error_phase == invalidConstructorReturnPhase() { Console.print("error[MOIL4057]: a constructor return must provide an instance implementing Error at line ") }
+        if cx.error_phase == missingResultPhase() { Console.print("error[MOIL4058]: import moilang.library.core.Result for a fallible constructor at line ") }
+        if cx.error_phase == constructorConflictPhase() { Console.print("error[MOIL4059]: the generated constructor error enum conflicts with an existing type. Rename that type at line ") }
+        if cx.error_phase == resultMemberPhase() { Console.print("error[MOIL4060]: this method is unavailable on Result. Use match to handle both cases or ! to propagate the error before accessing the value at line ") }
+        if cx.error_phase == missingPropertyPhase() { Console.print("error[MOIL4055]: required property is not initialized on every construction path at line ") }
+        if cx.error_phase == invalidDeferPhase() { Console.print("error[MOIL4048]: defer expects a zero-parameter function name or a single-statement block at line ") }
+        if cx.error_phase == numericRangePhase() { Console.print("error[MOIL4047]: numeric literal outside the destination range at line ") }
+        if cx.error_phase == 64 { Console.print("error[MOIL4046]: invalid generated member, unsafe conversion or incompatible field at line ") }
+        if cx.error_phase == 62 { Console.print("error[MOIL4044]: invalid Macro arguments, target or duplicate declaration at line ") }
+        if cx.error_phase == 63 { Console.print("error[MOIL4045]: missing or incompatible codec, field or constructor at line ") }
+        if cx.error_phase == 61 { Console.print("error[MOIL5006]: conflicting Pulsar accesses to the same file. Join before reusing it at line ") }
+        if cx.error_phase == 60 { Console.print("error[MOIL5008]: invalid Pulsar configuration or unsupported execution target at line ") }
+        if cx.error_phase == 59 { Console.print("error[MOIL4043]: compiler-only operation. Use a public moilang.library API at line ") }
+        if cx.error_phase == 55 { Console.print("error[MOIL4039]: postfix ! or !! requires a Result<T, E> value at line ") }
+        if cx.error_phase == 56 { Console.print("error[MOIL4040]: propagated error is not accepted by this function's Result error type at line ") }
+        if cx.error_phase == 50 { Console.print("error[MOIL4034]: invalid Reflection query. Import moilang.library.reflection.Reflection and check types and arguments at line ") }
+        if cx.error_phase == 54 { Console.print("error[MOIL4038]: invalid member reference. Check the public member, receiver and reflection imports at line ") }
+        if cx.error_phase == 53 { Console.print("error[MOIL4037]: cannot capture this value safely in a lambda at line ") }
+        if cx.error_phase == 52 { Console.print("error[MOIL4036]: expected ':' before the contract name at line ") }
+        if cx.error_phase == 51 { Console.print("error[MOIL4035]: runtime field lookup requires @Reflect on the type at line ") }
+        if cx.error_phase == 49 { Console.print("error[MOIL4033]: builtin imports are no longer supported. Use moilang.library.* instead at line ") }
+        if cx.error_phase == 48 { Console.print("error[MOIL4032]: declare this impl in the package defining the trait or the implementing type at line ") }
+        if cx.error_phase == genericPhase(GenericDiagnostic.CannotInfer) { Console.print("error[MOIL4031]: cannot infer all type parameters. Specify type arguments explicitly at line ") }
+        if cx.error_phase == genericPhase(GenericDiagnostic.WrongArity) { Console.print("error[MOIL4030]: wrong number of type arguments; check the declaration's type parameters at line ") }
+        if cx.error_phase == 41 { Console.print("error[MOIL4025]: missing import moilang.library.io.Console for console I/O at line ") }
+        if cx.error_phase == 43 { Console.print("error[MOIL4027]: unknown type, check its declaration or import at line ") }
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
@@ -313,15 +313,15 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     }
     if cx.error_phase == 37 || cx.error_phase == 38 || cx.error_phase == 39 || cx.error_phase == 40 || cx.error_phase == lexicalPhase(LexicalDiagnostic.ReservedWord) {
         if cx.error_phase == lexicalPhase(LexicalDiagnostic.ReservedWord) {
-            Console.print("error[MOISL1003]: reserved legacy word. Use pulsar, join(), None() or var at line ")
+            Console.print("error[MOIL1003]: reserved legacy word. Use pulsar, join(), None() or var at line ")
         } else if cx.error_phase == lexicalPhase(LexicalDiagnostic.InvalidInterpolation) {
-            Console.print("error[MOISL1002]: invalid string interpolation at line ")
+            Console.print("error[MOIL1002]: invalid string interpolation at line ")
         } else if cx.error_phase == 39 {
-            Console.print("error[MOISL4024]: interpolation requires a string, integer or boolean at line ")
+            Console.print("error[MOIL4024]: interpolation requires a string, integer or boolean at line ")
         } else if cx.error_phase == 37 {
-            Console.print("error[MOISL5005]: incompatible access or escaping pointer loan at line ")
+            Console.print("error[MOIL5005]: incompatible access or escaping pointer loan at line ")
         } else {
-            Console.print("error[MOISL4023]: member is private to its declaring type at line ")
+            Console.print("error[MOIL4023]: member is private to its declaring type at line ")
         }
         Console.print(cx.error_line)
         Console.print(", span ")
@@ -331,7 +331,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == fixedArrayResizePhase() {
-        Console.print("error[MOISL4061]: array length is fixed at line ")
+        Console.print("error[MOIL4061]: array length is fixed at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
@@ -341,7 +341,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 36 {
-        Console.print("error[MOISL5004]: direct native runtime access bypasses memory isolation at line ")
+        Console.print("error[MOIL5004]: direct native runtime access bypasses memory isolation at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
@@ -351,7 +351,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 35 {
-        Console.print("error[MOISL5003]: cannot prove Pulsar transfer is isolated at line ")
+        Console.print("error[MOIL5003]: cannot prove Pulsar transfer is isolated at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
@@ -361,7 +361,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 34 {
-        Console.print("error[MOISL4022]: method is ambiguous across trait bounds at line ")
+        Console.print("error[MOIL4022]: method is ambiguous across trait bounds at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
@@ -371,7 +371,7 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 8 {
-        Console.print("error[MOISL4005]: cannot assign to immutable binding at line ")
+        Console.print("error[MOIL4005]: cannot assign to immutable binding at line ")
         Console.print(cx.error_line)
         Console.print(", span ")
         Console.print(cx.error_start)
@@ -381,14 +381,14 @@ func reportFailure(src: int32[], bg: CompilerState, cx: CompilerContext): void {
         return
     }
     if cx.error_phase == 3 && cx.error_start >= 0 && cx.error_end > cx.error_start {
-        Console.print("error[MOISL3001]: cannot resolve call to `")
+        Console.print("error[MOIL3001]: cannot resolve call to `")
         printSourceSpan(src, cx.error_start, cx.error_end - cx.error_start)
         Console.print("` at line ")
         Console.printline(cx.error_line)
         Console.printline("hint: check the spelling and import the function or type in this file")
         return
     }
-    Console.print("error[MOISL3001]: unsupported construct or invalid lowering at line ")
+    Console.print("error[MOIL3001]: unsupported construct or invalid lowering at line ")
     Console.print(cx.error_line)
     Console.print(", function #")
     Console.print(cx.error_token)
@@ -400,7 +400,7 @@ func reportWarnings(bg: CompilerState): void {
     if (bg.reporting & 8) != 0 { return }
     var index = 0
     while index < bg.warningCodes.len() {
-        Console.print("warning[MOISW000")
+        Console.print("warning[MOIW000")
         Console.print(bg.warningCodes[index])
         if bg.warningCodes[index] == 2 { Console.print("]: Pulsar accesses an external file. Coordinate access across tasks at line ") }
         else if bg.warningCodes[index] == 3 { Console.print("]: Pulsar mutates an isolated argument. Return the value or send a message at line ") }
@@ -416,7 +416,7 @@ func reportWarnings(bg: CompilerState): void {
 func reportNonExhaustive(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     let variant = cx.error_start
     let st = bg.va_en[variant]
-    Console.print("error[MOISL4004]: non-exhaustive match on `")
+    Console.print("error[MOIL4004]: non-exhaustive match on `")
     printSourceSpan(src, bg.st_ns[st], bg.st_nl[st])
     Console.print("`: missing variant `")
     printSourceSpan(src, bg.va_ns[variant], bg.va_nl[variant])
@@ -430,7 +430,7 @@ func reportNonExhaustive(src: int32[], bg: CompilerState, cx: CompilerContext): 
 }
 
 func reportArity(cx: CompilerContext): void {
-    Console.print("error[MOISL4006]: expected ")
+    Console.print("error[MOIL4006]: expected ")
     Console.print(cx.error_expected)
     Console.print(" argument(s), found ")
     Console.print(cx.error_found)
@@ -444,7 +444,7 @@ func reportArity(cx: CompilerContext): void {
 }
 
 func reportArgType(cx: CompilerContext): void {
-    Console.print("error[MOISL4007]: argument type does not match parameter at line ")
+    Console.print("error[MOIL4007]: argument type does not match parameter at line ")
     Console.print(cx.error_line)
     Console.print(", span ")
     Console.print(cx.error_start)
@@ -454,7 +454,7 @@ func reportArgType(cx: CompilerContext): void {
 }
 
 func reportBinOpType(cx: CompilerContext): void {
-    Console.print("error[MOISL4008]: operator cannot be applied to these operand types at line ")
+    Console.print("error[MOIL4008]: operator cannot be applied to these operand types at line ")
     Console.print(cx.error_line)
     Console.print(", span ")
     Console.print(cx.error_start)
@@ -465,9 +465,9 @@ func reportBinOpType(cx: CompilerContext): void {
 
 func reportUnaryOrIndexType(cx: CompilerContext): void {
     if cx.error_found == 1 {
-        Console.print("error[MOISL4009]: index must be an integer type at line ")
+        Console.print("error[MOIL4009]: index must be an integer type at line ")
     } else {
-        Console.print("error[MOISL4009]: invalid operand type for unary operator at line ")
+        Console.print("error[MOIL4009]: invalid operand type for unary operator at line ")
     }
     Console.print(cx.error_line)
     Console.print(", span ")
@@ -478,7 +478,7 @@ func reportUnaryOrIndexType(cx: CompilerContext): void {
 }
 
 func reportNonBoolCondition(cx: CompilerContext): void {
-    Console.print("error[MOISL4010]: condition must be bool at line ")
+    Console.print("error[MOIL4010]: condition must be bool at line ")
     Console.print(cx.error_line)
     Console.print(", span ")
     Console.print(cx.error_start)
@@ -488,7 +488,7 @@ func reportNonBoolCondition(cx: CompilerContext): void {
 }
 
 func reportReturnType(cx: CompilerContext): void {
-    Console.print("error[MOISL4011]: returned type does not match the function's declared return type at line ")
+    Console.print("error[MOIL4011]: returned type does not match the function's declared return type at line ")
     Console.print(cx.error_line)
     Console.print(", span ")
     Console.print(cx.error_start)
@@ -498,7 +498,7 @@ func reportReturnType(cx: CompilerContext): void {
 }
 
 func reportMovedValue(cx: CompilerContext): void {
-    Console.print("error[MOISL5001]: use of a moved value at line ")
+    Console.print("error[MOIL5001]: use of a moved value at line ")
     Console.print(cx.error_line)
     Console.print(", span ")
     Console.print(cx.error_start)
@@ -508,7 +508,7 @@ func reportMovedValue(cx: CompilerContext): void {
 }
 
 func reportFieldOrElementMove(cx: CompilerContext): void {
-    Console.print("error[MOISL5002]: cannot move a value out of a field or array element at line ")
+    Console.print("error[MOIL5002]: cannot move a value out of a field or array element at line ")
     Console.print(cx.error_line)
     Console.print(", span ")
     Console.print(cx.error_start)

@@ -1,4 +1,4 @@
-package mois.compiler.project
+package moi.compiler.project
 
 // One import as written in a source file. Spans are local UTF-8 byte offsets.
 class ProjectSourceImport {

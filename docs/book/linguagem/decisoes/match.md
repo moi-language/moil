@@ -44,7 +44,7 @@ Cada variante pertence a `Decision`. A função compara a entrada com o padrão 
 
 ## Deixe uma decisão de fora
 
-Remova a linha de `Decision.Pending`. O erro `MOISL4004` identifica o caso ausente. É uma vantagem de listar as decisões explicitamente. Quando surgir uma quarta variante, a tela terá de decidir o que exibir.
+Remova a linha de `Decision.Pending`. O erro `MOIL4004` identifica o caso ausente. É uma vantagem de listar as decisões explicitamente. Quando surgir uma quarta variante, a tela terá de decidir o que exibir.
 
 O padrão `_` aceita os casos restantes. Trocar o último padrão por ele faria o programa voltar a compilar, mas passaria a tratar uma futura decisão de cancelamento como espera. Use o curinga quando essa regra geral for intencional. Compare os dois estilos no [teste de exaustividade](../../../../bootstrap/fixtures/MatchExhaustive.moi).
 

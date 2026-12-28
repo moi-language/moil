@@ -1,4 +1,4 @@
-package mois.runtime
+package moi.runtime
 
 // Arrays and objects of the native runtime.
 // Array: header [0 length][8 capacity][16 element block]; element i takes

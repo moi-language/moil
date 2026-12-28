@@ -10,7 +10,7 @@ release requires the closure criteria in every epic, not merely a passing
 compiler build.
 
 **Common completion contract for every child:** implement compiler and runtime
-logic in Mois, keep new properties, variables, arguments and method parameters
+logic in Moi, keep new properties, variables, arguments and method parameters
 in camelCase, add a valid and an invalid fixture, document accepted limits,
 pass the predecessor build and the relevant feature gate, and record the exact
 Git revision and observed output in `docs/roadmap/evidence.md`. Before closing
@@ -107,7 +107,7 @@ diagnostic before codegen. Depends on C2.1–C2.3.
 
 **Current state:** Typed CFG covers a subset and native codegen translates
 SnBC. **Done when:** every accepted construct lowers to verified IR and SnBC,
-the Mois executor and native generation consume that IR directly. Depends on
+the Moi executor and native generation consume that IR directly. Depends on
 C2 and feature contracts in C4, C5 and C7.
 
 ### C3.1 — `[stable/C3.1] Publish a source-to-IR coverage matrix`

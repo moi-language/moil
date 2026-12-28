@@ -22,10 +22,10 @@ if [ "$mode" = emit ]; then
             "$MOIL" build "$source" "${OPT:--O3}" "$@" --emit-asm "$triple" -o "$dir/$caseName-$variant.s"
         done
     done
-    grep -q 'Lmois_fast_loop_' "$dir/nativeLoopSum-speed.s"
-    if grep -q 'Lmois_fast_loop_' "$dir/nativeLoopSum-ordinary.s"; then exit 1; fi
+    grep -q 'Lmoi_fast_loop_' "$dir/nativeLoopSum-speed.s"
+    if grep -q 'Lmoi_fast_loop_' "$dir/nativeLoopSum-ordinary.s"; then exit 1; fi
     if [ "$triple" = aarch64-unknown-linux-gnu ]; then
-        grep -q 'Lmois_fast_loop_.*_vector:' "$dir/verify-speed.s"
+        grep -q 'Lmoi_fast_loop_.*_vector:' "$dir/verify-speed.s"
     fi
     exit 0
 fi
@@ -46,7 +46,7 @@ compare() {
     shift 2
     for variant in ordinary speed; do
         rc=0
-        MOIS_MEMORY_REPORT=1 timeout 20 $emulator "$work/$name-$variant" "$@" >"$work/$variant.out" 2>"$work/$variant.err" || rc=$?
+        MOI_MEMORY_REPORT=1 timeout 20 $emulator "$work/$name-$variant" "$@" >"$work/$variant.out" 2>"$work/$variant.err" || rc=$?
         if [ "$rc" != "$expected" ]; then
             cat "$work/$variant.out" "$work/$variant.err" >&2
             echo "$name $variant $* expected $expected got $rc" >&2

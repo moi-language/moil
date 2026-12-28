@@ -9,7 +9,7 @@ export TEMP="$work" TMP="$work"
 trap 'rm -rf "$work"' EXIT
 fixture=bootstrap/fixtures/projects/mon
 mkdir "$work/contracts"
-printf 'root.package=example\nsource.dir=.\nlibrary.paths=%s/bootstrap/library\n' "$(absolute .)" > "$work/moislang.properties"
+printf 'root.package=example\nsource.dir=.\nlibrary.paths=%s/bootstrap/library\n' "$(absolute .)" > "$work/moilang.properties"
 frame="$work/contracts/Rate.mon"
 entry="$work/Main.moi"
 "$cli" run "$fixture/Producer.moi" "$frame"
@@ -33,7 +33,7 @@ expect42() {
 }
 expect42 "$cli" "$work/app.mlbc" run
 if [ "${2:-}" = --native ]; then
-    MOIS_MEMORY_REPORT=1 expect42 "$work/app" 2>"$work/report"
+    MOI_MEMORY_REPORT=1 expect42 "$work/app" 2>"$work/report"
     grep -q 'live blocks 0, live bytes 0' "$work/report"
 fi
 reject() {
@@ -44,21 +44,21 @@ reject() {
 cp "$work/saved" "$frame"
 mv "$work/policy" "$work/contracts/Policy.mon"
 sed 's/scale(7)/scale(true)/' "$fixture/Typed.moi" > "$entry"
-reject MOISL4007
+reject MOIL4007
 grep -F 'Main.moi:19:' "$work/errors"
 sed 's/scale(7)/scale(32768)/' "$fixture/Typed.moi" > "$entry"
-reject MOISL4047
+reject MOIL4047
 cp "$fixture/Typed.moi" "$entry"
 head -c 30 "$work/saved" > "$frame"
-reject MOISL6021
+reject MOIL6021
 printf '\077' >> "$frame"
-reject MOISL6021
+reject MOIL6021
 cp "$work/saved" "$frame"
 printf '\077' >> "$frame"
-reject MOISL6021
+reject MOIL6021
 sed 's/Rate/Cost/g' "$fixture/Typed.moi" > "$entry"
 cp "$work/saved" "$work/contracts/Cost.mon"
-reject MOISL6021
+reject MOIL6021
 
 # The same identity expression retains a checked API. Compact MON v1 needs no
 # support-library imports when every method is proven safe.
@@ -73,5 +73,5 @@ expect42 "$cli" run "$entry"
 "$cli" index "$entry" > "$work/direct"
 if grep -F 'moilang.library.' "$work/direct"; then exit 1; fi
 printf 'MON\001\104Echo\001\000\001\004echo\301\002\001\000' > "$work/contracts/Echo.mon"
-reject MOISL6021
+reject MOIL6021
 echo "MON imports passed"

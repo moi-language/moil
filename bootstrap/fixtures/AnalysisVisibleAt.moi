@@ -1,6 +1,6 @@
-package mois.compiler.app
+package moi.compiler.app
 
-import mois.compiler.analysis.result
+import moi.compiler.analysis.result
 
 func matches(values: int[], first: int, second: int, third: int, fourth: int): bool {
     if values.len() != 4 { return false }

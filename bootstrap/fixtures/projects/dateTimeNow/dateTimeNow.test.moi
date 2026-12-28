@@ -123,7 +123,7 @@ func sevenDaysAgo(): Result<Result<LocalDateTime, CalendarError>, ClockError> {
 }
 
 func hostClock(checks: Assertions): void {
-    let requireClock = EnvironmentVariables.get("MOIS_TEST_CIVIL_CLOCK") == "1"
+    let requireClock = EnvironmentVariables.get("MOI_TEST_CIVIL_CLOCK") == "1"
     let host = SystemClock().read()
     if !host.isSuccess() {
         checks.assertTrue(!requireClock)

@@ -13,9 +13,9 @@ func main(): int {
     if Environment.option("port", "MOIL_TEST_ENV", "none") != "42" { return 5 }
     let args = Environment.arguments()
     if args.len() != 2 || args[0] != "--port" { return 6 }
-    if Files.exists("moislang.properties") == false { return 7 }
-    let data = Files.readBytes("moislang.properties")
-    if data.len() == 0 || Files.readText("moislang.properties") == "" { return 8 }
+    if Files.exists("moilang.properties") == false { return 7 }
+    let data = Files.readBytes("moilang.properties")
+    if data.len() == 0 || Files.readText("moilang.properties") == "" { return 8 }
     if EnvironmentVariables.get("BAD=NAME") != "" || EnvironmentVariables.get("") != "" { return 9 }
     if Environment.option("missing", "MOIL_TEST_ENV", "none") != "Olá" { return 10 }
     let path = Environment.variable("MOIL_TEST_FILE")

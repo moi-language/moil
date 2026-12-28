@@ -98,8 +98,8 @@ for the same package. Keep these concepts separate in Moi.
 3. **Separate validation from version selection.** Compare both validators
    on valid locks, reordered rows, extra or missing nodes, duplicate roots,
    incompatible transitive edges, cycles and corrupted files. Preserve
-   `MOISL6012`, `MOISL6019` and `MOISL6020`. Version any changed encoding.
-   Keep `moislang.properties` compatible. Its [parser](../../bootstrap/src/project/ProjectProperties.moi)
+   `MOIL6012`, `MOIL6019` and `MOIL6020`. Version any changed encoding.
+   Keep `moilang.properties` compatible. Its [parser](../../bootstrap/src/project/ProjectProperties.moi)
    rejects unknown keys. Put workspace-only configuration in mpkg.
 4. **Add project orchestration.** Proposed `mpkg metadata --format-version 1`
    would report workspace members, package IDs, versions, origins, exports,
@@ -120,7 +120,7 @@ for the same package. Keep these concepts separate in Moi.
 
 [Library sources](../../bootstrap/library) contain 269 tracked Moi files in
 76 distinct declared packages across 27 top-level domains. The
-[manifest](../../bootstrap/library/moislang.properties) gives this tree a
+[manifest](../../bootstrap/library/moilang.properties) gives this tree a
 single root, `moilang.library`, and version `0.1.0`. The 185 input paths below
 are grouped by purpose. Each appears once. A row can cover a subset of the
 corresponding Go behavior. File counts cannot measure API parity.
@@ -184,7 +184,7 @@ not qualify bare-metal execution.
 | `testing/fstest`, `testing/iotest`, `testing/slogtest` | Test helpers | Consumer fixtures exercise files, streams and logging. Reusable provider conformance kits would need public APIs. |
 | `reflect`, `structs`, `unique`, `weak`, `unsafe` | Language and runtime | `reflection`, `meta` and `memory` expose selected descriptors and ownership contracts. Review marker semantics, interning, weak references and privileged operations as language features. |
 | `runtime`, `runtime/cgo`, `runtime/secret`, `syscall`, `syscall/js`, `simd`, `simd/archsimd` | Target-specific runtime | The VM and native backends implement selected host calls. FFI, memory erasure, JS host access and SIMD each need target evidence. Wasm output alone establishes none of them. |
-| `go/ast`, `go/constant`, `go/importer`, `go/parser`, `go/scanner`, `go/token`, `go/types` | Compiler | Keep syntax, constants, type checking, import bindings and semantic queries in `mois.compiler`. Expose versioned analysis data for editor clients. |
+| `go/ast`, `go/constant`, `go/importer`, `go/parser`, `go/scanner`, `go/token`, `go/types` | Compiler | Keep syntax, constants, type checking, import bindings and semantic queries in `moi.compiler`. Expose versioned analysis data for editor clients. |
 | `go/build`, `go/build/constraint`, `go/version`, `embed`, `plugin` | Build tools and compiler | Let mpkg select project targets and inputs. Moil validates target support and language semantics. Resource embedding and dynamic plugins remain separate proposals. |
 | `go/doc`, `go/doc/comment`, `go/format`, `go/printer` | Developer tools | Build documentation and formatting on the shared frontend. Keep tool release cycles independent where the analysis schema permits. |
 | `debug/buildinfo`, `debug/dwarf`, `debug/elf`, `debug/gosym`, `debug/macho`, `debug/pe`, `debug/plan9obj` | Artifact tools | Keep compiler provenance and target emission in the toolchain. General object readers, symbol tools and debuggers can consume published formats externally. |

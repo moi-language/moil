@@ -49,7 +49,7 @@ jobs:
         run: python3 scripts/release-workflow.py publish
 
   winget:
-    name: Submit Moislang.Compiler to winget
+    name: Submit Moilang.Compiler to winget
     if: inputs.mode == 'release'
     needs: release
     runs-on: windows-2025
@@ -70,6 +70,6 @@ jobs:
           }
           Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
           .\wingetcreate.exe submit --token $env:WINGET_TOKEN `
-            --prtitle "New version: Moislang.Compiler version $env:VERSION" `
-            "dist/winget/manifests/s/Moislang/Compiler/$env:VERSION"
+            --prtitle "New version: Moilang.Compiler version $env:VERSION" `
+            "dist/winget/manifests/s/Moilang/Compiler/$env:VERSION"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

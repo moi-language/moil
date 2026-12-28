@@ -6,11 +6,11 @@
 ## Context
 
 The compiler is to be built with object-oriented design: types instead of
-name prefixes, with each former prefix (`mois`, `moisRuntime`,
-`moisPrimitive`) becoming a type. The builtin runtime is represented as
+name prefixes, with each former prefix (`moi`, `moiRuntime`,
+`moiPrimitive`) becoming a type. The builtin runtime is represented as
 `class Runtime` with `@Native public static method` declarations.
 
-Compiler source must be accepted by two compilers: the Mois seed (fixed
+Compiler source must be accepted by two compilers: the Moi seed (fixed
 point) and `moil build` v0.3.0, the transitional root that produces the
 compiler executable. Probes recorded in `docs/roadmap/evidence.md` showed
 what each one accepts.
@@ -31,7 +31,7 @@ not support `static` or annotations.
   `get`, ...) as array operations (`push expects an array`).
 - **Releases an array** when a field holding it is reassigned, so an array
   shared by two fields leaves the other field dangling. Moving a value out of
-  a field is rejected (MOISL0251).
+  a field is rejected (MOIL0251).
 
 ## Decision
 
@@ -59,7 +59,7 @@ not support `static` or annotations.
    The native backend follows this model: `NativeImage`, `NativeRoles`,
    `NativeAssembly`, `NativeSlot`, `NativeOwnership`, `NativeValueEmitter`,
    `NativeInstructionEmitter`, `NativeBoundary` and `NativeBackend`.
-4. **Naming.** Types and source files are PascalCase, as in moisc
+4. **Naming.** Types and source files are PascalCase, as in moi-toolchain
    (`Runtime`, `Box`, `Runtime.moi`). Functions, methods and variables stay
    camelCase. Existing
    lowercase frontend type names are legacy names and must be migrated to

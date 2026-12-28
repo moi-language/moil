@@ -1,4 +1,4 @@
-package mois.compiler.runtime
+package moi.compiler.runtime
 
 import moilang.library.runtime.Runtime
 

@@ -100,7 +100,7 @@ jobs:
           VERSION: ${{ needs.plan.outputs.version }}
         run: |
           mkdir -p dist/stage
-          python3 scripts/stage_cli.py build/bootstrap/mois-bootstrap.exe dist/stage "$VERSION" windows-x86_64
+          python3 scripts/stage_cli.py build/bootstrap/moi-bootstrap.exe dist/stage "$VERSION" windows-x86_64
           cp LICENSE dist/stage/LICENSE.txt
           cp NOTICE dist/stage/NOTICE.txt
           # Every DLL imported by the compiler must come with Windows.
@@ -118,7 +118,7 @@ jobs:
           $version = '${{ needs.plan.outputs.version }}'
           $msi = "dist/moil-$version-x86_64.msi"
           $stage = (Resolve-Path dist/stage).Path
-          wix build packaging/windows/MoislangCompiler.wxs -arch x64 `
+          wix build packaging/windows/MoilangCompiler.wxs -arch x64 `
             -d Version=${{ needs.plan.outputs.msiVersion }} -d "SourceDir=$stage" -o $msi
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $installer = New-Object -ComObject WindowsInstaller.Installer
@@ -139,7 +139,7 @@ jobs:
           $msi = (Resolve-Path "dist/moil-$version-x86_64.msi").Path
           $install = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /l*v dist\install.log" -Wait -PassThru
           if ($install.ExitCode -ne 0) { Get-Content dist\install.log -Tail 40; throw "install failed: $($install.ExitCode)" }
-          $bin = Join-Path $env:ProgramFiles 'Moislang\Compiler\bin'
+          $bin = Join-Path $env:ProgramFiles 'Moilang\Compiler\bin'
           $moil = Join-Path $bin 'moil.exe'
           if (-not (Test-Path $moil)) { throw "moil.exe not installed at $moil" }
           python scripts/test-distribution.py $bin $version windows-x86_64
@@ -153,9 +153,9 @@ jobs:
           & $moil bootstrap\fixtures\Hello.moi "$env:RUNNER_TEMP\hello.mlbc"
           if ($LASTEXITCODE -ne 0) { throw "installed moil failed to compile Hello.moi" }
           $output = (& $moil "$env:RUNNER_TEMP\hello.mlbc" run | Out-String).Trim()
-          if ($output -ne 'mois bootstrap ok') { throw "unexpected output: '$output'" }
+          if ($output -ne 'moi bootstrap ok') { throw "unexpected output: '$output'" }
           Write-Host "installed moil ok: $output"
-          $env:MOIS_TEST_CIVIL_CLOCK = '1'
+          $env:MOI_TEST_CIVIL_CLOCK = '1'
           $before = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
           $reading = (& $moil run bootstrap\fixtures\projects\dateTimeNow\dateTimeNow.test.moi | Out-String).Trim()
           $after = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
@@ -182,7 +182,7 @@ jobs:
           url="https://github.com/$GITHUB_REPOSITORY/releases/download/v$version/$msi"
           sha=$(sha256sum "dist/$msi" | cut -d' ' -f1 | tr 'a-f' 'A-F')
           code=$(cat dist/product-code.txt)
-          out="dist/winget/manifests/s/Moislang/Compiler/$version"
+          out="dist/winget/manifests/s/Moilang/Compiler/$version"
           mkdir -p "$out"
           for file in packaging/winget/*.yaml; do
             sed -e "s|{{VERSION}}|$version|g" -e "s|{{INSTALLER_URL}}|$url|g" \
@@ -196,7 +196,7 @@ jobs:
       - name: Validate winget manifests
         shell: pwsh
         run: |
-          $dir = "dist/winget/manifests/s/Moislang/Compiler/${{ needs.plan.outputs.version }}"
+          $dir = "dist/winget/manifests/s/Moilang/Compiler/${{ needs.plan.outputs.version }}"
           if (Get-Command winget -ErrorAction SilentlyContinue) {
             winget validate --manifest $dir
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

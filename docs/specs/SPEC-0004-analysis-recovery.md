@@ -2,7 +2,7 @@
 
 - Status: Accepted, partially implemented; further semantic collection and related
   span producers remain open.
-- Contract: schema 2 of `mois.compiler.analysis` for editor consumers.
+- Contract: schema 2 of `moi.compiler.analysis` for editor consumers.
 
 ## Data contract
 

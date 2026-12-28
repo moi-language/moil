@@ -11,7 +11,7 @@ Darwin and reserves an additional 8 MiB stack on Linux for every launch.
 A parent owns child packets until completion and joins descendants before
 publishing its result. VM fibers store instruction and frame offsets and
 support operations (including typed handles) which the native checker can
-reject with MOISL5008. Target selection must retain this diagnostic until
+reject with MOIL5008. Target selection must retain this diagnostic until
 the corresponding lifetime and wakeup paths exist.
 
 ## Representation and lifecycle

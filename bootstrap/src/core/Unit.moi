@@ -1,4 +1,4 @@
-package mois.compiler.core
+package moi.compiler.core
 
 import moilang.library.io.Console
 import moilang.library.runtime.Runtime
@@ -239,8 +239,8 @@ func lexicalPhase(reason: LexicalDiagnostic): int32 {
     }
 }
 
-// Mois compiler for the slice this file is written in.
-// The Mois joiner combines this package source with the compiler modules for the seed.
+// Moi compiler for the slice this file is written in.
+// The Moi joiner combines this package source with the compiler modules for the seed.
 //
 // It reads a source path and writes canonical SnBC. The lowering matches
 // emit-snbc: source order of functions, local high-water, first-use string
@@ -491,7 +491,7 @@ func expectsPayload(context: CallExpectation): bool { return context.propagated 
 struct CompilerState {
     // Transitional flat view of CompilerScope. The Moic v0.3.0 bootstrap
     // root cannot lower a method call through `bg.scope`, nor a borrowed
-    // local alias of that nested class field (MOISL0400/MOISL0251).
+    // local alias of that nested class field (MOIL0400/MOIL0251).
     // Replace these arrays with one module object when the root supports it.
     public var compilerBuild: bool
     public var hostModules: int32[]
@@ -556,7 +556,7 @@ struct CompilerState {
     public var loc_nl: int32[]
     public var loc_ty: int32[]
     // 1 for `var` locals and compiler temporaries, 0 for `let`, parameters
-    // and `for`/`match` bindings (immutable, MOISL4005 on assignment)
+    // and `for`/`match` bindings (immutable, MOIL4005 on assignment)
     public var loc_mut: int32[]
     // source line of the statement that created each node (0 outside
     // statements); parse_line is the line of the statement being parsed
@@ -707,7 +707,7 @@ struct CompilerContext {
     public var error_start: int32
     public var error_end: int32
     public var error_line: int32
-    // MOISL4006: expected and found argument counts
+    // MOIL4006: expected and found argument counts
     public var error_expected: int32
     public var error_found: int32
     public var line: int32

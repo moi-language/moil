@@ -1,5 +1,5 @@
-package mois.compiler.codegen
-import mois.compiler.core
+package moi.compiler.codegen
+import moi.compiler.core
 
 // The predecessor has no invoke instruction. Legacy images prepend a type
 // discriminator to each object. Spill once to preserve argument evaluation.

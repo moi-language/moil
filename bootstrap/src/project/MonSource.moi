@@ -1,8 +1,8 @@
-package mois.compiler.project
+package moi.compiler.project
 
-import mois.compiler.runtime
-import mois.compiler.runtime.bytesText
-import mois.compiler.runtime.textBytes
+import moi.compiler.runtime
+import moi.compiler.runtime.bytesText
+import moi.compiler.runtime.textBytes
 
 // Shared with the editor. The bootstrap cannot depend on the application
 // Result implementation. Only validated identifiers and decimal integers

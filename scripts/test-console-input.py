@@ -41,5 +41,5 @@ with tempfile.TemporaryDirectory() as directory:
         path.write_text(f"package demo\n{imports}\nfunc main(): int {{ let x = {expr} return 0 }}\n")
         result = subprocess.run([compiler, "build", str(path), "-o", str(path.with_suffix(".mlbc"))],
                                 capture_output=True, timeout=10)
-        assert result.returncode != 0 and b"MOISL" in result.stdout + result.stderr, expr
+        assert result.returncode != 0 and b"MOIL" in result.stdout + result.stderr, expr
 print("PASS console input")

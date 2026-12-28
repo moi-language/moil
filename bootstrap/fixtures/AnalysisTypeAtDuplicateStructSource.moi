@@ -1,4 +1,4 @@
-package mois.compiler.app
+package moi.compiler.app
 
 struct Item { var value: int }
 struct Item { var value: int }

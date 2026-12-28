@@ -9,8 +9,8 @@ s/^(([^"]*"([^"\\]|\\.)*")*[^"]*[^[:alnum:]_"])uint8\(([^()]*)\)/\1((\4) \& 255)
     s/^(([^"]*"([^"\\]|\\.)*")*[^"]*[:<(,>[:space:]])(int32|uint8|uint64)([^[:alnum:]_]|$)/\1int\5/
     t integerWidth
 }
-/^import mois\.compiler\.(analysis\.result|backend\.native)$/b
-/^import mois\.compiler\.[[:alnum:]_]+\./d
+/^import moi\.compiler\.(analysis\.result|backend\.native)$/b
+/^import moi\.compiler\.[[:alnum:]_]+\./d
 
 # Only the staged seed project needs the predecessor's package names.
 s/^import moilang\.library\.io\.Console$/import builtin.io.console.Console/

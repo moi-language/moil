@@ -1,11 +1,11 @@
-package mois.compiler.pipeline
+package moi.compiler.pipeline
 
-import mois.compiler.core
-import mois.compiler.core.scopeModuleAt
-import mois.compiler.core.instanceFunctionIndex
-import mois.compiler.codegen.stackWidth
-import mois.compiler.codegen.scopeWriteFnName
-import mois.compiler.codegen.internSpan
+import moi.compiler.core
+import moi.compiler.core.scopeModuleAt
+import moi.compiler.core.instanceFunctionIndex
+import moi.compiler.codegen.stackWidth
+import moi.compiler.codegen.scopeWriteFnName
+import moi.compiler.codegen.internSpan
 
 func monCallee(bg: CompilerState, records: int32[], targets: int32[], queue: int32[], extra: int32[], callee: int32): void {
     if targets[callee] >= 0 { return }

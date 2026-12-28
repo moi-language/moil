@@ -28,5 +28,5 @@ public result-level `visibleAt` remains pending.
 ## Gate
 
 `make bootstrap-analysis-names MOIL="$MOIL_PREDECESSOR"` checks the direct
-Mois API and exact schema 4 JSON. The predecessor binary is supplied from an
+Moi API and exact schema 4 JSON. The predecessor binary is supplied from an
 authorized Git checkout.

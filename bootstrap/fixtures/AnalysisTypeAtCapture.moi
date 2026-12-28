@@ -1,7 +1,7 @@
-package mois.compiler.app
+package moi.compiler.app
 
-import mois.compiler.analysis
-import mois.compiler.analysis.result
+import moi.compiler.analysis
+import moi.compiler.analysis.result
 
 func findNth(source: int[], pattern: int[], occurrence: int): int {
     var found = 0

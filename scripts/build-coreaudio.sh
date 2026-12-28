@@ -10,8 +10,8 @@ mkdir -p "$out"
 src=benchmarks/coreaudio
 "$MOIL" build "$src/dsp/Main.moi" -O3 --emit-asm aarch64-apple-darwin -o "$out/dsp.s"
 # Fail closed on function order / entry point changes.
-grep -qx '    bl _mois_fn_1' "$out/dsp.s"
-sed -n '/^_mois_fn_1:$/,/^_mois_fn_2:$/p' "$out/dsp.s" | grep -qx '    bl _mois_fn_0'
+grep -qx '    bl _moi_fn_1' "$out/dsp.s"
+sed -n '/^_moi_fn_1:$/,/^_moi_fn_2:$/p' "$out/dsp.s" | grep -qx '    bl _moi_fn_0'
 sed 's/_main$/_benchmarkMain/' "$out/dsp.s" | sed 's/^_main:$/_benchmarkMain:/' >"$out/kernel.s"
 cat "$src/call.s" >>"$out/kernel.s"
 clang -arch arm64 -O2 -Wall -Werror "$out/kernel.s" "$src/device.c" -framework CoreAudio -o "$out/device"

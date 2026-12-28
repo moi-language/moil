@@ -2,7 +2,7 @@
 
 `AnalysisApi` is the public, data-only frontend boundary for editor tooling.
 It reuses the compiler lexer, parser, ownership checks, and lowering checks;
-it does not maintain an editor-specific parser. The in-process Mois contract
+it does not maintain an editor-specific parser. The in-process Moi contract
 is `AnalysisApi.analyze(source, result)`. The CLI adapter is:
 
 ```sh
@@ -58,14 +58,14 @@ method's implicit receiver.
 JSON `code` is chosen by `AnalysisResult.addFailure`, not by parsing the build
 string. Phases 1, 2, 4–15, 19–21, and 30–36 map to the codes in that method.
 Phases 16, 17, and 18, and any other unmapped phase, are JSON `3001` even when
-the build formatter uses another `MOISL` code. Phase 16 is the duplicate
+the build formatter uses another `MOIL` code. Phase 16 is the duplicate
 top-level function and is one of those `3001` cases. Phase 34 is JSON `4022`
 with the fixed message `compiler analysis error`; the build formatter prints
-a specific `MOISL4022` sentence. Phase 35 is JSON `5003`. Phase 36 maps to `5004`
+a specific `MOIL4022` sentence. Phase 35 is JSON `5003`. Phase 36 maps to `5004`
 when a call resolves to a method in the appended native runtime. Single-buffer
 analysis does not append that runtime. A warning would be
 encoded as `8000` plus its warning code, severity `2`. No compiler path
-produces `MOISW0001` today. Severity `1` is an error. Each diagnostic has a
+produces `MOIW0001` today. Severity `1` is an error. Each diagnostic has a
 `message`, byte `start` and `end`, and one-based `line`. The default CLI
 output preserves the version 1 shape and reports only the first error;
 warnings would be returned together when there is no error.
@@ -107,7 +107,7 @@ Incomplete calls and member accesses produce recovery nodes while preserving
 later valid statements. A declaration encountered inside an unclosed block
 unwinds the enclosing blocks without consuming that declaration; file parsing
 then resumes at its first token. `pulsar` starts a declaration only in modifier position.
-The reserved words `async`, `await`, `null` and `mut` produce MOISL1003 outside literals and comments. Recovery either advances the token cursor, exits at
+The reserved words `async`, `await`, `null` and `mut` produce MOIL1003 outside literals and comments. Recovery either advances the token cursor, exits at
 EOF, or returns to the enclosing parser at a synchronization boundary. The
 diagnostic cap limits reporting, not parsing or discovery of later declarations.
 Schema 2/3 snapshots cover UTF-8 byte offsets and one-based lines; schema 1 keeps
@@ -296,6 +296,6 @@ syntax nodes, schema 4 adds direct identifier uses and schema 5 includes
 the inferred type tables. A trailing variadic parameter contributes one
 array to the declaration arity. For example, the local initialized by
 `collect(1, [2, 3]..., 4)` has type `int32[]` when `collect<T>` returns
-its parameter `values: T...`. The CLI adapter is one-shot. The direct Mois API
+its parameter `values: T...`. The CLI adapter is one-shot. The direct Moi API
 is the intended in-process boundary for future compiler consumers. Schema
 changes require a new `schemaVersion`.

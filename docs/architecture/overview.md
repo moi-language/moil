@@ -22,16 +22,16 @@ Editor tooling consumes the shared analysis contract in
 
 ## Goal
 
-Build a compiler that compiles its own source code, keeping Moislang as the implementation language. Reference compiler comparisons are recorded as migration evidence; this repository is the implementation source.
+Build a compiler that compiles its own source code, keeping Moilang as the implementation language. Reference compiler comparisons are recorded as migration evidence; this repository is the implementation source.
 
 The compiler is the only public product. Its frontend, semantics, backend,
-runtime and driver must be developed in Mois. The installed `moil` root is
+runtime and driver must be developed in Moi. The installed `moil` root is
 temporary; C/C++ will not be a parallel implementation. The current code is in
 importable `.moi` modules in the `bootstrap/src/` project, with small public
 APIs, and the native runtime is in `bootstrap/runtime/`. `moil build` uses
 these modules directly and produces an executable that bundles SnBC with the
 `moil` C VM (not machine code of the program; see ADR-0005). The native backend
-emits AArch64 assembly text for the program plus the Mois runtime.
+emits AArch64 assembly text for the program plus the Moi runtime.
 `aarch64-apple-darwin` links only against `libSystem`. `aarch64-unknown-linux-gnu`
 uses Linux `svc` stubs in the same emitter. `x86_64-unknown-linux-gnu` is
 recognized and is not emitted (ADR-0006).
@@ -73,7 +73,7 @@ flowchart TB
   S --> IR[Explicit, validated IR]
   IR --> B[Target backend]
   B --> OBJ[Assembly/object/executable]
-  R[Moislang runtime] --> B
+  R[Moilang runtime] --> B
   A[OS boundary assembly] --> R
 ```
 
@@ -85,9 +85,9 @@ The Mermaid versions used in these diagrams must be supported by the GitHub rend
 - **Frontend**: lexer, parser, AST, names, types and diagnostics compatible with the documented reference behavior.
 - **IR**: a backend-independent representation with explicit invariants and validation.
 - **Backend**: initially a single host target. Other targets come only after the first vertical path is stable.
-- **Runtime**: implemented in Moislang whenever possible; assembly only for the ABI, system calls and primitives with no equivalent language API. The native runtime follows this rule: memory, strings, arrays, objects, printing and files are Mois, and assembly is limited to stubs for memory primitives and six libSystem calls (ADR-0006).
+- **Runtime**: implemented in Moilang whenever possible; assembly only for the ABI, system calls and primitives with no equivalent language API. The native runtime follows this rule: memory, strings, arrays, objects, printing and files are Moi, and assembly is limited to stubs for memory primitives and six libSystem calls (ADR-0006).
 - **Driver**: minimal CLI first; compatibility with existing commands and flags grows in stages.
-- **Conformance harness**: compares the new compiler's results with the reference `moil`/`moisc` without modifying the reference checkout.
+- **Conformance harness**: compares the new compiler's results with the reference `moil`/`moi-toolchain` without modifying the reference checkout.
 
 The physical organization follows compiler phases and domain ownership. Source
 files live in directories such as `frontend/`, `semantic/`, `codegen/`,
@@ -117,26 +117,26 @@ these mechanisms. See the [maturity assessment](../roadmap/maturity.md) and
 
 ## Current source ownership
 
-[`bootstrap/compiler-modules.list`](../../bootstrap/compiler-modules.list) is the ordered file inventory. `scripts/check-compiler-docs.py` requires the table below to name every `bootstrap/src` directory that contains `.moi` sources. The package column is `mois.compiler` plus that directory.
+[`bootstrap/compiler-modules.list`](../../bootstrap/compiler-modules.list) is the ordered file inventory. `scripts/check-compiler-docs.py` requires the table below to name every `bootstrap/src` directory that contains `.moi` sources. The package column is `moi.compiler` plus that directory.
 
 | Directory | Package | Responsibility |
 |---|---|---|
-| `bootstrap/src/core` | `mois.compiler.core` | `CompilerState`, `CompilerContext`, token arrays, and the statement/expression node arrays |
-| `bootstrap/src/ir` | `mois.compiler.ir` | Typed expressions, object layouts and control-flow verification before emission |
-| `bootstrap/src/frontend` | `mois.compiler.frontend` | `lexAll`, `parseFile`, and the ambiguous-call check. This directory does not emit SnBC |
-| `bootstrap/src/semantic` | `mois.compiler.semantic` | `checkTypeApplications` validates recorded bounds before IR. `borrowCheck` covers moves, plus the uninitialized-binding, condition, and missing-return checks in that pass |
-| `bootstrap/src/codegen` | `mois.compiler.codegen` | `emitUnit` writes SnBC. Match exhaustiveness and many type checks run during emission. `ScopeMatch.moi`, `ScopeEmit.moi`, and `MatchCheck.moi` live here |
-| `bootstrap/src/diagnostics` | `mois.compiler.diagnostics` | Build diagnostic text |
-| `bootstrap/src/pipeline` | `mois.compiler.pipeline` | `compileScopedSource` and SnBC image bytes |
-| `bootstrap/src/analysis/result` | `mois.compiler.analysis.result` | Analysis data objects for syntax, names, and types |
-| `bootstrap/src/analysis` | `mois.compiler.analysis` | `AnalysisApi` and the `moil analyze` JSON adapter |
-| `bootstrap/src/project` | `mois.compiler.project` | Load, import closure, [file-local units](project-source-units.md) and project diagnostics |
-| `bootstrap/src/source` | `mois.compiler.source` | Reads `bootstrap/runtime-modules.list` when the native CLI appends the runtime |
-| `bootstrap/src/runtime` | `mois.compiler.runtime` | Image read and write. `HostShim.moi` is root-only and is omitted from the native scope |
-| `bootstrap/src/vm` | `mois.compiler.vm` | In-process SnBC executor |
-| `bootstrap/src/backend` | `mois.compiler.backend` | Target identity and calling-convention records |
-| `bootstrap/src/backend/native` | `mois.compiler.backend.native` | AArch64 assembly text, including the ABI stubs |
-| `bootstrap/src/app` | `mois.compiler.app` | CLI dispatch |
+| `bootstrap/src/core` | `moi.compiler.core` | `CompilerState`, `CompilerContext`, token arrays, and the statement/expression node arrays |
+| `bootstrap/src/ir` | `moi.compiler.ir` | Typed expressions, object layouts and control-flow verification before emission |
+| `bootstrap/src/frontend` | `moi.compiler.frontend` | `lexAll`, `parseFile`, and the ambiguous-call check. This directory does not emit SnBC |
+| `bootstrap/src/semantic` | `moi.compiler.semantic` | `checkTypeApplications` validates recorded bounds before IR. `borrowCheck` covers moves, plus the uninitialized-binding, condition, and missing-return checks in that pass |
+| `bootstrap/src/codegen` | `moi.compiler.codegen` | `emitUnit` writes SnBC. Match exhaustiveness and many type checks run during emission. `ScopeMatch.moi`, `ScopeEmit.moi`, and `MatchCheck.moi` live here |
+| `bootstrap/src/diagnostics` | `moi.compiler.diagnostics` | Build diagnostic text |
+| `bootstrap/src/pipeline` | `moi.compiler.pipeline` | `compileScopedSource` and SnBC image bytes |
+| `bootstrap/src/analysis/result` | `moi.compiler.analysis.result` | Analysis data objects for syntax, names, and types |
+| `bootstrap/src/analysis` | `moi.compiler.analysis` | `AnalysisApi` and the `moil analyze` JSON adapter |
+| `bootstrap/src/project` | `moi.compiler.project` | Load, import closure, [file-local units](project-source-units.md) and project diagnostics |
+| `bootstrap/src/source` | `moi.compiler.source` | Reads `bootstrap/runtime-modules.list` when the native CLI appends the runtime |
+| `bootstrap/src/runtime` | `moi.compiler.runtime` | Image read and write. `HostShim.moi` is root-only and is omitted from the native scope |
+| `bootstrap/src/vm` | `moi.compiler.vm` | In-process SnBC executor |
+| `bootstrap/src/backend` | `moi.compiler.backend` | Target identity and calling-convention records |
+| `bootstrap/src/backend/native` | `moi.compiler.backend.native` | AArch64 assembly text, including the ABI stubs |
+| `bootstrap/src/app` | `moi.compiler.app` | CLI dispatch |
 
 `compileScopedSource` in `pipeline/CompilationPipeline.moi` runs `lexAll`, `parseFile`, `checkAmbiguousCalls`, `checkTypeApplications`, `borrowCheck`, `buildTypedIr`, `inferFunctionErrorEffects`, `emitUnit`, then `writeImage`. Analysis mode fills the analysis tables and returns before `writeImage`.
 

@@ -3,7 +3,7 @@
 The workflow checks the planning structure, local Markdown references and
 `make bootstrap-architecture`. The architecture gate validates the ordered
 compiler source manifest, package dependency direction and that phase modules
-do not print user-facing diagnostics. It does not compile Moislang or prove
+do not print user-facing diagnostics. It does not compile Moilang or prove
 phase behavior; bootstrap, fixed-point and target gates remain separate.
 
 ## Triggers

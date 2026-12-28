@@ -1,9 +1,9 @@
-package mois.compiler.app
+package moi.compiler.app
 
-import mois.compiler.core
-import mois.compiler.core.callableSignatureIndex
-import mois.compiler.core.callableTypeCode
-import mois.compiler.core.isCallableTypeCode
+import moi.compiler.core
+import moi.compiler.core.callableSignatureIndex
+import moi.compiler.core.callableTypeCode
+import moi.compiler.core.isCallableTypeCode
 
 func main(): int {
     // Keep the established type encoding stable for existing compiler stages.

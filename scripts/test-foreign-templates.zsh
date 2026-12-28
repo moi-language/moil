@@ -6,7 +6,7 @@ export MOIL_RUNTIME_ROOT=$PWD MOIL_LIBRARY_ROOT=$PWD/bootstrap/library
 work=$(mktemp -d "${TMPDIR:-/tmp}/moi-templates.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/project/src"
-print 'root.package = app\nsource.dir = src' >"$work/project/moislang.properties"
+print 'root.package = app\nsource.dir = src' >"$work/project/moilang.properties"
 generate() { "$MOIL" run tools/foreign/Main.moi "$@"; }
 cat >"$work/ops.cpp" <<'CPP'
 template<typename T> T pick_larger(T x, T y) { return x < y ? y : x; }
@@ -57,9 +57,9 @@ func main(): int {
 MOI
 "$MOIL" build "$entry" -O3 --foreign-abi --emit-asm aarch64-apple-darwin -o "$work/app.s"
 clang++ "$work/app.s" "$work/project/Choices_ffi.cpp.o" -o "$work/app"
-MOIS_MEMORY_REPORT=1 "$work/app" 2>"$work/memory"
+MOI_MEMORY_REPORT=1 "$work/app" 2>"$work/memory"
 grep -q 'live blocks 0, live bytes 0' "$work/memory"
 sed -i '' 's/pick<int32>(numbers/pick<int32>(flags/' "$entry"
 if "$MOIL" check "$entry" > "$work/mismatch" 2>&1; then exit 1; fi
-grep -q 'MOISL4007' "$work/mismatch"
+grep -q 'MOIL4007' "$work/mismatch"
 print 'PASS native C++ int/bool instantiations, generic dispatch, reinstall and wrong type rejection'

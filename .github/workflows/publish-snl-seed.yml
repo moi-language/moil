@@ -4,7 +4,7 @@ name: Publish moil seed binaries
 # so this is the only workflow that needs SNL_SOURCE_TOKEN; normal CI downloads
 # the resulting checksummed archives from this repository.
 #
-# Run: push the tag `snl-seed-v0.3.1-mois-ext.1`, or dispatch this workflow.
+# Run: push the tag `snl-seed-v0.3.1-moi-ext.1`, or dispatch this workflow.
 # (workflow_dispatch builds and uploads artifacts without a release).
 
 on:
@@ -16,8 +16,8 @@ permissions:
   contents: read
 
 env:
-  SNL_VERSION: v0.3.1-mois-ext.1
-  SEED_VERSION: 0.3.1-mois-ext.1
+  SNL_VERSION: v0.3.1-moi-ext.1
+  SEED_VERSION: 0.3.1-moi-ext.1
   # First compiler revision that accepts .moi/.mos; fail if the pin moves.
   SNL_COMMIT: 27e685a33ec6bad3dfc972bbcd3d1659992a0bf2
 
@@ -178,6 +178,6 @@ jobs:
           if ! gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release create "$tag" -R "$GITHUB_REPOSITORY" --prerelease --verify-tag \
               --title "Moil bootstrap seed $SNL_VERSION" \
-              --notes "Checksummed CI toolchain binaries built from moi-language/moi-toolchain commit $SNL_COMMIT. Supports .moi and .mos sources; Mois CI images use .mlbc. The setup action exposes the compiler as moil. This is a toolchain seed, not a Moislang compiler-language release."
+              --notes "Checksummed CI toolchain binaries built from moi-language/moi-toolchain commit $SNL_COMMIT. Supports .moi and .mos sources; Moi CI images use .mlbc. The setup action exposes the compiler as moil. This is a toolchain seed, not a Moilang compiler-language release."
           fi
           gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber dist/*

@@ -4,7 +4,7 @@ set -eu
 root=$(CDPATH= cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/moil-process.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
-unset MOIL_LIBRARY_ROOT MOIL_PROCESS_ABSENT MOIS_MEMORY_REPORT
+unset MOIL_LIBRARY_ROOT MOIL_PROCESS_ABSENT MOI_MEMORY_REPORT
 export MOIL_PROCESS_EMPTY='' MOIL_PROCESS_TEXT='Olá'
 
 checkProcess() (
@@ -42,7 +42,7 @@ checkProcess() (
     expectStatus 6 "$@" read <invalid
     expectStatus 7 "$@" write >&-
     if [ -c /dev/full ]; then expectStatus 7 "$@" write >/dev/full; fi
-    export MOIS_MEMORY_REPORT=1
+    export MOI_MEMORY_REPORT=1
     expectStatus 42 "$@" check '' ação <input >out 2>report
     grep -Fq 'live blocks 0, live bytes 0' report
     expectStatus 4 "$@" read 0>/dev/null 2>report

@@ -5,11 +5,11 @@ set -eu
 out=$1
 result="$out/analysis/result"
 mkdir -p "$result"
-cp bootstrap/src/moislang.properties "$out/"
+cp bootstrap/src/moilang.properties "$out/"
 {
-    echo 'package mois.compiler.analysis'
-    echo 'import mois.compiler.analysis.result.AnalysisResult'
-    echo 'import mois.compiler.analysis.result.compileSource'
+    echo 'package moi.compiler.analysis'
+    echo 'import moi.compiler.analysis.result.AnalysisResult'
+    echo 'import moi.compiler.analysis.result.compileSource'
     sed '/^package /d; /^import /d' bootstrap/src/analysis/AnalysisApi.moi
 } > "$out/analysis/AnalysisApi.moi"
 
@@ -17,17 +17,17 @@ cp bootstrap/src/moislang.properties "$out/"
 # share the same project-local types. The host provides text conversions.
 for source in bootstrap/src/analysis/result/*.moi; do
     {
-        echo 'package mois.compiler.analysis.result'
-        echo 'import mois.compiler.analysis.result.compileSource'
+        echo 'package moi.compiler.analysis.result'
+        echo 'import moi.compiler.analysis.result.compileSource'
         sed '/^package /d; /^import /d' "$source"
     } > "$result/${source##*/}"
 done
 {
-    echo 'package mois.compiler.analysis.result'
+    echo 'package moi.compiler.analysis.result'
     echo 'import moilang.library.io.Console'
     for source in bootstrap/src/analysis/result/*.moi; do
         name=${source##*/}
-        echo "import mois.compiler.analysis.result.${name%.moi}"
+        echo "import moi.compiler.analysis.result.${name%.moi}"
     done
     for phase in core ir frontend semantic codegen diagnostics pipeline; do
         for source in bootstrap/src/"$phase"/*.moi; do

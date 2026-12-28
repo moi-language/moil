@@ -6,7 +6,7 @@
 
 - [12 · Um recibo com campos nomeados](registros.md) — Campos de uma `struct`
 - [13 · Quem pode alterar o saldo?](classes.md) — Classes, construtores e visibilidade
-  - [Propriedades obrigatórias e opcionais](inicializacao.md) — Inicialização, `Option<T>` e `MOISL4055`
+  - [Propriedades obrigatórias e opcionais](inicializacao.md) — Inicialização, `Option<T>` e `MOIL4055`
 
 ## Exercício de revisão
 

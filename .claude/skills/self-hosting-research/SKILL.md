@@ -1,6 +1,6 @@
 ---
 name: self-hosting-research
-description: Research compiler bootstrapping and turn primary literature into decisions applicable to the Moislang compiler.
+description: Research compiler bootstrapping and turn primary literature into decisions applicable to the Moilang compiler.
 ---
 
 # Self-hosted compiler research
@@ -17,7 +17,7 @@ Read `docs/research/compiler-literature.md` before researching again. Start with
 
 1. State the engineering question and the comparison criteria.
 2. Prioritize peer-reviewed papers, artifacts published by the authors, official documentation and original books/authors.
-3. Separate results reported by the source from inferences for Moislang.
+3. Separate results reported by the source from inferences for Moilang.
 4. Extract validity conditions, limits and tool dependencies; do not summarize only the abstract.
 5. Compare alternatives by seed cost, required features, host dependency, auditability and strength of evidence.
 6. Recommend a small, reversible decision, with a probe or ADR to validate the uncertainties.
@@ -29,4 +29,4 @@ Read `docs/research/compiler-literature.md` before researching again. Start with
 - [ ] Evidence separated from inference?
 - [ ] Were the assumptions that apply to the installed `moil` measured?
 - [ ] Were self-hosting, reproducibility, fixed point and DDC kept apart?
-- [ ] Does the recommendation keep Moislang as the implementation language?
+- [ ] Does the recommendation keep Moilang as the implementation language?

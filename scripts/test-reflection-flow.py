@@ -21,7 +21,7 @@ cli = str(Path(shutil.which(args.moil) or args.moil).resolve())
 
 def run(*command, success=True):
     result = subprocess.run(command, cwd=work, text=True, capture_output=True,
-                            env=dict(os.environ, MOIS_MEMORY_REPORT="1") if command[0] != cli else None,
+                            env=dict(os.environ, MOI_MEMORY_REPORT="1") if command[0] != cli else None,
                             timeout=30)
     if (result.returncode == 0) != success:
         raise AssertionError((command, result.returncode, result.stdout[-500:], result.stderr[-500:]))
@@ -40,7 +40,7 @@ def reject(source, code):
     path = work / "Invalid.moi"
     path.write_text(source)
     error = run(cli, "run", path, success=False)
-    assert "MOISL" + str(code) in error.stdout + error.stderr, error
+    assert "MOIL" + str(code) in error.stdout + error.stderr, error
     report = json.loads(run(cli, "analyze", path, "--schema-version", "4", success=False).stdout)
     assert code in [d["code"] for d in report["diagnostics"]], report["diagnostics"]
 
@@ -121,7 +121,7 @@ func main(): int {
     ]:
         invalid.write_text(program)
         error = run(cli, "run", invalid, success=False)
-        assert f"MOISL{code}" in error.stdout + error.stderr, error
+        assert f"MOIL{code}" in error.stdout + error.stderr, error
         assert "BadReference.moi:" in error.stdout + error.stderr, error
 
     car = "package example\nclass Car : Automobile {}\ninterface Automobile { method beep(); }\nfunc main(): int { return 0 }\n"
@@ -169,7 +169,7 @@ func main(): int {
     reject(source.replace("let value = User()", "let value = User() comptime for field in value.fieldsOf() {}"), 4043)
     for operation in ['read_bytes("file")', 'readBytes("file")', 'write_bytes("file", [1])',
                       'read_dir(".")', 'runProgram("example")', 'taskError(0)', 'fileStat(".")']:
-        reject(f"package mois.compiler\nfunc main(): int {{ {operation} return 0 }}\n", 4043)
+        reject(f"package moi.compiler\nfunc main(): int {{ {operation} return 0 }}\n", 4043)
     reject(source.replace("Reflection.hasField<User>(key)", "Reflection.hasField<User>(42)"), 4034)
     # Partial declarations used to leave function tables of different lengths.
     broken = work / "Partial.moi"

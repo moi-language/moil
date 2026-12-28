@@ -76,7 +76,7 @@ def main():
             for args in ([path, image], ["build", path, "-o", image], ["run", path]):
                 result = subprocess.run([compiler, *args], capture_output=True, timeout=15)
                 diagnostic = result.stdout + result.stderr
-                codes = [int(code) for code in re.findall(rb"error\[MOISL(\d+)\]", diagnostic)]
+                codes = [int(code) for code in re.findall(rb"error\[MOIL(\d+)\]", diagnostic)]
                 assert result.returncode == 1 and not image.exists(), (args, diagnostic)
                 assert codes == expected, (args, diagnostic)
                 if args[0] in ("build", "run"):
@@ -88,11 +88,11 @@ def main():
                     "".join(f"let value{i}: bool = 1\n" for i in range(105)) +
                     "return 0\n}\n")
     result = subprocess.run([compiler, "run", many], capture_output=True, timeout=15)
-    assert result.returncode == 1 and (result.stdout + result.stderr).count(b"error[MOISL4001]") == 105
+    assert result.returncode == 1 and (result.stdout + result.stderr).count(b"error[MOIL4001]") == 105
 
     project = outputDir / "project"
     (project / "model").mkdir(parents=True, exist_ok=True)
-    (project / "moislang.properties").write_text(
+    (project / "moilang.properties").write_text(
         "project.name = errors\nproject.version = 0.1.0\nroot.package = demo\nsource.dir = .\n")
     (project / "model/Foo.moi").write_text(
         "package demo.model\npublic class Foo {\n public method f(): int {\n"

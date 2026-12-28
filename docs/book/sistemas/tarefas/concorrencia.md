@@ -35,7 +35,7 @@ A declaração `pulsar func` define uma tarefa. Na máquina virtual testada, ess
 
 ## Isole a hipótese que está testando
 
-Uma impressão de 3, sozinha, também seria compatível com uma tarefa que lesse o array original muito cedo. Examine o [teste com tarefas aninhadas](../../../../bootstrap/fixtures/Pulsar.moi) e tente o [caso de captura genérica](../../../../bootstrap/fixtures/InvalidPulsarCapture.moi). Nesse último, o compilador emite `MOISL5003` ao não conseguir provar o isolamento da captura. Reduza o dado enviado a um valor concreto, como o saldo inteiro.
+Uma impressão de 3, sozinha, também seria compatível com uma tarefa que lesse o array original muito cedo. Examine o [teste com tarefas aninhadas](../../../../bootstrap/fixtures/Pulsar.moi) e tente o [caso de captura genérica](../../../../bootstrap/fixtures/InvalidPulsarCapture.moi). Nesse último, o compilador emite `MOIL5003` ao não conseguir provar o isolamento da captura. Reduza o dado enviado a um valor concreto, como o saldo inteiro.
 
 ## Duas confirmações para a última cadeira
 

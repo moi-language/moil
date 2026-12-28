@@ -1,7 +1,7 @@
-package mois.compiler.app
+package moi.compiler.app
 
-import mois.compiler.analysis
-import mois.compiler.analysis.result
+import moi.compiler.analysis
+import moi.compiler.analysis.result
 
 func main(): int {
     let source = readBytes("bootstrap/fixtures/AnalysisTypesSource.moi")

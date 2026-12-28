@@ -1,16 +1,16 @@
-package mois.compiler.codegen
-import mois.compiler.core
-import mois.compiler.core.classConstructor
-import mois.compiler.core.containsValue
-import mois.compiler.core.findStruct
-import mois.compiler.core.genericInstanceSatisfiesBounds
-import mois.compiler.core.genericTypeArg
-import mois.compiler.core.genericTypeArgCount
-import mois.compiler.core.genericTypeBase
-import mois.compiler.core.internGenericType
-import mois.compiler.core.sourceWord
-import mois.compiler.core.spanEq
-import mois.compiler.core.substituteGenericType
+package moi.compiler.codegen
+import moi.compiler.core
+import moi.compiler.core.classConstructor
+import moi.compiler.core.containsValue
+import moi.compiler.core.findStruct
+import moi.compiler.core.genericInstanceSatisfiesBounds
+import moi.compiler.core.genericTypeArg
+import moi.compiler.core.genericTypeArgCount
+import moi.compiler.core.genericTypeBase
+import moi.compiler.core.internGenericType
+import moi.compiler.core.sourceWord
+import moi.compiler.core.spanEq
+import moi.compiler.core.substituteGenericType
 
 func derivedSource(src: int32[], bg: CompilerState, index: int32): int32 {
     let name = macroArgument(src,bg,index)

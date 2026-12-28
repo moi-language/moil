@@ -55,7 +55,7 @@ As duas últimas linhas imprimem `true` por razões diferentes. Primeiro, a obse
 
 ## Faça o compilador mostrar o caminho incompleto
 
-Apague apenas `this.title = title` e execute `moil check Main.moi`. O diagnóstico `MOISL4055` aponta a propriedade que ficou sem valor. Agora restaure a atribuição dentro de `if room > 0 { this.title = title }`. A falha continua. O que aconteceria se o número da sala fosse zero?
+Apague apenas `this.title = title` e execute `moil check Main.moi`. O diagnóstico `MOIL4055` aponta a propriedade que ficou sem valor. Agora restaure a atribuição dentro de `if room > 0 { this.title = title }`. A falha continua. O que aconteceria se o número da sala fosse zero?
 
 Atribua em todos os caminhos ou dê à propriedade um inicializador que faça sentido para o domínio. Por exemplo, `public var seats: int[] = []` é adequado quando uma sessão nova realmente começa sem assentos disponíveis. Em uma classe sem construtor explícito, também é possível fornecer os campos obrigatórios pela construção posicional, como no [exemplo de referências](../../metaprogramacao/reflexao/referencias.md).
 
@@ -83,7 +83,7 @@ func main(): int {
 }
 ```
 
-As três linhas imprimem `true`. O construtor sem argumentos funciona porque nenhuma propriedade exige um conteúdo inicial. A forma abreviada `string?` corresponde a `Option<string>`. Para representar ausência explicitamente, importe `moilang.library.core.None` e use `None<string>()`. O literal `null` é rejeitado com `MOISL1003`.
+As três linhas imprimem `true`. O construtor sem argumentos funciona porque nenhuma propriedade exige um conteúdo inicial. A forma abreviada `string?` corresponde a `Option<string>`. Para representar ausência explicitamente, importe `moilang.library.core.None` e use `None<string>()`. O literal `null` é rejeitado com `MOIL1003`.
 
 | O que o sistema sabe | Tipo e estado |
 | --- | --- |

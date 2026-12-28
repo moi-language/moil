@@ -69,8 +69,8 @@ function pointer type before calling it. Native bool inputs travel as 0 or 1.
 ```sh
 mkdir -p build/example/lib build/example/app
 cd build/example
-printf 'root.package = bindings\nsource.dir = .\n' > lib/moislang.properties
-printf 'root.package = app\nsource.dir = .\nlibrary.paths = ../lib\n' > app/moislang.properties
+printf 'root.package = bindings\nsource.dir = .\n' > lib/moilang.properties
+printf 'root.package = app\nsource.dir = .\nlibrary.paths = ../lib\n' > app/moilang.properties
 printf 'int mix(int x, int y) { return x * 3 + y; }\n' > math.c
 cat > app/Main.moi <<'MOI'
 package app

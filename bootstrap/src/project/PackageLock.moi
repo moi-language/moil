@@ -1,5 +1,5 @@
-package mois.compiler.project
-import mois.compiler.runtime
+package moi.compiler.project
+import moi.compiler.runtime
 import moilang.library.runtime.Runtime
 
 // Shared read-only contract for consumers of a project-local lock.

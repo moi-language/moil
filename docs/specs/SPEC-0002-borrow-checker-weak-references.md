@@ -9,7 +9,7 @@
   [`subset.md`](../roadmap/subset.md) (Semantics and Runtime rows)
 
 Diagnostic identifiers were migrated from the historical `SNV` prefix to
-`MOISL` on 2026-12-10; warning identifiers use `MOISW`. Historical probe and
+`MOIL` on 2026-12-10; warning identifiers use `MOIW`. Historical probe and
 evidence records retain the prefixes emitted at the time.
 
 ## Goal
@@ -25,7 +25,7 @@ evidence records retain the prefixes emitted at the time.
 ## Non-goals
 
 - Lifetimes in signatures, `&mut`, raw pointers, `unsafe`, `defer`, tasks
-  (`MOISL0244`, `MOISL0247`) and nullable references.
+  (`MOIL0244`, `MOIL0247`) and nullable references.
 - A tracing or cycle collector. Strong cycles stay rejected at run time by
   the native runtime (`nativeCycle`, status 70).
 - Changing what the emitters or the backend produce in slices B1–B2: those
@@ -47,7 +47,7 @@ evidence records retain the prefixes emitted at the time.
   `SNV4006` (argument count, [snl#9](https://github.com/moi-language/moil/pull/9)).
 - The seed's reaction to a move out of an array element is understood
   ([snl#8](https://github.com/moi-language/moil/pull/8), gap inventory): for
-  `let cell = cells[0]` the reference reports `MOISL0251` at the index
+  `let cell = cells[0]` the reference reports `MOIL0251` at the index
   expression, while the seed fails one statement later with `SNV3001`,
   because the moved local has an unknown type. `SNV5002` closes that gap.
 - Probes (see `evidence.md`, "probes for the library and borrow-checker
@@ -55,11 +55,11 @@ evidence records retain the prefixes emitted at the time.
 
   | Program | `moil check` | Seed |
   |---|---|---|
-  | `var b = a` (array), then `a.len()` | `MOISL0240` | accepts; executors print `3` |
-  | move inside an `if`, use after it | `MOISL0240` | accepts |
-  | `var p = o` (object), then `o.value` | `MOISL0240` | accepts |
-  | `var b = a`, then `a = [4]` and `a.len()` | `MOISL0240` (twice) | accepts |
-  | `var taken = holder.items` (field) | `MOISL0251` | accepts |
+  | `var b = a` (array), then `a.len()` | `MOIL0240` | accepts; executors print `3` |
+  | move inside an `if`, use after it | `MOIL0240` | accepts |
+  | `var p = o` (object), then `o.value` | `MOIL0240` | accepts |
+  | `var b = a`, then `a = [4]` and `a.len()` | `MOIL0240` (twice) | accepts |
+  | `var taken = holder.items` (field) | `MOIL0251` | accepts |
   | `take(a)` (array argument), then `a.len()` | accepts | accepts |
   | `var t = s` (string), then `s` | accepts | accepts |
   | `var y = x` (int), then `x` | accepts | accepts |
@@ -81,7 +81,7 @@ Recorded on 2026-11-21, decided by Inhegas (Engineering Lead):
    `SNV4004`–`SNV4006` are taken by snl#4, #7 and #9), and `SNW0001` for the
    comparison warning. The borrow checker gets a new block, `SNV5xxx`, so
    its codes cannot collide with the semantic ones.
-   Reference codes (`MOISL02xx`) never appear in seed output, so the prefix
+   Reference codes (`MOIL02xx`) never appear in seed output, so the prefix
    always says which compiler produced an error.
 2. **Placement.** The checker is a separate pass between analysis and
    emission, in its own module `bootstrap/src/semantic/BorrowCheck.moi`. The emitters
@@ -90,8 +90,8 @@ Recorded on 2026-11-21, decided by Inhegas (Engineering Lead):
 
 ## Current code after that record
 
-The formatter prints `error[MOISL…]`, not the `SNV` names in the 2026-11-21
-record. Borrow errors in the tree are `MOISL5001` and `MOISL5002`.
+The formatter prints `error[MOIL…]`, not the `SNV` names in the 2026-11-21
+record. Borrow errors in the tree are `MOIL5001` and `MOIL5002`.
 `EmitStmt.moi` now emits some functions from the partial typed IR, so the
 "emitters do not change" sentence is the recorded acceptance criterion, not
 the current emitter.
@@ -116,8 +116,8 @@ wins on any difference):
 
 | Seed | `moil check` v0.3.0 | Meaning |
 |---|---|---|
-| `SNV5001` | `MOISL0240` | use of a moved value |
-| `SNV5002` | `MOISL0251` | move out of a field or array element |
+| `SNV5001` | `MOIL0240` | use of a moved value |
+| `SNV5002` | `MOIL0251` | move out of a field or array element |
 
 No new syntax in B1–B2.
 
@@ -134,7 +134,7 @@ No new syntax in B1–B2.
   `maybe moved`.
 - **Reassignment:** closed (open question 1, Villa, 2026-11-21). The seed
   follows `moil check` v0.3.0: after a move, assigning to that `var` local
-  is itself a use of a moved value (`MOISL0240` at the left-hand name,
+  is itself a use of a moved value (`MOIL0240` at the left-hand name,
   `SNV5001` in the seed), even when the local is not read afterwards.
   A later use is a second error. Yuri may revisit.
 - **Field and element moves:** binding a field or an array element of
@@ -174,11 +174,11 @@ No new syntax in B1–B2.
 
 - `make bootstrap-diagnostics` asserts each new error line exactly, as it
   does for `SNV4001`–`SNV4003`; the valid fixture runs with the same stdout
-  and exit status on `moil run-snbc` and the Mois executor
+  and exit status on `moil run-snbc` and the Moi executor
   (`make bootstrap-vm`) and natively (`make bootstrap-native`).
 - Differential: every fixture has the same accept/reject outcome under
   `moil check` and the seed. A rejection matches when the seed's `SNV5xxx`
-  code maps to the reference's `MOISL02xx` code through the table in
+  code maps to the reference's `MOIL02xx` code through the table in
   `diagnostics.md`, and the position agrees by that file's rule: the same
   line, and the seed span starts at the byte of the reference column.
 - Compiling the compiler's own sources emits no diagnostics;
@@ -192,21 +192,21 @@ No new syntax in B1–B2.
 ## Reference borrow codes
 
 [snl#8](https://github.com/moi-language/moil/pull/8) read the meanings in
-`moisc` v0.3.0 (`src/sema/borrow.h`): `MOISL0240` use after move, `0241`
+`moi-toolchain` v0.3.0 (`src/sema/borrow.h`): `MOIL0240` use after move, `0241`
 use after drop, `0242` exclusive borrow conflict, `0243` mutation while
 shared, `0244` send while borrowed, `0245` null dereference, `0246` static
 index out of bounds, `0247` unsound `defer`, `0248` ownership-checker
 capacity exceeded, `0249` reference rebound to different places across
 branches, `0250` reference rebound across a loop iteration (loop-carried
 borrows unsupported), `0251` move out of an array element or field.
-`MOISL0400` is the reference SnBC emitter's "cannot lower" error, a back-end
+`MOIL0400` is the reference SnBC emitter's "cannot lower" error, a back-end
 limit rather than an ownership rule. Only `0240` and `0251` are in scope for
 B1–B2; `0242`, `0243`, `0249` and `0250` become relevant only with B3.
 
 ## Weak references
 
 The reference memory-safety contract (`docs/spec/memory-safety.md` in the
-`moisc` checkout, section 2.5) lists `Weak<T>`/`LocalWeak<T>` as
+`moi-toolchain` checkout, section 2.5) lists `Weak<T>`/`LocalWeak<T>` as
 `[PROPOSED — P6]`, built on `Shared<T>` and generics. The seed has no
 generics, and no probed `moil` feature provides a weak reference. Before any
 implementation, a new ADR must decide the spelling, how `upgrade` reports a
@@ -236,11 +236,11 @@ until they are repeated on `aarch64-apple-darwin`.
    (spec owner): the seed follows `moil check` v0.3.0, and Yuri may
    revisit. Probe, `moil` v0.3.0: after `var a = [1, 2, 3]` and
    `var b = a`, the assignment `a = [4]` is
-   `error[MOISL0240]: use of a moved value` at the left-hand `a`
+   `error[MOIL0240]: use of a moved value` at the left-hand `a`
    (column 5), even when `a` is not used afterwards. The same code
    fires for an object local (`o = Box { value: 2 }` after `var p = o`).
    If the local is then used (`return a.len()`), `moil check` reports a
-   second `MOISL0240` at that use. Assigning to a `let` local is already
+   second `MOIL0240` at that use. Assigning to a `let` local is already
    `SNV4005` (snl#7), so this only concerns `var`. The seed reports
    `SNV5001` at the assignment, matching that rule.
 

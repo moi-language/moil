@@ -1,8 +1,8 @@
-package mois.compiler.analysis.result
-import mois.compiler.core
-import mois.compiler.core.syntaxKindId
-import mois.compiler.core.emptyArray
-import mois.compiler.core.tokenStart
+package moi.compiler.analysis.result
+import moi.compiler.core
+import moi.compiler.core.syntaxKindId
+import moi.compiler.core.emptyArray
+import moi.compiler.core.tokenStart
 
 public class AnalysisSyntax {
     public var symbolRangeStarts: int32[] = emptyArray<int32>()

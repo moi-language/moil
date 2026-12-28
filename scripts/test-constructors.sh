@@ -57,16 +57,16 @@ reject() {
     grep -F "$2" "$dir/log"
     test ! -e "$dir/bad.mlbc"
 }
-reject 's/User(42)/User()/' MOISL4006
-reject 's/User(42)/User("bad")/' MOISL4007
-reject 's/named("type")/named(true)/' MOISL4007
+reject 's/User(42)/User()/' MOIL4006
+reject 's/User(42)/User("bad")/' MOIL4007
+reject 's/named("type")/named(true)/' MOIL4007
 sed 's/named("type")/at(0)/' "$dir/Main.moi" >"$dir/Index.moi"
 "$compiler" run "$dir/Index.moi" --root-package demo first | tr -d '\r' | grep -Fx first
 sed 's/public constructor/private constructor/; /private constructor/a\
     public static method create(id: int64): User { return User(id) }
 ' "$dir/model/User.moi" >"$dir/User.tmp"
 mv "$dir/User.tmp" "$dir/model/User.moi"
-reject 's/User(42)/User(42)/' MOISL4023
+reject 's/User(42)/User(42)/' MOIL4023
 sed 's/User(42)/User.create(42)/' "$dir/Main.moi" >"$dir/Main.tmp"
 mv "$dir/Main.tmp" "$dir/Main.moi"
 check ''

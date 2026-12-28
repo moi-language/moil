@@ -1,4 +1,4 @@
-package mois.compiler.project
+package moi.compiler.project
 
 enum ListingEntry { Unspecified, File, Directory, Unknown }
 
@@ -13,7 +13,7 @@ func listingEntryId(value: ListingEntry): int32 {
 
 // Sorted views of a host listing (`read_dir`, SPEC-0003). The kernel order
 // of a listing is not deterministic, so every name list is sorted by bytes
-// here, in Mois. Name lists are flat: name bytes, then 0, for each name.
+// here, in Moi. Name lists are flat: name bytes, then 0, for each name.
 class ProjectListing {
     // Permutation that sorts the ranges (starts[i], counts[i]) of `bytes`.
     // Preserve discovery order for equal keys. Ordered inputs need only

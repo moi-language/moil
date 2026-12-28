@@ -1,6 +1,6 @@
 ---
 name: backend-runtime
-description: Design the backend, ABI and runtime while keeping the logic in Moislang and limiting assembly to host boundaries.
+description: Design the backend, ABI and runtime while keeping the logic in Moilang and limiting assembly to host boundaries.
 ---
 
 # Backend and runtime
@@ -14,7 +14,7 @@ description: Design the backend, ABI and runtime while keeping the logic in Mois
 
 ## Boundaries
 
-Start with a single host target. Describe the target triple, object format, ABI, calling convention, alignment, stack frame, symbols, relocations, linker and required runtime. Assembly is allowed for ABI/OS calls that the language demonstrably lacks. Implement the backend in the Mois compiler. Do not modify the C toolchain or add a C path.
+Start with a single host target. Describe the target triple, object format, ABI, calling convention, alignment, stack frame, symbols, relocations, linker and required runtime. Assembly is allowed for ABI/OS calls that the language demonstrably lacks. Implement the backend in the Moi compiler. Do not modify the C toolchain or add a C path.
 
 ## Procedure
 

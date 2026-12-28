@@ -1,4 +1,4 @@
-package mois.compiler.backend.native
+package moi.compiler.backend.native
 
 // Render guarded loop operations into the shared native instruction stream.
 // AMD64 legalizes the scalar region between loopBegin and loopEnd. ARM64
@@ -153,7 +153,7 @@ class NativeLoopEmitter {
         out.line("cbz x9, " + fast + "_resume")
     }
 
-    public method fastLabel(slow: string): string { return "Lmois_fast_loop_" + slow }
+    public method fastLabel(slow: string): string { return "Lmoi_fast_loop_" + slow }
 
     public method checkedLocal(out: NativeAssembly, slot: int32, index: int32, array: bool, overwritten: bool, slow: string): void {
         out.localAddress(slot)

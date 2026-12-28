@@ -1,21 +1,21 @@
-package mois.compiler.vm
+package moi.compiler.vm
 
 import moilang.library.runtime.Runtime
 import moilang.library.io.Console
-import mois.compiler.runtime
-import mois.compiler.runtime.bytesText
-import mois.compiler.runtime.envChange
-import mois.compiler.runtime.envChecked
-import mois.compiler.runtime.fileStat
-import mois.compiler.runtime.readChecked
-import mois.compiler.runtime.read_dir
-import mois.compiler.runtime.readln
-import mois.compiler.runtime.runProgram
-import mois.compiler.runtime.stderrWrite
-import mois.compiler.runtime.stdinChecked
-import mois.compiler.runtime.stdoutWrite
-import mois.compiler.runtime.textBytes
-import mois.compiler.runtime.wallClock
+import moi.compiler.runtime
+import moi.compiler.runtime.bytesText
+import moi.compiler.runtime.envChange
+import moi.compiler.runtime.envChecked
+import moi.compiler.runtime.fileStat
+import moi.compiler.runtime.readChecked
+import moi.compiler.runtime.read_dir
+import moi.compiler.runtime.readln
+import moi.compiler.runtime.runProgram
+import moi.compiler.runtime.stderrWrite
+import moi.compiler.runtime.stdinChecked
+import moi.compiler.runtime.stdoutWrite
+import moi.compiler.runtime.textBytes
+import moi.compiler.runtime.wallClock
 
 // Frame limit equal to SN_VM_FRAMES_MAX of the reference runtime.
 func vmFrameLimit(): int32 {

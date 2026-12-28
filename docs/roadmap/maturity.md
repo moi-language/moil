@@ -99,7 +99,7 @@ contracts and multi-file resolution need additional coverage.
 |---|---|---|
 | Resolve an interface/trait method | `O(log F × L)` lookup after `O(F log F × L)` image-load indexing; `F` is function count and `L` is qualified-name length | A deterministic merge sort builds the index once, then binary search compares the requested concrete type and method against stored name bytes without allocating a joined string. |
 | Native interface/trait call | `O(1)` runtime dispatch; `O(P × F × L)` table generation per call site, where `P` is string-pool size | The image pool offsets are indexed once, and each call site gets a type-indexed table of resolved function addresses. |
-| Remove the final element from a guest array in the Mois VM | `O(n)` | `moil v0.3.0` cannot lower `array.pop()` in compiler source, so the current implementation copies the prefix. O(1) removal requires a predecessor capability or a different array representation. |
+| Remove the final element from a guest array in the Moi VM | `O(n)` | `moil v0.3.0` cannot lower `array.pop()` in compiler source, so the current implementation copies the prefix. O(1) removal requires a predecessor capability or a different array representation. |
 | Resolve frontend locals, fields and declarations | `O(n)` scans in several tables | The subset uses source-order parallel arrays and has no writable indexed table abstraction. Hash indexing can follow typed symbol tables and mutable collection support. |
 
 ## Architecture direction

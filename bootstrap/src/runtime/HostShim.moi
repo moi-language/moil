@@ -1,4 +1,4 @@
-package mois.compiler.runtime
+package moi.compiler.runtime
 
 import moilang.library.runtime.Runtime
 
@@ -33,7 +33,7 @@ public func runProgram(value: string): int32[] { return [5] }
 
 // The Windows seed bundle binds this hook to the system clock. An older
 // seed or a host without dynamic timezone conversion cannot supply it.
-func moisSeedWin32CivilClock(fields: int32[]): bool { return false }
+func moiSeedWin32CivilClock(fields: int32[]): bool { return false }
 
 // The host supplies [UTC day, UTC milliseconds of day, local day, local
 // milliseconds of day], with days counted from the FILETIME epoch.
@@ -53,7 +53,7 @@ func seedCivilClockFields(fields: int32[]): int32[] {
 
 public func wallClock(request: string): int32[] {
     var fields: int32[] = []
-    if moisSeedWin32CivilClock(fields) == false { return [5] }
+    if moiSeedWin32CivilClock(fields) == false { return [5] }
     return seedCivilClockFields(fields)
 }
 

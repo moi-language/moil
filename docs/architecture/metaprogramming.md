@@ -133,7 +133,7 @@ rejected. For missing destination keys use `@Default` and a scalar literal.
 ### Reusing the source of an implicit conversion
 
 The released `0.1.0-preview.13` treats `let inferred: UserDto = user`
-as a move. These lines after the declaration reproduce `MOISL5001` on
+as a move. These lines after the declaration reproduce `MOIL5001` on
 that release.
 
 ```moi
@@ -200,7 +200,7 @@ public field or a typed argument of type `int`, `bool` or `string`. Processor
 bodies have no access to I/O, application functions or compiler internals.
 The compiler limits each declaration to 2,048 tokens and charges a shared
 65,536-token expansion budget. It checks conflicting members, visibility
-and return types before emitting the image. Diagnostic `MOISL4046` covers
+and return types before emitting the image. Diagnostic `MOIL4046` covers
 invalid generation and unsafe conversions. General AST construction,
 generation of new types and persistent processor caches remain outside
 this preview.
@@ -251,4 +251,4 @@ Build `bootstrap/fixtures/projects/codecBatch/Main.moi` in each revision
 to compare serialization. Use `python scripts/benchmark-codec-batch.py a b`
 for native executables or add `--vm <compiler>` for MLBC images. The script
 alternates execution order and includes process startup. Set
-`MOIS_MEMORY_REPORT=1` for a separate native allocator check.
+`MOI_MEMORY_REPORT=1` for a separate native allocator check.

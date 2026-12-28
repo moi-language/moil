@@ -1,5 +1,5 @@
-package mois.compiler.backend.native
-import mois.compiler.backend
+package moi.compiler.backend.native
+import moi.compiler.backend
 
 // Translates the instructions of one function body (ADR-0005, ADR-0006):
 // frame, control flow, locals, calls and int/bool arithmetic, delegating
@@ -32,7 +32,7 @@ class NativeInstructionEmitter {    public var functionIndex: int32
             output.line("str x10, [x9, #40]")
             output.line("cmp x10, #256")
             output.line("b.le " + depthLabel)
-            output.line("bl Lmois_stack_overflow")
+            output.line("bl Lmoi_stack_overflow")
             output.label(depthLabel)
         }
         var slot = 0
@@ -259,7 +259,7 @@ class NativeInstructionEmitter {    public var functionIndex: int32
         var descriptor = count
         if managed { descriptor = descriptor + 65536 }
         output.loadConstant("x16", descriptor)
-        output.line("bl Lmois_spawn")
+        output.line("bl Lmoi_spawn")
         var remaining = count
         while remaining > 0 {
             stack.dropTop(output)

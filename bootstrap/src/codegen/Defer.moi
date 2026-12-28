@@ -1,7 +1,7 @@
-package mois.compiler.codegen
-import mois.compiler.core
-import mois.compiler.runtime
-import mois.compiler.runtime.textBytes
+package moi.compiler.codegen
+import moi.compiler.core
+import moi.compiler.runtime
+import moi.compiler.runtime.textBytes
 
 enum DeferOperation { Subtract, NotEqual, Jump, Branch, Return, Invoke }
 

@@ -58,7 +58,7 @@ or `Reflection.get<User, int>(user, key, -1)`. The latter returns the fallback
 for missing, private or differently typed fields. It accepts scalar results
 including strings. The compiler emits comparisons at each lookup site for
 eligible fields only. No discovery of dynamically loaded classes is provided.
-A missing annotation produces MOISL4035. Invalid queries produce MOISL4034.
+A missing annotation produces MOIL4035. Invalid queries produce MOIL4034.
 
 ### Tracing a named read
 
@@ -97,7 +97,7 @@ func main(): int {
 
 The successful lookup returns zero and still increments the counter in
 `calls`. Avoid a fallback with expensive work or side effects. Remove
-`@Reflect` to reproduce MOISL4035, then replace `key` in the call with
+`@Reflect` to reproduce MOIL4035, then replace `key` in the call with
 `"total"` to verify that a literal lookup works without the annotation.
 
 The same compiler module implements `reflectedSize`. For example, it reports
@@ -147,7 +147,7 @@ reads the current value. `bind` fixes the first receiver and `getter()`
 returns a callable. Computed getters are synchronous, non-generic public
 instance methods with a result and at most one explicit parameter. That
 parameter acts as the second receiver. They run on each read and may have
-side effects. Private, missing and unsupported members report MOISL4038.
+side effects. Private, missing and unsupported members report MOIL4038.
 The descriptors provide read access only.
 
 | Expression in the example | Arguments still required by `get` | Return type |
@@ -215,7 +215,7 @@ batch and captured environment. The compiler requires a closed element
 type and checks the reachable graph, including closure captures, before
 emitting an executable. This proof is conservative across callbacks with
 the same signature. LocalOnly, Exclusive and Releasable data cannot travel
-in a snapshot. Invalid captures report MOISL5003.
+in a snapshot. Invalid captures report MOIL5003.
 
 Chunk order is local. External effects such as writes to a shared file
 need application coordination. Submission provides no join or result
@@ -323,12 +323,12 @@ as `() -> {}` has type `func() -> void`. Lambda parameters take their types from
 expected signature, including type arguments inferred from earlier arguments.
 Without context, binary operations with literals can constrain a parameter.
 Annotate ambiguous parameters such as `(x: string) -> x` or provide a typed
-binding. An unconstrained parameter produces MOISL4031.
+binding. An unconstrained parameter produces MOIL4031.
 
 Closures retain values including strings, arrays, objects and other functions.
 Captured arrays and objects share references. Keep mutations synchronized
 when sharing data. The compiler rejects direct captures of exclusive,
-pointer and releasable values (MOISL4037). Pulsar has separate isolation
+pointer and releasable values (MOIL4037). Pulsar has separate isolation
 checks as described above.
 
 Declare contracts with `class Car : Automobile { ... }`. Separate multiple
@@ -361,7 +361,7 @@ position. Removing and reinserting it moves it to the end. HashMap grows at
 can change on removal. Keys compare with `==`. Supply a stable hash that is
 equal for equal keys, and keep the relevant key state immutable while stored.
 
-```moislang
+```moilang
 import moilang.library.collections.list.MutableList
 import moilang.library.collections.list.LinkedList
 import moilang.library.collections.map.MutableMap

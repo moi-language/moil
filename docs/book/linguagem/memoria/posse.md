@@ -39,7 +39,7 @@ A construção `SoloPointer.new(5)` cria o proprietário. A troca com `replace(3
 
 ## Experimento de uso após transferência
 
-Troque `second.read()` por `first.read()`. O diagnóstico `MOISL5001` aponta para o uso posterior. Procure acima a linha em que o proprietário foi movido. A correção mais direta é ler pelo novo proprietário.
+Troque `second.read()` por `first.read()`. O diagnóstico `MOIL5001` aponta para o uso posterior. Procure acima a linha em que o proprietário foi movido. A correção mais direta é ler pelo novo proprietário.
 
 Se os dois atendentes só precisam conferir o número, leia o inteiro antes da transferência. Não deduza que a atribuição de todo tipo em Moi transfere posse. Compare com a cópia do inteiro no capítulo 3 e a escrita no array do capítulo 11.
 

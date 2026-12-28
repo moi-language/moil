@@ -1,11 +1,11 @@
-package mois.compiler.codegen
-import mois.compiler.core.panicOpcode
-import mois.compiler.core
-import mois.compiler.core.emptyArray
-import mois.compiler.core.instanceParameters
-import mois.compiler.core.implementsContract
-import mois.compiler.core.instanceResult
-import mois.compiler.core.isGenericTypeCode
+package moi.compiler.codegen
+import moi.compiler.core.panicOpcode
+import moi.compiler.core
+import moi.compiler.core.emptyArray
+import moi.compiler.core.instanceParameters
+import moi.compiler.core.implementsContract
+import moi.compiler.core.instanceResult
+import moi.compiler.core.isGenericTypeCode
 
 func newStackPlan(): StackPlan {
     return StackPlan(emptyArray<uint8>(), emptyArray<int32>(), emptyArray<int32>(), emptyArray<uint8>(), emptyArray<int32>(), emptyArray<int32>(), 0, emptyArray<int32>())

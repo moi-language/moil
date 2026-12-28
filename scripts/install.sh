@@ -101,7 +101,7 @@ if [ -d "$tmp_dir/extracted/moil-dist" ]; then
     payload="$tmp_dir/extracted/moil-dist/$version"
     target="$install_dir/moil-dist/$version"
     if [ ! -x "$payload/moil-core" ] || [ ! -f "$payload/manifest.json" ] ||
-            [ ! -f "$payload/library/moislang.properties" ]; then
+            [ ! -f "$payload/library/moilang.properties" ]; then
         echo "Incomplete compiler distribution for $version" >&2
         exit 1
     fi

@@ -47,7 +47,7 @@ moil mon inspect Shop.mon
 ```
 
 Ship both output files together. In the consuming project with a
-`moislang.properties` file, use the matching mpkg client and Moil SDK.
+`moilang.properties` file, use the matching mpkg client and Moil SDK.
 
 ```sh
 mpkg install /path/to/Shop.mon
@@ -92,8 +92,8 @@ must be resolvable in the consumer project.
 See the [Moi example](../bootstrap/fixtures/projects/monLibrary/Main.moi)
 and run `sh scripts/test-mon-library.sh /path/to/moil /path/to/mpkg` on
 a native SDK host. Omit the second argument for the portable compiler test.
-Missing or corrupt pins produce MOISL6024, invalid images MOISL6023 and
-inconsistent method tables MOISL6025.
+Missing or corrupt pins produce MOIL6024, invalid images MOIL6023 and
+inconsistent method tables MOIL6025.
 
 ### Library frame
 
@@ -140,7 +140,7 @@ func main(): int {
 `moil check`, `moil build`, `moil run` and `moil index Main.moi` resolve
 the import. A matching `Rate.moi` takes precedence. The name inside the
 frame must match the filename, including case. A malformed frame produces
-`MOISL6021` with the path and reader position. Use Moi identifiers that
+`MOIL6021` with the path and reader position. Use Moi identifiers that
 are valid in class and member declarations. The compiler checks the
 revision is nonzero but does not pin a particular revision.
 
