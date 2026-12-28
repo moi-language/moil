@@ -67,3 +67,19 @@ done
 compareCase nativeLoopGuards 70 negative -1
 compareCase nativeLoopGuards 70 past 2
 compareCase nativeLoopGuards 70 empty 0
+
+# Compare signed values, wide intermediates, unaligned starts, zero trips
+# and every vector tail with the ordinary lowering.
+if [[ ${OPT:--O3} == -O2 || ${OPT:--O3} == -O3 ]]; then
+    for variant in ordinary optimized; do
+        flags=()
+        if [[ $variant == ordinary ]]; then flags=(--no-native-loops); fi
+        buildVariant benchmarks/workloads/verify/Main.moi "$work/$variant" "${flags[@]}"
+    done
+    grep -q '_vector:$' "$work/optimized.s"
+    if grep -q '_vector:$' "$work/ordinary.s"; then
+        print -u2 'unexpected vector group with native loops disabled'
+        exit 1
+    fi
+    compareCase vectorTails 0 '' ''
+fi
