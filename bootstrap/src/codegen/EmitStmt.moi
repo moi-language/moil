@@ -836,7 +836,7 @@ func emitStmtAt(src: int32[], bg: CompilerState, cx: CompilerContext, code: Stac
             emitExpr(src, bg, cx, code, bg.nb[nd])
             emitImplicit(src,bg,cx,code,cx.ret_ty,exprStart(bg,bg.nb[nd]))
             recordTaskConversion(bg, cx.expr_ty, cx.ret_ty, bg.nb[nd])
-            if !bg.emittingClosure && cx.ret_ty == unresolvedType() {
+            if bg.emittingClosure == false && cx.ret_ty == unresolvedType() {
                 recordTaskReturn(bg, bg.emittingFunction, cx.expr_ty)
             }
             if bg.emittingClosure && cx.ret_ty == 0 { cx.ret_ty = cx.expr_ty }

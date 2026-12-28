@@ -30,7 +30,12 @@ class ProjectListing {
             order.push(item)
             item = item + 1
         }
-        if ordered { return order }
+        if ordered == false { sortUnordered(bytes, starts, counts, text, order) }
+        return order
+    }
+
+    private method sortUnordered(bytes: int32[], starts: int32[], counts: int32[], text: ProjectText, order: int32[]): void {
+        let count = starts.len()
         var width = 8
         var run = 0
         while run < count {
@@ -46,7 +51,7 @@ class ProjectListing {
             }
             run = run + width
         }
-        if count <= width { return order }
+        if count <= width { return }
         var scratch: int32[] = []
         while scratch.len() < count / 2 { scratch.push(0) }
         while width < count {
@@ -80,7 +85,6 @@ class ProjectListing {
             }
             width = width * 2
         }
-        return order
     }
 
     // Sorted `.moi` file names (directories false) or folder names

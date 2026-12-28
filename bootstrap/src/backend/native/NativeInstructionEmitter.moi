@@ -423,7 +423,7 @@ class NativeInstructionEmitter {    public var functionIndex: int32
         } else if opcode == 8 {
             loadLocal(output, stack, image.u32(operandAt))
         } else if opcode == 9 {
-            if nextOffset < codeLength && image.byteAt(codeStart + nextOffset) == 6 && !stack.isTarget(nextOffset) {
+            if nextOffset < codeLength && image.byteAt(codeStart + nextOffset) == 6 && stack.isTarget(nextOffset) == false {
                 moveToLocal(output, stack, image.u32(operandAt))
                 return nextOffset + 1
             }

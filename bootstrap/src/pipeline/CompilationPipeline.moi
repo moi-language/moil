@@ -250,7 +250,7 @@ func compileMeasured(src: int32[], image: int32[], userEnd: int32, failure: int3
         analysisInvalidNodes: [], analysisErrorCount: 0
     }
     let status = compileUnit(src, image, failure, analysisMode, analysis, scope, bg, cx)
-    if status == 1 && analysisMode == 0 && (bg.reporting & 8) == 0 {
+    if status == 1 && analysisMode == 0 && (scope.reporting & 8) == 0 {
         // Recovery relaxes some editor checks. Only run it after rejection,
         // with a separate image and context. Keep the original diagnostic
         // and its detailed hints even if recovery does not rediscover it.

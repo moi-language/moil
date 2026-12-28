@@ -1047,7 +1047,7 @@ func propagateTaskConversions(bg: CompilerState): void {
         while body > 0 {
             body = body - 1
             let fn = taskDeclaration(bg, body)
-            if !unresolvedTaskReturn(bg, fn) && taskCallsUnresolved(bg, body) {
+            if unresolvedTaskReturn(bg, fn) == false && taskCallsUnresolved(bg, body) {
                 recordTaskReturn(bg, fn, unresolvedType())
                 changed = true
             }

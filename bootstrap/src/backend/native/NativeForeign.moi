@@ -26,7 +26,7 @@ class NativeForeign {
                 name = name + "_"
                 separator = true
             } else {
-                if !letter(c) && !(c >= 48 && c <= 57) && !(separator && c == 95) { return false }
+                if letter(c) == false && !(c >= 48 && c <= 57) && !(separator && c == 95) { return false }
                 if c == 95 { name = name + "_" }
                 else if c >= 97 { name = name + lower[c - 97] }
                 else if c >= 65 { name = name + upper[c - 65] }

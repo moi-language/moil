@@ -439,14 +439,14 @@ class ProjectText {
     public method prepareTest(path: int32[]): void {
         testPath = ""
         testBuffer = ""
-        if !endsWith(path, bytesOf(".test.moi")) || !fileExists(path) { return }
+        if endsWith(path, bytesOf(".test.moi")) == false || fileExists(path) == false { return }
         var starts: int32[] = []
         var counts: int32[] = []
         var lines: int32[] = []
         let header = SourceHeader(-1, 0, 0, 0, starts, counts, lines, 0, 0)
         let source = readFile(path)
-        let adapter = StandaloneTests(header)
-        testBuffer = text(adapter.testSource(source, this))
+        let adapter = StandaloneTests()
+        testBuffer = text(adapter.testSource(header, source, ProjectText("")))
         testPath = text(path)
     }
 
