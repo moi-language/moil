@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os'
 import assert from 'node:assert/strict'
 
 const {RUN_ID:id, ATTEMPT:attempt, REVISION:sha} = process.env
-const repo = 'moislang/moil'
+const repo = 'moi-language/moil'
 function request(path, ...args) {
   return execFileSync('gh',['api','repos/'+repo+'/'+path,...args],{maxBuffer:8388608,timeout:45000})
 }

@@ -54,7 +54,7 @@ this policy alone.
 4. On a regression, stop promotion. The release maintainer reproduces it on
    the affected tag and the last working tag, records affected platforms and
    assigns the fix. Report security defects privately via
-   [security advisories](https://github.com/moislang/moil/security/advisories/new).
+   [security advisories](https://github.com/moi-language/moil/security/advisories/new).
    For critical failures, mark the release withdrawn, point users to the last
    verified compatible package and publish a signed patch through the
    [release workflow](releases.md) after rerunning the failed matrix.

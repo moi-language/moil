@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-repo="moislang/moil"
+repo="moi-language/moil"
 api="https://api.github.com/repos/$repo/releases?per_page=100"
 version="${MOIL_VERSION:-}"
 install_dir="${MOIL_INSTALL_DIR:-$HOME/.local/bin}"

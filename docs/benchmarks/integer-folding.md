@@ -1,8 +1,8 @@
 # Integer folding in verified stack plans
 
-Tracking [#212](https://github.com/moislang/moil/issues/212), related to
-[#210](https://github.com/moislang/moil/issues/210) and
-[#208](https://github.com/moislang/moil/issues/208).
+Tracking [#212](https://github.com/moi-language/moil/issues/212), related to
+[#210](https://github.com/moi-language/moil/issues/210) and
+[#208](https://github.com/moi-language/moil/issues/208).
 
 Balanced, speed and size profiles evaluate adjacent integer literals after
 stack verification and before byte offsets are calculated. The serializer

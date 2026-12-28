@@ -1,6 +1,6 @@
 # Compiler architecture rules
 
-- This checkout is the write boundary. The C toolchain (`moislang/moisc` and the installed `moil`) is read-only. Do not change its sources, build, or behavior.
+- This checkout is the write boundary. The C toolchain (`moi-language/moi-toolchain` and the installed `moil`) is read-only. Do not change its sources, build, or behavior.
 - Implement compiler, runtime, library, and editor behavior in the Mois compiler in this checkout (`bootstrap/src`, `bootstrap/runtime`, `bootstrap/library`). The installed `moil` only compiles that Mois code. Do not migrate the implementation to C.
 - Assembly is allowed only in the minimal seed/ABI/OS boundary when a probe proves there is no Moislang alternative. Document every boundary.
 - The predecessor must compile the next stage's code. Never introduce a language feature into the compiler without updating the subset matrix and fixtures.

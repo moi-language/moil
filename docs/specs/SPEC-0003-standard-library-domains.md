@@ -34,7 +34,7 @@ isolated Pulsar submissions. The library uses `Cursor<T>` for snapshots
 and function values for typed callbacks. General threads, atomics, async cancellation
 and sockets need separate execution and ownership evidence. HTTP data models
 do not provide a transport. JSON encoding checks UTF-8. A preview reader emits validated token spans.
-Typed JSON decoding is tracked separately in [#141](https://github.com/moislang/moil/issues/141).
+Typed JSON decoding is tracked separately in [#141](https://github.com/moi-language/moil/issues/141).
 
 The embedded simulation runs on the host. Keep platform providers and host
 imports out of the portable core. Qualify firmware independently under ADR-0008.

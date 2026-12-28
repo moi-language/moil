@@ -141,7 +141,7 @@ that release.
     replacement = user
 ```
 
-The [compiler change tracked in #170](https://github.com/moislang/moil/issues/170)
+The [compiler change tracked in #170](https://github.com/moi-language/moil/issues/170)
 allows the assignment above by borrowing the source for the duration of
 a generated read-only projection. This applies to local initialization
 and reassignment with a matching `@From` and `@Implicit` destination.

@@ -31,7 +31,7 @@ CHECKS = (
 )
 C_SUFFIXES = (".c", ".h", ".cc", ".cpp", ".hpp", ".hh")
 C_DENIAL = (
-    "The C toolchain (moislang/moisc and the installed moil) is read-only. "
+    "The C toolchain (moi-language/moi-toolchain and the installed moil) is read-only. "
     "Implement the change in the Mois compiler in this checkout."
 )
 

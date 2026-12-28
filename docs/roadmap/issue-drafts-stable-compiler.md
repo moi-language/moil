@@ -1,6 +1,6 @@
 # Stable-release compiler issue drafts
 
-These are English issue bodies for `moislang/moil`, prepared on 2026-12-12. They
+These are English issue bodies for `moi-language/moil`, prepared on 2026-12-12. They
 have **not** been published. Create each epic as a GitHub issue, then create
 each numbered child as a separate issue and link it through GitHub sub-issues.
 Keep the child identifier in its title so the dependency graph survives an

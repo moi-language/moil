@@ -62,11 +62,11 @@ jobs:
           SNL_SOURCE_TOKEN: ${{ secrets.SNL_SOURCE_TOKEN }}
         run: |
           if [ -z "$SNL_SOURCE_TOKEN" ]; then
-            echo "::error::set the SNL_SOURCE_TOKEN secret (read access to the private moislang/moi-toolchain)"; exit 1
+            echo "::error::set the SNL_SOURCE_TOKEN secret (read access to the private moi-language/moi-toolchain)"; exit 1
           fi
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          repository: moislang/moi-toolchain
+          repository: moi-language/moi-toolchain
           ref: ${{ env.SNL_COMMIT }}
           path: seed-src
           token: ${{ secrets.SNL_SOURCE_TOKEN }}
@@ -178,6 +178,6 @@ jobs:
           if ! gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release create "$tag" -R "$GITHUB_REPOSITORY" --prerelease --verify-tag \
               --title "Moil bootstrap seed $SNL_VERSION" \
-              --notes "Checksummed CI toolchain binaries built from moislang/moi-toolchain commit $SNL_COMMIT. Supports .moi and .mos sources; Mois CI images use .mlbc. The setup action exposes the compiler as moil. This is a toolchain seed, not a Moislang compiler-language release."
+              --notes "Checksummed CI toolchain binaries built from moi-language/moi-toolchain commit $SNL_COMMIT. Supports .moi and .mos sources; Mois CI images use .mlbc. The setup action exposes the compiler as moil. This is a toolchain seed, not a Moislang compiler-language release."
           fi
           gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber dist/*

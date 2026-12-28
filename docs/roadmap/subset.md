@@ -137,7 +137,7 @@ a synthetic compiler state.
 
 ## Implementation rule
 
-The [scalar CFG lowering pass](https://github.com/moislang/moil/issues/55)
+The [scalar CFG lowering pass](https://github.com/moi-language/moil/issues/55)
 keeps fully lowered functions even when they have a single block. It accepts
 synchronous free functions with supported integer or boolean returns.
 Every reachable exit must return the declared type. The verifier checks
@@ -279,7 +279,7 @@ clone.
 
 All new compiler, runtime and development tool code must be written in Mois,
 in the compiler in this checkout. C/C++ is not an alternative implementation,
-and the C toolchain (`moislang/moisc` and the installed `moil`) is not modified.
+and the C toolchain (`moi-language/moi-toolchain` and the installed `moil`) is not modified.
 The installed `moil` seed is only
 the transitional root used to obtain the first artifact; the chain advances
 when the generated Mois compiler can compile its own revision and produce the

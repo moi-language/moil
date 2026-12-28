@@ -1,6 +1,6 @@
 # Foreign functions from Moi
 
-[Issue #217](https://github.com/moislang/moil/issues/217) covers the importer.
+[Issue #217](https://github.com/moi-language/moil/issues/217) covers the importer.
 Run the tool from the repository root with a matching Moi compiler.
 It reads one trusted declaration unit. Standalone generation uses package
 `bindings`. Installation uses the project's root package.
@@ -8,7 +8,7 @@ It reads one trusted declaration unit. Standalone generation uses package
 ## Install a native SDK
 
 Build the installer once on Darwin ARM64 and use a version of mpkg
-with [native installation](https://github.com/moislang/mpkg/issues/16).
+with [native installation](https://github.com/moi-language/mpkg/issues/16).
 
 ```sh
 scripts/build-foreign.sh

@@ -8,7 +8,7 @@ permissions:
 jobs:
   report:
     if: >-
-      github.repository == 'moislang/moil' &&
+      github.repository == 'moi-language/moil' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.path == '.github/workflows/native-c.yml'
@@ -33,7 +33,7 @@ jobs:
         run: node scripts/pr-metrics.mjs
   dispatch:
     if: >-
-      github.repository == 'moislang/moil' &&
+      github.repository == 'moi-language/moil' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.path == '.github/workflows/native-c.yml' &&
       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'release' || github.event.workflow_run.event == 'workflow_run')
@@ -49,12 +49,12 @@ jobs:
           REVISION: ${{ github.event.workflow_run.head_sha }}
           EVENT: ${{ github.event.workflow_run.event }}
         run: |
-          : "${GH_TOKEN:?Configure MPKG_DISPATCH_TOKEN for moislang/mpkg}"
+          : "${GH_TOKEN:?Configure MPKG_DISPATCH_TOKEN for moi-language/mpkg}"
           if [[ $EVENT == workflow_run ]]; then
             # Release probes with no matching published tag produce no reports.
-            count=$(GH_TOKEN="$READ_TOKEN" gh api "repos/moislang/moil/actions/runs/$RUN_ID/artifacts" --jq '.total_count')
+            count=$(GH_TOKEN="$READ_TOKEN" gh api "repos/moi-language/moil/actions/runs/$RUN_ID/artifacts" --jq '.total_count')
             if [[ $count == 0 ]]; then exit 0; fi
           fi
-          gh api --method POST repos/moislang/mpkg/dispatches \
+          gh api --method POST repos/moi-language/mpkg/dispatches \
             -f event_type=moil-metrics-v1 -f "client_payload[run_id]=$RUN_ID" \
             -f "client_payload[attempt]=$ATTEMPT" -f "client_payload[revision]=$REVISION"

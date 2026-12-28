@@ -53,4 +53,4 @@ front insertion and block operations on the underlying ring.
 For `Deque<int>`, a string passed to `offerFirst` or `removeLast` and a
 boolean passed to `offerLast` produce `MOISL4007`. The VM checks exercise
 the portable implementation. Native resource-release qualification remains
-open under [#140](https://github.com/moislang/moil/issues/140).
+open under [#140](https://github.com/moi-language/moil/issues/140).

@@ -9,6 +9,7 @@
     s/\nimport mpkg\.[[:print:]]*//g
     # Only mpkg selects versions. Retain format, constraint and cycle checks.
     s|    // BEGIN version selection.*    // END version selection\n\n||
+    s|// Adapted from [^ ]*/moil\.|// Adapted from moi-language/moil.|
     # The compiler embeds its own byte reader and runtime file check.
     s/import moilang\.library\.runtime\.files\.Files/import moilang.library.runtime.Runtime/g
     s/Files\.exists(/Runtime.fileExists(/g

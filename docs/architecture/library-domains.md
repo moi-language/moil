@@ -9,7 +9,7 @@ aligned.
 
 The table lists the self-hosted preview contracts. The predecessor compiles
 a smaller subset for the original bootstrap fixtures. Stable inclusion is
-tracked separately in [#81](https://github.com/moislang/moil/issues/81).
+tracked separately in [#81](https://github.com/moi-language/moil/issues/81).
 
 See the [foundation API guide](library-foundations.md) for generic iteration,
 text, block I/O, time, cancellation and testing, the [database contracts](database-contracts.md)
@@ -75,7 +75,7 @@ and excludes the byte at its end. Keep the source bytes unchanged while
 using spans. An error carries an offset, a one-based line and a reason.
 The separate [typed codec](codecs.md) consumes these tokens. Qualification
 of the mappings, limits and stable v1 API remains open under
-[#141](https://github.com/moislang/moil/issues/141).
+[#141](https://github.com/moi-language/moil/issues/141).
 
 ## Running the contracts
 

@@ -1,6 +1,6 @@
 # Stable release issue tree: compiler analysis API
 
-These are English GitHub issue drafts for `moislang/moil`. Each `Parent` and
+These are English GitHub issue drafts for `moi-language/moil`. Each `Parent` and
 `Subissue` heading represents a separate issue to create. Add the resulting
 subissues to their parent through GitHub's issue relationship after creation.
 The IDs below are planning keys, not GitHub issue numbers. Do not mark a parent

@@ -76,7 +76,7 @@ jobs:
         run: |
           set -eu
           test "$(uname -m)" = arm64
-          curl -fsSL --retry 3 https://github.com/moislang/packaging/releases/download/v0.1.0-preview.15/Moilang-0.1.0-preview.15-macOS-arm64.dmg -o "$RUNNER_TEMP/seed.dmg"
+          curl -fsSL --retry 3 https://github.com/moi-language/packaging/releases/download/v0.1.0-preview.15/Moilang-0.1.0-preview.15-macOS-arm64.dmg -o "$RUNNER_TEMP/seed.dmg"
           echo "31a184599814f48bcc31f2647ddcdd15d8b34e6b3a8d860fad976946fe7dcbc6  $RUNNER_TEMP/seed.dmg" | shasum -a 256 -c -
           mkdir -p build "$RUNNER_TEMP/seed"
           hdiutil attach -readonly -nobrowse -mountpoint "$RUNNER_TEMP/seed" "$RUNNER_TEMP/seed.dmg"

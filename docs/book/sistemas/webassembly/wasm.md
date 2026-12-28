@@ -89,4 +89,4 @@ O módulo só calcula uma proposta para os dados recebidos. A autoridade que gua
 
 ---
 
-← [34 · Concorrência e isolamento com pulsar](../tarefas/concorrencia.md) · [Índice da pasta](README.md) · [Biblioteca padrão](https://moislang.github.io/moidoks/pt-br/reference/)
+← [34 · Concorrência e isolamento com pulsar](../tarefas/concorrencia.md) · [Índice da pasta](README.md) · [Biblioteca padrão](https://moi-language.github.io/moidoks/pt-br/reference/)
