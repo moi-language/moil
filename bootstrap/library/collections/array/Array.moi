@@ -30,6 +30,12 @@ public class Array<T> : Iterable<T> {
     /// Adds one element at the end.
     public method append(value: T): void { data.push(value) }
 
+    /// Copies the original elements in order into a growable destination.
+    public method appendInto(target: Array<T>): void {
+        let count = data.len()
+        for index in count { target.append(data[index]) }
+    }
+
     // Variadic lowering owns the unfinished argument buffer exclusively.
     private method appendTo(target: T[]): void {
         let count = data.len()

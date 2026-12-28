@@ -119,7 +119,7 @@ func main(): int {
 - `public method upperBound(values: T[], target: T): int32`
 - `public method isSorted(values: T[]): bool`
 - `public method indexOf(values: T[], target: T): int32` — First equivalent element in a sorted array.
-- `public method sorted(values: T[]): T[]` — Stable bottom-up merge sort. The input remains untouched.
+- `public method sorted(values: T[]): T[]` — Stable bottom-up merge sort on an independent, shallow copy.
 
 ## moilang.library.algorithms.search
 
@@ -274,6 +274,7 @@ func main(): int {
 - `public method count(): int32`
 - `public method isEmpty(): bool`
 - `public method append(value: T): void` — Adds one element at the end.
+- `public method appendInto(target: Array<T>): void` — Copies the original elements in order into a growable destination.
 - `public method removeLastOrFail(): T` — Removes the final element. Fails on empty storage.
 - `public method at(index: uint64, missing: T): T` — Returns the element at index or missing when out of bounds.
 - `public method put(index: uint64, value: T): bool` — Replaces an existing element and returns whether index was valid.
@@ -1307,6 +1308,12 @@ func main(): int {
 - `public method writeText(path: string, text: string): bool`
 - `public method exists(path: string): bool`
 
+### StandardInput
+
+- `public class StandardInput : Reader<int32>` — Borrow standard input for one block at a time. Wrap in BufferedReader for lookahead and keep that reader until all buffered bytes are consumed. A zero-length read never touches the descriptor. Unsupported hosts return -2.
+- `public method readBlock(buffer: int32[], offset: int32, count: int32): int32` — Reads up to count bytes into existing slots, returning -1 at EOF or -2 on error.
+- `impl LocalOnly for StandardInput`
+
 ## moilang.library.io.fs
 
 ### Directory
@@ -2265,12 +2272,6 @@ func main(): int {
 - `LaunchFailure`
 - `Signalled`
 - `Unknown`
-
-### StandardInput
-
-- `public class StandardInput : Reader<int32>` — Borrow standard input for one block at a time. Wrap in BufferedReader for lookahead and keep that reader until all buffered bytes are consumed. A zero-length read never touches the descriptor. Unsupported hosts return -2.
-- `public method readBlock(buffer: int32[], offset: int32, count: int32): int32` — Reads up to count bytes into existing slots, returning -1 at EOF or -2 on error.
-- `impl LocalOnly for StandardInput`
 
 ## moilang.library.runtime.variables
 

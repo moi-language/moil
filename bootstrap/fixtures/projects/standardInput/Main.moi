@@ -1,5 +1,5 @@
 package example
-import moilang.library.runtime.process.StandardInput
+import moilang.library.io.StandardInput
 import moilang.library.io.stream.BufferedReader
 import moilang.library.runtime.process.CheckedProcess
 
