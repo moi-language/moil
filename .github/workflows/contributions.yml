@@ -40,6 +40,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
+          python3 scripts/test-compare-corpus.py
           python3 scripts/test-moidoks.py
           python3 scripts/moidoks.py --base "$BASE_SHA"
           make bootstrap-architecture
