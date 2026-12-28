@@ -4,9 +4,9 @@
 
 This repository develops a Moilang compiler written in Moi. The compiler is the only public piece of the project; the source of the compiler and of its runtime stays in `.moi` and evolves through bootstrap stages.
 
-For a complete development environment, choose a [Moilang desktop download](https://github.com/moi-language/packaging/releases)
+For a complete development environment, choose a [Moilang desktop download](https://github.com/moi-language/sdk/releases)
 for your platform. The AppImage, DMG and MSI include `moil`, `mpkg` and
-the standard library. Follow the [installation guide](https://github.com/moi-language/packaging/blob/main/desktop.md).
+the standard library. Follow the [installation guide](https://github.com/moi-language/sdk/blob/main/desktop.md).
 For an [SDK archive](docs/workflows/releases.md#moi-sdk-format-v1), extract
 the whole archive and add `moi/bin` to PATH.
 
@@ -17,7 +17,7 @@ Browse the [Moidoks standard library reference](docs/stdlib.md) for package
 signatures, class and method documentation, and a runnable import example.
 See [MON v1](docs/mon.md) for typed MlBC libraries, `mpkg install`, `mpkg run` and portable object contracts.
 
-[Packaging](https://github.com/moi-language/packaging) owns SDK assembly and
+[Packaging](https://github.com/moi-language/sdk) owns SDK assembly and
 installer assets. [mpkg](https://github.com/moi-language/mpkg) is the package
 manager. [Registry](https://github.com/moi-language/registry) serves packages
 and handles reviewed publication.
@@ -240,7 +240,7 @@ Executable sources must declare exactly one top-level, zero-argument `func main`
 - `<input.moi> <output.s> --target <triple>` (or the older `native [<triple>]`, also `native --target <triple>`) to generate native assembly for the program and Moi runtime. The triple selects the executable format: `aarch64-apple-darwin` emits Mach-O (the default when no triple is given) and `aarch64-unknown-linux-gnu` emits ELF with a Linux syscall runtime. `x86_64-unknown-linux-gnu` emits static Linux ELF assembly in preview. There is no Windows native format. A malformed command line exits with status 2 and the usage text.
 - In `make`, `NATIVE_TARGET=<triple>` selects the native build: `make bootstrap-native-target NATIVE_TARGET=aarch64-unknown-linux-gnu` builds and runs the native fixtures and builds the compiler itself as a native executable for that target (`build/bootstrap/native-<triple>/snl`, checked by a stage 2 = stage 3 assembly fixed point). It needs the target's `as`/`ld`, so run it on a matching host or through `make bootstrap-cli-linux-aarch64`, which emits on the host and assembles and runs in a Linux ARM64 container that has no `moil`. `make bootstrap-target-cli` checks every command-line form and format marker without assembling, so it runs on any host. In CI, `gh workflow run platform-cli.yml -f native_target=<triple|all|none>` chooses which native builds run.
 
-Tagged releases publish `moil` CLI archives for Linux x86_64, macOS x86_64 and ARM64, and Windows x86_64 and ARM64. Extract the entire archive from GitHub Releases. New packages include the CLI, [versioned standard library and manifest](docs/workflows/releases.md#using-the-bundled-library), license, supported subset and known limitations. These packages use the bootstrap VM and do not imply native-backend support for every target. Windows x86_64 also gets an MSI, prepared for winget as `Moilang.Compiler` ([ADR-0010](docs/decisions/ADR-0010-windows-msi-and-winget.md), proposed). Once a release is published and accepted by winget, install it with `winget install Moilang.Compiler`; the MSI installs `moil.exe` in `%ProgramFiles%\Moilang\Compiler\bin` and adds it to `PATH`. `.github/workflows/release-windows.yml` builds, installs, runs and uninstalls the MSI when the pinned packaging revision changes; a `vX.Y.Z[-pre]` tag attaches it to the release and submits it to winget only when the `WINGET_TOKEN` secret is configured.
+Tagged releases publish `moil` CLI archives for Linux x86_64 and ARM64, macOS x86_64 and ARM64, and Windows x86_64 and ARM64. Extract the entire archive from GitHub Releases. New packages include the CLI, [versioned standard library and manifest](docs/workflows/releases.md#using-the-bundled-library), license, supported subset and known limitations. These packages use the bootstrap VM and do not imply native-backend support for every target. Windows x86_64 also gets an MSI, prepared for winget as `Moilang.Compiler` ([ADR-0010](docs/decisions/ADR-0010-windows-msi-and-winget.md), proposed). Once a release is published and accepted by winget, install it with `winget install Moilang.Compiler`; the MSI installs `moil.exe` in `%ProgramFiles%\Moilang\Compiler\bin` and adds it to `PATH`. `.github/workflows/release-windows.yml` builds, installs, runs and uninstalls the MSI when the pinned packaging revision changes; a `vX.Y.Z[-pre]` tag attaches it to the release and submits it to winget only when the `WINGET_TOKEN` secret is configured.
 
 From a checkout, run `sh install.sh` or `.\install.ps1` in PowerShell. Both invoke the release installers in `scripts/`.
 
@@ -256,6 +256,6 @@ On Windows PowerShell:
 irm https://raw.githubusercontent.com/moi-language/moil/master/scripts/install.ps1 | iex
 ```
 
-Unix installs to `~/.local/bin` by default; Windows installs to `%LOCALAPPDATA%\Moilang\bin` and adds that directory to the user `PATH`. Set `MOIL_VERSION` to pin a release or `MOIL_INSTALL_DIR` to choose another directory. Start with `moil --help`. Linux ARM64 packages are not published yet.
+Unix installs to `~/.local/bin` by default; Windows installs to `%LOCALAPPDATA%\Moilang\bin` and adds that directory to the user `PATH`. Set `MOIL_VERSION` to pin a release or `MOIL_INSTALL_DIR` to choose another directory. Start with `moil --help`. Linux ARM64 archives start with `0.1.0-preview.15`.
 
 `make bootstrap-fixed-point` builds the multi-file project, compiles its own sources through `ProjectCommand.selfBuild`, and compares two consecutive SnBC images with `moil run-mlbc`. That comparison is not DDC. The project layer joins the resolved closure. `SourceJoin.moi` appends the native runtime for the two-file native CLI and is not the self-build path. The Moi executor runs the compiler's own image (`make bootstrap-vm-self`). `make bootstrap-native-self` builds the compiler as a native executable and checks two successive assembly fixed points. `make bootstrap-seed-fixed-point` runs the committed SnBC seed (`bootstrap/seed/compiler.mlbc`) with `moil run-mlbc` only, checks the fixed point of that chain and compares its first stage with the `moil build` path ([ADR-0009](docs/decisions/ADR-0009-committed-snbc-seed.md), proposed). The compiler CLI still comes from `moil build`, and the seed chain still runs on the `moil` C VM; native assembly and linking use the host `as`/`ld`. Implemented native emitters are `aarch64-apple-darwin` and `aarch64-unknown-linux-gnu`. The compiler is not a drop-in replacement for `moi-toolchain`. See [ADR-0005](docs/decisions/ADR-0005-native-backend.md), the [evidence log](docs/roadmap/evidence.md), and the [subset matrix](docs/roadmap/subset.md).

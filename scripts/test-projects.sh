@@ -6,6 +6,7 @@
 #     compiler bundle, which has no directory listing (HostShim.moi): type
 #     imports, libraries, qualified entries and every pre-listing diagnostic,
 #     plus MOIL6010 for a package import.
+#   native-listing runs both groups with directory import success in place of MOIL6010.
 #   scripts/test-projects.sh listing <compiler> <build-dir>
 #     Checks that need the host listing (RUNTIME_CALL 9): `index`, package
 #     imports and listing diagnostics. Run with the native compiler on a host
@@ -40,7 +41,7 @@ expect() {
     fi
 }
 
-if [ "$mode" = portable ]; then
+if [ "$mode" = portable ] || [ "$mode" = native-listing ]; then
     expect regex-import 0 "MOI-42 matches true" "$compiler" run "$projects/regex/Main.moi"
     # Exercise >80k tokens in one imported file without a deeply nested
     # expression. The bundled bootstrap used to overflow during rebasing.
@@ -141,11 +142,15 @@ if [ "$mode" = portable ]; then
     (cd $projects/app && "$absolute" run com.example.App) > "$out/app-qualified.txt" 2>&1
     status=$?
     if [ "$status" -ne 42 ]; then echo "app-qualified: exit $status, expected 42"; failures=$((failures + 1)); fi
-    expect tool-no-listing 1 "error[MOIL6010]: cannot expand package import \`com.example.services\`: directory listing is not available on this host at line 4, span 90..110 in $projects/app/tools/Tool.moi" \
-        "$compiler" run $projects/app/tools/Tool.moi
-    if ! tr -d '\r' < "$out/tool-no-listing.txt" | grep -Fqx "hint: check the .moi file path and case, or set MOI_MODULE_MANIFEST for package imports"; then
-        echo "tool-no-listing: missing actionable hint"
-        failures=$((failures + 1))
+    if [ "$mode" = native-listing ]; then
+        expect tool-directory 40 "hello from services" "$compiler" run $projects/app/tools/Tool.moi
+    else
+        expect tool-no-listing 1 "error[MOIL6010]: cannot expand package import \`com.example.services\`: directory listing is not available on this host at line 4, span 90..110 in $projects/app/tools/Tool.moi" \
+            "$compiler" run $projects/app/tools/Tool.moi
+        if ! tr -d '\r' < "$out/tool-no-listing.txt" | grep -Fqx "hint: check the .moi file path and case, or set MOI_MODULE_MANIFEST for package imports"; then
+            echo "tool-no-listing: missing actionable hint"
+            failures=$((failures + 1))
+        fi
     fi
     expect tool-manifest 41 "hello from services" env MOI_MODULE_MANIFEST=$projects/app/modules.list \
         "$compiler" run $projects/app/tools/Tool.moi first
@@ -191,7 +196,8 @@ if [ "$mode" = portable ]; then
         failures=$((failures + 1))
     fi
     expect usage 2 - "$compiler" build --unknown
-elif [ "$mode" = listing ]; then
+fi
+if [ "$mode" = listing ] || [ "$mode" = native-listing ]; then
     expect app-index 0 - "$compiler" index $projects/app
     if ! tr -d '\r' < "$out/app-index.txt" | cmp -s - $projects/expected/app.index; then
         echo "app-index: output differs from $projects/expected/app.index"
@@ -205,8 +211,8 @@ elif [ "$mode" = listing ]; then
         "$compiler" index $invalid/package-mismatch
     expect index-missing-source 1 "error[MOIL6016]: source folder cannot be listed in $invalid/missing-source/nowhere" \
         "$compiler" index $invalid/missing-source
-else
-    echo "usage: scripts/test-projects.sh portable|listing <compiler> <build-dir>"
+elif [ "$mode" != portable ]; then
+    echo "usage: scripts/test-projects.sh portable|native-listing|listing <compiler> <build-dir>"
     exit 2
 fi
 

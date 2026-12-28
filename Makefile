@@ -301,7 +301,7 @@ bootstrap-project: bootstrap-build
 		$(COMPILER_BUNDLE) run $$fixture/Main.moi > $(BUILD_DIR)/split-source.txt || status=$$?; \
 		test "$$status" -eq 1 && grep -Fq 'MOIL2001' $(BUILD_DIR)/split-source.txt && \
 		tr -d '\r' < $(BUILD_DIR)/split-source.txt | grep -Fqx "note: source span 38..38 in $$fixture/left/Item.moi"
-	sh scripts/test-projects.sh portable $(COMPILER_BUNDLE) $(BUILD_DIR)
+	sh scripts/test-projects.sh $(if $(filter Linux-aarch64,$(BOOTSTRAP_HOST)),native-listing,portable) $(COMPILER_BUNDLE) $(BUILD_DIR)
 	sh scripts/test-mon-import.sh "$(COMPILER_BUNDLE)"
 	sh scripts/test-mon-library.sh "$(COMPILER_BUNDLE)"
 	sh scripts/test-locked-packages.sh "$(COMPILER_BUNDLE)"

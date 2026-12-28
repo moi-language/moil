@@ -132,7 +132,7 @@ class ReleaseTests(unittest.TestCase):
             msi = root / 'windows/moil-1.2.3-x86_64.msi'
             for name in ('moi-1.2.3.yaml', 'moil-1.2.3-x86_64.msi', *[
                 f'{prefix}-1.2.3-{host}' for prefix in ('moi', 'moil') for host in (
-                    'linux-x86_64.tar.gz', 'windows-x86_64.zip', 'windows-aarch64.zip',
+                    'linux-aarch64.tar.gz', 'linux-x86_64.tar.gz', 'windows-x86_64.zip', 'windows-aarch64.zip',
                     'darwin-x86_64.tar.gz', 'darwin-aarch64.tar.gz')]):
                 path = root / ('windows' if name.endswith('.msi') else 'dist') / name
                 path.write_bytes(b'candidate')
@@ -140,7 +140,13 @@ class ReleaseTests(unittest.TestCase):
                 Path(str(path) + '.sha256').write_text(f'{digest}  {label}\n')
             (root / 'dist/unexpected').write_bytes(b'not a release asset')
             assets = workflow.candidateAssets(env, root)
-            self.assertEqual(len(set(assets)), 24)
+            self.assertEqual(len(set(assets)), 28)
+            arm = root / "dist/moi-1.2.3-linux-aarch64.tar.gz"
+            self.assertIn(str(arm), assets)
+            arm.unlink()
+            with self.assertRaisesRegex(ValueError, "Missing or empty asset: moi-1.2.3-linux-aarch64"):
+                workflow.candidateAssets(env, root)
+            arm.write_bytes(b"candidate")
             self.assertIn(str(msi), assets)
             self.assertNotIn(str(root / 'dist/unexpected'), assets)
             msiChecksum = Path(str(msi) + '.sha256')
