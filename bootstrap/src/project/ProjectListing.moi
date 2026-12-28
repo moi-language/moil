@@ -17,7 +17,7 @@ func listingEntryId(value: ListingEntry): int32 {
 class ProjectListing {
     // Permutation that sorts the ranges (starts[i], counts[i]) of `bytes`.
     // Preserve discovery order for equal keys. Ordered inputs need only
-    // the result. Otherwise alternate two permutations, never the names.
+    // the result. Otherwise buffer only the shorter right run.
     public method sortedOrder(bytes: int32[], starts: int32[], counts: int32[], text: ProjectText): int32[] {
         var order: int32[] = []
         let count = starts.len()
@@ -31,40 +31,56 @@ class ProjectListing {
             item = item + 1
         }
         if ordered { return order }
-        var next: int32[] = []
-        while next.len() < count { next.push(0) }
-        var width = 1
+        var width = 8
+        var run = 0
+        while run < count {
+            var cursor = run + 1
+            while cursor < count && cursor < run + width {
+                var hole = cursor
+                while hole > run && text.compareRange(bytes, starts[order[hole - 1]], counts[order[hole - 1]], bytes, starts[cursor], counts[cursor]) > 0 {
+                    order[hole] = order[hole - 1]
+                    hole = hole - 1
+                }
+                order[hole] = cursor
+                cursor = cursor + 1
+            }
+            run = run + width
+        }
+        if count <= width { return order }
+        var scratch: int32[] = []
+        while scratch.len() < count / 2 { scratch.push(0) }
         while width < count {
-            merge(bytes, starts, counts, text, order, next, width)
-            width = width * 2
-            if width >= count { return next }
-            merge(bytes, starts, counts, text, next, order, width)
+            var start = 0
+            while start < count - width {
+                let middle = start + width
+                var end = middle + width
+                if end > count { end = count }
+                if text.compareRange(bytes, starts[order[middle - 1]], counts[order[middle - 1]], bytes, starts[order[middle]], counts[order[middle]]) > 0 {
+                    // Copy the right run before writing backwards. On ties
+                    // consume the right side first to retain input order.
+                    var right = 0
+                    while middle + right < end {
+                        scratch[right] = order[middle + right]
+                        right = right + 1
+                    }
+                    var left = middle
+                    var dest = end
+                    while right > 0 {
+                        dest = dest - 1
+                        if left > start && text.compareRange(bytes, starts[order[left - 1]], counts[order[left - 1]], bytes, starts[scratch[right - 1]], counts[scratch[right - 1]]) > 0 {
+                            left = left - 1
+                            order[dest] = order[left]
+                        } else {
+                            right = right - 1
+                            order[dest] = scratch[right]
+                        }
+                    }
+                }
+                start = end
+            }
             width = width * 2
         }
         return order
-    }
-
-    private method merge(bytes: int32[], starts: int32[], counts: int32[], text: ProjectText, order: int32[], next: int32[], width: int32): void {
-        let count = order.len()
-        var start = 0
-        while start < count {
-            var middle = start + width
-            if middle > count { middle = count }
-            var end = middle + width
-            if end > count { end = count }
-            var left = start
-            var right = middle
-            while start < end {
-                if left < middle && (right == end || text.compareRange(bytes, starts[order[left]], counts[order[left]], bytes, starts[order[right]], counts[order[right]]) <= 0) {
-                    next[start] = order[left]
-                    left = left + 1
-                } else {
-                    next[start] = order[right]
-                    right = right + 1
-                }
-                start = start + 1
-            }
-        }
     }
 
     // Sorted `.moi` file names (directories false) or folder names
