@@ -60,9 +60,19 @@ if [ "$mode" = portable ]; then
 
     headerDir="$out/headers"
     mkdir -p "$headerDir/model"
-    printf '%s\n' 'package demo.model;' 'public class User { private id: string = "demo" }' > "$headerDir/model/User.moi"
-    printf '%s\n' 'package demo;' 'import demo.model.User;' 'func main(): int { let user = User(); return 42 }' > "$headerDir/Main.moi"
+    printf '%s\n' 'package demo.model;' 'public class User {' '    private id: string = "demo"' \
+        '    public method getId(): string { return this.id }' '}' > "$headerDir/model/User.moi"
+    printf '%s\n' 'package demo;' 'import demo.model.User;' 'func main(): int {' '    let user = User()' \
+        '    return match user.getId() == "demo" { true -> 42, false -> 0 }' '}' > "$headerDir/Main.moi"
     expect header-semicolons 42 - "$compiler" run "$headerDir/Main.moi"
+    # A semicolon-terminated import must still enforce required fields at the call site.
+    printf '%s\n' 'package demo.model;' 'public class Required { private id: string }' > "$headerDir/model/Required.moi"
+    printf '%s\n' 'package demo;' 'import demo.model.Required;' 'func main() {' '    let user = Required()' '}' > "$headerDir/RequiredField.moi"
+    expect header-required-field 1 " --> $headerDir/RequiredField.moi:4:16" "$compiler" run "$headerDir/RequiredField.moi"
+    if ! grep -Fq 'error[MOIL4055]' "$out/header-required-field.txt"; then
+        echo "header-required-field: expected the missing property diagnostic"
+        failures=$((failures + 1))
+    fi
     printf '%s\n' 'package demo' 'import demo.model.' 'func main() {}' > "$headerDir/Bad.moi"
     expect malformed-import 1 " --> $headerDir/Bad.moi:2:8" "$compiler" run "$headerDir/Bad.moi"
     printf '%s\n' 'package demo' 'func main() {' '    let user = User()' '}' > "$headerDir/Missing.moi"
