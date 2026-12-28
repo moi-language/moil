@@ -8,6 +8,8 @@ class NativePackedArray {
     public var count: int32
     public var stride: int32
     public var frameOffset: int32
+    public var integerSlot: int32
+    public var proofEnd: int32
 
     private method constantOp(): int32 { return 1 }
     private method storeOp(): int32 { return 9 }
@@ -68,6 +70,14 @@ class NativePackedArray {
         if slot < arity || slot >= locals { return 0 }
         pos = pos + 11
         let start = pos - base
+        // A fresh dominating constant -> store -> drop establishes one
+        // integer local. No predecessor can enter this prefix because the
+        // literal starts the function and the plan rejects back edges.
+        if pos + 15 <= limit && image.byteAt(pos) == constantOp() &&
+           image.byteAt(pos + 9) == storeOp() && image.byteAt(pos + 14) == 6 {
+            integerSlot = image.u32(pos + 10)
+            proofEnd = pos + 15
+        }
         var used = false
         while pos < limit {
             let instruction = image.byteAt(pos)
@@ -83,6 +93,11 @@ class NativePackedArray {
                     if stack.isTarget(cursor - base) { return 0 }
                     cursor = cursor + 1 + image.operandWidth(image.byteAt(cursor))
                 }
+                // Extend only over proven nonescaping accesses. Their only
+                // possible write is to the packed buffer. Every other
+                // instruction (including calls, jumps and local stores)
+                // ends the contiguous proof, even if it looks harmless.
+                if pos == proofEnd { proofEnd = end }
                 used = true
                 pos = end
             } else { pos = next }
@@ -132,10 +147,15 @@ class NativePackedArray {
             out.line("mov x0, #0")
             out.line("mov x1, #0")
             if image.byteAt(pos) == image.localLoadOpcode() {
-                out.localAddress(image.u32(pos + 1))
-                out.line("ldp x2, x3, [x10]")
-                out.line("cmp x3, #1")
-                out.line("b.ne " + done)
+                let indexSlot = image.u32(pos + 1)
+                out.localAddress(indexSlot)
+                if pos < proofEnd && indexSlot == integerSlot {
+                    out.line("ldr x2, [x10]")
+                } else {
+                    out.line("ldp x2, x3, [x10]")
+                    out.line("cmp x3, #1")
+                    out.line("b.ne " + done)
+                }
             } else { out.loadConstant("x2", integer(image, pos)) }
             out.line("cmp x2, #" + out.decimal(count))
             out.line("b.hs " + done)
