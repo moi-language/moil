@@ -10,7 +10,7 @@ export MOIL_INSTALL_DIR="$tmp/custom bin" PATH="$tmp/mocks:$PATH"
 unset MOIL_VERSION
 cat > mocks/uname <<'EOF'
 #!/bin/sh
-case "$1" in -s) echo Darwin ;; -m) echo arm64 ;; esac
+case "$1" in -s) echo "${testOs:-Darwin}" ;; -m) echo "${testArch:-arm64}" ;; esac
 EOF
 cat > mocks/curl <<'EOF'
 #!/bin/sh
@@ -78,6 +78,11 @@ grep -Fx '{}' "$MOIL_INSTALL_DIR/$payload/manifest.json"
 if MOIL_VERSION=v0.1.0-preview.9 sh < "$root/scripts/install.sh"; then exit 1; fi
 test "$(wc -l < requests)" -eq 1
 grep -q '/v0.1.0-preview.9/moil-0.1.0-preview.9-darwin-aarch64.tar.gz$' requests
+for testArch in arm64 aarch64; do
+    : > requests
+    if testOs=Linux testArch="$testArch" MOIL_VERSION=0.1.0-preview.15 sh < "$root/scripts/install.sh"; then exit 1; fi
+    grep -Fx 'https://github.com/moi-language/moil/releases/download/v0.1.0-preview.15/moil-0.1.0-preview.15-linux-aarch64.tar.gz' requests
+done
 echo '[]' > releases.json
 if sh < "$root/scripts/install.sh"; then exit 1; fi
 echo invalid > "$archive.sha256"

@@ -56,9 +56,9 @@ jobs:
       - run: |
           set -euo pipefail
           mkdir dist
-          archive=dist/moil-0.1.0-preview.12-linux-x86_64.tar.gz
-          curl -fsSL --proto '=https' --proto-redir '=https' "https://github.com/moi-language/moil/releases/download/v0.1.0-preview.12/${archive##*/}" -o "$archive"
-          echo "86234e7d2f877c18b581cc986ebec23620e05ea20f0f646632ffb805d8c55717  $archive" > "$archive.sha256"
+          archive=dist/moil-0.1.0-preview.15-linux-x86_64.tar.gz
+          curl -fsSL --proto '=https' --proto-redir '=https' "https://github.com/moi-language/moil/releases/download/v0.1.0-preview.15/${archive##*/}" -o "$archive"
+          echo "f449e9c6e66d634b093518c4f941df8ab7ac741e45af3c23109a3ca1e7054f31  $archive" > "$archive.sha256"
           sha256sum -c "$archive.sha256"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -69,7 +69,6 @@ jobs:
 
   rehearsal:
     needs: fixture
-    # Keep the preview.12 fixture paired with consumers from before Array.takeElements.
-    uses: moi-language/moil/.github/workflows/release-consumers.yml@cf6057df548ebbbba4cf86003d5fd155fc025e70
+    uses: ./.github/workflows/release-consumers.yml
     with:
-      version: 0.1.0-preview.12
+      version: 0.1.0-preview.15

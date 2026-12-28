@@ -6,7 +6,7 @@
 
 **● 01 · Hello, world!** · [02 · O primeiro ingresso](terminal.md) · [03 · O que muda depois de uma venda?](variaveis.md)
 
-Vamos fazer a Moi escrever uma linha no terminal. Instale o [SDK](https://github.com/moi-language/packaging/blob/main/desktop.md), abra um terminal e digite `moil --version`. Se o comando não for encontrado, confira se a pasta `moi/bin` está no `PATH` e abra outro terminal.
+Vamos fazer a Moi escrever uma linha no terminal. Instale o [SDK](https://github.com/moi-language/sdk/blob/main/desktop.md), abra um terminal e digite `moil --version`. Se o comando não for encontrado, confira se a pasta `moi/bin` está no `PATH` e abra outro terminal.
 
 Crie uma pasta vazia. Nela, salve o texto abaixo em `Main.moi`. Use aspas retas e confira se o editor não acrescentou a extensão `.txt`.
 
