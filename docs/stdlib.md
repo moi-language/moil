@@ -2099,10 +2099,30 @@ func main(): int {
 - `public static method OPTIONS<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed OPTIONS callback. Captures after ? use Option&lt;T&gt;.
 - `public static method TRACE<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Bind a typed TRACE callback. Captures after ? use Option&lt;T&gt;.
 
+### HttpRouter
+
+- `public class HttpRouter<T>` — Dispatch a collection of routes sharing the decoded request body type.
+- `public method add(route: Route<T>): bool` — Register one route. Duplicate structural paths for the same verb fail.
+- `public method dispatch(verb: string, request: HttpRequest<T>): string` — Dispatch an origin-form path without its query. Raw captures are not URL-decoded.
+
 ### Route
 
-- `public class Route` — Typed route declarations independent of transport.
+- `public class Route<Body>` — Typed route declarations independent of transport.
+- `public constructor(methodName: string, pattern: string, callback: func(HttpRequest<Body>, string[]) -> string)` — Bind a verb and a path to a handler accepting the raw path captures.
+- `public method under(prefix: string): Route<Body>` — Return a separate route with the same handler under a normalized prefix.
+- `public method valid(): bool` — Reject unusable registrations before dispatch.
+- `public method conflicts(other: Route<Body>): bool` — Compare paths structurally so renaming a capture cannot mask another route.
+- `public method score(methodName: string, path: string[]): int32` — Prefer matching literal segments over captures.
+- `public method invoke(request: HttpRequest<Body>, path: string[]): string` — Invoke a matched route with raw, ordered captures. Missing suffixes are omitted.
 - `public static method POST<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void` — Produce a typed callback. Transport and value decoding belong to the caller.
+
+### RouterGroup
+
+- `public class RouterGroup<T>` — A shared route registry scoped to an immutable resource prefix.
+- `public constructor(router: HttpRouter<T>, path: string)` — Create a root group. Prefixes must be absolute and cannot contain optional sections.
+- `public method group(path: string): RouterGroup<T>` — Nest resources without changing the parent group or copying its routes.
+- `public method add(route: Route<T>): bool` — Register a child route. Parent captures precede the route's own captures.
+- `public method on(verb: string, path: string, handler: func(HttpRequest<T>, string[]) -> string): bool` — Bind a handler relative to this group. Use "/" for the resource itself.
 
 ## moilang.library.net.tls
 

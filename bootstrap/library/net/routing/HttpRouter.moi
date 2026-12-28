@@ -1,0 +1,48 @@
+package moilang.library.net.routing
+import moilang.library.net.routing.Route
+import moilang.library.net.routing.HttpRequest
+import moilang.library.text.StringTokenizer
+
+/// Dispatch a collection of routes sharing the decoded request body type.
+public class HttpRouter<T> {
+    private var routes: Route<T>[] = []
+
+    /// Register one route. Duplicate structural paths for the same verb fail.
+    public method add(route: Route<T>): bool {
+        if !route.valid() { return false }
+        var i = 0
+        while i < routes.len() {
+            let existing = routes[i]
+            if existing.conflicts(route) { return false }
+            i = i + 1
+        }
+        routes.push(route)
+        return true
+    }
+
+    /// Dispatch an origin-form path without its query. Raw captures are not URL-decoded.
+    public method dispatch(verb: string, request: HttpRequest<T>): string {
+        let split = StringTokenizer()
+        var empty: string[] = []
+        let target = split.split(request.path, 63).valueOr(empty)
+        let missing = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
+        if target.len() == 0 { return missing }
+        let path = split.split(target[0], 47).valueOr(empty)
+        if path.len() < 2 || path[0] != "" { return missing }
+        var best = -1
+        var selected = -1
+        var i = 0
+        while i < routes.len() {
+            let route = routes[i]
+            let weight = route.score(verb, path)
+            if weight > best {
+                best = weight
+                selected = i
+            }
+            i = i + 1
+        }
+        if selected < 0 { return missing }
+        let route = routes[selected]
+        return route.invoke(request, path)
+    }
+}

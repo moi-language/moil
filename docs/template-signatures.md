@@ -110,3 +110,30 @@ a UTF-8 byte Content-Length. Supply a serialized document to json.
 HttpReply.head sends the text representation headers alone. noContent
 sends a 204 without a body or Content-Length. Pass the resulting string
 to HttpSockets.write and follow its backpressure contract.
+
+## Router and nested resources
+
+```moi
+let router = HttpRouter<User>()
+let api = RouterGroup<User>(router, "/api")
+let users = api.group("/users")
+users.on("GET", "/", (req, args) -> { return HttpReply.text("list") })
+let posts = users.group("/:user:string/posts")
+posts.on("GET", "/:post:string", (req, args) -> {
+    return HttpReply.text(args[0] + "/" + args[1])
+})
+let response = router.dispatch("GET", HttpRequest<User>("/api/users/ana/posts/42", user))
+```
+
+An existing Route<T> can be registered using router.add(route) or
+users.add(route). Check the boolean result. Groups share one registry.
+A child path of "/" refers to its group. Group prefixes must be absolute.
+The optional boundary belongs on the final route. Dispatch removes the query,
+prefers more literal matches, breaks ties by registration order and returns
+404 on a miss. Structural duplicates for the same verb are rejected.
+
+The heterogeneous registry uses one uniform adapter signature. It passes
+raw strings in path order, omitting absent trailing segments. Type labels
+are descriptive at this boundary. Decode and validate before invoking a
+typed HttpRoute handler. An adapter returns the complete response, such as
+HttpReply.text(value). No socket or listener is created by registering routes.

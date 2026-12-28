@@ -3,6 +3,9 @@ import moilang.library.core.Option
 import moilang.library.net.routing.HttpRequest
 import moilang.library.net.routing.HttpRoute
 import moilang.library.net.routing.HttpReply
+import moilang.library.net.routing.Route
+import moilang.library.net.routing.HttpRouter
+import moilang.library.net.routing.RouterGroup
 
 class User { public var id: int32 }
 
@@ -22,5 +25,31 @@ func main(): int32 {
     if HttpReply.head("Olá") != "HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: 4\r\n\r\n" { return 4 }
     if HttpReply.json("{}") != "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}" { return 5 }
     if HttpReply.noContent() != "HTTP/1.1 204 No Content\r\n\r\n" { return 6 }
+    let router = HttpRouter<User>()
+    let show = Route<User>("GET", "/users/:name:string?/:tag:string", (req, values) -> {
+        if values.len() == 2 { return HttpReply.text(values[1]) }
+        return HttpReply.text(values[0])
+    })
+    let create = Route<User>("POST", "/users/:name:string", (req, values) -> { return HttpReply.noContent() })
+    let special = Route<User>("GET", "/users/me", (req, values) -> { return HttpReply.text("current") })
+    if !router.add(show) || !router.add(create) || !router.add(special) { return 7 }
+    if router.add(show) { return 8 }
+    if router.dispatch("GET", request) != HttpReply.text("40") { return 9 }
+    if router.dispatch("POST", request) != HttpReply.noContent() { return 10 }
+    if router.dispatch("GET", HttpRequest<User>("/users/me", user)) != HttpReply.text("current") { return 11 }
+    if router.dispatch("GET", HttpRequest<User>("/users/me/red?limit=2", user)) != HttpReply.text("red") { return 12 }
+    if router.dispatch("PUT", request) != "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n" { return 13 }
+    let api = RouterGroup<User>(router, "/api/")
+    let users = api.group("/users")
+    if !users.on("GET", "/", (req, args) -> { return HttpReply.text("list") }) { return 14 }
+    let item = Route<User>("GET", "/:name:string", (req, args) -> { return HttpReply.text(args[0]) })
+    if !users.add(item) || users.add(item) { return 15 }
+    if router.dispatch("GET", HttpRequest<User>("/api/users", user)) != HttpReply.text("list") { return 16 }
+    if router.dispatch("GET", HttpRequest<User>("/api/users/ana", user)) != HttpReply.text("ana") { return 17 }
+    let posts = users.group("/:user:string/posts")
+    if !posts.on("GET", "/:post:string", (req, args) -> { return HttpReply.text(args[0] + args[1]) }) { return 18 }
+    if router.dispatch("GET", HttpRequest<User>("/api/users/a/posts/b", user)) != HttpReply.text("ab") { return 19 }
+    if router.add(Route<User>("GET", "/api/users/:other:string", (req, args) -> { return "" })) { return 20 }
+    if api.group("invalid").add(item) { return 21 }
     return user.id
 }

@@ -1,10 +1,115 @@
 package moilang.library.net.routing
 import moilang.library.net.routing.HttpRequest
 import moilang.library.core.Option
+import moilang.library.text.StringTokenizer
 import moilang.library.meta.template.ParameterPack
 
 /// Typed route declarations independent of transport.
-public class Route {
+public class Route<Body> {
+    private var template: string
+    private var verb: string
+    private var segments: string[]
+    private var required: int32
+    private var action: func(HttpRequest<Body>, string[]) -> string
+
+    /// Bind a verb and a path to a handler accepting the raw path captures.
+    public constructor(methodName: string, pattern: string, callback: func(HttpRequest<Body>, string[]) -> string) {
+        template = pattern
+        verb = methodName
+        action = callback
+        required = -1
+        segments = []
+        prepare(pattern)
+    }
+
+    private method prepare(pattern: string): void {
+        let split = StringTokenizer()
+        var empty: string[] = []
+        let halves = split.split(pattern, 63).valueOr(empty)
+        if halves.len() == 0 || halves.len() > 2 { return }
+        segments = split.split(halves[0], 47).valueOr(empty)
+        if segments.len() < 2 || segments[0] != "" { return }
+        let minimum = segments.len()
+        if halves.len() == 2 {
+            let tail = split.split(halves[1], 47).valueOr(empty)
+            var start = 0
+            if tail.len() > 0 && tail[0] == "" { start = 1 }
+            if start >= tail.len() { return }
+            while start < tail.len() {
+                if !capture(tail[start]) { return }
+                segments.push(tail[start])
+                start = start + 1
+            }
+        }
+        var i = 1
+        while i < segments.len() {
+            if capture(segments[i]) {
+                let fields = split.split(segments[i], 58).valueOr(empty)
+                if fields.len() != 3 || fields[1] == "" || fields[2] == "" { return }
+            }
+            i = i + 1
+        }
+        required = minimum
+    }
+
+    private method capture(segment: string): bool {
+        let bytes = textBytes(segment)
+        return bytes.len() > 0 && bytes[0] == 58
+    }
+
+    /// Return a separate route with the same handler under a normalized prefix.
+    public method under(prefix: string): Route<Body> {
+        var path = prefix + template
+        if template == "/" { path = prefix }
+        if prefix == "/" { path = template }
+        return Route<Body>(verb, path, action)
+    }
+
+    /// Reject unusable registrations before dispatch.
+    public method valid(): bool { return verb != "" && required >= 0 }
+
+    /// Compare paths structurally so renaming a capture cannot mask another route.
+    public method conflicts(other: Route<Body>): bool {
+        if verb != other.verb || required > other.segments.len() || other.required > segments.len() { return false }
+        var i = 1
+        while i < required || i < other.required {
+            if !capture(segments[i]) && !capture(other.segments[i]) && segments[i] != other.segments[i] { return false }
+            if capture(segments[i]) != capture(other.segments[i]) { return false }
+            i = i + 1
+        }
+        return true
+    }
+
+    /// Prefer matching literal segments over captures.
+    public method score(methodName: string, path: string[]): int32 {
+        if methodName != verb || path.len() < required || path.len() > segments.len() { return -1 }
+        var weight = 0
+        var i = 1
+        while i < path.len() {
+            if capture(segments[i]) {
+                if path[i] == "" { return -1 }
+            } else {
+                if path[i] != segments[i] { return -1 }
+                weight = weight + 1
+            }
+            i = i + 1
+        }
+        return weight
+    }
+
+    /// Invoke a matched route with raw, ordered captures. Missing suffixes are omitted.
+    public method invoke(request: HttpRequest<Body>, path: string[]): string {
+        var values: string[] = []
+        var i = 1
+        while i < path.len() && i < segments.len() {
+            if capture(segments[i]) { values.push(path[i]) }
+            i = i + 1
+        }
+        let run = action
+        return run(request, values)
+    }
+
+
     @CompilationTime(source = "path", pattern = "/:{name:identifier}:{type:typeName}", target = "handler", optionalFrom = "?", wrapper = "Option")
     /// Produce a typed callback. Transport and value decoding belong to the caller.
     public static method POST<T>(path: string, handler: func(HttpRequest<T>, ParameterPack) -> void): func(HttpRequest<T>, ParameterPack) -> void {
