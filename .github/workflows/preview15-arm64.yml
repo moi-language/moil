@@ -1,0 +1,117 @@
+name: Preview 15 Linux ARM64 SDK
+on:
+  push:
+    branches: [release/preview-15-linux-arm64-97]
+    paths: [.github/workflows/preview15-arm64.yml]
+
+permissions:
+  contents: read
+
+env:
+  VERSION: 0.1.0-preview.15
+  PLATFORM: linux-aarch64
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: feafe4ac26f438c9d4924fa5de455e5f9e663b95
+          persist-credentials: false
+      - uses: ./.github/actions/packaging
+      - name: Extend the pinned SDK format for the sixth host
+        run: |
+          test "$(uname -m)" = aarch64
+          test "$(git -C packaging rev-parse HEAD)" = 8804a4658982561d4bbbb3ba340ba6712b338d1d
+          sed -i 's/"linux-x86_64"/"linux-aarch64","linux-x86_64"/;s/rows.len() > 5/rows.len() > hosts().len()/' packaging/sdk/Format.moi
+          sed -i 's/hosts.len() != 5/hosts.len() != 6 || hosts[2] != "linux-aarch64"/' packaging/sdk/Tests.moi
+      - id: client
+        shell: bash
+        run: |
+          revision=$(cat bootstrap/mpkg.revision)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: moi-language/mpkg
+          ref: ${{ steps.client.outputs.revision }}
+          path: build/mpkg-client
+          persist-credentials: false
+      - id: moil
+        uses: ./.github/actions/setup-toolchain
+        with:
+          token: ${{ secrets.SNL_SOURCE_TOKEN }}
+      - name: Build and verify the Moil CLI
+        run: bash scripts/run-platform-build.sh -j1 bootstrap-smoke bootstrap-fixed-point bootstrap-vm bootstrap-oop bootstrap-project bootstrap-target-cli
+        env:
+          MOIL: ${{ steps.moil.outputs.moil }}
+          MOIL_BUILD_VERSION: 0.1.0-preview.15
+      - name: Package CLI
+        run: |
+          set -e
+          mkdir -p dist/stage
+          compiler=build/bootstrap/moi-bootstrap
+          if [ "$RUNNER_OS" = Windows ]; then compiler="$compiler.exe"; fi
+          python3 scripts/stage_cli.py "$compiler" dist/stage "$VERSION" "$PLATFORM"
+          readelf -h "$compiler" | grep -E "Machine: +AArch64"
+          cp LICENSE NOTICE dist/stage/
+          cp docs/roadmap/subset.md dist/stage/supported-subset.md
+          cp docs/roadmap/maturity.md dist/stage/known-limitations.md
+          if [ "$RUNNER_OS" = Windows ]; then
+            archive="dist/moil-$VERSION-$PLATFORM.zip"
+            (cd dist/stage && zip -qr "../moil-$VERSION-$PLATFORM.zip" .)
+            unzip -q "$archive" -d dist/verify
+            cli=dist/verify/moil.exe
+          else
+            archive="dist/moil-$VERSION-$PLATFORM.tar.gz"
+            tar -czf "$archive" -C dist/stage .
+            mkdir -p dist/verify
+            tar -xzf "$archive" -C dist/verify
+            cli=dist/verify/moil
+          fi
+          python3 scripts/test-distribution.py dist/verify "$VERSION" "$PLATFORM"
+          sh scripts/test-cli-options.sh "$cli" "$VERSION"
+          if command -v sha256sum > /dev/null; then
+            sha256sum "$archive" > "$archive.sha256"
+          else
+            shasum -a 256 "$archive" > "$archive.sha256"
+          fi
+          cat "$archive.sha256"
+      - name: Build and smoke-test the complete Moi SDK
+        run: |
+          set -eu
+          export MOIL="$PWD/dist/stage/moil"
+          if [ "$RUNNER_OS" = Windows ]; then export MOIL="$MOIL.exe"; fi
+          "$MOIL" run packaging/sdk/Tests.moi
+          bash packaging/scripts/moi-sdk.sh pack dist "$VERSION" "$PLATFORM" dist/stage build/mpkg-client
+          sh packaging/scripts/test-sdk.sh dist "$VERSION" "$PLATFORM"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: moil-cli-linux-aarch64
+          path: |
+            dist/moil-*
+            dist/moi-*.zip*
+            dist/moi-*.tar.gz*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: moil-cli-linux-aarch64
+          path: dist
+      - name: Add only the verified ARM64 archives and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/v$VERSION" --jq .sha)" = feafe4ac26f438c9d4924fa5de455e5f9e663b95
+          sha256sum -c "dist/moil-$VERSION-$PLATFORM.tar.gz.sha256"
+          (cd dist && sha256sum -c "moi-$VERSION-$PLATFORM.tar.gz.sha256")
+          gh release upload "v$VERSION" -R "$GITHUB_REPOSITORY" dist/{moi,moil}-$VERSION-$PLATFORM.tar.gz{,.sha256}
