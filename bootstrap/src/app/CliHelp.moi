@@ -53,7 +53,7 @@ class CliHelp {
             Console.printline("  --emit-mon <package>  Emit a MON v1 dictionary and companion -o <library.mlbc>.")
             Console.printline("  --emit-asm <triple>  Write assembly. See moil --list-targets. Requires -o.")
             Console.printline("  --wasm               Write a standalone scalar WebAssembly module. Requires -o.")
-            Console.printline("  --opt debug|balanced|speed|size (-O0, -O1/-O2, -O3, -Os)")
+            Console.printline("  --opt debug|balanced|speed|size (-O0, -O1/-O2 with guarded loops at -O2, -O3, -Os)")
             Console.printline("  --stats  --optimization-report[=json]  --no-integer-folding  --no-native-loops  --foreign-abi")
             Console.printline("  --codegen-report  --macro-report  --emit-generated")
             Console.printline("Example: moil build Main.moi -o app.mlbc")

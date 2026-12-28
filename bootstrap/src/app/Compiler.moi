@@ -44,7 +44,7 @@ func printUsage(): void {
     Console.printline("Projects")
     Console.printline("  check <entry> [--root-package <name>]")
     Console.printline("  test [file.test.moi|directory] [--filter <name>] [--report console|json|junit] [--coverage] [--list] [--native]")
-    Console.printline("  build options --opt debug|balanced|speed|size (-O0, -O1/-O2, -O3, -Os) --codegen-report --macro-report --emit-generated")
+    Console.printline("  build options --opt debug|balanced|speed|size (-O0, -O1/-O2 with guarded loops at -O2, -O3, -Os) --codegen-report --macro-report --emit-generated")
     Console.printline("  --stats  --optimization-report[=json]  --no-integer-folding  --no-native-loops  --foreign-abi")
     Console.printline("  run <entry> [--root-package <name>] [args...]")
     Console.printline("      Compile and run in the VM. Remaining arguments go to the program.")

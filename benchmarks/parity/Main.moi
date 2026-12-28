@@ -82,6 +82,18 @@ func ratio(times: int[], indices: int[], samples: int[]): int {
     return ratioPpm(moiTime, best)
 }
 
+// Nearest-rank latencies in microseconds. Keep each paired row intact.
+func latency(times: int[], samples: int[], column: int, label: string): void {
+    let count = samples.len()
+    for i in count { samples[i] = times[i * 4 + column] }
+    for percentile in [50, 95, 99] {
+        Console.print(label)
+        Console.print(percentile)
+        Console.print("_us=")
+        Console.printline(selectRank(samples, (count * percentile - 1) / 100))
+    }
+}
+
 func main(): int {
     if ProcessArguments.count() != 1 { return 2 }
     let parsed = ArrayList<int>()
@@ -92,6 +104,8 @@ func main(): int {
     for i in count { rows.add(i) }
     let indices = rows.snapshot()
     let samples = rows.snapshot()
+    latency(times, samples, 0, "moi_p")
+    latency(times, samples, 1, "c_p")
     Console.print("ratio_ppm=")
     Console.printline(ratio(times, indices, samples))
     let draws = ArrayList<int>()

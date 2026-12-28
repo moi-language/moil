@@ -1,0 +1,101 @@
+name: Native latency against C
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/native-c.yml
+      - scripts/benchmark-native-c.zsh
+      - scripts/test-linux-loops.sh
+      - scripts/build-native-benchmark-compiler.sh
+      - bootstrap/src/backend/native/NativeLoop.moi
+      - bootstrap/src/backend/native/LinuxX64.moi
+      - benchmarks/parity/**
+      - benchmarks/workloads/**/Main.moi
+      - benchmarks/workloads/**/reference.c
+permissions:
+  contents: read
+jobs:
+  emit:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Bootstrap and verify fixed point
+        run: |
+          set -eu
+          test "$(uname -m)" = arm64
+          curl -fsSL --retry 3 https://github.com/moislang/packaging/releases/download/v0.1.0-preview.15/Moilang-0.1.0-preview.15-macOS-arm64.dmg -o "$RUNNER_TEMP/seed.dmg"
+          echo "31a184599814f48bcc31f2647ddcdd15d8b34e6b3a8d860fad976946fe7dcbc6  $RUNNER_TEMP/seed.dmg" | shasum -a 256 -c -
+          mkdir -p build "$RUNNER_TEMP/seed"
+          hdiutil attach -readonly -nobrowse -mountpoint "$RUNNER_TEMP/seed" "$RUNNER_TEMP/seed.dmg"
+          trap 'hdiutil detach "$RUNNER_TEMP/seed"' EXIT
+          scripts/build-native-benchmark-compiler.sh build/compiler "$RUNNER_TEMP/seed/Moilang.app/Contents/Resources/moi/bin/moil-dist/0.1.0-preview.15/moil-core"
+      - name: Check guarded loops and generate assembly
+        run: |
+          set -eu
+          export MOIL="$PWD/build/compiler"
+          OPT=-O2 scripts/test-native-loops.zsh
+          OPT=-O3 scripts/test-native-loops.zsh
+          for target in aarch64-apple-darwin aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu; do
+            dir="build/asm/$target"
+            if [ "$target" != aarch64-apple-darwin ]; then
+              OPT=-O2 scripts/test-linux-loops.sh emit "$dir" "$target"
+            fi
+            for level in O2 O3; do
+              OPT="-$level" scripts/benchmark-native-c.zsh --emit "$target" "$dir/$level"
+              grep -q Lmois_fast_loop_ "$dir/$level/scalar.s"
+            done
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: assembly
+          path: build/asm
+          retention-days: 7
+  compare:
+    needs: emit
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: aarch64-apple-darwin
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: assembly
+          path: build/asm
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y zsh
+          scripts/test-linux-loops.sh run "build/asm/$TARGET" "$TARGET"
+      - name: Record both optimization levels on matching hardware
+        run: |
+          result=0
+          for level in O2 O3; do
+            rc=0
+            OUT="build/results/$level" RUNS=100 scripts/benchmark-native-c.zsh --run "build/asm/$TARGET/$level" || rc=$?
+            echo "### $TARGET -$level (exploratory) exit $rc" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$rc" != 0 ]; then result=1; fi
+          done
+          exit "$result"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: results-${{ matrix.target }}
+          path: |
+            build/results/**/*.txt
+            build/results/**/*.csv

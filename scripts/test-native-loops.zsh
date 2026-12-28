@@ -17,7 +17,7 @@ sdkRoot=$(xcrun --show-sdk-path)
 buildVariant() {
     local source=$1 dest=$2
     shift 2
-    "$compiler" build "$source" -O3 "$@" --emit-asm aarch64-apple-darwin -o "$dest.s"
+    "$compiler" build "$source" "${OPT:--O3}" "$@" --emit-asm aarch64-apple-darwin -o "$dest.s"
     as -arch arm64 "$dest.s" -o "$dest.o"
     ld -arch arm64 -platform_version macos "$sdk" "$sdk" -syslibroot "$sdkRoot" \
         -lSystem -e _main "$dest.o" -o "$dest"

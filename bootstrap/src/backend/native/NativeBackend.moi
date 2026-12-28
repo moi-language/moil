@@ -33,7 +33,7 @@ class NativeBackend {
         let image = NativeImage(bytes, poolOffsets, 0)
         image.indexPool()
         let roles = NativeRoles(roleFunction, functionRole, runtimeFunction)
-        let output = NativeAssembly(lines, 0, roleCopy, dispatchData, resolver.symbolPrefix(targetKind), targetKind, optimizeLoops && targetKind == resolver.darwinArm64())
+        let output = NativeAssembly(lines, 0, roleCopy, dispatchData, resolver.symbolPrefix(targetKind), targetKind, optimizeLoops)
         let stack = NativeOwnership(slots, 0, 0, 1, targets, offsets, depths)
         let values = NativeValueEmitter()
         let boundary = NativeBoundary()

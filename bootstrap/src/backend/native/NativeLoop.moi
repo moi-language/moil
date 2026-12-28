@@ -11,6 +11,7 @@ class NativeLoop {
     public var dirty: int32[]
     public var used: int32
 
+    private method linuxX64Target(): int32 { return 2 }
     private method arrayInput(): int32 { return 3 }
     private method overwritten(): int32 { return 2 }
     private method constantOp(): int32 { return 1 }
@@ -38,12 +39,14 @@ class NativeLoop {
     // can refer directly to a local until the terminating store + drop.
     private method lower(image: NativeImage, output: NativeAssembly, first: int32, stop: int32, emitCode: bool): bool {
         var values = ["","","","","",""]
+        var capacity = 6
+        if output.targetKind == linuxX64Target() { capacity = 4 }
         var depth = 0
         var dest = -1
         var pos = first
         while pos < stop {
             let op = image.byteAt(pos)
-            if op == image.localLoadOpcode() && pos + 5 <= stop && depth < 6 {
+            if op == image.localLoadOpcode() && pos + 5 <= stop && depth < capacity {
                 let slot = image.u32(pos + 1)
                 let indexed = pos + 11 <= stop && image.byteAt(pos + 5) == 8 && image.u32(pos + 6) == slots[0]
                 if indexed && image.byteAt(pos + 10) == 40 {
@@ -65,7 +68,7 @@ class NativeLoop {
                     depth = depth + 1
                     pos = pos + 5
                 }
-            } else if op == constantOp() && pos + 9 <= stop && depth < 6 {
+            } else if op == constantOp() && pos + 9 <= stop && depth < capacity {
                 let literal = image.u32(pos + 1)
                 if image.u32(pos + 5) != 0 || literal < 0 || literal > 65535 { return false }
                 pos = pos + 9
@@ -313,7 +316,8 @@ class NativeLoop {
             }
             n = n + 1
         }
-        vectorStores(image, output, body, stop, fast)
+        if output.targetKind == linuxX64Target() { output.line("loopBegin #" + output.decimal(used)) }
+        else { vectorStores(image, output, body, stop, fast) }
         output.label(fast)
         // Check all tags before the first effect, including overwritten
         // elements whose old value may require an ownership release.
@@ -339,6 +343,7 @@ class NativeLoop {
         output.line("cmp x0, x8")
         output.line("b.lt " + fast)
         output.label(fast + "_resume")
+        if output.targetKind == linuxX64Target() { output.line("loopEnd #" + output.decimal(used)) }
         output.line("cmp x0, x10")
         output.line("b.eq " + slow)
         output.line("mov x9, #1")
