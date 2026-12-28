@@ -44,3 +44,27 @@ jobs:
           python3 scripts/moidoks.py --base "$BASE_SHA"
           make bootstrap-architecture
           python3 scripts/test-release-workflow.py
+  package-snapshot:
+    name: Verify pinned mpkg snapshot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate the pinned revision
+        id: pin
+        shell: bash
+        run: |
+          set -euo pipefail
+          revision=$(cat bootstrap/mpkg.revision)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: moi-language/mpkg
+          ref: ${{ steps.pin.outputs.revision }}
+          path: build/pinned-mpkg
+          persist-credentials: false
+      - name: Compare adapted sources and verify checksums
+        run: make mpkg-compare MPKG_REPO="$GITHUB_WORKSPACE/build/pinned-mpkg"
