@@ -237,10 +237,15 @@ public class PointerFunctions {
         }
         let ptr = module + "Pointer"
         let view = module + "ReadPointer"
-        api = "public class " + ptr + " {\n    private var value: int32\n    private var live: bool = true\n"
+        let err = "Released" + ptr
+        let failure = "released" + ptr
+        api = "class " + err + " : Error {\n    public constructor() {}\n    public method code(): int32 { return 70 }\n"
+        api = api + "    public method message(): string { return \"released " + ptr + "\" }\n}\n"
+        api = api + "func " + failure + "(): Result<int32, " + err + "> { return Failure<" + err + ">(" + err + "()) }\n"
+        api = api + "public class " + ptr + " {\n    private var value: int32\n    private var live: bool = true\n"
         api = api + "    public constructor(initial: int32) { value = initial }\n"
-        api = api + "    public method read(): int32 { if !live { return missing" + module + "()!! } return value }\n"
-        api = api + "    public method write(next: int32): void { if !live { missing" + module + "()!! } value = next }\n"
+        api = api + "    public method read(): int32 { if !live { return " + failure + "()!! } return value }\n"
+        api = api + "    public method write(next: int32): void { if !live { " + failure + "()!! } value = next }\n"
         api = api + "    public method readOnly(): " + view + " { return " + view + "(this) }\n"
         api = api + "    public method release(): void { live = false }\n}\nimpl LocalOnly for " + ptr + " {}\n"
         api = api + "public class " + view + " {\n    private var owner: " + ptr + "\n    public constructor(source: " + ptr + ") { owner = source }\n"
