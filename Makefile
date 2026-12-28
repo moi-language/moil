@@ -9,12 +9,12 @@ WINDOWS_HOST := $(filter Windows_NT MINGW% MSYS% CYGWIN% CLANGARM64%,$(OS) $(HOS
 EXE_SUFFIX := $(if $(WINDOWS_HOST),.exe)
 COMPILER_BUNDLE := $(BUILD_DIR)/moi-bootstrap$(EXE_SUFFIX)
 VM_STAGE_IMAGE := $(BUILD_DIR)/vm-stage.mlbc
-VM_DIFF_FIXTURES := StringInterpolation NumericVm NumericFlow Hello VmCalls VmComposite Identity TypedIrReturn TypedIrLocalReturn TypedIrCall TypedIrIfReturn TypedIrWhileReturn TypedIrIfLocal TypedCfgFlow TypedCfgParameters TypedCfgCallArgs TypedCfgArrayOwnership StaticMethods VmEnumMatch TypedCfgStraightLine TypedLet VmArraySet TypedCfgObjects FieldAssignment TypedCfgGenericConstructor GenericIndexedReceiver
+VM_DIFF_FIXTURES := StringInterpolation NumericVm NumericFlow Hello VmCalls VmComposite Identity TypedIrReturn TypedIrLocalReturn TypedIrCall TypedIrIfReturn TypedIrWhileReturn TypedIrIfLocal TypedCfgFlow TypedCfgParameters TypedCfgCallArgs TypedCfgArrayOwnership TypedCfgArrayWidths TypedCfgMixedWidths StaticMethods VmEnumMatch TypedCfgStraightLine TypedLet VmArraySet TypedCfgObjects FieldAssignment TypedCfgGenericConstructor GenericIndexedReceiver
 NATIVE_FIXTURES := NumericVm NumericFlow NativeCalls
-NATIVE_RUNTIME_FIXTURES := StringInterpolation Hello VmCalls VmComposite Identity TypedIrReturn TypedIrLocalReturn TypedIrCall TypedIrIfReturn TypedIrWhileReturn TypedIrIfLocal TypedCfgFlow TypedCfgParameters TypedCfgCallArgs TypedCfgArrayOwnership VmEquality VmStackOverflow NativeHostIo NativeMemory StaticMethods VmArrayPop VmArrayPopString VmArraySet VmEnumMatch VmVariantValue VmMatchNoArm Pulsar PulsarAlias VmUtf8 VmUtf8RoundTrip PulsarFailure PulsarNestedFailure PulsarMainFailure TypedCfgStraightLine TypedLet TypedCfgObjects FieldAssignment TypedCfgReferences TypedCfgGenericConstructor GenericIndexedReceiver NativeRuntimeNames
+NATIVE_RUNTIME_FIXTURES := StringInterpolation Hello VmCalls VmComposite Identity TypedIrReturn TypedIrLocalReturn TypedIrCall TypedIrIfReturn TypedIrWhileReturn TypedIrIfLocal TypedCfgFlow TypedCfgParameters TypedCfgCallArgs TypedCfgArrayOwnership TypedCfgArrayWidths TypedCfgMixedWidths VmEquality VmStackOverflow NativeHostIo NativeMemory StaticMethods VmArrayPop VmArrayPopString VmArraySet VmEnumMatch VmVariantValue VmMatchNoArm Pulsar PulsarAlias VmUtf8 VmUtf8RoundTrip PulsarFailure PulsarNestedFailure PulsarMainFailure TypedCfgStraightLine TypedLet TypedCfgObjects FieldAssignment TypedCfgReferences TypedCfgGenericConstructor GenericIndexedReceiver NativeRuntimeNames
 GENERIC_FIXTURES := Array Box GenericCalls GenericContext GenericFieldCall TraitBound BoundDispatch ClassBound BoundForward MethodBound StaticMethodBound DistinctMethods TwoTraitsOneClass MultiBound GenericIndexedReceiver
 # Programs that end normally must free every block before exit.
-NATIVE_OWNERSHIP_FIXTURES := Hello VmCalls VmComposite VmArraySet VmEquality TypedCfgArrayOwnership NativeHostIo NativeMemory StaticMethods VmArrayPop VmArrayPopString VmEnumMatch VmVariantValue VmUtf8RoundTrip TypedCfgStraightLine TypedCfgObjects FieldAssignment TypedCfgReferences TypedCfgGenericConstructor GenericIndexedReceiver NativeRuntimeNames
+NATIVE_OWNERSHIP_FIXTURES := Hello VmCalls VmComposite VmArraySet VmEquality TypedCfgArrayOwnership TypedCfgArrayWidths TypedCfgMixedWidths NativeHostIo NativeMemory StaticMethods VmArrayPop VmArrayPopString VmEnumMatch VmVariantValue VmUtf8RoundTrip TypedCfgStraightLine TypedCfgObjects FieldAssignment TypedCfgReferences TypedCfgGenericConstructor GenericIndexedReceiver NativeRuntimeNames
 SDK_PATH = $(shell xcrun --show-sdk-path)
 SDK_VERSION = $(shell xcrun --show-sdk-version)
 STAGE1_IMAGE := $(BUILD_DIR)/stage1.mlbc
@@ -429,10 +429,11 @@ bootstrap-cfg-references: bootstrap-build
 		$(COMPILER_BUNDLE) $$source $$dir/$$fixture.mlbc; \
 		status=0; $(COMPILER_BUNDLE) $$dir/$$fixture.mlbc run || status=$$?; test "$$status" = 42; \
 	done; \
-	for fixture in InvalidCfgGenericWrite InvalidCfgContract InvalidGenericIndexedReceiver; do \
+	for fixture in InvalidCfgGenericWrite InvalidCfgContract InvalidGenericIndexedReceiver InvalidCfgArrayWidth; do \
 		status=0; $(COMPILER_BUNDLE) bootstrap/fixtures/$$fixture.moi $$dir/$$fixture.mlbc > $$dir/$$fixture.txt || status=$$?; \
 		test "$$status" = 1 && test ! -e $$dir/$$fixture.mlbc || exit 1; \
 	done; \
+	grep -Fqx 'error[MOIL4047]: numeric literal outside the destination range at line 5, span 97..98' $$dir/InvalidCfgArrayWidth.txt; \
 	grep -Fqx 'error[MOIL4003]: assignment type does not match field at line 9, span 126..127' $$dir/InvalidCfgGenericWrite.txt; \
 	grep -Fqx 'error[MOIL4007]: argument type does not match parameter at line 10, span 204..205' $$dir/InvalidGenericIndexedReceiver.txt; \
 	grep -Fqx 'error[MOIL4007]: argument type does not match parameter at line 7, span 218..219' $$dir/InvalidCfgContract.txt
@@ -742,6 +743,7 @@ bootstrap-native: bootstrap-build
 		test "$$nativeExit" -eq "$$vmExit" || { echo "$$fixture: native exit $$nativeExit != vm $$vmExit"; exit 1; }; \
 		cmp $(BUILD_DIR)/$$fixture.native.txt $(BUILD_DIR)/$$fixture.vm.txt || exit 1; \
 		case "$$fixture" in \
+			TypedCfgArrayWidths|TypedCfgMixedWidths) test "$$vmExit" -eq 42 || exit 1 ;; \
 			PulsarMainFailure) test "$$vmExit" -eq 70 && printf 'runtime error: division by zero\n' | cmp - $(BUILD_DIR)/$$fixture.vm.txt || exit 1 ;; \
 			PulsarAlias) test "$$vmExit" -eq 7 && printf '42\n' | cmp - $(BUILD_DIR)/$$fixture.vm.txt || exit 1 ;; \
 			PulsarFailure|PulsarNestedFailure) test "$$vmExit" -eq 70 && printf 'runtime error: pop from empty array\n' | cmp - $(BUILD_DIR)/$$fixture.vm.txt || exit 1 ;; \

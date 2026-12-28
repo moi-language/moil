@@ -1,5 +1,8 @@
 package moi.compiler.ir
 import moi.compiler.core
+import moi.compiler.core.arrayOf
+import moi.compiler.core.elementType
+import moi.compiler.core.signed64Code
 import moi.compiler.core.syntaxKindId
 import moi.compiler.core.containsValue
 import moi.compiler.core.fail
@@ -649,7 +652,9 @@ func cfgScalarType(ty: int32): bool {
     return ty == -2 || ty == -7 || ty == -1
 }
 
-func cfgArrayType(ty: int32): bool { return ty == -27 }
+// The type describes the logical element, never the physical slot stride.
+// Keep both widths on the tagged ABI until storage and escape proofs exist.
+func cfgArrayType(ty: int32): bool { return ty == -27 || ty == arrayOf(signed64Code()) }
 func cfgReferenceType(bg: CompilerState, ty: int32): bool {
     if ty == -3 || cfgArrayType(ty) { return true }
     return cfgObjectType(bg, ty) || cfgContractType(bg, ty)
@@ -658,11 +663,15 @@ func cfgValueType(bg: CompilerState, ty: int32): bool { return cfgScalarType(ty)
 
 func cfgLowerArrayItems(src: int32[], bg: CompilerState, env: CfgBuildEnv, block: int32, head: int32): int32 {
     if head < 0 { return 0 }
-    let before = cfgLowerArrayItems(src, bg, env, block, bg.nc[head])
+    let previous = cfgLowerArrayItems(src, bg, env, block, bg.nc[head])
     if env.failed != 0 { return 0 }
     let ty = cfgLowerExpr(src, bg, env, block, bg.nb[head])
-    if ty != -7 { env.failed = 1; return 0 }
-    return before + 1
+    // Mixed widths need contextual conversion on the general path.
+    if (ty != -7 && ty != signed64Code()) || (previous != 0 && ty != previous) {
+        env.failed = 1
+        return 0
+    }
+    return ty
 }
 
 func cfgArgumentCount(bg: CompilerState, head: int32): int32 {
@@ -763,10 +772,13 @@ func cfgLowerExpr(src: int32[], bg: CompilerState, env: CfgBuildEnv, block: int3
     if kind == syntaxKindId(SyntaxKind.Field) { return cfgFieldAccess(src, bg, env, block, nd, 0) }
     if kind == syntaxKindId(SyntaxKind.ObjectLiteral) { return cfgNewObject(src, bg, env, block, nd) }
     if kind == syntaxKindId(SyntaxKind.ArrayLiteral) {
-        let count = cfgLowerArrayItems(src, bg, env, block, bg.nc[nd])
-        if env.failed != 0 || count == 0 { env.failed = 1; return 0 }
-        cfgAddOp(bg, block, CfgOperation.Array, count, -27, bg.na[nd])
-        return -27
+        let itemType = cfgLowerArrayItems(src, bg, env, block, bg.nc[nd])
+        if env.failed != 0 { return 0 }
+        let count = cfgArgumentCount(bg, bg.nc[nd])
+        if count == 0 { env.failed = 1; return 0 }
+        let arrayType = arrayOf(itemType)
+        cfgAddOp(bg, block, CfgOperation.Array, count, arrayType, bg.na[nd])
+        return arrayType
     }
     if kind == syntaxKindId(SyntaxKind.Index) {
         // Let contextual index checking diagnose negative literals before
@@ -774,9 +786,9 @@ func cfgLowerExpr(src: int32[], bg: CompilerState, env: CfgBuildEnv, block: int3
         if bg.nc[nd] >= 0 && bg.nk[bg.nc[nd]] == syntaxKindId(SyntaxKind.Unary) { env.failed = 1; return 0 }
         let arrayType = cfgLowerExpr(src, bg, env, block, bg.nb[nd])
         let indexType = cfgLowerExpr(src, bg, env, block, bg.nc[nd])
-        if arrayType != -27 || indexType != -7 { env.failed = 1; return 0 }
-        cfgAddOp(bg, block, CfgOperation.LoadIndex, 0, -7, tokenStart(bg, bg.nd[nd]))
-        return -7
+        if cfgArrayType(arrayType) == false || indexType != -7 { env.failed = 1; return 0 }
+        cfgAddOp(bg, block, CfgOperation.LoadIndex, 0, elementType(arrayType), tokenStart(bg, bg.nd[nd]))
+        return elementType(arrayType)
     }
     if kind == syntaxKindId(SyntaxKind.Unary) && bg.na[nd] == 42 {
         let operandType = cfgLowerExpr(src, bg, env, block, bg.nb[nd])
@@ -880,12 +892,12 @@ func cfgLowerStmt(src: int32[], bg: CompilerState, env: CfgBuildEnv, block: int3
             let arrayType = cfgLowerExpr(src, bg, env, block, bg.nb[lhs])
             let indexType = cfgLowerExpr(src, bg, env, block, bg.nc[lhs])
             let valueType = cfgLowerExpr(src, bg, env, block, bg.nc[expr])
-            if env.failed != 0 || arrayType != -27 || indexType != -7 || valueType != -7 {
+            if env.failed != 0 || cfgArrayType(arrayType) == false || indexType != -7 || valueType != elementType(arrayType) {
                 env.failed = 1
                 return -1
             }
-            cfgAddOp(bg, block, CfgOperation.StoreIndex, 0, -7, tokenStart(bg, bg.nd[lhs]))
-            cfgAddOp(bg, block, CfgOperation.Discard, 0, -7, bg.na[lhs])
+            cfgAddOp(bg, block, CfgOperation.StoreIndex, 0, valueType, tokenStart(bg, bg.nd[lhs]))
+            cfgAddOp(bg, block, CfgOperation.Discard, 0, valueType, bg.na[lhs])
             return block
         }
         if bg.nk[lhs] == 10 || (bg.nk[lhs] == 4 && cfgFindLocal(src, env, bg.na[lhs], bg.nb[lhs]) < 0) {
@@ -1108,28 +1120,31 @@ func cfgVerifyFunction(src: int32[], bg: CompilerState, fi: int32, index: int32,
                    depth < 1 || stack[depth - 1] != ty || owners[depth - 1] != 0 { return false }
             } else if kind == cfgOperationId(CfgOperation.Array) {
                 let count = cfgOpOperand(bg.cfg_ops[opIndex])
-                if ty != -27 || count < 1 || count > depth { return false }
+                if cfgArrayType(ty) == false || count < 1 || count > depth { return false }
+                let itemType = elementType(ty)
                 var item = depth - count
                 while item < depth {
-                    if stack[item] != -7 || owners[item] != 0 { return false }
+                    if stack[item] != itemType || owners[item] != 0 { return false }
                     item = item + 1
                 }
                 depth = depth - count
-                stack[depth] = -27
+                stack[depth] = ty
                 owners[depth] = 1
                 depth = depth + 1
             } else if kind == cfgOperationId(CfgOperation.LoadIndex) {
-                if ty != -7 || depth < 2 || stack[depth - 2] != -27 ||
+                if depth < 2 || cfgArrayType(stack[depth - 2]) == false ||
+                   elementType(stack[depth - 2]) != ty ||
                    owners[depth - 2] == 0 || stack[depth - 1] != -7 { return false }
                 depth = depth - 1
-                stack[depth - 1] = -7
+                stack[depth - 1] = ty
                 owners[depth - 1] = 0
             } else if kind == cfgOperationId(CfgOperation.StoreIndex) {
-                if ty != -7 || depth < 3 || stack[depth - 3] != -27 ||
+                if depth < 3 || cfgArrayType(stack[depth - 3]) == false ||
+                   elementType(stack[depth - 3]) != ty ||
                    owners[depth - 3] == 0 || stack[depth - 2] != -7 ||
-                   stack[depth - 1] != -7 { return false }
+                   stack[depth - 1] != ty { return false }
                 depth = depth - 2
-                stack[depth - 1] = -7
+                stack[depth - 1] = ty
                 owners[depth - 1] = 0
             } else if kind == cfgOperationId(CfgOperation.Discard) {
                 if depth < 1 || cfgSlotMatches(bg, stack, owners, depth - 1, ty) == false { return false }

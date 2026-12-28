@@ -1,0 +1,7 @@
+package bootstrap.fixture
+
+func main(): int32 {
+    let values: int64[] = [42, 4294967296]
+    if values[1] != 4294967296 { return 1 }
+    return 42
+}
