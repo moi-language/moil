@@ -16,19 +16,34 @@ import mois.compiler.core.spanEq
 import mois.compiler.core.sourceWord
 
 func classify(src: int32[], s: int32, n: int32): int32 {
-    if isWord(src, s, n, 7, 112, 97, 99, 107, 97, 103, 101, 0, 0, 0, 0, 0) { return 6 }
-    if isWord(src, s, n, 6, 105, 109, 112, 111, 114, 116, 0, 0, 0, 0, 0, 0) { return 7 }
-    if isWord(src, s, n, 6, 115, 116, 114, 117, 99, 116, 0, 0, 0, 0, 0, 0) { return 8 }
-    if isWord(src, s, n, 6, 112, 117, 98, 108, 105, 99, 0, 0, 0, 0, 0, 0) { return 10 }
-    if isWord(src, s, n, 6, 114, 101, 116, 117, 114, 110, 0, 0, 0, 0, 0, 0) { return 13 }
-    if isWord(src, s, n, 5, 102, 97, 108, 115, 101, 0, 0, 0, 0, 0, 0, 0) { return 5 }
-    if isWord(src, s, n, 5, 119, 104, 105, 108, 101, 0, 0, 0, 0, 0, 0, 0) { return 16 }
-    if isWord(src, s, n, 4, 102, 117, 110, 99, 0, 0, 0, 0, 0, 0, 0, 0) { return 9 }
-    if isWord(src, s, n, 4, 116, 114, 117, 101, 0, 0, 0, 0, 0, 0, 0, 0) { return 4 }
-    if isWord(src, s, n, 4, 101, 108, 115, 101, 0, 0, 0, 0, 0, 0, 0, 0) { return 15 }
-    if isWord(src, s, n, 3, 108, 101, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0) { return 11 }
-    if isWord(src, s, n, 3, 118, 97, 114, 0, 0, 0, 0, 0, 0, 0, 0, 0) { return 12 }
-    if isWord(src, s, n, 2, 105, 102, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) { return 14 }
+    // Filter by byte length and initial before calling the full span matcher.
+    if n < 2 || n > 9 { return declarationTokenId(DeclarationToken.Identifier) }
+    let first = src[s]
+    if n == 2 {
+        if first == 105 && isWord(src, s, n, 2, 105, 102, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) { return 14 }
+    }
+    if n == 3 {
+        if first == 108 && isWord(src, s, n, 3, 108, 101, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0) { return 11 }
+        if first == 118 && isWord(src, s, n, 3, 118, 97, 114, 0, 0, 0, 0, 0, 0, 0, 0, 0) { return 12 }
+    }
+    if n == 4 {
+        if first == 102 && isWord(src, s, n, 4, 102, 117, 110, 99, 0, 0, 0, 0, 0, 0, 0, 0) { return 9 }
+        if first == 116 && isWord(src, s, n, 4, 116, 114, 117, 101, 0, 0, 0, 0, 0, 0, 0, 0) { return 4 }
+        if first == 101 && isWord(src, s, n, 4, 101, 108, 115, 101, 0, 0, 0, 0, 0, 0, 0, 0) { return 15 }
+    }
+    if n == 5 {
+        if first == 102 && isWord(src, s, n, 5, 102, 97, 108, 115, 101, 0, 0, 0, 0, 0, 0, 0) { return 5 }
+        if first == 119 && isWord(src, s, n, 5, 119, 104, 105, 108, 101, 0, 0, 0, 0, 0, 0, 0) { return 16 }
+    }
+    if n == 6 {
+        if first == 105 && isWord(src, s, n, 6, 105, 109, 112, 111, 114, 116, 0, 0, 0, 0, 0, 0) { return 7 }
+        if first == 115 && isWord(src, s, n, 6, 115, 116, 114, 117, 99, 116, 0, 0, 0, 0, 0, 0) { return 8 }
+        if first == 112 && isWord(src, s, n, 6, 112, 117, 98, 108, 105, 99, 0, 0, 0, 0, 0, 0) { return 10 }
+        if first == 114 && isWord(src, s, n, 6, 114, 101, 116, 117, 114, 110, 0, 0, 0, 0, 0, 0) { return 13 }
+    }
+    if n == 7 {
+        if first == 112 && isWord(src, s, n, 7, 112, 97, 99, 107, 97, 103, 101, 0, 0, 0, 0, 0) { return 6 }
+    }
     return classifyScope(src, s, n)
 }
 

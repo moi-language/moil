@@ -36,24 +36,42 @@ import mois.compiler.core.typeParameterIndex
 func reservedIdentifier(): int32 { return -1 }
 
 func classifyScope(src: int32[], s: int32, n: int32): int32 {
-    if isWord(src, s, n, 5, 98, 114, 101, 97, 107, 0, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Break) }
-    if isWord(src, s, n, 8, 99, 111, 110, 116, 105, 110, 117, 101, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Continue) }
-    if isWord(src, s, n, 4, 110, 117, 108, 108, 0, 0, 0, 0, 0, 0, 0, 0) { return reservedIdentifier() }
-    if isWord(src, s, n, 3, 109, 117, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0) { return reservedIdentifier() }
-    if isWord(src, s, n, 5, 99, 108, 97, 115, 115, 0, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Class) }
-    if isWord(src, s, n, 4, 101, 110, 117, 109, 0, 0, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Enum) }
-    if isWord(src, s, n, 5, 116, 114, 97, 105, 116, 0, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Trait) }
-    if isWord(src, s, n, 5, 109, 97, 116, 99, 104, 0, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Match) }
-    if isWord(src, s, n, 5, 97, 115, 121, 110, 99, 0, 0, 0, 0, 0, 0, 0) { return reservedIdentifier() }
-    if isWord(src, s, n, 5, 97, 119, 97, 105, 116, 0, 0, 0, 0, 0, 0, 0) { return reservedIdentifier() }
-    if isWord(src, s, n, 6, 112, 117, 108, 115, 97, 114, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Pulsar) }
-    if isWord(src, s, n, 3, 102, 111, 114, 0, 0, 0, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.For) }
-    if isWord(src, s, n, 5, 100, 101, 102, 101, 114, 0, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Defer) }
-    if isWord(src, s, n, 2, 105, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.In) }
-    if isWord(src, s, n, 6, 109, 101, 116, 104, 111, 100, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Method) }
-    if isWord(src, s, n, 7, 112, 114, 105, 118, 97, 116, 101, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Private) }
-    if isWord(src, s, n, 6, 115, 116, 97, 116, 105, 99, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Static) }
-    if isWord(src, s, n, 9, 105, 110, 116, 101, 114, 102, 97, 99, 101, 0, 0, 0) { return declarationTokenId(DeclarationToken.Interface) }
+    // Filter by byte length and initial before calling the full span matcher.
+    let first = src[s]
+    if n == 2 {
+        if first == 105 && isWord(src, s, n, 2, 105, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.In) }
+    }
+    if n == 3 {
+        if first == 109 && isWord(src, s, n, 3, 109, 117, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0) { return reservedIdentifier() }
+        if first == 102 && isWord(src, s, n, 3, 102, 111, 114, 0, 0, 0, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.For) }
+    }
+    if n == 4 {
+        if first == 110 && isWord(src, s, n, 4, 110, 117, 108, 108, 0, 0, 0, 0, 0, 0, 0, 0) { return reservedIdentifier() }
+        if first == 101 && isWord(src, s, n, 4, 101, 110, 117, 109, 0, 0, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Enum) }
+    }
+    if n == 5 {
+        if first == 98 && isWord(src, s, n, 5, 98, 114, 101, 97, 107, 0, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Break) }
+        if first == 99 && isWord(src, s, n, 5, 99, 108, 97, 115, 115, 0, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Class) }
+        if first == 116 && isWord(src, s, n, 5, 116, 114, 97, 105, 116, 0, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Trait) }
+        if first == 109 && isWord(src, s, n, 5, 109, 97, 116, 99, 104, 0, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Match) }
+        if first == 97 && isWord(src, s, n, 5, 97, 115, 121, 110, 99, 0, 0, 0, 0, 0, 0, 0) { return reservedIdentifier() }
+        if first == 97 && isWord(src, s, n, 5, 97, 119, 97, 105, 116, 0, 0, 0, 0, 0, 0, 0) { return reservedIdentifier() }
+        if first == 100 && isWord(src, s, n, 5, 100, 101, 102, 101, 114, 0, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Defer) }
+    }
+    if n == 6 {
+        if first == 112 && isWord(src, s, n, 6, 112, 117, 108, 115, 97, 114, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Pulsar) }
+        if first == 109 && isWord(src, s, n, 6, 109, 101, 116, 104, 111, 100, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Method) }
+        if first == 115 && isWord(src, s, n, 6, 115, 116, 97, 116, 105, 99, 0, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Static) }
+    }
+    if n == 7 {
+        if first == 112 && isWord(src, s, n, 7, 112, 114, 105, 118, 97, 116, 101, 0, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Private) }
+    }
+    if n == 8 {
+        if first == 99 && isWord(src, s, n, 8, 99, 111, 110, 116, 105, 110, 117, 101, 0, 0, 0, 0) { return declarationTokenId(DeclarationToken.Continue) }
+    }
+    if n == 9 {
+        if first == 105 && isWord(src, s, n, 9, 105, 110, 116, 101, 114, 102, 97, 99, 101, 0, 0, 0) { return declarationTokenId(DeclarationToken.Interface) }
+    }
     return declarationTokenId(DeclarationToken.Identifier)
 }
 
