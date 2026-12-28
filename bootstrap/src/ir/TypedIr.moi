@@ -1068,6 +1068,22 @@ func cfgVerifyFunction(src: int32[], bg: CompilerState, fi: int32, index: int32,
         parameter = parameter + 1
     }
     if slot != bg.fn_ar[fi] { return false }
+    // Resolve invariant operation IDs once per function, outside the verifier loop.
+    let integerOp = cfgOperationId(CfgOperation.Integer)
+    let booleanOp = cfgOperationId(CfgOperation.Boolean)
+    let transferFieldOp = cfgOperationId(CfgOperation.TransferField)
+    let loadScalarOp = cfgOperationId(CfgOperation.LoadScalar)
+    let storeScalarOp = cfgOperationId(CfgOperation.StoreScalar)
+    let storeReferenceOp = cfgOperationId(CfgOperation.StoreReference)
+    let borrowLocalOp = cfgOperationId(CfgOperation.BorrowLocal)
+    let arrayOp = cfgOperationId(CfgOperation.Array)
+    let loadIndexOp = cfgOperationId(CfgOperation.LoadIndex)
+    let storeIndexOp = cfgOperationId(CfgOperation.StoreIndex)
+    let discardOp = cfgOperationId(CfgOperation.Discard)
+    let negateOp = cfgOperationId(CfgOperation.Negate)
+    let arithmeticOp = cfgOperationId(CfgOperation.Arithmetic)
+    let compareOp = cfgOperationId(CfgOperation.Compare)
+    let notOp = cfgOperationId(CfgOperation.Not)
     var block = first
     while block < first + count {
         let start = cfgBlockFirst(bg.cfg_blocks[block])
@@ -1083,27 +1099,25 @@ func cfgVerifyFunction(src: int32[], bg: CompilerState, fi: int32, index: int32,
             let kind = cfgOpKind(bg.cfg_ops[opIndex])
             let ty = cfgOpType(bg.cfg_ops[opIndex])
             let origin = cfgOpStart(bg.cfg_ops[opIndex])
-            if kind < cfgOperationId(CfgOperation.Integer) || kind > cfgOperationId(CfgOperation.TransferField) || origin < 0 || origin >= src.len() { return false }
-            if kind != cfgOperationId(CfgOperation.TransferField) && cfgValueType(bg, ty) == false { return false }
-            if kind == cfgOperationId(CfgOperation.LoadScalar) || kind == cfgOperationId(CfgOperation.StoreScalar) || kind == cfgOperationId(CfgOperation.StoreReference) || kind == cfgOperationId(CfgOperation.BorrowLocal) {
-                if cfgOpOperand(bg.cfg_ops[opIndex]) < 0 || cfgOpOperand(bg.cfg_ops[opIndex]) >= locals { return false }
-            }
-            if kind == cfgOperationId(CfgOperation.TransferField) {
+            if kind < integerOp || kind > transferFieldOp || origin < 0 || origin >= src.len() { return false }
+            if kind == integerOp || kind == booleanOp {
+                if kind == integerOp && integerLiteralType(cfgOpOperand(bg.cfg_ops[opIndex])) != ty { return false }
+                if kind == booleanOp && ty != -2 { return false }
+                if cfgScalarType(ty) == false { return false }
+                if depth == stack.len() { stack.push(ty); owners.push(0) }
+                else { stack[depth] = ty; owners[depth] = 0 }
+                depth = depth + 1
+            } else if kind != transferFieldOp && cfgValueType(bg, ty) == false {
+                return false
+            } else if kind == transferFieldOp {
                 if depth != 0 || cfgVerifyTransfer(bg, fi, bg.cfg_ops[opIndex]) == false { return false }
-            } else if cfgReferenceOperation(kind) {
-                depth = cfgVerifyReference(src, bg, bg.cfg_ops[opIndex], stack, owners, depth)
-                if depth < 0 { return false }
-            } else if kind == cfgOperationId(CfgOperation.NewObject) || kind == cfgOperationId(CfgOperation.ReadField) || kind == cfgOperationId(CfgOperation.WriteField) {
-                if kind == cfgOperationId(CfgOperation.NewObject) && isGenericTypeCode(ty) && genericInstanceSatisfiesBounds(src, bg, genericTypeBase(bg, ty), ty) == false { return false }
-                depth = cfgVerifyObject(bg, fi, bg.cfg_ops[opIndex], stack, owners, depth)
-                if depth < 0 { return false }
-            } else if kind == cfgOperationId(CfgOperation.Arithmetic) {
+            } else if kind == arithmeticOp {
                 if typedIrArithmeticOperator(cfgOpOperand(bg.cfg_ops[opIndex])) == false || depth < 2 ||
                    typedIrIntegerType(stack[depth - 2], stack[depth - 1]) != ty { return false }
                 depth = depth - 1
                 stack[depth - 1] = ty
                 owners[depth - 1] = 0
-            } else if kind == cfgOperationId(CfgOperation.Compare) {
+            } else if kind == compareOp {
                 if cfgOpOperand(bg.cfg_ops[opIndex]) < 28 ||
                    cfgOpOperand(bg.cfg_ops[opIndex]) > 33 || ty != -2 || depth < 2 { return false }
                 if cfgOpOperand(bg.cfg_ops[opIndex]) >= 30 {
@@ -1113,12 +1127,12 @@ func cfgVerifyFunction(src: int32[], bg: CompilerState, fi: int32, index: int32,
                 depth = depth - 1
                 stack[depth - 1] = -2
                 owners[depth - 1] = 0
-            } else if kind == cfgOperationId(CfgOperation.Not) {
+            } else if kind == notOp {
                 if cfgOpOperand(bg.cfg_ops[opIndex]) != 42 || ty != -2 || depth < 1 || stack[depth - 1] != -2 { return false }
-            } else if kind == cfgOperationId(CfgOperation.Negate) {
+            } else if kind == negateOp {
                 if cfgOpOperand(bg.cfg_ops[opIndex]) != 35 || (ty != -7 && ty != -1) ||
                    depth < 1 || stack[depth - 1] != ty || owners[depth - 1] != 0 { return false }
-            } else if kind == cfgOperationId(CfgOperation.Array) {
+            } else if kind == arrayOp {
                 let count = cfgOpOperand(bg.cfg_ops[opIndex])
                 if cfgArrayType(ty) == false || count < 1 || count > depth { return false }
                 let itemType = elementType(ty)
@@ -1131,14 +1145,14 @@ func cfgVerifyFunction(src: int32[], bg: CompilerState, fi: int32, index: int32,
                 stack[depth] = ty
                 owners[depth] = 1
                 depth = depth + 1
-            } else if kind == cfgOperationId(CfgOperation.LoadIndex) {
+            } else if kind == loadIndexOp {
                 if depth < 2 || cfgArrayType(stack[depth - 2]) == false ||
                    elementType(stack[depth - 2]) != ty ||
                    owners[depth - 2] == 0 || stack[depth - 1] != -7 { return false }
                 depth = depth - 1
                 stack[depth - 1] = ty
                 owners[depth - 1] = 0
-            } else if kind == cfgOperationId(CfgOperation.StoreIndex) {
+            } else if kind == storeIndexOp {
                 if depth < 3 || cfgArrayType(stack[depth - 3]) == false ||
                    elementType(stack[depth - 3]) != ty ||
                    owners[depth - 3] == 0 || stack[depth - 2] != -7 ||
@@ -1146,27 +1160,29 @@ func cfgVerifyFunction(src: int32[], bg: CompilerState, fi: int32, index: int32,
                 depth = depth - 2
                 stack[depth - 1] = ty
                 owners[depth - 1] = 0
-            } else if kind == cfgOperationId(CfgOperation.Discard) {
+            } else if kind == discardOp {
                 if depth < 1 || cfgSlotMatches(bg, stack, owners, depth - 1, ty) == false { return false }
                 depth = depth - 1
-            } else if kind == cfgOperationId(CfgOperation.StoreScalar) || kind == cfgOperationId(CfgOperation.StoreReference) {
+            } else if kind == storeScalarOp || kind == storeReferenceOp {
                 let target = cfgOpOperand(bg.cfg_ops[opIndex])
+                if target < 0 || target >= locals { return false }
                 if depth < 1 || cfgSlotMatches(bg, stack, owners, depth - 1, ty) == false { return false }
-                if kind == cfgOperationId(CfgOperation.StoreScalar) && cfgScalarType(ty) == false { return false }
-                if kind == cfgOperationId(CfgOperation.StoreReference) && (cfgReferenceType(bg, ty) == false || owners[depth - 1] == 0) { return false }
+                if kind == storeScalarOp && cfgScalarType(ty) == false { return false }
+                if kind == storeReferenceOp && (cfgReferenceType(bg, ty) == false || owners[depth - 1] == 0) { return false }
                 if localTypes[target] != 0 && localTypes[target] != ty { return false }
                 localTypes[target] = ty
                 depth = depth - 1
-            } else if kind == cfgOperationId(CfgOperation.LoadScalar) || kind == cfgOperationId(CfgOperation.BorrowLocal) {
-                if localTypes[cfgOpOperand(bg.cfg_ops[opIndex])] != ty { return false }
-                if kind == cfgOperationId(CfgOperation.LoadScalar) && cfgScalarType(ty) == false { return false }
-                if kind == cfgOperationId(CfgOperation.BorrowLocal) && cfgReferenceType(bg, ty) == false { return false }
+            } else if kind == loadScalarOp || kind == borrowLocalOp {
+                let source = cfgOpOperand(bg.cfg_ops[opIndex])
+                if source < 0 || source >= locals || localTypes[source] != ty { return false }
+                if kind == loadScalarOp && cfgScalarType(ty) == false { return false }
+                if kind == borrowLocalOp && cfgReferenceType(bg, ty) == false { return false }
                 if depth == stack.len() {
                     stack.push(ty)
-                    if kind == cfgOperationId(CfgOperation.BorrowLocal) { owners.push(2) } else { owners.push(0) }
+                    if kind == borrowLocalOp { owners.push(2) } else { owners.push(0) }
                 } else {
                     stack[depth] = ty
-                    if kind == cfgOperationId(CfgOperation.BorrowLocal) { owners[depth] = 2 } else { owners[depth] = 0 }
+                    if kind == borrowLocalOp { owners[depth] = 2 } else { owners[depth] = 0 }
                 }
                 depth = depth + 1
             } else if kind == cfgOperationId(CfgOperation.Call) || kind == cfgOperationId(CfgOperation.ArrayCall) || kind == cfgOperationId(CfgOperation.MethodCall) || kind == cfgOperationId(CfgOperation.VirtualCall) {
@@ -1202,14 +1218,14 @@ func cfgVerifyFunction(src: int32[], bg: CompilerState, fi: int32, index: int32,
                 if depth == stack.len() { stack.push(ty); owners.push(ownership) }
                 else { stack[depth] = ty; owners[depth] = ownership }
                 depth = depth + 1
-            } else {
-                if kind == cfgOperationId(CfgOperation.Integer) && integerLiteralType(cfgOpOperand(bg.cfg_ops[opIndex])) != ty { return false }
-                if kind == cfgOperationId(CfgOperation.Boolean) && ty != -2 { return false }
-                if cfgScalarType(ty) == false { return false }
-                if depth == stack.len() { stack.push(ty); owners.push(0) }
-                else { stack[depth] = ty; owners[depth] = 0 }
-                depth = depth + 1
-            }
+            } else if cfgReferenceOperation(kind) {
+                depth = cfgVerifyReference(src, bg, bg.cfg_ops[opIndex], stack, owners, depth)
+                if depth < 0 { return false }
+            } else if kind == cfgOperationId(CfgOperation.NewObject) || kind == cfgOperationId(CfgOperation.ReadField) || kind == cfgOperationId(CfgOperation.WriteField) {
+                if kind == cfgOperationId(CfgOperation.NewObject) && isGenericTypeCode(ty) && genericInstanceSatisfiesBounds(src, bg, genericTypeBase(bg, ty), ty) == false { return false }
+                depth = cfgVerifyObject(bg, fi, bg.cfg_ops[opIndex], stack, owners, depth)
+                if depth < 0 { return false }
+            } else { return false }
             offset = offset + 1
         }
         let term = cfgBlockTerm(bg.cfg_blocks[block])

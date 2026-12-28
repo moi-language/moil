@@ -100,3 +100,20 @@ index 112adab..00af073 100644
          return arrayType
      }
 ```
+
+## Hoist invariant verifier IDs and dispatch common operations first
+
+The previous 1.39% cost was not reproduced after these changes.
+The same pair protocol and control were used. The 300-pair long run
+was inconclusive at the 3% compile budget, so it is retained separately.
+
+| File | Input | Pairs | Median ratio | Paired 95% interval |
+|---|---|---:|---:|---:|
+| fastshort.csv | TypedCfgArrayWidths | 1000 | 0.987375 | 0.968286–1.002730 |
+| fastlong.csv | 128 integers | 300 | 0.980777 | 0.915494–1.030860 |
+| fastrepeat.csv | 128 integers | 1000 | 0.948626 | 0.932042–0.969123 |
+
+The compiler converged. Both fixtures retained identical bytecode
+relative to the first implementation. The six measured benchmark
+assemblies remain byte-identical to cf6057d. Host contention was
+variable, so compare within runs only.
