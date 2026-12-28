@@ -80,16 +80,57 @@ checkDetached() {
 }
 checkDetached
 checkDetached --emit-asm aarch64-apple-darwin
+# An annotation is not evidence for an unresolved helper result. Cover both
+# launch syntaxes and late worker declarations, including alias laundering.
+cat >"$work/unsafe/Main.moi" <<'EOF'
+package example
+import moilang.library.memory.contract.LocalOnly
+class PrivateState { public var id: int }
+impl LocalOnly for PrivateState {}
+func main(): int {
+    expose()
+    pulsar alias()
+    reassigned()
+    wrapped()
+    argument()
+    writeField()
+    writeArray()
+    payload()
+    return 0
+}
+func hidden() { return PrivateState(42) }
+pulsar func expose(): string { return hidden() }
+func alias(): string { let value: string = hidden(); return value }
+pulsar func reassigned(): string { var value = "safe"; value = hidden(); return value }
+class Box { public var value: string }
+enum Message { Text(string) }
+func identity(value: string): string { return value }
+pulsar func wrapped(): Box { return Box(hidden()) }
+pulsar func argument(): string { return identity(hidden()) }
+pulsar func writeField(): Box { let box = Box("ok"); box.value = hidden(); return box }
+pulsar func writeArray(): string[] { var list = ["ok"]; list[0] = hidden(); return list }
+pulsar func payload(): Message { return Message.Text(hidden()) }
+EOF
+checkUnknownResults() {
+    rejectTransfer "$@"
+    test "$(grep -c 'error\[MOISL5003\]' "$work/log")" = 8
+    for line in 6 7 8 9 10 11 12 13; do grep -q "Main.moi:$line:" "$work/log"; done
+}
+checkUnknownResults
+checkUnknownResults --emit-asm aarch64-apple-darwin
 # A discarded scalar and a worker with no return remain valid.
 cat >"$work/unsafe/Main.moi" <<'EOF'
 package example
 func main(): int {
     pulsar scalar()
     pulsar empty()
+    checked()
     return 0
 }
 func scalar() { return 42 }
 func empty() {}
+func text(): string { return "safe" }
+pulsar func checked(): string { let value: string = text(); return value }
 EOF
 "$core" build "$work/unsafe/Main.moi" -o "$work/valid.mlbc"
 "$core" build "$work/unsafe/Main.moi" --emit-asm aarch64-apple-darwin -o "$work/valid.s"

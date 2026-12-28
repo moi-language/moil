@@ -224,18 +224,14 @@ func hasTaskHandles(bg: CompilerState): bool { return bg.pulsarType != unresolve
 func checkTaskResult(bg: CompilerState, fn: int32, receiver: int32, types: int32, start: int32): void {
     // Detached calls must satisfy the same isolation contract.
     var payload = bg.fn_return_ty[fn]
-    // A negative width identifies a declaration without a result annotation.
-    // Its return expressions may be emitted after this launch.
-    if payload == unresolvedType() && bg.fn_body[fn] >= 0 {
-        bg.taskProofs.push(payload)
-        bg.taskProofs.push(start)
-        bg.taskProofs.push(-1 - fn)
-        return
-    }
+    // Keep the declaration identity even for annotated workers. The body
+    // may appear after this launch and contain unproven value conversions.
+    var width = 1
+    if bg.fn_body[fn] >= 0 { width = -1 - fn }
     if bg.fn_own[fn] >= 0 { payload = substituteGenericType(bg, bg.fn_own[fn], payload, receiver) }
     bg.taskProofs.push(substituteGenericType(bg, 0 - fn - 1, payload, types))
     bg.taskProofs.push(start)
-    bg.taskProofs.push(1)
+    bg.taskProofs.push(width)
 }
 
 func specializedCall(bg: CompilerState, cx: CompilerContext, code: StackPlan, fn: int32, argc: int32, launch: int32, receiver: int32, types: int32, start: int32): void {
@@ -410,6 +406,7 @@ func scopeEmitCtor(src: int32[], bg: CompilerState, cx: CompilerContext, code: S
                     contextualConstructor(src, bg, arg, wanted)
                     emitExpr(src, bg, cx, code, arg)
                     emitImplicit(src,bg,cx,code,wanted,exprStart(bg,arg))
+                    recordTaskConversion(bg, cx.expr_ty, wanted, arg)
                     if checkArgType(src, bg, cx, wanted, cx.expr_ty, exprStart(bg, arg)) != 0 { return }
                 }
                 argi = argi + 1
@@ -936,6 +933,7 @@ func emitVariantPayload(src: int32[], bg: CompilerState, cx: CompilerContext, co
             }
         }
         if cx.failed != 0 { return }
+        recordTaskConversion(bg, cx.expr_ty, expected, arg)
         if infer {
             let matched = inferGenericType(src, bg, owner, expected, cx.expr_ty, keys, values)
             if matched == 0 {

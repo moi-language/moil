@@ -544,6 +544,7 @@ func emitStruct(src: int32[], bg: CompilerState, cx: CompilerContext, code: Stac
                     } else {
                         constrainNumber(bg, val, wanted, false)
                         emitExpr(src, bg, cx, code, val)
+                        recordTaskConversion(bg, cx.expr_ty, wanted, val)
                         if checkArgType(src, bg, cx, wanted, cx.expr_ty, exprStart(bg, val)) != 0 { return }
                     }
                 }
@@ -601,6 +602,7 @@ func emitAssign(src: int32[], bg: CompilerState, cx: CompilerContext, code: Stac
             return
         }
         let currentType = localTypeOf(bg, cx, slot)
+        recordTaskConversion(bg, cx.expr_ty, currentType, rhs)
         if (integerWidth(currentType) > 0 || (isArrayType(currentType) && isIntType(elementType(currentType)))) && rhs_ty == 0 && (isArrayType(currentType) == false || integerArrayLiteralFits(src, exprStart(bg, rhs), elementType(currentType)) == false) {
             typeFail(src, cx, callPhase(CallDiagnostic.ArgumentType), exprStart(bg, rhs))
             return
@@ -660,6 +662,7 @@ func emitAssign(src: int32[], bg: CompilerState, cx: CompilerContext, code: Stac
             return
         }
         let fieldType = substituteGenericType(bg, st, fieldTypeAt(src, bg, st, bg.nc[lhs], bg.nd[lhs]), ty)
+        recordTaskConversion(bg, rhs_ty, fieldType, rhs)
         if (integerWidth(fieldType) > 0 || (isArrayType(fieldType) && isIntType(elementType(fieldType)))) && rhs_ty == 0 && (isArrayType(fieldType) == false || integerArrayLiteralFits(src, exprStart(bg, rhs), elementType(fieldType)) == false) {
             typeFail(src, cx, callPhase(CallDiagnostic.ArgumentType), exprStart(bg, rhs))
             return
@@ -703,6 +706,7 @@ func emitAssign(src: int32[], bg: CompilerState, cx: CompilerContext, code: Stac
         emitExpr(src, bg, cx, code, rhs)
         let rhs_ty = cx.expr_ty
         if isArrayType(arrayType) {
+            recordTaskConversion(bg, rhs_ty, elementType(arrayType), rhs)
             if checkArgType(src, bg, cx, elementType(arrayType), rhs_ty, exprStart(bg, rhs)) != 0 { return }
         }
         stackOp(code, 41)

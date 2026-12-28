@@ -1,5 +1,6 @@
 package mois.compiler.codegen
 import mois.compiler.core
+import mois.compiler.core.unresolvedType
 import mois.compiler.core.recordAnalysisError
 import mois.compiler.core.clearAnalysisError
 import mois.compiler.core.incompleteMatchPhase
@@ -509,6 +510,7 @@ func emitArgsChecked(src: int32[], bg: CompilerState, cx: CompilerContext, code:
         contextualConstructor(src, bg, arg, wanted)
         emitExpr(src, bg, cx, code, arg)
         emitImplicit(src,bg,cx,code,wanted,exprStart(bg,arg))
+        recordTaskConversion(bg, cx.expr_ty, wanted, arg)
         if cx.failed != 0 { return }
         if checkArgType(src, bg, cx, wanted, cx.expr_ty, exprStart(bg, arg)) != 0 { return }
         if launch != 0 || bg.fn_pulsar[fn] != 0 {
@@ -584,6 +586,7 @@ func emitArgsCheckedForInstance(src: int32[], bg: CompilerState, cx: CompilerCon
             contextualConstructor(src, bg, arg, contextType)
             emitExpr(src, bg, cx, code, arg)
             emitImplicit(src,bg,cx,code,wanted,exprStart(bg,arg))
+            recordTaskConversion(bg, cx.expr_ty, wanted, arg)
             if extra {
                 if captureAllowed(src, bg, cx.expr_ty) == false {
                     typeFail(src, cx, argumentMismatchPhase(), exprStart(bg, arg))
@@ -979,6 +982,19 @@ func checkTaskCapture(src: int32[], bg: CompilerState, cx: CompilerContext, ty: 
     bg.taskProofs.push(length)
 }
 
+func recordTaskReturn(bg: CompilerState, valueType: int32): void {
+    bg.inferredReturns.push(bg.emittingFunction)
+    bg.inferredReturns.push(valueType)
+}
+
+// An untyped call can carry an arbitrary object. A local annotation or a
+// reassignment must not manufacture a proof for a later typed return.
+func recordTaskConversion(bg: CompilerState, actual: int32, expected: int32, expression: int32): void {
+    if actual != unresolvedType() || expected == unresolvedType() || expression < 0 || bg.emittingClosure { return }
+    if bg.nk[expression] != syntaxKindId(SyntaxKind.Call) && bg.nk[expression] != syntaxKindId(SyntaxKind.Name) { return }
+    recordTaskReturn(bg, unresolvedType())
+}
+
 func validateTaskProofs(src: int32[], bg: CompilerState, cx: CompilerContext): void {
     var i = 0
     while i < bg.taskProofs.len() && cx.failed == 0 {
@@ -986,10 +1002,13 @@ func validateTaskProofs(src: int32[], bg: CompilerState, cx: CompilerContext): v
         var width = bg.taskProofs[i + 2]
         var safe = true
         if width < 0 {
-            // No value returns means there is nothing to transfer. For an
-            // inferred result, prove every return, including forward calls.
+            // Prove both the substituted declaration and any inferred
+            // values. A procedure without value returns transfers nothing.
             let fn = -1 - width
             width = 1
+            if bg.fn_return_ty[fn] != unresolvedType() {
+                safe = taskTransferSafe(src, bg, bg.taskProofs[i], nativeScope)
+            }
             var result = 0
             while result < bg.inferredReturns.len() && safe {
                 if bg.inferredReturns[result] == fn {
